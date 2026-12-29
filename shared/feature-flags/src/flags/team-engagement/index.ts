@@ -2,6 +2,7 @@ export * from "./brazeOptOutIdentityCleanup";
 export * from "./brazePushNotifications";
 export * from "./buyDeviceFromLive";
 export * from "./deviceOnboarding";
+export * from "./deviceOnboardingOsUpdate";
 export * from "./lwdBackupHub";
 export * from "./lwdGenericAwarenessModal";
 export * from "./lwdOnboardingCounterfeitWarning";

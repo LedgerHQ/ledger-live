@@ -4,7 +4,15 @@ import { Pressable, Text } from "react-native";
 import { useNavigation, type NavigationProp, type ParamListBase } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { DeviceModelId, type DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import { clearOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
+import { mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
 import { OnboardingStep } from "@features/platform-device-onboarding";
+import {
+  ApplyUpdatesStateType,
+  OsUpdatesOrchestratorUseCase,
+  OsUpdatesSteps,
+} from "@features/platform-device-os-update";
+import { setOverride } from "@shared/feature-flags";
 import {
   activeHidDeviceSessionSubject,
   connectNewDevice,
@@ -154,6 +162,8 @@ type AppOptions = {
   firstLaunch?: boolean;
   offerLedgerSync?: boolean;
   connectUnseededDevice?: boolean;
+  osUpdateEnabled?: boolean;
+  onRootGestureOption?: (enabled: boolean | undefined) => void;
 };
 
 /** Read-only users start on the portfolio; on first launch onboarding is the only screen. */
@@ -161,12 +171,18 @@ function renderApp({
   firstLaunch = false,
   offerLedgerSync = false,
   connectUnseededDevice = true,
+  osUpdateEnabled = false,
+  onRootGestureOption,
 }: AppOptions = {}) {
   const flow = (
     <Root.Screen
       name={NavigatorName.DeviceOnboarding}
       component={DeviceOnboardingNavigator}
       options={{ gestureEnabled: false }}
+      layout={({ options, children }) => {
+        onRootGestureOption?.(options.gestureEnabled);
+        return <>{children}</>;
+      }}
     />
   );
   return render(
@@ -187,6 +203,8 @@ function renderApp({
     {
       overrideInitialState: withFlagOverrides(
         {
+          ldmkOsUpdates: { enabled: true },
+          deviceOnboardingOsUpdate: { enabled: osUpdateEnabled },
           deviceOnboarding: {
             enabled: true,
             params: {
@@ -509,6 +527,204 @@ describe("device onboarding flow navigation", () => {
 
     expect(await screen.findByText("firmware update screen")).toBeVisible();
   });
+
+  it("should keep the updater selected at entry and return to the offer when Device XP closes", async () => {
+    const onRootGestureOption = jest.fn();
+    const { user, store } = renderApp({
+      firstLaunch: true,
+      osUpdateEnabled: true,
+      onRootGestureOption,
+    });
+    await startUnseededChecks(user, device);
+    act(() => {
+      store.dispatch(setOverride({ key: "deviceOnboardingOsUpdate", value: { enabled: false } }));
+    });
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+    await act(async () => device.reportAvailableFirmware());
+    await user.press(await screen.findByTestId("os-update-whats-new-back-button"));
+
+    answerWelcome(device);
+    device.acceptToggle();
+    await waitFor(() => act(() => device.passGenuineCheck()));
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    expect(await screen.findByTestId(updateOfferTestIds.offerUpdate)).toBeVisible();
+    expect(store.getState().deviceOsUpdate.osUpdates).toEqual([]);
+    expect(onRootGestureOption).toHaveBeenLastCalledWith(false);
+  });
+
+  it("should not open another device's path if Redux changes before the updater mounts", async () => {
+    const { user, store } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
+    await startUnseededChecks(user, device);
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+    const otherPath = [mockOsUpdate()];
+    const unsubscribe = store.subscribe(() => {
+      if (!store.getState().deviceOsUpdate.osUpdates.length) return;
+      unsubscribe();
+      store.dispatch(setOsUpdates(otherPath));
+    });
+    await act(async () => device.reportAvailableFirmware());
+
+    expect(store.getState().deviceOsUpdate.osUpdates).toBe(otherPath);
+    expect(screen.queryByTestId("os-update-whats-new-screen")).toBeNull();
+    answerWelcome(device);
+    device.acceptToggle();
+    await waitFor(() => act(() => device.passGenuineCheck()));
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    expect(await screen.findByTestId(updateOfferTestIds.offerUpdate)).toBeVisible();
+  });
+
+  it("should return to the offer if Redux is cleared before Device XP can start", async () => {
+    const { user, store } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
+    await startUnseededChecks(user, device);
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+    await act(async () => device.reportAvailableFirmware());
+    const start = await screen.findByTestId("os-update-whats-new-start-button");
+
+    act(() => {
+      store.dispatch(clearOsUpdates());
+    });
+    jest.spyOn(device.dmk, "getConnectedDevice").mockImplementationOnce(() => {
+      throw new Error("Session disconnected");
+    });
+    await user.press(start);
+
+    answerWelcome(device);
+    device.acceptToggle();
+    await waitFor(() => act(() => device.passGenuineCheck()));
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    expect(await screen.findByTestId(updateOfferTestIds.offerUpdate)).toBeVisible();
+  });
+
+  it("should prompt for unlock and resume the same update when the Ledger locks after the offer", async () => {
+    const { user } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
+    await startUnseededChecks(user, device);
+    await waitFor(() => act(() => device.reportAvailableFirmware()));
+    await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+
+    act(() => device.requestFirmwareUnlock());
+    const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
+      productName: "Ledger Stax",
+    });
+    expect(await screen.findByText(unlockTitle)).toBeVisible();
+    expect(screen.queryByTestId("os-update-whats-new-screen")).toBeNull();
+
+    await act(async () => device.reportAvailableFirmware());
+    expect(await screen.findByTestId("os-update-whats-new-screen")).toBeVisible();
+    expect(screen.queryByText(unlockTitle)).toBeNull();
+  });
+
+  it.each([true, false])(
+    "should recheck the rebooted Ledger after Device XP success (seeded=%s)",
+    async seeded => {
+      const onRootGestureOption = jest.fn();
+      const { user, store } = renderApp({
+        firstLaunch: true,
+        osUpdateEnabled: true,
+        onRootGestureOption,
+      });
+      if (seeded) {
+        answerSeeded(device);
+        await user.press(await screen.findByTestId("onboarding-setupLedger"));
+        showStax(device);
+        await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
+        await user.press(await screen.findByTestId(checksTestIds.start));
+        await waitFor(() => act(() => device.passGenuineCheck()));
+      } else {
+        await startUnseededChecks(user, device);
+      }
+      await waitFor(() => act(() => device.reportAvailableFirmware()));
+      await user.press(
+        seeded
+          ? await screen.findByText(updateNow())
+          : await screen.findByTestId(updateOfferTestIds.offerUpdate),
+      );
+      await act(async () => device.reportAvailableFirmware());
+      const run = jest.spyOn(OsUpdatesOrchestratorUseCase.prototype, "execute").mockReturnValue({
+        start: jest.fn(),
+        stop: jest.fn(),
+        subscribe: listener => {
+          listener({
+            step: OsUpdatesSteps.APPLY_UPDATES,
+            state: {
+              type: ApplyUpdatesStateType.UPDATES_APPLIED,
+              osVersion: "2.0.0",
+              restoreResult: undefined,
+            },
+          });
+          return { unsubscribe: jest.fn() };
+        },
+      });
+      try {
+        jest.mocked(track).mockClear();
+        await user.press(await screen.findByTestId("os-update-whats-new-start-button"));
+        expect(await screen.findByTestId("os-update-applied-screen")).toBeVisible();
+        expect(
+          jest.mocked(track).mock.calls.find(([event]) => event === "osupdate_started")?.[1],
+        ).toMatchObject({
+          origin: "onboarding",
+          phase: seeded ? "afterSetup" : "beforeSetup",
+          osVersionFrom: "1.4.0",
+        });
+        expect(run).toHaveBeenCalledWith(
+          expect.objectContaining({
+            connectedDevice: expect.objectContaining({ sessionId: device.sessionId }),
+          }),
+        );
+      } finally {
+        run.mockRestore();
+      }
+      act(() => device.unplug());
+      const actions = jest.mocked(device.dmk.executeDeviceAction).mockClear();
+      device.setSession("rebooted");
+      jest.mocked(trackPage).mockClear();
+      const nextPath = [mockOsUpdate()];
+      act(() => {
+        store.dispatch(setOsUpdates(nextPath));
+      });
+      await user.press(await screen.findByText(i18n.t("osUpdates.actions.finish")));
+      expect(store.getState().deviceOsUpdate.osUpdates).toBe(nextPath);
+      expect(onRootGestureOption).toHaveBeenLastCalledWith(false);
+      act(() => device.show());
+      device.answerState({
+        isOnboarded: seeded,
+        onboardingState: seeded ? OnboardingStep.Ready : OnboardingStep.WelcomeScreen1,
+        seVersion: "2.0.0",
+        numberOfWords: 24,
+        currentWordIndex: 0,
+      });
+      if (!seeded) device.acceptToggle();
+      const active = expect.objectContaining({ sessionId: "rebooted" });
+      await waitFor(() => expect(actions).toHaveBeenNthCalledWith(1, active));
+      act(() => device.passGenuineCheck());
+      await waitFor(() => expect(actions).toHaveBeenNthCalledWith(2, active));
+      act(() => device.reportFirmwareUpToDate());
+      device.acceptToggle();
+      if (seeded) {
+        await user.press(await screen.findByTestId(checksTestIds.continue));
+      } else {
+        device.answerState({
+          onboardingState: OnboardingStep.ChooseName,
+          seVersion: "2.0.0",
+          numberOfWords: 24,
+          currentWordIndex: 0,
+        });
+      }
+      const nextScreen = seeded
+        ? await screen.findByText("portfolio")
+        : await screen.findByTestId(stageTitleTestId("naming"), {}, { timeout: 5000 });
+      expect(nextScreen).toBeVisible();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(seeded);
+      expect(jest.mocked(trackPage).mock.calls.map(([page]) => page.props)).toContainEqual(
+        expect.objectContaining({
+          onboardingDeviceVersion: "1.4.0",
+          updatedDeviceVersion: "2.0.0",
+        }),
+      );
+    },
+  );
 
   it("should only leave unseeded checks after confirming Close during the OS reboot", async () => {
     const { user, store } = renderApp({ firstLaunch: true });

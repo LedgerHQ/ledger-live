@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { clearOsUpdates, selectOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
 import {
   isFirmwareUpdateDelegated,
   useFirmwareUpdateHandover,
@@ -12,21 +13,28 @@ import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/h
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, ScreenName } from "~/const";
+import { useDispatch, useStore } from "~/context/hooks";
+import type { DeviceOnboardingNavigatorParamList } from "../navigation/types";
+import { useOnboardingOsUpdateEnabled } from "./DeviceOnboardingProvider";
+import { useOnboardingOsUpdatePath, type UpdatePath } from "./useOnboardingOsUpdatePath";
 
 type UseFirmwareUpdateHandoverInput = {
   device: Device | null;
   isDeviceOnboarded: boolean;
   machineState: string | null;
   currentSessionId: string | null;
+  offerSessionId?: string;
+  osVersionFrom?: string;
   send: (event: HostOnboardingEvent) => void;
   onReconnectRequired: (result: { updated?: boolean }) => void;
 };
 
-type BaseNavigation = NativeStackNavigationProp<
-  BaseNavigatorStackParamList,
-  keyof BaseNavigatorStackParamList,
+type OnboardingNavigation = NativeStackNavigationProp<
+  DeviceOnboardingNavigatorParamList,
+  ScreenName.DeviceOnboardingFunnel,
   typeof BASE_NAVIGATOR_ID
 >;
+type BaseNavigation = NativeStackNavigationProp<BaseNavigatorStackParamList>;
 
 type FirmwareAvailable = ReturnType<typeof useGetLatestAvailableFirmware>["state"];
 
@@ -52,18 +60,26 @@ export function useFirmwareUpdateHandoverAdapter({
   isDeviceOnboarded,
   machineState,
   currentSessionId,
+  offerSessionId,
+  osVersionFrom,
   send,
   onReconnectRequired,
 }: UseFirmwareUpdateHandoverInput) {
-  const navigation = useNavigation<BaseNavigation>();
-  const baseNavigation = navigation.getParent<BaseNavigation>(BASE_NAVIGATOR_ID) ?? navigation;
+  const navigation = useNavigation<OnboardingNavigation>();
   const delegated = isFirmwareUpdateDelegated(machineState);
-  const returnRef = useRef<FirmwareUpdateFlowHandlers | null>(null);
+  const returnRef = useRef<(() => void) | null>(null);
+  const dispatch = useDispatch();
+  const store = useStore();
+  const osUpdateEnabled = useOnboardingOsUpdateEnabled();
+  const { path, unlockRequired } = useOnboardingOsUpdatePath(
+    osUpdateEnabled && delegated,
+    currentSessionId === offerSessionId ? currentSessionId : null,
+  );
 
   const { state } = useGetLatestAvailableFirmware({
     deviceId: device?.deviceId ?? "",
     deviceName: device?.deviceName ?? null,
-    isHookEnabled: delegated && device !== null,
+    isHookEnabled: !osUpdateEnabled && delegated && device !== null,
   });
   const { deviceInfo, firmwareUpdateContext, status } = state;
   const latestFirmware = useMemo(
@@ -72,37 +88,73 @@ export function useFirmwareUpdateHandoverAdapter({
   );
 
   const openFirmwareUpdate = useCallback(
-    (update: MobileFirmwareUpdate, handlers: FirmwareUpdateFlowHandlers) => {
+    (update: MobileFirmwareUpdate | UpdatePath, handlers: FirmwareUpdateFlowHandlers) => {
       if (!device) return;
-      returnRef.current = handlers;
-      baseNavigation.push(ScreenName.FirmwareUpdate, {
+      if ("osUpdates" in update) {
+        dispatch(setOsUpdates(update.osUpdates));
+        const isCurrentPath = () => selectOsUpdates(store.getState()) === update.osUpdates;
+        const clearPath = () => {
+          if (isCurrentPath()) dispatch(clearOsUpdates());
+        };
+        const onRefocus = () => {
+          clearPath();
+          handlers.onRefocus();
+        };
+        returnRef.current = onRefocus;
+        navigation.push(ScreenName.DeviceOnboardingOsUpdate, {
+          device,
+          isCurrentPath,
+          onboarding: {
+            sessionId: update.sessionId,
+            phase: isDeviceOnboarded ? "afterSetup" : "beforeSetup",
+            osVersionFrom,
+          },
+          onBackFromUpdate: step => {
+            if (returnRef.current !== onRefocus) return;
+            returnRef.current = null;
+            handlers.onLeaveUpdateFlow({ updated: step === "completed" }, () => {
+              clearPath();
+              navigation.goBack();
+            });
+          },
+        });
+        return;
+      }
+      returnRef.current = handlers.onRefocus;
+      const parent = navigation.getParent<BaseNavigation | undefined>(BASE_NAVIGATOR_ID);
+      const params = {
         device,
         deviceInfo: update.deviceInfo,
         firmwareUpdateContext: update.firmwareUpdateContext,
         onBackFromUpdate: (updateStep?: string) =>
           handlers.onLeaveUpdateFlow({ updated: updateStep === "completed" }, () =>
-            baseNavigation.goBack(),
+            (parent ?? navigation).goBack(),
           ),
         isBeforeOnboarding: true,
         isDeviceOnboarded,
-      });
+      };
+      if (parent) parent.push(ScreenName.FirmwareUpdate, params);
+      else navigation.push(ScreenName.FirmwareUpdate, params);
     },
-    [baseNavigation, device, isDeviceOnboarded],
+    [device, dispatch, isDeviceOnboarded, navigation, osVersionFrom, store],
   );
 
   useFocusEffect(
     useCallback(() => {
-      returnRef.current?.onRefocus();
+      const onRefocus = returnRef.current;
+      returnRef.current = null;
+      onRefocus?.();
     }, []),
   );
 
-  return useFirmwareUpdateHandover({
+  const { close } = useFirmwareUpdateHandover<MobileFirmwareUpdate | UpdatePath>({
     machineState,
     currentSessionId,
     hasDevice: device !== null,
-    latestFirmware,
+    latestFirmware: osUpdateEnabled ? path : latestFirmware,
     openFirmwareUpdate,
     send,
     onReconnectRequired,
   });
+  return { close, unlockRequired };
 }

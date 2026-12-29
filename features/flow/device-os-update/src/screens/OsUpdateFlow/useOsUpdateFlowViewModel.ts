@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useStore } from "react-redux";
+import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { clearOsUpdates, selectOsUpdates, setHasBackup } from "@domain/entity-device-os-update";
 import { findLastConnectedDevice } from "@features/platform-device-kit";
 import { useOsUpdatePorts } from "../../hooks/OsUpdatePortsProvider";
 import { OsUpdateFlowMode } from "../../types/OsUpdateFlowMode";
 import type { OsUpdateDevice } from "../../types/OsUpdateDevice";
+import type { OsUpdateOnboarding } from "../../types/OsUpdateOnboarding";
 import { OS_RELEASE_NOTES_URLS } from "../../utils/urls";
 
 export type OsUpdateFlowProps = Readonly<{
   device: OsUpdateDevice;
   mode?: OsUpdateFlowMode;
+  onboarding?: OsUpdateOnboarding;
+  isCurrentPath?: () => boolean;
+  onCompleted?: () => void;
   /** Leaves the flow from its What's new screen, before it starts. */
   onClose: () => void;
   /**
@@ -19,9 +24,21 @@ export type OsUpdateFlowProps = Readonly<{
   onReconnect: (device: OsUpdateDevice | undefined) => void;
 }>;
 
+function getOnboardingSession(dmk: DeviceManagementKit, sessionId: string) {
+  try {
+    const connectedDevice = dmk.getConnectedDevice({ sessionId });
+    return connectedDevice.sessionId === sessionId ? connectedDevice : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useOsUpdateFlowViewModel({
   device,
   mode,
+  onboarding,
+  isCurrentPath,
+  onCompleted: notifyCompleted,
   onClose,
   onReconnect,
 }: OsUpdateFlowProps) {
@@ -33,11 +50,17 @@ export function useOsUpdateFlowViewModel({
   const { dmk, backupStorage, getDeviceModel, getLastSeenOsVersion, keepScreenAwake, openUrl } =
     useOsUpdatePorts();
 
-  const resolvedOsUpdates = useSelector(selectOsUpdates);
-  const [osUpdates] = useState(hasNoResolvedUpdate ? [] : resolvedOsUpdates);
+  const store = useStore<Parameters<typeof selectOsUpdates>[0]>();
+  const [osUpdates] = useState(() =>
+    hasNoResolvedUpdate || isCurrentPath?.() === false ? [] : selectOsUpdates(store.getState()),
+  );
+  const sessionId = onboarding?.sessionId;
   const connectedDevice = useMemo(
-    () => findLastConnectedDevice(dmk, { wired: device.wired }),
-    [dmk, device.wired],
+    () =>
+      sessionId === undefined
+        ? findLastConnectedDevice(dmk, { wired: device.wired })
+        : getOnboardingSession(dmk, sessionId),
+    [dmk, device.wired, sessionId],
   );
   const { modelId } = device;
 
@@ -57,11 +80,20 @@ export function useOsUpdateFlowViewModel({
   }, [canRun, reconnectToMyLedger]);
 
   const onCompleted = useCallback(() => {
-    dispatch(setHasBackup(false));
-    dispatch(clearOsUpdates());
-  }, [dispatch]);
+    if (!onboarding || selectOsUpdates(store.getState()) === osUpdates) {
+      dispatch(setHasBackup(false));
+      dispatch(clearOsUpdates());
+    }
+    notifyCompleted?.();
+  }, [dispatch, onboarding, store, osUpdates, notifyCompleted]);
 
-  const onConfirmStart = useCallback(() => setIsStarted(true), []);
+  const onConfirmStart = useCallback(() => {
+    if (sessionId !== undefined && !getOnboardingSession(dmk, sessionId)) {
+      reconnectToMyLedger();
+      return;
+    }
+    setIsStarted(true);
+  }, [dmk, sessionId, reconnectToMyLedger]);
 
   const onOpenReleaseNotes = useCallback(
     () => openUrl(OS_RELEASE_NOTES_URLS[modelId]),
@@ -102,8 +134,9 @@ export function useOsUpdateFlowViewModel({
             analyticsModelId: getDeviceModel(modelId).analyticsModelId,
             wired: device.wired,
             mode,
+            onboardingPhase: onboarding?.phase,
             updateCount: isDeviceRecovery ? undefined : osUpdates.length,
-            osVersionFrom: getLastSeenOsVersion(modelId),
+            osVersionFrom: onboarding ? onboarding.osVersionFrom : getLastSeenOsVersion(modelId),
             osVersionTo: latestOsUpdate?.finalFirmware.version,
             isStarted,
           }
@@ -115,6 +148,7 @@ export function useOsUpdateFlowViewModel({
       modelId,
       device.wired,
       mode,
+      onboarding,
       isDeviceRecovery,
       osUpdates,
       latestOsUpdate,

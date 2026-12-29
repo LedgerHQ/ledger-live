@@ -25,6 +25,13 @@ export type UnsupportedUpdateSlotProps = Readonly<{
   isOpen: boolean;
   isUsbRequired: boolean;
   productName: string;
+  osUpdate?: Readonly<{
+    modelId: DeviceModelId;
+    wired: boolean;
+    phase: "beforeSetup" | "afterSetup";
+    current: string;
+    available: string;
+  }>;
   onClose: () => void;
   /** The user closed it (header, backdrop or Close button), not code. */
   onClosePressed?: () => void;
@@ -63,6 +70,11 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   /** The localized "contact support" article the support webview opens. */
   getContactSupportUrl: (locale: string) => string;
   setupInfoUrls: Readonly<{ faq: string; recoveryPhrase: string }>;
+  isOsUpdateSupported?: (input: {
+    modelId: DeviceModelId;
+    wired: boolean;
+    version: string;
+  }) => boolean;
   isBleUpdateSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */

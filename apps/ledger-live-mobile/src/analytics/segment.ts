@@ -589,6 +589,8 @@ const extraProperties = async (store: AppStore) => {
     recoverV2,
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
+    deviceOnboardingOsUpdate:
+      analyticsFeatureFlagMethod?.("deviceOnboardingOsUpdate")?.enabled ?? false,
   };
 };
 

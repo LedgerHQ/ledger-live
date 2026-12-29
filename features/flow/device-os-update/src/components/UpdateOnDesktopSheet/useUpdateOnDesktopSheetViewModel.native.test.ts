@@ -51,6 +51,20 @@ describe("useUpdateOnDesktopSheetViewModel", () => {
     });
   });
 
+  it("should tag the unsupported update and its dismissal during onboarding", () => {
+    const { result } = renderHook(() =>
+      useUpdateOnDesktopSheetViewModel({ ...props, onboardingPhase: "afterSetup" }),
+    );
+    act(() => result.current.onGotIt());
+
+    const context = expect.objectContaining({ origin: "onboarding", phase: "afterSetup" });
+    expect(trackPage).toHaveBeenCalledWith({
+      category: OsUpdatePage.UPDATE_ON_DESKTOP,
+      props: context,
+    });
+    expect(track).toHaveBeenCalledWith("button_clicked", context);
+  });
+
   it("leaves the versions out of the events when they are unknown", () => {
     renderHook(() =>
       useUpdateOnDesktopSheetViewModel({

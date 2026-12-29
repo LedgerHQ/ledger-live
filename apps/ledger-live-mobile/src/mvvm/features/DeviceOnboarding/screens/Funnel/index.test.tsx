@@ -28,6 +28,7 @@ jest.mock("@react-navigation/native", () => ({
 
 jest.mock("LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider", () => ({
   useDeviceOnboardingSession: jest.fn(),
+  useOnboardingOsUpdateEnabled: () => false,
   useDeviceOnboardingHost: (_host: DeviceOnboardingHost) => undefined,
 }));
 

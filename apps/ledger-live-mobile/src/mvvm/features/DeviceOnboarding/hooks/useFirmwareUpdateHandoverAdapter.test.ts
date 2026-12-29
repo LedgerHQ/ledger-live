@@ -1,15 +1,23 @@
 import type { HostOnboardingEvent } from "@features/platform-device-onboarding";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { useLayoutEffect } from "react";
-import { act, renderHook, waitFor } from "@tests/test-renderer";
+import { createElement, useLayoutEffect } from "react";
+import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
+import { mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
+import { selectOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
+import { setOverride } from "@shared/feature-flags";
+import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { ScreenName, BASE_NAVIGATOR_ID } from "~/const";
+import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
+import type { DeviceOnboardingNavigatorParamList } from "../navigation/types";
+import { DeviceOnboardingProvider, useOnboardingOsUpdateEnabled } from "./DeviceOnboardingProvider";
 import { useFirmwareUpdateHandoverAdapter } from "./useFirmwareUpdateHandoverAdapter";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 
 const mockPush = jest.fn();
 const mockGoBack = jest.fn();
 const mockCurrentPush = jest.fn();
+const mockCurrentGoBack = jest.fn();
 let mockFocusCallback: (() => void) | null = null;
 
 type ParentNavigation = {
@@ -26,11 +34,21 @@ jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({
     push: mockCurrentPush,
+    goBack: mockCurrentGoBack,
     getParent: (id?: string) => mockGetParent(id),
   }),
   useFocusEffect: (callback: () => void) => {
     mockFocusCallback = callback;
   },
+}));
+
+jest.mock("@ledgerhq/live-dmk-mobile", () => ({
+  ...jest.requireActual("@ledgerhq/live-dmk-mobile"),
+  useDeviceManagementKit: jest.fn(),
+}));
+
+jest.mock("./useLeaveOnboarding", () => ({
+  useLeaveOnboarding: () => jest.fn(),
 }));
 
 jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware", () => ({
@@ -398,6 +416,213 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
 });
 
 const delegated = "checks.firmwareUpdateDelegated";
+
+const innerWrapper = ({ children }: React.PropsWithChildren) =>
+  createElement(DeviceOnboardingProvider, null, children);
+
+describe("onboarding OS update session", () => {
+  it.each([
+    [false, false, false],
+    [false, true, false],
+    [true, false, false],
+    [true, true, true],
+    [true, undefined, false],
+    [undefined, true, false],
+  ])(
+    "should gate Device XP for ldmkOsUpdates=%s and deviceOnboardingOsUpdate=%s",
+    (ldmk, onboarding, enabled) => {
+      const { result, store } = renderHook(useOnboardingOsUpdateEnabled, {
+        innerWrapper,
+        overrideInitialState: withFlagOverrides({
+          ...(ldmk === undefined ? {} : { ldmkOsUpdates: { enabled: ldmk } }),
+          ...(onboarding === undefined
+            ? {}
+            : { deviceOnboardingOsUpdate: { enabled: onboarding } }),
+        }),
+      });
+      expect(result.current).toBe(enabled);
+      act(() => {
+        store.dispatch(setOverride({ key: "ldmkOsUpdates", value: { enabled: true } }));
+        store.dispatch(
+          setOverride({ key: "deviceOnboardingOsUpdate", value: { enabled: !enabled } }),
+        );
+      });
+      expect(result.current).toBe(enabled);
+    },
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFirmwareState("idle");
+  });
+
+  it.each([false, true])(
+    "should stage the ordered path before opening Device XP (onboarded=%s)",
+    async onboarded => {
+      const { scripted, store } = renderOsUpdate(onboarded);
+      const last = mockOsUpdate();
+      const first = mockOsUpdate({ finalFirmware: { ...last.finalFirmware, version: "1.5.0" } });
+      const updates = [first, last];
+      mockCurrentPush.mockImplementationOnce(() => {
+        expect(selectOsUpdates(store.getState())).toEqual(updates);
+      });
+      expect(mockedUseGetLatestAvailableFirmware).toHaveBeenCalledWith(
+        expect.objectContaining({ isHookEnabled: false }),
+      );
+      expect(scripted.dmk.executeDeviceAction).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: scripted.sessionId }),
+      );
+      await act(async () => scripted.reportAvailableFirmware(updates));
+      expect(mockCurrentPush).toHaveBeenCalledWith(ScreenName.DeviceOnboardingOsUpdate, {
+        device,
+        isCurrentPath: expect.any(Function),
+        onboarding: {
+          sessionId: scripted.sessionId,
+          phase: onboarded ? "afterSetup" : "beforeSetup",
+          osVersionFrom: "1.4.0",
+        },
+        onBackFromUpdate: expect.any(Function),
+      });
+    },
+  );
+
+  it("should reconnect once when Device XP completes and the funnel regains focus", async () => {
+    const { scripted, send, onReconnectRequired } = renderOsUpdate(true);
+    await act(async () => scripted.reportAvailableFirmware());
+    returnFromOsUpdate("completed");
+    expect(mockCurrentGoBack).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("should clear the path and report a single close without a decline", async () => {
+    const { scripted, store, send, onReconnectRequired } = renderOsUpdate();
+    await act(async () => scripted.reportAvailableFirmware());
+    returnFromOsUpdate("start");
+    expect(mockCurrentGoBack).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
+    expect(selectOsUpdates(store.getState())).toEqual([]);
+    expect(onReconnectRequired).not.toHaveBeenCalled();
+  });
+
+  it("should clear the staged path once when focus returns without a result", async () => {
+    const { scripted, store, send, onReconnectRequired } = renderOsUpdate();
+    await act(async () => scripted.reportAvailableFirmware());
+    expect(selectOsUpdates(store.getState())).toHaveLength(1);
+
+    act(() => mockFocusCallback?.());
+    returnFromOsUpdate("completed");
+
+    expect(selectOsUpdates(store.getState())).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
+    expect(mockCurrentGoBack).not.toHaveBeenCalled();
+    expect(onReconnectRequired).not.toHaveBeenCalled();
+  });
+
+  it("should preserve another attempt's path when focus returns without a result", async () => {
+    const { scripted, store } = renderOsUpdate();
+    await act(async () => scripted.reportAvailableFirmware());
+    const otherPath = [mockOsUpdate()];
+    act(() => {
+      store.dispatch(setOsUpdates(otherPath));
+      mockFocusCallback?.();
+    });
+    expect(selectOsUpdates(store.getState())).toBe(otherPath);
+  });
+
+  it("should cancel a pending device action when the user leaves the offer", async () => {
+    const { scripted, input, rerender, send } = renderOsUpdate();
+    const action = jest.mocked(scripted.dmk.executeDeviceAction).mock.results[0].value;
+    input.machineState = "checks.firmwareUpdateOffered";
+    rerender(undefined);
+
+    expect(action.cancel).toHaveBeenCalledTimes(1);
+    await act(async () => scripted.reportAvailableFirmware());
+    expect(mockCurrentPush).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("should return to onboarding when the session disappears before the action starts", async () => {
+    const scripted = createScriptedTestDevice();
+    jest.mocked(scripted.dmk.executeDeviceAction).mockImplementationOnce(() => {
+      throw new Error("Session disconnected");
+    });
+    const { send } = renderOsUpdate(false, scripted);
+
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "neverOpened",
+      }),
+    );
+    expect(mockCurrentPush).not.toHaveBeenCalled();
+  });
+
+  it.each(["empty", "failed", "stale"])(
+    "should return without opening the updater when the path is %s",
+    async outcome => {
+      const { scripted, send, store, rerender, input } = renderOsUpdate();
+      if (outcome === "stale") {
+        input.currentSessionId = "replacement";
+        rerender(undefined);
+        await act(async () => scripted.reportAvailableFirmware());
+      } else if (outcome === "empty") {
+        await act(async () => scripted.reportFirmwareUpToDate());
+      } else {
+        await act(async () => scripted.failFirmwareCheck());
+      }
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "neverOpened",
+      });
+      expect(mockCurrentPush).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(selectOsUpdates(store.getState())).toEqual([]);
+    },
+  );
+});
+
+function renderOsUpdate(isDeviceOnboarded = false, scripted = createScriptedTestDevice()) {
+  jest.mocked(useDeviceManagementKit).mockReturnValue(scripted.dmk);
+  const send = jest.fn();
+  const onReconnectRequired = jest.fn();
+  const input = {
+    device,
+    isDeviceOnboarded,
+    currentSessionId: scripted.sessionId,
+    offerSessionId: scripted.sessionId,
+    osVersionFrom: "1.4.0",
+    machineState: isDeviceOnboarded ? "postSetupFirmware.firmwareUpdateDelegated" : delegated,
+    send,
+    onReconnectRequired,
+  };
+  const { store, rerender } = renderHook(() => useFirmwareUpdateHandoverAdapter(input), {
+    innerWrapper,
+    overrideInitialState: withFlagOverrides({
+      ldmkOsUpdates: { enabled: true },
+      deviceOnboardingOsUpdate: { enabled: true },
+    }),
+  });
+  return { scripted, input, send, onReconnectRequired, store, rerender };
+}
+
+function returnFromOsUpdate(step: "completed" | "start") {
+  const params: DeviceOnboardingNavigatorParamList[ScreenName.DeviceOnboardingOsUpdate] =
+    mockCurrentPush.mock.calls[0][1];
+  act(() => {
+    params.onBackFromUpdate(step);
+    mockFocusCallback?.();
+  });
+}
 
 function renderDelegated(
   send: (event: HostOnboardingEvent) => void,

@@ -7,6 +7,7 @@ type Input = Readonly<{
   wired: boolean;
   mode?: OsUpdateFlowMode;
   updateCount?: number;
+  onboardingPhase?: OsUpdateSharedProperties["phase"];
 }>;
 
 function getOsUpdateMode(mode: OsUpdateFlowMode | undefined): OsUpdateMode {
@@ -31,6 +32,7 @@ export function getSharedAnalytics({
   wired,
   mode,
   updateCount,
+  onboardingPhase,
 }: Input): OsUpdateSharedProperties {
   return {
     platform: OS_UPDATE_ANALYTICS_PLATFORM,
@@ -38,5 +40,6 @@ export function getSharedAnalytics({
     transport: wired ? OsUpdateTransport.USB : OsUpdateTransport.BLE,
     mode: getOsUpdateMode(mode),
     ...(updateCount === undefined ? {} : { updateCount }),
+    ...(onboardingPhase && { origin: "onboarding", phase: onboardingPhase }),
   };
 }

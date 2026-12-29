@@ -4,6 +4,8 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import type { DeviceModelInfo } from "@ledgerhq/types-live";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { toDeviceActionModelId } from "@features/platform-device-action-content";
+import { isOsUpdateSupported } from "@features/platform-device-os-update";
+import { UpdateOnDesktopSheet } from "@features/flow-device-os-update/native";
 import type {
   CounterfeitWarningSlotProps,
   DeviceOnboardingFlowPorts,
@@ -26,6 +28,7 @@ import {
 import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
 import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
+import { useOnboardingOsUpdateEnabled } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
 import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
 import { useFeature } from "@features/platform-feature-flags";
 import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
@@ -67,8 +70,21 @@ function renderFirmwareUpdateAvailable(props: FirmwareUpdateAvailableSlotProps) 
   return <FirmwareUpdateAvailableDrawer {...props} />;
 }
 
-function renderUnsupportedUpdate(props: UnsupportedUpdateSlotProps) {
-  return <UnsupportedUpdateDrawer {...props} />;
+function renderUnsupportedUpdate({ osUpdate, ...props }: UnsupportedUpdateSlotProps) {
+  if (!osUpdate) return <UnsupportedUpdateDrawer {...props} />;
+  return (
+    <UpdateOnDesktopSheet
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      page="device onboarding"
+      onboardingPhase={osUpdate.phase}
+      productName={props.productName}
+      analyticsModelId={dmkToLedgerDeviceIdMap[osUpdate.modelId]}
+      wired={osUpdate.wired}
+      osVersionFrom={osUpdate.current}
+      osVersionTo={osUpdate.available}
+    />
+  );
 }
 
 function renderSkipLedgerSync({ onClose, onActivate, onSkip, ...props }: SkipLedgerSyncSlotProps) {
@@ -109,6 +125,7 @@ function renderQuitConfirmation(props: QuitConfirmationModel) {
 
 /** Mobile implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
+  const osUpdateEnabled = useOnboardingOsUpdateEnabled();
   const hasExperimentalHeader = useIsExperimentalHeaderVisible();
   const onOpenExperimentalSettings = useOpenExperimentalSettings();
   const counterfeitWarningEnabled = useFeature("lwmOnboardingCounterfeitWarning")?.enabled === true;
@@ -118,6 +135,7 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       getDeviceModel: getOnboardingDeviceModel,
       getContactSupportUrl,
       setupInfoUrls,
+      isOsUpdateSupported: osUpdateEnabled ? isOsUpdateSupported : undefined,
       isBleUpdateSupported: (device, version) =>
         isBleUpdateSupported(...withFirmware(device, version)),
       isNewFirmwareUpdateUxSupported: (device, version) =>
@@ -134,6 +152,6 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderPowerOnSheet,
       renderQuitConfirmation,
     }),
-    [hasExperimentalHeader, onOpenExperimentalSettings, counterfeitWarningEnabled],
+    [osUpdateEnabled, hasExperimentalHeader, onOpenExperimentalSettings, counterfeitWarningEnabled],
   );
 }
