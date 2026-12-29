@@ -1,5 +1,6 @@
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
+import { shouldCaptureDeviceLogs } from "@e2e-mobile/utils/DeviceArtifacts";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
@@ -33,6 +34,7 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:adbExecTimeout": 30_000,
       "appium:ensureWebviewsHavePages": true,
       "appium:disableWindowAnimation": true,
+      "appium:skipLogcatCapture": !shouldCaptureDeviceLogs(),
       "appium:autoGrantPermissions": true,
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
