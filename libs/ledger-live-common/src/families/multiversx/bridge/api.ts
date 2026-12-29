@@ -1,15 +1,19 @@
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
+import type { MultiversXCoinConfig } from "@ledgerhq/coin-multiversx/config";
 import { toMultiversXMode } from "@ledgerhq/coin-multiversx/logic";
+import { createNetworkApi } from "@ledgerhq/coin-multiversx/network/api";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import type {
   BridgeApi,
+  FamilyAccountShape,
   OptimisticOperationDescriptor,
 } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account } from "@ledgerhq/types-live";
+import { buildContext } from "../../../bridge/generic-coin-framework/api/context";
 
 export async function getTokenFromAsset(
   currency: CryptoCurrency,
@@ -43,6 +47,29 @@ export function computeIntentType(transaction: Record<string, unknown>): string 
   invariant(mode, `Unsupported MultiversX transaction mode: ${transaction.mode}`);
 
   return mode;
+}
+
+export function buildAccountShape(
+  currency: CryptoCurrency,
+): (address: string) => Promise<FamilyAccountShape> {
+  return async (address: string): Promise<FamilyAccountShape> => {
+    const config = await buildContext<MultiversXCoinConfig>(currency.id).config();
+    const api = createNetworkApi(config.apiEndpoint, config.delegationApiEndpoint);
+
+    const [details, delegations] = await Promise.all([
+      api.getAccountDetails(address),
+      api.getAccountDelegations(address),
+    ]);
+
+    return {
+      multiversxResources: {
+        delegations,
+        nonce: details.nonce,
+        // The legacy sync maps a missing value to false too.
+        isGuarded: Boolean(details.isGuarded),
+      },
+    };
+  };
 }
 
 /** app-multiversx needs the token's CAL descriptor to clear-sign an ESDT transfer: `../signer.ts` sends it. */
@@ -84,6 +111,7 @@ export function describeOptimisticOperation(
 
 export default function multiversxBridge(currency: CryptoCurrency): BridgeApi {
   return {
+    buildAccountShape: buildAccountShape(currency),
     getTokenFromAsset: (asset: AssetInfo) => getTokenFromAsset(currency, asset),
     getAssetFromToken,
     computeIntentType: (transaction: Record<string, unknown>) => computeIntentType(transaction),

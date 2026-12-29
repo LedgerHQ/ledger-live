@@ -4,9 +4,14 @@ import type { AssetInfo, Operation } from "@ledgerhq/coin-module-framework/api/t
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { CryptoAssetsStore } from "@ledgerhq/types-live";
+import { createNetworkApi, type MultiversXNetworkApi } from "@ledgerhq/coin-multiversx/network/api";
+import { buildDelegation } from "@ledgerhq/coin-multiversx/test/fixtures";
+import type { MultiversXDelegation } from "@ledgerhq/coin-multiversx/types";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { adaptCoreOperationToLiveOperation } from "../../../bridge/generic-coin-framework/utils";
 import { esdtToken } from "../__mocks__/esdt.mock";
 import multiversxBridge, {
+  buildAccountShape,
   getAssetFromToken,
   getTokenFromAsset,
   computeIntentType,
@@ -15,6 +20,9 @@ import multiversxBridge, {
 } from "./api";
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore");
+jest.mock("@ledgerhq/coin-multiversx/network/api", () => ({
+  createNetworkApi: jest.fn(),
+}));
 
 const multiversx = getCryptoCurrencyById("elrond");
 
@@ -51,6 +59,14 @@ function adaptSentOperation(feesPayer: string) {
     undefined,
     rule,
   );
+}
+
+function makeDelegation(contract: string, undelegated: [string, number][]): MultiversXDelegation {
+  return {
+    ...buildDelegation("1000000000000000000"),
+    contract,
+    userUndelegatedList: undelegated.map(([amount, seconds]) => ({ amount, seconds })),
+  };
 }
 
 describe("multiversx bridge", () => {
@@ -249,6 +265,90 @@ describe("multiversx bridge", () => {
 
     expect(bridge.stakingSupported).toBe(true);
     expect(bridge.usesStakingPositions).toBeUndefined();
+  });
+
+  describe("buildAccountShape", () => {
+    const getAccountDetails = jest.fn();
+    const getAccountDelegations = jest.fn();
+    const buildMultiversxAccountShape = buildAccountShape(multiversx);
+
+    beforeAll(() => {
+      LiveConfig.setConfig({
+        config_currency_elrond: {
+          type: "object",
+          default: {
+            apiEndpoint: "https://api.example",
+            delegationApiEndpoint: "https://delegations.example",
+          },
+        },
+      } as never);
+    });
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+
+      jest.mocked(createNetworkApi).mockReturnValue({
+        getAccountDetails,
+        getAccountDelegations,
+      } as unknown as MultiversXNetworkApi);
+
+      getAccountDetails.mockResolvedValue({ balance: "10", nonce: 42, isGuarded: true });
+    });
+
+    it("is the bridge's hook and reads the account from the configured endpoints", async () => {
+      getAccountDelegations.mockResolvedValue([]);
+
+      await multiversxBridge(multiversx).buildAccountShape?.(SENDER);
+
+      expect(createNetworkApi).toHaveBeenCalledTimes(1);
+      expect(createNetworkApi).toHaveBeenCalledWith(
+        "https://api.example",
+        "https://delegations.example",
+      );
+      expect(getAccountDetails).toHaveBeenCalledTimes(1);
+      expect(getAccountDetails).toHaveBeenCalledWith(SENDER);
+      expect(getAccountDelegations).toHaveBeenCalledTimes(1);
+      expect(getAccountDelegations).toHaveBeenCalledWith(SENDER);
+    });
+
+    it("keeps one delegation per contract, each with its own unbonding entries and timers", async () => {
+      const delegations = [
+        makeDelegation("erd1contract1", [
+          ["100", 3600],
+          ["200", 86400],
+        ]),
+        makeDelegation("erd1contract2", [["300", 0]]),
+      ];
+
+      getAccountDelegations.mockResolvedValue(delegations);
+
+      const shape = await buildMultiversxAccountShape(SENDER);
+
+      expect(shape).toEqual({
+        multiversxResources: { delegations, nonce: 42, isGuarded: true },
+      });
+    });
+
+    it("returns an empty delegation list for an account that does not stake", async () => {
+      getAccountDelegations.mockResolvedValue([]);
+
+      const shape = await buildMultiversxAccountShape(SENDER);
+
+      expect(shape).toEqual({
+        multiversxResources: { nonce: 42, delegations: [], isGuarded: true },
+      });
+    });
+
+    it("treats a missing Guardian flag as not guarded", async () => {
+      getAccountDetails.mockResolvedValue({ balance: "10", nonce: 42 });
+      getAccountDelegations.mockResolvedValue([]);
+
+      const shape = await buildMultiversxAccountShape(SENDER);
+
+      expect(shape).toEqual({
+        multiversxResources: { nonce: 42, delegations: [], isGuarded: false },
+      });
+    });
   });
 
   it("lets validateIntent report a refused fee estimation", () => {
