@@ -11,7 +11,7 @@ import { Track } from "@shared/analytics-react";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { COPY } from "./copy";
-import { StepProps, St, StepId, UndelegateVariant } from "./types";
+import { FlowKind, StepProps, St, StepId, UndelegateVariant } from "./types";
 import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
@@ -31,7 +31,7 @@ import {
 import {
   canPrepareUndelegation,
   getUndelegationPreparation,
-  type DeregistrationKind,
+  getVoteDelegationEffect,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import { TFunction } from "i18next";
@@ -43,14 +43,14 @@ type OwnProps = {
   onChangeStepId: (a: StepId) => void;
   params: {
     account: CardanoAccount;
-    kind?: DeregistrationKind;
+    kind?: FlowKind;
   };
   name: string;
 };
 type FlowProps = Omit<OwnProps, "params"> & {
   liveAccount: CardanoAccount;
   variant: UndelegateVariant;
-  kind: DeregistrationKind;
+  kind: FlowKind;
   preparation: UndelegationPreparation;
   onPrepareUndelegation: (() => void) | undefined;
 };
@@ -90,20 +90,39 @@ const FLOWS = {
     steps: makeSteps(StepPrepareSummary),
     transaction: { mode: "voteDelegate", voteTarget: { type: "abstain" } },
   },
-  undelegate: {
+  execute: {
     steps: makeSteps(StepSummary),
     transaction: { mode: "undelegate" },
   },
 } as const satisfies Record<UndelegateVariant, unknown>;
 
 const canSign = (variant: UndelegateVariant, preparation: UndelegationPreparation): boolean =>
-  variant === "undelegate" ? preparation === "notNeeded" : canPrepareUndelegation(preparation);
+  variant === "execute" ? preparation === "notNeeded" : canPrepareUndelegation(preparation);
 
 const getRewards = (account: AccountLike): BigNumber =>
   (account as CardanoAccount).cardanoResources.delegation?.rewards ?? new BigNumber(0);
 
 const getPoolId = (account: AccountLike): string | undefined =>
   (account as CardanoAccount).cardanoResources.delegation?.poolId;
+
+const needsNewReview = (
+  kind: FlowKind,
+  reviewed: AccountLike | undefined | null,
+  current: CardanoAccount,
+): boolean => {
+  const isClaim = kind === "claimRewards";
+  // An effective vote delegation needs no preparation, so it does not report pending operations.
+  if (isClaim && current.pendingOperations.length > 0) return true;
+  if (!reviewed) return false;
+  // The withdrawal must match the rewards exactly.
+  if (!getRewards(reviewed).eq(getRewards(current))) return true;
+  if (!isClaim) return getPoolId(reviewed) !== getPoolId(current);
+  // The summary must show the warning about an unknown vote delegation before the user signs.
+  return (
+    getVoteDelegationEffect(current) === "unknown" &&
+    getVoteDelegationEffect(reviewed as CardanoAccount) !== "unknown"
+  );
+};
 
 const mapStateToProps = createStructuredSelector({
   device: getCurrentDevice,
@@ -128,9 +147,11 @@ const FlowBody = ({
   name,
 }: Props) => {
   const flow = FLOWS[variant];
+  const isClaim = kind === "claimRewards";
   const { titleKey, prepareKey } = COPY[kind];
   const [optimisticOperation, setOptimisticOperation] = useState<Operation | null>(null);
   const [transactionError, setTransactionError] = useState<Error | null>(null);
+  const [errorTime, setErrorTime] = useState(0);
   const [signed, setSigned] = useState(false);
   const dispatch = useDispatch();
   const bridge = useAccountBridge<CardanoTransaction>(liveAccount, undefined);
@@ -148,7 +169,10 @@ const FlowBody = ({
     const transaction = bridge.createTransaction(liveAccount);
     return {
       account: liveAccount,
-      transaction: bridge.updateTransaction(transaction, flow.transaction),
+      transaction: bridge.updateTransaction(
+        transaction,
+        isClaim && variant === "execute" ? { mode: "claimReward" } : flow.transaction,
+      ),
     };
   });
 
@@ -158,10 +182,7 @@ const FlowBody = ({
     updateTransaction(transaction => ({ ...transaction, protocolParams: undefined }));
   }, [stepId, account, liveAccount, updateAccount, updateTransaction]);
 
-  // The withdrawal must match the rewards exactly.
-  const haveRewardsChanged = !!account && !getRewards(account).eq(getRewards(liveAccount));
-  const hasPoolChanged = !!account && getPoolId(account) !== getPoolId(liveAccount);
-  const isReviewOutdated = variant === "undelegate" && (haveRewardsChanged || hasPoolChanged);
+  const isReviewOutdated = variant === "execute" && needsNewReview(kind, account, liveAccount);
   const isOutdated =
     stepId === "connectDevice" && !signed && (isReviewOutdated || !canSign(variant, preparation));
   const shownStepId = isOutdated ? "summary" : stepId;
@@ -186,6 +207,7 @@ const FlowBody = ({
       logger.critical(error);
     }
     setTransactionError(error);
+    setErrorTime(Date.now());
   }, []);
   const handleOperationBroadcasted = useCallback(
     (optimisticOperation: Operation) => {
@@ -207,6 +229,8 @@ const FlowBody = ({
   } else if (bridgeError) {
     errorSteps.push(0);
   }
+  // A rejected claim offers to replace the vote delegation only after a sync.
+  const isAwaitingClaimSync = isClaim && liveAccount.lastSyncDate.getTime() <= errorTime;
   const stepperProps = {
     title: t(variant === "prepare" ? `${prepareKey}.title` : titleKey),
     device,
@@ -235,7 +259,7 @@ const FlowBody = ({
     variant,
     kind,
     preparation,
-    onPrepareUndelegation,
+    onPrepareUndelegation: isAwaitingClaimSync ? undefined : onPrepareUndelegation,
   };
   return (
     <Stepper {...stepperProps}>
@@ -256,11 +280,12 @@ const Body = ({ params, stepId, onChangeStepId, ...props }: OwnProps) => {
 
   const [replaceUnknownVote, setReplaceUnknownVote] = useState(false);
   const preparation = getUndelegationPreparation(liveAccount, { replaceUnknownVote });
-  const requiredVariant = preparation === "notNeeded" ? "undelegate" : "prepare";
+  const requiredVariant = preparation === "notNeeded" ? "execute" : "prepare";
   const [variant, setVariant] = useState<UndelegateVariant>(requiredVariant);
   if (stepId === "summary" && variant !== requiredVariant) setVariant(requiredVariant);
 
   const canReplaceUnknownVote =
+    variant === "execute" &&
     preparation === "notNeeded" &&
     getUndelegationPreparation(liveAccount, { replaceUnknownVote: true }) !== "notNeeded";
   const handlePrepareUndelegation = useCallback(() => {
@@ -281,7 +306,10 @@ const Body = ({ params, stepId, onChangeStepId, ...props }: OwnProps) => {
         preparation={preparation}
         onPrepareUndelegation={canReplaceUnknownVote ? handlePrepareUndelegation : undefined}
       />
-      <Track onUnmount event="CloseModalDelegation" />
+      <Track
+        onUnmount
+        event={kind === "claimRewards" ? "CloseModalClaimRewards" : "CloseModalDelegation"}
+      />
     </>
   );
 };

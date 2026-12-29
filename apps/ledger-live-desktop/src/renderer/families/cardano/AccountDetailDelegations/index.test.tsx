@@ -1,4 +1,5 @@
 import React from "react";
+import BigNumber from "bignumber.js";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -12,7 +13,9 @@ const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
       currency: getCryptoCurrencyById("cardano"),
       operationsSize: 0,
     }),
-    cardanoResources: { delegation },
+    cardanoResources: {
+      delegation: delegation && { rewards: new BigNumber(0), ...delegation },
+    },
   }) as unknown as CardanoAccount;
 
 const renderDelegations = (account: CardanoAccount | TokenAccount, enabled = true) =>

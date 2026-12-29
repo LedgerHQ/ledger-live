@@ -308,6 +308,7 @@ export function mapTxToAccountOperation(
     mainOperationType = getOperationType({
       valueChange: operationValue,
       fees: new BigNumber(tx.fees),
+      withdrawsRewards: Number(rewards) > 0 && !isFailedTransaction(tx),
     });
   }
 

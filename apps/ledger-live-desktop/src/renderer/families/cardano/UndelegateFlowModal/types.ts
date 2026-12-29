@@ -14,7 +14,9 @@ import {
 
 export type StepId = "validator" | "summary" | "connectDevice" | "confirmation";
 
-export type UndelegateVariant = "prepare" | "undelegate";
+export type UndelegateVariant = "prepare" | "execute";
+
+export type FlowKind = DeregistrationKind | "claimRewards";
 
 export type StepProps = {
   t: TFunction;
@@ -36,7 +38,7 @@ export type StepProps = {
   setSigned: (a: boolean) => void;
   bridgePending: boolean;
   variant: UndelegateVariant;
-  kind: DeregistrationKind;
+  kind: FlowKind;
   preparation: UndelegationPreparation;
   onPrepareUndelegation?: () => void;
 };

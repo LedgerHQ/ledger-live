@@ -227,7 +227,7 @@ describe("claim reward transaction", () => {
       extra,
     });
     expect(compared(pending)).toEqual(compared(synced));
-    expect(pending.type).toBe("FEES");
+    expect(pending.type).toBe("WITHDRAW_UNBONDED");
     expect(pending.value).toEqual(tx.getFee());
     expect(pending.extra.rewards).toMatch(/^5\s*ADA$/);
   });
