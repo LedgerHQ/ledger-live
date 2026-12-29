@@ -8,6 +8,7 @@ import {
   type KnownDevice,
 } from "@ledgerhq/live-dmk-shared";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
+import { isDevice } from "expo-device";
 import type { Observable } from "rxjs";
 
 import type { MobileDiscoveryError } from "../deviceConnectivity/types";
@@ -39,10 +40,12 @@ export function connectDevice(input: ConnectDeviceInput): Observable<MobileConne
     discoverySources.set(mockServerSource.transportId, mockServerSource);
   } else {
     const rnHidSource = new RnHidDeviceDiscoverySource(input.dmk);
-    const rnBleSource = new RnBleDeviceDiscoverySource(input.dmk);
     const speculosSource = new SpeculosDeviceDiscoverySource(input.dmk);
     discoverySources.set(rnHidSource.transportId, rnHidSource);
-    discoverySources.set(rnBleSource.transportId, rnBleSource);
+    if (isDevice) {
+      const rnBleSource = new RnBleDeviceDiscoverySource(input.dmk);
+      discoverySources.set(rnBleSource.transportId, rnBleSource);
+    }
     discoverySources.set(speculosSource.transportId, speculosSource);
   }
 

@@ -1,5 +1,6 @@
 import type { DeviceManagementKit, TransportIdentifier } from "@ledgerhq/device-management-kit";
 import type { DeviceDiscoverySource } from "@ledgerhq/live-dmk-shared";
+import { isDevice } from "expo-device";
 import type { Platform } from "react-native";
 
 import type { MobileDiscoveryError } from "../deviceConnectivity/types";
@@ -16,7 +17,7 @@ export const buildDiscoverySources = (
   const sources: Array<DeviceDiscoverySource<MobileDiscoveryError>> = isMockServerEnabled
     ? [new MockServerDeviceDiscoverySource(dmk)]
     : [
-        new RnBleDeviceDiscoverySource(dmk),
+        ...(isDevice ? [new RnBleDeviceDiscoverySource(dmk)] : []),
         ...(platformOS === "android" ? [new RnHidDeviceDiscoverySource(dmk)] : []),
         new SpeculosDeviceDiscoverySource(dmk),
       ];
