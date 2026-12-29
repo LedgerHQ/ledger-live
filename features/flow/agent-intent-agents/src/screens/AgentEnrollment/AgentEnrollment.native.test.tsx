@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
-import { BackHandler, Keyboard } from "react-native";
+import { BackHandler, Keyboard, StyleSheet } from "react-native";
 import { Refresh } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { http, HttpResponse } from "msw";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
@@ -123,6 +123,20 @@ function renderEnrollment({
 describe("AgentEnrollment (Native)", () => {
   beforeEach(() => {
     server.use(http.get(AGENT_PROFILES_URL, () => HttpResponse.json([existingProfile])));
+  });
+
+  it("should bring in the title, the name, the edit button and the steps one after another", async () => {
+    renderEnrollment();
+    await screen.findByText("Portfolio Bot");
+
+    const lines = screen.getAllByTestId("agent-intent-rising-line");
+    const delays = lines.map(line => StyleSheet.flatten(line.props.style).animationDelay);
+    expect(delays.map(delay => delay - delays[0])).toEqual([0, 70, 140, 210]);
+    expect(within(lines[0]).getByText("New agent")).toBeVisible();
+    expect(within(lines[1]).getByText("Portfolio Bot")).toBeVisible();
+    expect(within(lines[2]).getByTestId("agent-intent-enrollment-edit-name")).toBeVisible();
+    expect(within(lines[3]).getByTestId("agent-intent-enrollment-steps")).toBeVisible();
+    expect(within(lines[3]).getByTestId("agent-intent-enrollment-agent-id")).toBeVisible();
   });
 
   it("should show the agent, its ID and what it gets before any approval", async () => {

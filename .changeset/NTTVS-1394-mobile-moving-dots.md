@@ -5,4 +5,4 @@
 "@features/platform-agent-intent": minor
 ---
 
-Move the dots behind the mobile agent pages in waves that fold away on scroll, as on the web app
+Move the dots behind the mobile agent pages, form the agent image from merging dots, and bring in the enrollment review text line by line

@@ -1,27 +1,33 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Pressable, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   ReduceMotion,
+  type SharedValue,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
 } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Skeleton } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
+import { mixTones } from "../display/agentDotField";
 import { AGENT_MARK_PALETTES, AGENT_MARK_SHAPES } from "../display/agentMarkDesign";
-import { DOT_APPEAR_MS, MARK_TURN_MS, circleAppearDelayMs } from "../display/agentMarkMotion";
+import {
+  AGENT_MARK_MOTIONS,
+  type MarkMotion,
+  type MarkNeck,
+  markDotScale,
+  markNecksPath,
+} from "../display/agentMarkMotion";
 import { HeroScroll, headerCollapse, heroImageOpacity } from "./headerCollapse";
 import { useReduceMotion } from "./useReduceMotion";
 
 const MARK_BOX = 48;
 const CIRCLE_RADIUS = 8;
-const MARK_TURN_EASING = Easing.bezier(0.2, 0, 0, 1);
-const DOT_OVERSHOOT_EASING = Easing.bezier(0.3, 1.2, 0.6, 1);
-// Callers apply the current setting; Reanimated would apply the one from app start.
-const reduceMotion = ReduceMotion.Never;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 type AgentAvatarProps = Readonly<{
   avatar: AgentAvatarValue | undefined;
@@ -46,58 +52,117 @@ export function AgentAvatar({ avatar, size, animated = false }: AgentAvatarProps
   const [highlight, rest] = colorScheme === "dark" ? palette.dark : palette.light;
   const scale = size / MARK_BOX;
   const diameter = CIRCLE_RADIUS * 2 * scale;
-  const dots = circles.map(([x, y, highlighted]) => {
-    const style: ViewStyle = {
-      position: "absolute",
-      start: (x - CIRCLE_RADIUS) * scale,
-      top: (y - CIRCLE_RADIUS) * scale,
-      width: diameter,
-      height: diameter,
-      borderRadius: diameter / 2,
-      backgroundColor: highlighted ? highlight : rest,
-    };
-    return animated ? (
-      <AppearingDot key={`${x}-${y}`} style={style} delayMs={circleAppearDelayMs(x, y)} />
-    ) : (
-      <View key={`${x}-${y}`} style={style} />
-    );
+  const dotStyle = (x: number, y: number, highlighted: boolean): ViewStyle => ({
+    position: "absolute",
+    start: (x - CIRCLE_RADIUS) * scale,
+    top: (y - CIRCLE_RADIUS) * scale,
+    width: diameter,
+    height: diameter,
+    borderRadius: diameter / 2,
+    backgroundColor: highlighted ? highlight : rest,
   });
-  return animated ? (
-    <TurningMark size={size}>{dots}</TurningMark>
-  ) : (
+  if (animated) {
+    return (
+      <AppearingMark
+        size={size}
+        motion={AGENT_MARK_MOTIONS[avatar.shape - 1]}
+        colours={[highlight, rest]}
+        dotStyle={dotStyle}
+      />
+    );
+  }
+  return (
     <View style={{ width: size, height: size }} testID="agent-intent-avatar">
-      {dots}
+      {circles.map(([x, y, highlighted]) => (
+        <View key={`${x}-${y}`} style={dotStyle(x, y, highlighted)} />
+      ))}
     </View>
   );
 }
 
-function TurningMark({ size, children }: Readonly<{ size: number; children: React.ReactNode }>) {
-  const turn = useSharedValue(-360);
+function AppearingMark({
+  size,
+  motion: { durationMs, dots, necks },
+  colours: [highlight, rest],
+  dotStyle,
+}: Readonly<{
+  size: number;
+  motion: MarkMotion;
+  colours: readonly [highlight: string, rest: string];
+  dotStyle: (x: number, y: number, highlighted: boolean) => ViewStyle;
+}>) {
+  const elapsed = useSharedValue(0);
   useEffect(() => {
-    turn.set(withTiming(0, { duration: MARK_TURN_MS, easing: MARK_TURN_EASING, reduceMotion }));
-  }, [turn]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+    elapsed.set(
+      withTiming(durationMs, {
+        duration: durationMs,
+        easing: Easing.linear,
+        // Callers apply the current setting; Reanimated would apply the one from app start.
+        reduceMotion: ReduceMotion.Never,
+      }),
+    );
+  }, [durationMs, elapsed]);
+  const liquid = [
+    { fill: rest, highlightedEnds: 0 },
+    { fill: mixTones([rest, highlight], 0.5), highlightedEnds: 1 },
+    { fill: highlight, highlightedEnds: 2 },
+  ];
   return (
-    <Animated.View style={[{ width: size, height: size }, style]} testID="agent-intent-avatar">
-      {children}
-    </Animated.View>
+    <View style={{ width: size, height: size }} testID="agent-intent-avatar">
+      <Svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${MARK_BOX} ${MARK_BOX}`}
+        style={StyleSheet.absoluteFill}
+        testID="agent-intent-avatar-liquid"
+      >
+        {liquid.map(({ fill, highlightedEnds }) => (
+          <Necks
+            key={highlightedEnds}
+            necks={necks.filter(
+              ([from, to]) => Number(from.highlighted) + Number(to.highlighted) === highlightedEnds,
+            )}
+            fill={fill}
+            elapsed={elapsed}
+            durationMs={durationMs}
+          />
+        ))}
+      </Svg>
+      {dots.map(({ x, y, highlighted, delayMs }) => (
+        <AppearingDot
+          key={`${x}-${y}`}
+          style={dotStyle(x, y, highlighted)}
+          delayMs={delayMs}
+          elapsed={elapsed}
+          durationMs={durationMs}
+        />
+      ))}
+    </View>
   );
 }
 
-function AppearingDot({ style, delayMs }: Readonly<{ style: ViewStyle; delayMs: number }>) {
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    progress.set(
-      withDelay(
-        delayMs,
-        withTiming(1, { duration: DOT_APPEAR_MS, easing: DOT_OVERSHOOT_EASING, reduceMotion }),
-        reduceMotion,
-      ),
-    );
-  }, [delayMs, progress]);
+type Clock = Readonly<{ elapsed: SharedValue<number>; durationMs: number }>;
+
+function Necks({
+  necks,
+  fill,
+  elapsed,
+  durationMs,
+}: Readonly<{ necks: readonly MarkNeck[]; fill: string }> & Clock) {
+  const animatedProps = useAnimatedProps(() => ({
+    d: markNecksPath(necks, elapsed.get(), durationMs),
+  }));
+  return <AnimatedPath fill={fill} animatedProps={animatedProps} />;
+}
+
+function AppearingDot({
+  style,
+  delayMs,
+  elapsed,
+  durationMs,
+}: Readonly<{ style: ViewStyle; delayMs: number }> & Clock) {
   const appear = useAnimatedStyle(() => ({
-    opacity: Math.min(1, progress.get()),
-    transform: [{ scale: progress.get() }],
+    transform: [{ scale: markDotScale(elapsed.get(), delayMs, durationMs) }],
   }));
   return <Animated.View style={[style, appear]} />;
 }
@@ -122,13 +187,11 @@ export function AgentHeroAvatar({
     />
   );
   const canReplay = avatar && reducedMotion === false;
-  const turnRoom = size / 6;
-  const layerSize = size + 2 * turnRoom;
   return (
     <Animated.View
-      // Android shows the circles' overlaps without this, and crops the layer to this view's box.
+      // Android shows the circles' overlaps without this.
       needsOffscreenAlphaCompositing
-      style={[{ width: layerSize, height: layerSize, padding: turnRoom, margin: -turnRoom }, fade]}
+      style={[{ width: size, height: size }, fade]}
       testID="agent-intent-hero-image"
     >
       {canReplay ? (

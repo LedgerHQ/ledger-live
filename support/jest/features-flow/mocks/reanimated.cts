@@ -25,7 +25,12 @@ function AnimatedScrollView(props) {
   return React.createElement("ScrollView", props, props.children);
 }
 
-// Animated styles and reactions run on render only, so a test re-renders after it scrolls.
+function createAnimatedComponent(Component) {
+  return ({ animatedProps, ...props }) =>
+    React.createElement(Component, { ...props, ...animatedProps });
+}
+
+// Animated styles, props and reactions run on render only, so a test re-renders after it scrolls.
 function useAnimatedStyle(factory) {
   return factory();
 }
@@ -73,7 +78,12 @@ module.exports = {
   cancelAnimation: jest.fn(),
   cubicBezier: () => "cubic-bezier",
   Easing: { bezier: () => passthroughValue, linear: passthroughValue },
-  default: { View: AnimatedView, ScrollView: AnimatedScrollView, Text: "Text" },
+  default: {
+    View: AnimatedView,
+    ScrollView: AnimatedScrollView,
+    Text: "Text",
+    createAnimatedComponent,
+  },
   FadeIn: chainable(),
   FadeInUp: chainable(),
   FadeOut: chainable(),
@@ -83,6 +93,7 @@ module.exports = {
   makeMutable,
   ReduceMotion: { System: "system", Always: "always", Never: "never" },
   useSharedValue,
+  useAnimatedProps: useAnimatedStyle,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,

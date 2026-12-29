@@ -18,7 +18,7 @@ const FOLD_DIM = 0.3;
 
 export const DOT_FIELD_HEIGHT = 400;
 export const DOT_FIELD_STILLS = 8;
-export const DOT_FIELD_LOOP_MS = 10_000;
+export const DOT_FIELD_LOOP_MS = 14_000;
 
 export type DotGroup = Readonly<{ size: number; opacity: number; wave: number; path: string }>;
 
