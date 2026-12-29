@@ -339,7 +339,7 @@ test("submitFailed refuses the signed payment and reports the order timed out", 
   assert.equal((await energy()).EnergyLimit, 0);
 });
 
-test("happy delivers the energy once the paid order has been polled", async () => {
+test("happy keeps a paid order waiting until the delivery wait ends, then delivers", async () => {
   const { data } = await order();
   assert.equal(await orderStatus(data), "wait_deposit_send");
   assert.deepEqual(await energy(), {
@@ -349,8 +349,11 @@ test("happy delivers the energy once the paid order has been polled", async () =
   });
 
   assert.equal((await uploadHash(data)).resCode, 100);
-  assert.equal((await energy()).EnergyLimit, 0);
   assert.equal(await orderStatus(data), "wait_sale");
+  assert.equal(await orderStatus(data), "wait_sale");
+  assert.equal((await energy()).EnergyLimit, 0);
+
+  fake.endDeliveryWait();
   assert.deepEqual(await energy(), {
     freeNetLimit: UPSTREAM_FREE_NET,
     EnergyLimit: data.pledgeNum,
@@ -359,12 +362,15 @@ test("happy delivers the energy once the paid order has been polled", async () =
   assert.equal(await orderStatus(data), "complete");
 });
 
-test("deliveryTimeout times the paid order out and never delivers", async () => {
+test("deliveryTimeout keeps a paid order waiting until the delivery wait ends, then times it out", async () => {
   fake.setScenario("deliveryTimeout");
   const { data } = await order();
   await uploadHash(data);
 
   assert.equal(await orderStatus(data), "wait_sale");
+  assert.equal(await orderStatus(data), "wait_sale");
+
+  fake.endDeliveryWait();
   assert.equal(await orderStatus(data), "timeout");
   assert.equal((await energy()).EnergyLimit, 0);
 });
@@ -373,12 +379,22 @@ test("should deliver a timed-out paid order once its rent lands late", async () 
   fake.setScenario("deliveryTimeout");
   const { data } = await order();
   await uploadHash(data);
-  await orderStatus(data);
+  fake.endDeliveryWait();
+  assert.equal(await orderStatus(data), "timeout");
 
   fake.landPaidRents();
 
   assert.equal(await orderStatus(data), "complete");
   assert.equal((await energy()).EnergyLimit, data.pledgeNum);
+});
+
+test("should leave an unpaid order unsettled when the delivery wait ends", async () => {
+  const { data } = await order();
+
+  fake.endDeliveryWait();
+
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+  assert.equal((await energy()).EnergyLimit, 0);
 });
 
 test("should leave an unpaid order undelivered when rents land late", async () => {
@@ -406,7 +422,7 @@ test("should list each order with the payee it was given", async () => {
 test("a new scenario starts with no orders", async () => {
   const { data } = await order();
   await uploadHash(data);
-  await orderStatus(data);
+  fake.endDeliveryWait();
   fake.setScenario("happy");
 
   assert.equal((await energy()).EnergyLimit, 0);

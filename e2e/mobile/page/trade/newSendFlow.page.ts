@@ -280,7 +280,13 @@ export default class NewSendFlowPage {
 
   @Step("Verify the energy delivery wait is shown")
   async expectSponsoredPolling() {
-    await this.sponsoredPolling.waitVisible();
+    // This screen's spinner never lets Detox see the app idle.
+    await app.common.disableSynchronization();
+    try {
+      await this.sponsoredPolling.waitVisible();
+    } finally {
+      await app.common.enableSynchronization();
+    }
   }
 
   @Step("Verify the sponsored send failed: {{{0}}}")
