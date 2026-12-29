@@ -10,6 +10,8 @@ const SERVER_RESPONSE_REGEX = /server response (5\d\d)/i;
 export function normalizeScanError(error: unknown): Error {
   if (!(error instanceof Error)) return new Error(String(error));
 
+  if ((error as { status?: unknown }).status === 429) return new LedgerAPI5xx("HTTP 429");
+
   const code = (error as { code?: unknown }).code;
   const message = error.message ?? "";
   const status = SERVER_RESPONSE_REGEX.exec(message)?.[1];
