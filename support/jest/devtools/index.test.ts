@@ -77,6 +77,17 @@ for (const [name, create, mapper, setupFiles, [mappedModule, mappedTo], setupFil
   });
 }
 
+test("createNativeJestConfig: resolves through reanimated's jest resolver by an absolute path", () => {
+  const { resolver } = createNativeJestConfig();
+  assert.ok(path.isAbsolute(resolver), `not absolute: ${resolver}`);
+  assert.match(resolver, /react-native-reanimated[\\/]jest[\\/]resolver\.js$/);
+  assert.ok(existsSync(resolver), `missing: ${resolver}`);
+});
+
+test("createWebJestConfig: keeps jest's default resolver", () => {
+  assert.equal(createWebJestConfig().resolver, undefined);
+});
+
 test("createNativeJestConfig: extends @react-native/jest-preset by an absolute path a consumer can load", () => {
   const { preset } = createNativeJestConfig();
   assert.ok(path.isAbsolute(preset), `not absolute: ${preset}`);

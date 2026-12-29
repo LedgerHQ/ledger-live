@@ -503,6 +503,18 @@
       "exclude": [
         "@expo/dom-webview"
       ]
+    },
+    "install": {
+      "exclude": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ]
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "USE_LEGACY_LAYOUT_ANIMATIONS_PROXY": true
     }
   }
 }

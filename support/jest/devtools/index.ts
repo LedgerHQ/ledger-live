@@ -13,9 +13,11 @@ import { joinPresetPath } from "../internals/join-preset-path.ts";
 
 const here = (relative: string) => joinPresetPath(import.meta.dirname, relative);
 
-const reactNativeJestPreset = createRequire(import.meta.url).resolve(
-  "@react-native/jest-preset/jest-preset.js",
-);
+const requireFromHere = createRequire(import.meta.url);
+
+const reactNativeJestPreset = requireFromHere.resolve("@react-native/jest-preset/jest-preset.js");
+
+const reanimatedJestResolver = requireFromHere.resolve("react-native-reanimated/jest/resolver");
 
 const swcJsc = { target: "esnext", transform: { react: { runtime: "automatic" } } };
 
@@ -132,6 +134,7 @@ function nativeJestConfig(overrides: Config.InitialOptions = {}): Config.Initial
       "^.+\\.jsx?$": "babel-jest",
     },
     transformIgnorePatterns: [`node_modules/(?!(${NATIVE_TRANSFORM_ALLOWLIST.join("|")})/.)`],
+    resolver: reanimatedJestResolver,
     modulePaths: ["<rootDir>"],
     moduleNameMapper: { ...nativeModuleNameMapper },
     setupFilesAfterEnv: [...nativeSetupFilesAfterEnv],
