@@ -4222,6 +4222,12 @@
   },
   "cosmos": {
     "delegation": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "redelegateAvailableDate": "You can redelegate again {{date}}",
+      "redelegateMaxReached": "You cannot redelegate more than 7 validators at a time",
+      "undelegateMaxReached": "You cannot undelegate more than 7 validators at a time",
+      "notEnoughToDelegate": "You do not have enough funds to delegate.",
       "emptyState": {
         "description": "You can earn {{currencyTicker}} rewards by delegating your assets.",
         "info": "How Delegation works",
