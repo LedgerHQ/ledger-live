@@ -8,7 +8,9 @@ import { useFeature } from "@features/platform-feature-flags";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
 import {
   getCurrentVoteDelegation,
+  getDeregistrationKind,
   getVoteDelegationEffect,
+  type DeregistrationKind,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { track } from "@shared/analytics";
@@ -16,11 +18,19 @@ import { NavigatorName, ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import { urls } from "~/utils/urls";
 import { VOTE_DELEGATION_TRACKING } from "./VoteDelegationFlow/analytics";
+import type { CardanoUndelegationFlowParamList } from "./UndelegationFlow/types";
 import type { CardanoVoteDelegationFlowParamList } from "./VoteDelegationFlow/types";
 
 type FlowParamList = {
   [NavigatorName.CardanoVoteDelegationFlow]: NavigatorScreenParams<CardanoVoteDelegationFlowParamList>;
+  [NavigatorName.CardanoUndelegationFlow]: NavigatorScreenParams<CardanoUndelegationFlowParamList>;
 };
+
+const ACTION_IDS = ["change", "stop", "recoverDeposit"] as const;
+type ActionId = (typeof ACTION_IDS)[number];
+type Action = { id: ActionId; label: string };
+
+const isActionId = (id: string): id is ActionId => ACTION_IDS.some(actionId => actionId === id);
 
 const noop = () => {};
 
@@ -69,7 +79,41 @@ export const useCardanoVoteDelegationViewModel = (
     [account.id, navigation],
   );
 
-  if (!enabled || current.type === "unsupported") return null;
+  const openDeregistration = (button: string, kind: DeregistrationKind) => {
+    trackButton(button);
+    navigation.navigate(NavigatorName.CardanoUndelegationFlow, {
+      screen: ScreenName.CardanoUndelegationSummary,
+      params: { accountId: account.id, kind },
+    });
+  };
+
+  const onSelectHeaderAction = (actionId: string) => {
+    if (!isActionId(actionId)) return;
+    switch (actionId) {
+      case "change":
+        return openFlow("Change vote delegation");
+      case "stop":
+        return openDeregistration("Stop vote delegation", "stopVote");
+      case "recoverDeposit":
+        return openDeregistration("Recover deposit", "recoverDeposit");
+    }
+  };
+
+  const deregistrationKind = getDeregistrationKind(account);
+  const canStop = deregistrationKind === "stopVote";
+  const isUnsupported = current.type === "unsupported";
+  if (!enabled || (isUnsupported && !canStop)) return null;
+
+  const stopAction: Action = { id: "stop", label: t("cardano.voteDelegation.stop") };
+  const commonProps = {
+    title: t("cardano.voteDelegation.title"),
+    columns: [],
+    onSelectRowAction: noop,
+    onSelectHeaderAction,
+    onStartDelegating: () => openFlow("Start vote delegation"),
+    testID: "account-detail-cardano-vote-delegation",
+  };
+  if (isUnsupported) return { ...commonProps, rows: [], headerActions: [stopAction] };
 
   // A DRep's retirement ends the vote delegation, even when the DRep registers again: show it as none.
   const isNone = current.type === "none" || getVoteDelegationEffect(account) === "notEffective";
@@ -103,11 +147,18 @@ export const useCardanoVoteDelegationViewModel = (
             },
       ];
 
+  const headerActions: Action[] = [
+    ...(isNone ? [] : [{ id: "change" as const, label: t("cardano.voteDelegation.change") }]),
+    ...(canStop ? [stopAction] : []),
+    ...(deregistrationKind === "recoverDeposit"
+      ? [{ id: "recoverDeposit" as const, label: t("cardano.voteDelegation.recoverDeposit") }]
+      : []),
+  ];
+
   return {
-    title: t("cardano.voteDelegation.title"),
-    columns: [],
+    ...commonProps,
     rows,
-    headerActions: isNone ? [] : [{ id: "change", label: t("cardano.voteDelegation.change") }],
+    headerActions,
     emptyState: {
       description: t("cardano.voteDelegation.empty"),
       learnMoreLabel: t("cardano.voteDelegation.howItWorks"),
@@ -115,10 +166,6 @@ export const useCardanoVoteDelegationViewModel = (
     },
     openValidatorLabel: t("cardano.voteDelegation.openDRep"),
     onOpenValidator: canOpenExplorer ? onOpenValidator : undefined,
-    onSelectRowAction: noop,
-    onSelectHeaderAction: () => openFlow("Change vote delegation"),
-    onStartDelegating: () => openFlow("Start vote delegation"),
     onLearnMore,
-    testID: "account-detail-cardano-vote-delegation",
   };
 };

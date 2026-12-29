@@ -8,14 +8,6 @@ export type Props = {
   color?: string;
 };
 
-export const iconNames = Array.from(
-  Object.keys(icons).reduce((set, rawKey) => {
-    const key = rawKey.replace(/(.+)(Medium)+$/g, "$1");
-    if (!set.has(key)) set.add(key);
-    return set;
-  }, new Set<string>()),
-);
-
 const Icon = ({
   name,
   size = 16,

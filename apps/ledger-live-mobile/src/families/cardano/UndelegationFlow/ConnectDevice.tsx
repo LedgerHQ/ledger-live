@@ -1,6 +1,5 @@
 import React, { type ComponentProps, useCallback, useEffect, useMemo, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import {
   canPrepareUndelegation,
@@ -23,18 +22,18 @@ type Props = StackNavigatorProps<
 >;
 type SigningResult = Parameters<ReturnType<typeof useSignedTxHandler>>[0];
 
-const getRewards = (account: CardanoAccount): BigNumber =>
-  account.cardanoResources.delegation?.rewards ?? new BigNumber(0);
-
 function SigningAttempt({ navigation, route }: Props) {
   const { t } = useTranslation();
-  const { accountId, replaceUnknownVote, transaction } = route.params;
+  const { accountId, kind, replaceUnknownVote, reviewed, transaction } = route.params;
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "a Cardano account is required");
 
-  // The device signs for the account as it was on mount, and the withdrawal must match the rewards.
-  const rewards = getRewards(account as CardanoAccount);
-  const [signedRewards] = useState(rewards);
+  // The transaction is built from the account on mount: it must match what the user reviewed.
+  const { delegation } = (account as CardanoAccount).cardanoResources;
+  const isReviewUpToDate =
+    !!reviewed &&
+    !!delegation?.rewards.eq(reviewed.rewards) &&
+    delegation.poolId === reviewed.poolId;
   const [hasResult, setHasResult] = useState(false);
   const handleResult = useSignedTxHandler({ account, parentAccount: null, transaction });
   const onSuccess = useCallback(
@@ -53,14 +52,18 @@ function SigningAttempt({ navigation, route }: Props) {
   const canSign =
     transaction.mode === "voteDelegate"
       ? canPrepareUndelegation(preparation)
-      : preparation === "notNeeded" && rewards.eq(signedRewards);
+      : preparation === "notNeeded" && isReviewUpToDate;
   const isOutdated = !hasResult && !canSign;
 
   useEffect(() => {
     if (isOutdated) {
-      navigation.popTo(ScreenName.CardanoUndelegationSummary, { accountId, replaceUnknownVote });
+      navigation.popTo(ScreenName.CardanoUndelegationSummary, {
+        accountId,
+        kind,
+        replaceUnknownVote,
+      });
     }
-  }, [accountId, isOutdated, navigation, replaceUnknownVote]);
+  }, [accountId, isOutdated, kind, navigation, replaceUnknownVote]);
 
   if (isOutdated) return null;
 

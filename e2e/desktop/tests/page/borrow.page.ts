@@ -101,6 +101,9 @@ export class BorrowPage extends WebViewAppPage {
   private readonly hostSignModalContinueBtn = this.hostSignModal.getByRole("button", {
     name: "Continue",
   });
+  private readonly toastCloseButtons = this.page
+    .locator('[data-slot="toast-viewport"]')
+    .getByRole("button", { name: "Close" });
 
   private errorLocators(webview: Page): Locator[] {
     return [
@@ -355,9 +358,20 @@ export class BorrowPage extends WebViewAppPage {
     await button.click();
   }
 
+  @step("Close toasts covering the host sign modal")
+  private async closeToastsCoveringSignModal() {
+    await expect(async () => {
+      if ((await this.toastCloseButtons.count()) > 0) {
+        await this.toastCloseButtons.first().click({ timeout: TIMEOUT.xsmall });
+      }
+      expect(await this.toastCloseButtons.count()).toBe(0);
+    }).toPass({ timeout: TIMEOUT.medium });
+  }
+
   @step("Click Continue on host sign modal")
   async clickSignSummaryContinue() {
     await expect(this.hostSignModal).toBeVisible();
+    await this.closeToastsCoveringSignModal();
 
     for (let step = 0; step < 2; step++) {
       if (await this.signSummaryContinueBtn.isVisible()) {

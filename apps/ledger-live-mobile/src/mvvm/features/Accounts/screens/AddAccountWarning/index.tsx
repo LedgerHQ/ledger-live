@@ -88,9 +88,9 @@ const View = ({
 const styles = StyleSheet.create({
   title: {
     marginTop: 16,
+    marginHorizontal: 32,
     fontSize: 24,
     textAlign: "center",
-    width: "100%",
     fontWeight: 600,
     fontStyle: "normal",
     lineHeight: 32.4,

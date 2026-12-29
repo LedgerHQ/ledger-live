@@ -8,13 +8,14 @@ export default {
   addAccountExecutor: {
     onboarding: {
       needsOnboarding: account => !isCantonAccount(account) || !account.cantonResources.isOnboarded,
-      onboard: ({ navigation, accountsToAdd, currency }) => {
+      onboard: ({ navigation, accountsToAdd, currency, renamings }) => {
         leaveExecutorScreen(navigation, {
           screen: ScreenName.CantonOnboardAccount,
           params: {
             accountsToAdd,
             currency,
             addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+            ...(renamings && Object.keys(renamings).length > 0 ? { renamings } : {}),
           },
         });
       },
