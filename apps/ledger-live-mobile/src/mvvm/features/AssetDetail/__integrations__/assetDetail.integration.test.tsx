@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text } from "react-native";
+import { Linking, Pressable, Text } from "react-native";
 import { track, trackPage } from "@shared/analytics";
 import type { CurrencyResult } from "@features/platform-currencies";
 import { useNavigation } from "@react-navigation/native";
@@ -745,6 +745,28 @@ describe("AssetDetail screen layout", () => {
         ).toBeVisible(),
       );
       expect(screen.getByText("Limited availability")).toBeVisible();
+    });
+
+    it("opens the ADI support article from Learn more", async () => {
+      const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+      mockUseCurrencyById.mockImplementation((id: string) => ({
+        currency: findCryptoCurrencyById(id),
+        loading: false,
+        error: undefined,
+      }));
+
+      const { user } = render(
+        <AssetDetailTestNavigator params={{ currencyId: "adi" }} />,
+        restrictedAdiAccount(),
+      );
+
+      const banner = await screen.findByTestId(
+        `${ASSET_DETAIL_TEST_IDS.geoRestrictionBanner}-geoRestricted`,
+      );
+      await user.press(within(banner).getByText("Learn more"));
+
+      expect(openURL).toHaveBeenCalledWith("https://support.ledger.com/article/adi-chain");
+      openURL.mockRestore();
     });
 
     it("hides the banner when the asset accounts are ready", () => {

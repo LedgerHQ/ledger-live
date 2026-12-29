@@ -1,7 +1,7 @@
 export const urls = {
   mevProtection:
     "https://support.ledger.com/article/How-to-protect-your-transactions-from-Maximal-Extractable-Value-MEV-attacks",
-  adiGeoRestriction: "https://support.ledger.com/ja/article/adi-chain",
+  adiGeoRestriction: "https://support.ledger.com/article/adi-chain",
   faq: "https://support.ledger.com/",
   chatbot: "https://ledgercustomersuccess.my.salesforce-sites.com/fullscreenbot",
   contact: "https://support.ledger.com/",
