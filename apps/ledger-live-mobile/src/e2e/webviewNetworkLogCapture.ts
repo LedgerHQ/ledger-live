@@ -23,6 +23,21 @@ try {
       } catch (e) {}
     };
 
+    const pageId = Math.random().toString(36).slice(2);
+    let lastRequestId = 0;
+    const sendRequestStarted = function (method, url) {
+      lastRequestId += 1;
+      const id = pageId + "-" + lastRequestId;
+      sendNetworkLog({
+        id: id,
+        timestamp: new Date().toISOString(),
+        method: method,
+        url: url,
+        pending: true,
+      });
+      return id;
+    };
+
     const sendConsoleLog = function (level, text) {
       try {
         const entry = { timestamp: new Date().toISOString(), level: level, text: String(text) };
@@ -39,10 +54,12 @@ try {
         const url = typeof input === "string" ? input : (input && input.url) || "";
         const method = (init && init.method) || "GET";
         const start = Date.now();
+        const id = sendRequestStarted(method, url);
         return origFetch.apply(this, arguments).then(
           function (response) {
             const duration = Date.now() - start;
             sendNetworkLog({
+              id: id,
               timestamp: new Date().toISOString(),
               method: method,
               url: url,
@@ -54,6 +71,7 @@ try {
           function (err) {
             const duration = Date.now() - start;
             sendNetworkLog({
+              id: id,
               timestamp: new Date().toISOString(),
               method: method,
               url: url,
@@ -81,9 +99,11 @@ try {
           const method = xhr._e2eMethod || "GET";
           const url = xhr._e2eUrl || "";
           const start = xhr._e2eStart || Date.now();
+          const id = sendRequestStarted(method, url);
           xhr.addEventListener("load", function () {
             const duration = Date.now() - start;
             sendNetworkLog({
+              id: id,
               timestamp: new Date().toISOString(),
               method: method,
               url: url,
@@ -91,13 +111,15 @@ try {
               duration: duration,
             });
           });
-          xhr.addEventListener("error", function () {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              failureText: "XHR error",
+          ["error", "abort", "timeout"].forEach(function (failure) {
+            xhr.addEventListener(failure, function () {
+              sendNetworkLog({
+                id: id,
+                timestamp: new Date().toISOString(),
+                method: method,
+                url: url,
+                failureText: "XHR " + failure,
+              });
             });
           });
           return origSend.apply(xhr, arguments);

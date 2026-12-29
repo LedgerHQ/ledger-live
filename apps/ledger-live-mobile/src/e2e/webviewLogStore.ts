@@ -7,12 +7,15 @@
 import { shouldKeepNetworkLog } from "./appNetworkLogStore";
 
 export interface WebviewNetworkLog {
+  id?: string;
   timestamp: string;
   method: string;
   url: string;
   status?: number;
   duration?: number;
   failureText?: string;
+  pending?: boolean;
+  ageMs?: number;
 }
 
 export interface WebviewConsoleLog {
@@ -33,12 +36,18 @@ const MAX_CONSOLE_LOGS = 200;
 const MAX_LOAD_ERRORS = 50;
 
 const networkLogs: WebviewNetworkLog[] = [];
+const pendingRequests = new Map<string, WebviewNetworkLog>();
 const consoleLogs: WebviewConsoleLog[] = [];
 const loadErrors: WebviewLoadError[] = [];
 
 export const webviewLogStore = {
   addNetworkLog(entry: WebviewNetworkLog) {
+    if (entry.id && !entry.pending) pendingRequests.delete(entry.id);
     if (!shouldKeepNetworkLog(entry)) return;
+    if (entry.id && entry.pending) {
+      pendingRequests.set(entry.id, entry);
+      return;
+    }
     networkLogs.unshift(entry);
     while (networkLogs.length > MAX_NETWORK_LOGS) {
       networkLogs.pop();
@@ -61,7 +70,12 @@ export const webviewLogStore = {
   },
 
   getNetworkLogs(): WebviewNetworkLog[] {
-    return [...networkLogs];
+    const now = Date.now();
+    const oldestPendingFirst = [...pendingRequests.values()].map(request => ({
+      ...request,
+      ageMs: now - Date.parse(request.timestamp),
+    }));
+    return [...oldestPendingFirst, ...networkLogs];
   },
 
   getConsoleLogs(): WebviewConsoleLog[] {
@@ -74,6 +88,7 @@ export const webviewLogStore = {
 
   clear() {
     networkLogs.length = 0;
+    pendingRequests.clear();
     consoleLogs.length = 0;
     loadErrors.length = 0;
   },
