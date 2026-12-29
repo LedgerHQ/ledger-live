@@ -18,7 +18,7 @@ import {
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
-import type { AgentsProps } from "./types";
+import type { AgentsProps, ConnectLedgerOutcome } from "./types";
 import { useExistingAgents } from "./useExistingAgents";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
@@ -54,7 +54,7 @@ function renderAgents(overrides: Partial<AgentsProps> = {}) {
   const props = {
     canListAgents: true,
     isLoadingIdentity: false,
-    onConnectLedger: jest.fn(() => Promise.resolve(false)),
+    onConnectLedger: jest.fn(() => Promise.resolve<ConnectLedgerOutcome>("cancelled")),
     agentAppUrl: AGENT_APP_URL,
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
@@ -66,19 +66,21 @@ function renderAgents(overrides: Partial<AgentsProps> = {}) {
   return props;
 }
 
+type ConnectLedger = AgentsProps["onConnectLedger"];
+
 const noAgentsFound = () => screen.queryByText("No agents found");
 
 /** Like the app: the wallet can list the agents once the Ledger is connected. */
-function renderWithoutIdentity(outcomes: readonly boolean[]) {
+function renderWithoutIdentity(outcomes: readonly ConnectLedgerOutcome[]) {
   const onCopyPrompt = jest.fn();
-  const connect = jest.fn<Promise<boolean>, []>();
-  for (const isConnected of outcomes) connect.mockResolvedValueOnce(isConnected);
+  const connect = jest.fn<ReturnType<ConnectLedger>, Parameters<ConnectLedger>>();
+  for (const outcome of outcomes) connect.mockResolvedValueOnce(outcome);
   function App() {
     const [canListAgents, setCanListAgents] = useState(false);
-    const onConnectLedger = async () => {
-      const isConnected = await connect();
-      setCanListAgents(isConnected);
-      return isConnected;
+    const onConnectLedger: ConnectLedger = async attempt => {
+      const outcome = await connect(attempt);
+      setCanListAgents(outcome === "connected");
+      return outcome;
     };
     return (
       <Agents
@@ -98,7 +100,8 @@ function renderWithoutIdentity(outcomes: readonly boolean[]) {
 }
 
 const existingAgentsOf = (hasAgents: boolean) => ({
-  onConnectLedger: () => Promise.resolve(true),
+  onConnectLedger: () => Promise.resolve<ConnectLedgerOutcome>("connected"),
+  canListAgents: true,
   hasAgents,
   hasNoAgents: !hasAgents,
   onCopyPrompt: jest.fn(),
@@ -200,7 +203,7 @@ describe("Agents (Native)", () => {
     const connectDevice = (user: User) => user.press(screen.getByText("Connect device"));
 
     it("should list the agents of the connected Ledger", async () => {
-      const { user, connect } = renderWithoutIdentity([true]);
+      const { user, connect } = renderWithoutIdentity(["connected"]);
 
       await openIntro(user);
       await connectDevice(user);
@@ -221,8 +224,56 @@ describe("Agents (Native)", () => {
       expect(connect).not.toHaveBeenCalled();
     });
 
-    it("should come back to the landing page when no Ledger was connected", async () => {
-      const { user, connect } = renderWithoutIdentity([false]);
+    it.each([
+      ["failed", "Something went wrong", "Try again"],
+      [
+        "wrong-ledger",
+        "Connect the same Ledger device you used for enabling Ledger Sync",
+        "Connect another Ledger",
+      ],
+    ] as const)(
+      "should show the error of a %s outcome, then retry the same attempt",
+      async (failure, title, retry) => {
+        const { user, connect } = renderWithoutIdentity([failure, "connected"]);
+        await openIntro(user);
+        await connectDevice(user);
+        expect(await screen.findByText(title)).toBeVisible();
+
+        await user.press(screen.getByText(retry));
+
+        expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
+        expect(connect.mock.calls).toEqual([["new"], ["retry"]]);
+      },
+    );
+
+    it("should drop the failure when the wallet gets an identity elsewhere", async () => {
+      const failing = {
+        ...existingAgentsOf(false),
+        canListAgents: false,
+        onConnectLedger: () => Promise.resolve<ConnectLedgerOutcome>("failed"),
+      };
+      const { result, rerender } = renderHook(useExistingAgents, { initialProps: failing });
+      await act(async () => result.current.onConnectLedger());
+      expect(result.current.failure).toBe("failed");
+
+      rerender({ ...failing, canListAgents: true });
+
+      expect(result.current.failure).toBeUndefined();
+    });
+
+    it("should come back to the landing page from a failure with Close", async () => {
+      const { user } = renderWithoutIdentity(["failed"]);
+      await openIntro(user);
+      await connectDevice(user);
+      await screen.findByText("Something went wrong");
+
+      await user.press(screen.getByText("Close"));
+
+      expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+    });
+
+    it("should come back to the landing page when the user cancelled", async () => {
+      const { user, connect } = renderWithoutIdentity(["cancelled"]);
 
       await openIntro(user);
       await connectDevice(user);
@@ -235,7 +286,7 @@ describe("Agents (Native)", () => {
 
     it("should offer the prompt when the connected Ledger has no agents", async () => {
       listProfiles.mockImplementation(() => HttpResponse.json([]));
-      const { user, onCopyPrompt } = renderWithoutIdentity([true]);
+      const { user, onCopyPrompt } = renderWithoutIdentity(["connected"]);
 
       await openIntro(user);
       await connectDevice(user);
@@ -248,13 +299,13 @@ describe("Agents (Native)", () => {
 
     it("should connect another Ledger when the first one has no agents", async () => {
       listProfiles.mockImplementation(() => HttpResponse.json([]));
-      const { user, connect } = renderWithoutIdentity([true, false]);
+      const { user, connect } = renderWithoutIdentity(["connected", "cancelled"]);
 
       await openIntro(user);
       await connectDevice(user);
       await user.press(await screen.findByText("Try another Ledger"));
 
-      expect(connect).toHaveBeenCalledTimes(2);
+      expect(connect.mock.calls).toEqual([["new"], ["new"]]);
       expect(noAgentsFound()).toBeNull();
     });
 
@@ -301,7 +352,7 @@ describe("Agents (Native)", () => {
 
     it("should dismiss the sheet of a Ledger without agents", async () => {
       listProfiles.mockImplementation(() => HttpResponse.json([]));
-      const { user } = renderWithoutIdentity([true]);
+      const { user } = renderWithoutIdentity(["connected"]);
       await openIntro(user);
       await connectDevice(user);
       await screen.findByText("No agents found");

@@ -1,11 +1,19 @@
 import type { AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar } from "@features/platform-agent-intent";
 
+/** `wrong-ledger`: another seed than the one Ledger Sync uses. */
+export type ConnectLedgerFailure = "failed" | "wrong-ledger";
+
+export type ConnectLedgerOutcome = "connected" | "cancelled" | ConnectLedgerFailure;
+
 export type AgentsProps = Readonly<{
   canListAgents: boolean;
   isLoadingIdentity: boolean;
-  /** Adds this wallet to the agents of a Ledger; false when the user cancelled or it failed. */
-  onConnectLedger: () => Promise<boolean>;
+  /**
+   * Adds this wallet to the agents of a Ledger. `retry` goes on with the keys of the failed attempt,
+   * which the Ledger may already have added.
+   */
+  onConnectLedger: (attempt: "new" | "retry") => Promise<ConnectLedgerOutcome>;
   agentAppUrl: string;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
@@ -51,7 +59,12 @@ export type AgentsEmptyViewProps = PullToRefresh &
 
 export type AgentsViewProps =
   | Readonly<{ status: "loading" }>
-  | Readonly<{ status: "error"; onRetry: () => void; onClose?: () => void }>
+  | Readonly<{
+      status: "error";
+      reason: ConnectLedgerFailure;
+      onRetry: () => void;
+      onClose?: () => void;
+    }>
   | (Readonly<{ status: "empty" }> & AgentsEmptyViewProps)
   | Readonly<{
       status: "ready";

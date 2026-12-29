@@ -13,9 +13,11 @@ import {
 import type { AddMemberIntent } from "@features/platform-intent-wallet-sync";
 import {
   TrustchainResultType,
+  type GetOrCreateTrustchainCallbacks,
   type MemberCredentials,
   type Trustchain,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { setTrustchain } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { act, render, screen, waitFor } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import type { State } from "~/reducers/types";
@@ -35,6 +37,7 @@ const mockLedger = {
   rootId: "",
   credentials: [] as MemberCredentials[],
   identityLoaded: Promise.resolve(),
+  failure: undefined as Error | undefined,
 };
 
 const listAgents = jest.fn<Promise<Response> | Response, []>();
@@ -84,10 +87,18 @@ jest.mock("@ledgerhq/ledger-key-ring-protocol/index", () => ({
         members: [{ id: pubkey, name: "instance", permissions: 0x03 }],
       };
     },
-    getOrCreateTrustchain: async () => ({
-      type: TrustchainResultType.created,
-      trustchain: trustchainOf(mockLedger.rootId),
-    }),
+    getOrCreateTrustchain: async (
+      _deviceId: string,
+      { pubkey }: MemberCredentials,
+      callbacks?: GetOrCreateTrustchainCallbacks,
+    ) => {
+      if (mockLedger.failure) throw mockLedger.failure;
+      callbacks?.onInitialResponse?.({ [mockLedger.rootId]: { "m/": [pubkey] } });
+      return {
+        type: TrustchainResultType.created,
+        trustchain: trustchainOf(mockLedger.rootId),
+      };
+    },
   }),
 }));
 
@@ -96,6 +107,15 @@ jest.mock("../identity/selectCanUseAgentIntentApi", () => ({
   selectCanUseAgentIntentApi: (state: State) =>
     selectAgentIntentAuthIdentity(state, agentIntentEnvironmentOfSession(appConfigSession)) !==
     undefined,
+}));
+
+// Ledger Sync on the same backend as the identity, so a known Ledger Sync root is checked.
+jest.mock("../../WalletSync/hooks/useTrustchainSdk", () => ({
+  ...jest.requireActual("../../WalletSync/hooks/useTrustchainSdk"),
+  useTrustchainSdkSetup: () => ({
+    context: { apiBaseUrl: jest.requireActual("~/setup").appConfig.trustchainApiBaseUrl },
+    isMockEnv: false,
+  }),
 }));
 
 jest.mock("~/db", () => ({
@@ -168,6 +188,7 @@ describe("Agent Intent existing agents", () => {
     mockLedger.rootId = "";
     mockLedger.credentials = [];
     mockLedger.identityLoaded = Promise.resolve();
+    mockLedger.failure = undefined;
     listAgents.mockReset().mockImplementation(listAgentsOfLedger);
     jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mockClear();
     server.use(http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => listAgents()));
@@ -243,6 +264,38 @@ describe("Agent Intent existing agents", () => {
     expect(storedRootId()).toBeUndefined();
     identityLoaded.resolve();
     expect(await screen.findByText("Agent from the web")).toBeVisible();
+  });
+
+  it("should tell that the Ledger could not be connected, then connect it again", async () => {
+    const { connectDevice, user } = await openLandingPage();
+    await connectDevice();
+    mockLedger.failure = new Error("Network request failed");
+    await confirmOn("ledger-with-agents");
+    expect(await screen.findByText("Something went wrong")).toBeVisible();
+    mockLedger.failure = undefined;
+    jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mockClear();
+
+    await user.press(screen.getByText("Try again"));
+    await waitFor(() => expect(LedgerSyncDeviceIntentExecutorLWM).toHaveBeenCalled());
+    await confirmOn("ledger-with-agents");
+
+    expect(await screen.findByText("Agent from the web")).toBeVisible();
+    expect(mockLedger.credentials).toHaveLength(1);
+  });
+
+  it("should ask for the Ledger of Ledger Sync when another seed is connected", async () => {
+    const { connectDevice, store, storedRootId } = await openLandingPage();
+    act(() => {
+      store.dispatch(setTrustchain(trustchainOf("ledger-sync-root")));
+    });
+    await connectDevice();
+
+    await confirmOn("ledger-with-agents");
+
+    expect(
+      await screen.findByText("Connect the same Ledger device you used for enabling Ledger Sync"),
+    ).toBeVisible();
+    expect(storedRootId()).toBeUndefined();
   });
 
   it("should come back to the landing page when the user leaves the device step", async () => {

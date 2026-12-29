@@ -18,6 +18,16 @@ const RESOURCES = {
         close: "Close",
         retry: "Retry",
       },
+      walletSync: {
+        walletSyncActivated: {
+          synchronizedInstances: {
+            unsecuredError: {
+              title: "Connect the same Ledger device you used for enabling Ledger Sync",
+              cta: "Connect another Ledger",
+            },
+          },
+        },
+      },
       agentIntent: {
         error: {
           title: "Something went wrong",

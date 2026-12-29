@@ -61,17 +61,26 @@ function useAgentsPage({
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
   const prompt = useMemo(() => buildAgentSetupPrompt(agentAppUrl), [agentAppUrl]);
   const onCopySetupPrompt = useCallback(() => onCopyPrompt(prompt), [onCopyPrompt, prompt]);
-  const existingAgents = useExistingAgents({
+  const { failure, onRetry, onCloseFailure, ...existingAgents } = useExistingAgents({
     onConnectLedger,
+    canListAgents,
     hasAgents: canListAgents && data !== undefined && !isEmpty,
     hasNoAgents: canListAgents && isEmpty,
     onCopyPrompt: onCopySetupPrompt,
   });
 
   if (isLoadingIdentity) return { status: "loading" };
+  if (failure) {
+    return {
+      status: "error",
+      reason: failure,
+      onRetry,
+      onClose: onCloseFailure,
+    };
+  }
   if (canListAgents) {
     if (isLoading || (isFetching && !data)) return { status: "loading" };
-    if (!data) return { status: "error", onRetry: refetch, onClose };
+    if (!data) return { status: "error", reason: "failed", onRetry: refetch, onClose };
   }
   if (!data || isEmpty) {
     return {

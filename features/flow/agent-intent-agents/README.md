@@ -26,7 +26,7 @@ When the agents cannot be loaded, the error page offers Try again, and Close whe
 
 The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. Without `canListAgents` (no Agent Intent identity yet) the list is not read: the empty state shows at once.
 
-A user who already has agents loads them from the empty state: its link opens a sheet, then `onConnectLedger` adds this wallet on the Ledger and resolves to whether it did, and the page loads that Ledger's agents. When it has none, a sheet offers the prompt or another Ledger, which calls `onConnectLedger` again. `isLoadingIdentity` shows the loading page from the confirmation on the Ledger until the identity is stored.
+A user who already has agents loads them from the empty state: its link opens a sheet, then `onConnectLedger` adds this wallet on the Ledger and resolves to the outcome. When connected, the page loads that Ledger's agents. When it has none, a sheet offers the prompt or another Ledger, which calls `onConnectLedger` again. A failure shows the error page, and `wrong-ledger` the Ledger Sync text for another seed: both offer another attempt, with the keys of the failed one, and Close goes back to the empty state. A cancel stays on the empty state. `isLoadingIdentity` shows the loading page from the confirmation on the Ledger until the identity is stored.
 
 `AddAgent` shows the same prompt behind the list's "+" button.
 

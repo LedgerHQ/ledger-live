@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentsProps } from "@features/flow-agent-intent-agents";
 import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
+import { App18IdentitySeedMismatchError } from "@features/platform-agent-intent";
 import { ScreenName } from "~/const";
 import { useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
@@ -25,10 +26,16 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
   const { t } = useTranslation();
   const canListAgents = useSelector(selectCanUseAgentIntentApi);
   const { state: identityState, getState: getIdentityState, start } = useApp18IdentityStep();
-  const onConnectLedger = useCallback(async () => {
-    await start({ replaceStored: true });
-    return getIdentityState().status === "ready";
-  }, [start, getIdentityState]);
+  const onConnectLedger = useCallback<AgentsProps["onConnectLedger"]>(
+    async attempt => {
+      await start({ replaceStored: attempt === "new" });
+      const state = getIdentityState();
+      if (state.status === "ready") return "connected";
+      if (state.status !== "failed") return "cancelled";
+      return state.error instanceof App18IdentitySeedMismatchError ? "wrong-ledger" : "failed";
+    },
+    [start, getIdentityState],
+  );
 
   const onOpenAgent = useCallback<AgentsProps["onOpenAgent"]>(
     (agentPubkey, name) => navigation.navigate(ScreenName.AgentIntentAgent, { agentPubkey, name }),
