@@ -1,4 +1,4 @@
-import type { Account, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, Operation, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
 
 /**
  * Whether the swap history changed in what is saved: a swap added or removed, or an existing one
@@ -171,11 +171,23 @@ function tokenAccountPersistedStateChanged(prev: TokenAccount, next: TokenAccoun
   );
 }
 
-/** By id, since one pending operation can replace another without changing the count. */
-function pendingOperationsChanged(
-  prev: readonly { id: string }[],
-  next: readonly { id: string }[],
-): boolean {
+/** By what a pending operation reserves: one can replace another, or be resent with another burn,
+ * without changing the count. */
+function pendingOperationsChanged(prev: readonly Operation[], next: readonly Operation[]): boolean {
   if (prev === next) return false;
-  return prev.length !== next.length || prev.some((op, i) => op.id !== next[i].id);
+  return prev.length !== next.length || prev.some((op, i) => reservationChanged(op, next[i]));
+}
+
+function reservationChanged(prev: Operation, next: Operation): boolean {
+  return (
+    prev.id !== next.id ||
+    !prev.fee.eq(next.fee) ||
+    !prev.value.eq(next.value) ||
+    sponsoredBurnOf(prev) !== sponsoredBurnOf(next)
+  );
+}
+
+function sponsoredBurnOf(op: Operation): unknown {
+  const raw = op.transactionRaw;
+  return raw && "sponsoredBurn" in raw ? raw.sponsoredBurn : undefined;
 }

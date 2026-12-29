@@ -187,6 +187,25 @@ describe("account persistence predicates", () => {
         expect(accountPersistedStateChanged(before, after)).toBe(true);
       });
 
+      it("saves when a resent pending operation keeps its id but burns another amount", () => {
+        const sponsored = (sponsoredBurn: string) => ({
+          ...first,
+          transactionRaw: {
+            sponsored: true,
+            sponsoredBurn,
+          } as unknown as typeof first.transactionRaw,
+        });
+        expect(
+          accountPersistedStateChanged(withToken([sponsored("10")]), withToken([sponsored("20")])),
+        ).toBe(true);
+        expect(
+          accountPersistedStateChanged(
+            { ...parent, pendingOperations: [sponsored("10")] },
+            { ...parent, pendingOperations: [sponsored("20")] },
+          ),
+        ).toBe(true);
+      });
+
       it("doesn't save when the pending operations are the same", () => {
         expect(accountPersistedStateChanged(withToken([first]), withToken([{ ...first }]))).toBe(
           false,
