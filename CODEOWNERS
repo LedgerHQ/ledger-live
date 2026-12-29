@@ -607,6 +607,8 @@ features/flow/device-os-update/                                    @ledgerhq/liv
 features/platform/device-kit/                                      @ledgerhq/live-devices
 features/platform/device-os-update/                                @ledgerhq/live-devices
 domain/entity/device-os-update/                                    @ledgerhq/live-devices
+domain/entity/my-ledger/                                           @ledgerhq/live-devices
+features/flow/my-ledger/                                           @ledgerhq/live-devices
 features/platform/contacts/src/device/                             @ledgerhq/live-devices
 libs/device-react/                                                 @ledgerhq/live-devices
 libs/speculos-transport/                                           @ledgerhq/live-devices @ledgerhq/qaa
