@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -18,6 +18,8 @@ export const REGION_CHECK_LOADER_DELAY_MS = 300;
 
 type RegionGateParams = { currency: CryptoOrTokenCurrency; onCloseNavigation?: () => void };
 
+type Attempt = { loaderShown: boolean };
+
 const toCryptoCurrency = (currency: CryptoOrTokenCurrency): CryptoCurrency =>
   currency.type === "CryptoCurrency" ? currency : getCryptoCurrencyById(currency.parentCurrencyId);
 
@@ -28,6 +30,7 @@ const toCryptoCurrency = (currency: CryptoOrTokenCurrency): CryptoCurrency =>
 export function useRegionGate<Params extends RegionGateParams>(open: (params: Params) => void) {
   const dispatch = useDispatch();
   const store = useStore();
+  const pending = useRef<Attempt | null>(null);
 
   return useCallback(
     (params: Params) => {
@@ -36,11 +39,15 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
         open(params);
         return;
       }
+      const isDismissed = ({ loaderShown }: Attempt) =>
+        loaderShown && !store.getState().currencyRegionRestrictedDrawer.isOpen;
+      if (pending.current && !isDismissed(pending.current)) return;
 
+      const attempt: Attempt = { loaderShown: false };
+      pending.current = attempt;
       const drawerData = { currencyId: currency.id, currencyName: currency.name };
-      let loaderShown = false;
       const loaderTimer = setTimeout(() => {
-        loaderShown = true;
+        attempt.loaderShown = true;
         dispatch(showCurrencyRegionCheck(drawerData));
       }, REGION_CHECK_LOADER_DELAY_MS);
 
@@ -51,10 +58,10 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
         )
         .then(isRestricted => {
           clearTimeout(loaderTimer);
+          if (pending.current !== attempt) return;
+          pending.current = null;
 
-          const dismissedWhileChecking =
-            loaderShown && !store.getState().currencyRegionRestrictedDrawer.isOpen;
-          if (dismissedWhileChecking) {
+          if (isDismissed(attempt)) {
             params.onCloseNavigation?.();
             return;
           }
@@ -63,7 +70,7 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
             params.onCloseNavigation?.();
             return;
           }
-          if (loaderShown) dispatch(closeCurrencyRegionRestrictedDrawer());
+          if (attempt.loaderShown) dispatch(closeCurrencyRegionRestrictedDrawer());
           open(params);
         });
     },

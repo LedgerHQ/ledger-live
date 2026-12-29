@@ -61,6 +61,10 @@ describe("useRegionGate", () => {
     adiRequests = [];
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("shows the ADI block and closes the flow when the region is restricted", async () => {
     mockAdi(status(403), rpcAnswers);
 
@@ -146,6 +150,61 @@ describe("useRegionGate", () => {
 
     await waitFor(() => expect(onCloseNavigation).toHaveBeenCalledTimes(1));
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("runs one check and opens the flow once when started twice during a slow probe", async () => {
+    mockAdi(async () => {
+      await delay(700);
+      return status(200)();
+    }, rpcAnswers);
+
+    const { user, store } = await start();
+    await user.press(screen.getByTestId("start"));
+
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(onCloseNavigation).not.toHaveBeenCalled();
+    expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
+    expect(adiRequests.filter(url => url.includes("backend-version"))).toHaveLength(1);
+  });
+
+  it("lets a new start take over from a check whose loader was dismissed", async () => {
+    mockAdi(async () => {
+      await delay(900);
+      return status(200)();
+    }, rpcAnswers);
+
+    const { user, store } = await start();
+    await screen.findByTestId("region-check-loading");
+    act(() => {
+      store.dispatch(closeCurrencyRegionRestrictedDrawer());
+    });
+    await user.press(screen.getByTestId("start"));
+
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1), { timeout: 3_000 });
+    await act(() => delay(300));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(onCloseNavigation).not.toHaveBeenCalled();
+    expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
+  });
+
+  it("keeps the loader until the probe timeout, then opens the flow", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    mockAdi(async () => {
+      await delay("infinite");
+      return status(200)();
+    }, status(500));
+
+    const { store } = await start();
+
+    expect(await screen.findByTestId("region-check-loading")).toBeOnTheScreen();
+    expect(open).not.toHaveBeenCalled();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5_500);
+    });
+
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
+    expect(onCloseNavigation).not.toHaveBeenCalled();
   });
 
   it("opens at once, with no loader and no request to the ADI hosts, for another currency", async () => {
