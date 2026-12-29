@@ -11,10 +11,10 @@ const { stallMs, reportPath, cid } = workerData;
 const CHECK_MS = Math.min(5_000, Math.max(250, Math.floor(stallMs / 10)));
 const PAUSE_TIMEOUT_MS = 5_000;
 
-let lastBeatAt = Date.now();
+let lastBeatAt = performance.now();
 let pollState;
 parentPort.on("message", next => {
-  lastBeatAt = Date.now();
+  lastBeatAt = performance.now();
   pollState = next;
 });
 
@@ -121,7 +121,7 @@ function reportAndKill(lastSeenMs, frames) {
 }
 
 const check = setInterval(() => {
-  const lastSeenMs = Date.now() - lastBeatAt;
+  const lastSeenMs = performance.now() - lastBeatAt;
   if (lastSeenMs < stallMs) return;
   clearInterval(check);
   captureFrozenFrames(frames => reportAndKill(lastSeenMs, frames));

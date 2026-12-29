@@ -61,15 +61,19 @@ index=$(jq -n '
   [inputs | { file: input_filename, result: . }]
   | group_by(.result | testId)
   | map(
-      {
+      any(.result.status == "passed") as $passed
+      | {
         final: max_by(.result.stop // 0),
-        failedAttempts: (if any(.result.status == "passed") then [] else map(select(.result | isFailure)) end)
+        failedAttempts: (if $passed then [] else map(select(.result | isFailure)) end),
+        passed: $passed
       })
   | {
       files: ([.[].final.file] + [.[].failedAttempts[].file] | unique),
       failedUuids: [.[].failedAttempts[].result.uuid],
       attachments: ([.[].failedAttempts[].result | '"$TEXT_ATTACHMENTS"'[]] | unique),
-      statistic: (map(.final.result.status)
+      statistic: (map(if .passed then "passed"
+          elif (.failedAttempts | length) > 0 then (.failedAttempts | max_by(.result.stop // 0)).result.status
+          else .final.result.status end)
         | reduce .[] as $status ({ total: 0, passed: 0, failed: 0, broken: 0, skipped: 0, unknown: 0 };
           .total += 1 | .[$status] += 1))
     }

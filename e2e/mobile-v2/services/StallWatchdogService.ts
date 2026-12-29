@@ -303,11 +303,11 @@ export class StallWatchdogService {
   }
 
   afterTest(test: { title: string }): void {
-    this.setState({ phase: `done: ${test.title}`, testTitle: undefined, testFullName: undefined });
+    this.setState({ phase: `done: ${test.title}` });
   }
 
   afterSession(): void {
-    this.setState({ phase: "session teardown" });
+    this.setState({ phase: "session teardown", testTitle: undefined, testFullName: undefined });
   }
 
   private setState(next: Partial<WatchdogState>): void {
