@@ -397,6 +397,21 @@ test("should leave an unpaid order unsettled when the delivery wait ends", async
   assert.equal((await energy()).EnergyLimit, 0);
 });
 
+test("should settle every paid order, and only those, when the delivery wait ends", async () => {
+  const { data: firstPaid } = await order();
+  const { data: unpaid } = await order();
+  const { data: secondPaid } = await order();
+  await uploadHash(firstPaid);
+  await uploadHash(secondPaid);
+
+  fake.endDeliveryWait();
+
+  assert.equal(await orderStatus(firstPaid), "complete");
+  assert.equal(await orderStatus(secondPaid), "complete");
+  assert.equal(await orderStatus(unpaid), "wait_deposit_send");
+  assert.equal((await energy()).EnergyLimit, firstPaid.pledgeNum + secondPaid.pledgeNum);
+});
+
 test("should leave an unpaid order undelivered when rents land late", async () => {
   fake.setScenario("deliveryTimeout");
   const { data } = await order();
