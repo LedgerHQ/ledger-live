@@ -1,5 +1,5 @@
-import React from "react";
-import { Image, Pressable, RefreshControl, ScrollView } from "react-native";
+import React, { useState } from "react";
+import { Image, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import {
   Box,
   Button,
@@ -16,20 +16,18 @@ import {
   ListItemTitle,
   Spot,
   Subheader,
-  SubheaderDescription,
   SubheaderTitle,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import { Copy, Flex, QrCodeScanner, ShieldCheck } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import { agentSourceLabel } from "@features/platform-agent-intent";
-import { AgentPromptExamples, AgentSourceLogo } from "@features/platform-agent-intent/native";
+import { AgentPromptExamples, HeaderBackdrop } from "@features/platform-agent-intent/native";
 import type { AgentsEmptyViewProps } from "./types";
-import { AGENT_SOURCES_SHOWCASE } from "./agentSourcesShowcase";
+import { AgentLogoCollage } from "./AgentLogoCollage";
 import halftoneSource from "../../assets/agentsHalftone.webp";
 
 const COLLAPSED_PROMPT_LINES = 3;
-const SCREEN_PADDING = 16;
+const COLLAGE_PADDING = 10.5;
 
 const GUIDE_ROWS = [
   { key: "approval", icon: Flex },
@@ -41,7 +39,7 @@ function Halftone() {
   return (
     <Box
       pointerEvents="none"
-      style={{ position: "absolute", top: 0, left: 0, right: 0, aspectRatio: 380 / 704 }}
+      style={{ position: "absolute", top: 0, right: 0, width: "92.23%", aspectRatio: 380 / 704 }}
       lx={{ overflow: "hidden" }}
     >
       <Image
@@ -60,31 +58,6 @@ function Halftone() {
   );
 }
 
-function AgentSourceTile({
-  source,
-}: Readonly<{ source: (typeof AGENT_SOURCES_SHOWCASE)[number] }>) {
-  return (
-    <Box lx={{ alignItems: "center", gap: "s8" }}>
-      <Box
-        lx={{
-          width: "s64",
-          height: "s64",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: "lg",
-          backgroundColor: "canvas",
-          boxShadow: "sm",
-        }}
-      >
-        <AgentSourceLogo source={source} size={40} />
-      </Box>
-      <Text typography="body3" lx={{ color: "base", textAlign: "center" }}>
-        {agentSourceLabel(source)}
-      </Text>
-    </Box>
-  );
-}
-
 function Hero({
   prompt,
   isPromptExpanded,
@@ -93,33 +66,19 @@ function Hero({
 }: Pick<AgentsEmptyViewProps, "prompt" | "isPromptExpanded" | "onTogglePrompt" | "onCopyPrompt">) {
   const { t } = useTranslation();
   return (
-    <Box
-      lx={{
-        gap: "s24",
-        padding: "s24",
-        borderRadius: "2xl",
-        backgroundColor: "disabled",
-        overflow: "hidden",
-      }}
-    >
-      <Halftone />
+    <Box lx={{ gap: "s24" }}>
       <Box lx={{ gap: "s12" }}>
-        <Text typography="heading4SemiBold" lx={{ color: "base", textAlign: "center" }}>
+        <Text typography="heading3SemiBold" lx={{ color: "base", textAlign: "center" }}>
           {t("agentIntent.hub.empty.title")}
         </Text>
         <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
           {t("agentIntent.hub.empty.intro")}
         </Text>
       </Box>
-      <Box
-        lx={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: "s12" }}
-        testID="agent-intent-empty-sources"
-      >
-        {AGENT_SOURCES_SHOWCASE.map(source => (
-          <AgentSourceTile key={source} source={source} />
-        ))}
-      </Box>
-      <Box lx={{ gap: "s12" }}>
+      <View style={{ paddingVertical: COLLAGE_PADDING }}>
+        <AgentLogoCollage />
+      </View>
+      <Box lx={{ gap: "s16" }}>
         <Box
           lx={{
             gap: "s8",
@@ -173,9 +132,6 @@ function Examples() {
     <Box lx={{ gap: "s12" }}>
       <Subheader>
         <SubheaderTitle>{t("agentIntent.hub.empty.examples.title")}</SubheaderTitle>
-        <SubheaderDescription>
-          {t("agentIntent.hub.empty.examples.description")}
-        </SubheaderDescription>
       </Subheader>
       <AgentPromptExamples />
     </Box>
@@ -192,7 +148,6 @@ function Guide({
     <Box lx={{ gap: "s12" }}>
       <Subheader>
         <SubheaderTitle>{t("agentIntent.hub.empty.guide.title")}</SubheaderTitle>
-        <SubheaderDescription>{t("agentIntent.hub.empty.guide.description")}</SubheaderDescription>
       </Subheader>
       <Box lx={{ gap: "s24" }}>
         <Box
@@ -303,19 +258,28 @@ export function AgentsEmptyView({
   onToggleGuideCard,
   isRefreshing,
   onRefresh,
-}: AgentsEmptyViewProps) {
+  headerHeight,
+}: AgentsEmptyViewProps & Readonly<{ headerHeight: number }>) {
+  const [isContentUnderHeader, setIsContentUnderHeader] = useState(false);
   return (
     <Box lx={{ flex: 1, backgroundColor: "canvas" }} testID="agent-intent-empty-page">
       <ScrollView
-        contentContainerStyle={{
-          paddingTop: 16,
-          paddingHorizontal: SCREEN_PADDING,
-          paddingBottom: 32,
-        }}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+        scrollEventThrottle={16}
+        onScroll={event => setIsContentUnderHeader(event.nativeEvent.contentOffset.y > 0)}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            progressViewOffset={headerHeight}
+          />
+        }
         testID="agent-intent-empty"
       >
-        <Box lx={{ gap: "s40" }}>
+        <Halftone />
+        <Box
+          style={{ marginTop: headerHeight }}
+          lx={{ gap: "s32", paddingHorizontal: "s16", paddingBottom: "s32" }}
+        >
           <Hero
             prompt={prompt}
             isPromptExpanded={isPromptExpanded}
@@ -330,6 +294,7 @@ export function AgentsEmptyView({
           />
         </Box>
       </ScrollView>
+      <HeaderBackdrop height={headerHeight} isVisible={isContentUnderHeader} />
     </Box>
   );
 }

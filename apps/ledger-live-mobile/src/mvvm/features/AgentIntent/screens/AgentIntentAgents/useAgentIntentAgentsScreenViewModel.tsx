@@ -1,10 +1,12 @@
 import React, { useCallback } from "react";
+import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentsProps } from "@features/flow-agent-intent-agents";
 import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
 import { ScreenName } from "~/const";
 import { useSelector } from "~/context/hooks";
+import { useTranslation } from "~/context/Locale";
 import { AddAgentHeaderButton } from "../../components/AddAgentHeaderButton";
 import { useAgentSetupPromptActions } from "../../hooks/useAgentSetupPromptActions";
 import { selectCanUseAgentIntentApi } from "../../identity/selectCanUseAgentIntentApi";
@@ -18,6 +20,8 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const isTabRoot = params?.source === AGENT_INTENT_SOURCE.navBar;
+  const headerHeight = useHeaderHeight();
+  const { t } = useTranslation();
   const canListAgents = useSelector(selectCanUseAgentIntentApi);
 
   const onOpenAgent = useCallback<AgentsProps["onOpenAgent"]>(
@@ -25,10 +29,13 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
     [navigation],
   );
   const { agentAppUrl, onCopyPrompt, onHowItWorks } = useAgentSetupPromptActions();
-  const onAddAgentAvailabilityChange = useCallback(
-    (isAvailable: boolean) =>
-      navigation.setOptions({ headerRight: isAvailable ? renderAddAgentButton : undefined }),
-    [navigation],
+  const onStatusChange = useCallback<AgentsProps["onStatusChange"]>(
+    status =>
+      navigation.setOptions({
+        title: status === "empty" ? "" : t("agentIntent.title"),
+        headerRight: status === "ready" ? renderAddAgentButton : undefined,
+      }),
+    [navigation, t],
   );
   const onClose = useCallback(() => navigation.goBack(), [navigation]);
 
@@ -38,7 +45,8 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
     onOpenAgent,
     onCopyPrompt,
     onHowItWorks,
-    onAddAgentAvailabilityChange,
+    onStatusChange,
     onClose: isTabRoot ? undefined : onClose,
+    headerHeight,
   };
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -32,6 +32,8 @@ const listProfiles = jest.fn<Response, []>();
 
 const server = listenToAgentIntentApi();
 
+const headerBackdrop = () => screen.getByTestId("agent-intent-header-backdrop");
+
 function pullToRefresh(scrollViewTestId: string) {
   const { refreshControl } = screen.getByTestId(scrollViewTestId).props;
   act(() => refreshControl.props.onRefresh());
@@ -45,7 +47,7 @@ function renderAgents(overrides: Partial<AgentsProps> = {}) {
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
     onHowItWorks: jest.fn(),
-    onAddAgentAvailabilityChange: jest.fn(),
+    onStatusChange: jest.fn(),
     ...overrides,
   };
   renderWithProviders(<Agents {...props} />);
@@ -104,28 +106,39 @@ describe("Agents (Native)", () => {
     expect(await screen.findByTestId("agent-intent-avatar")).toBeVisible();
   });
 
-  it("should offer to add an agent once the list is shown", async () => {
-    const { onAddAgentAvailabilityChange } = renderAgents();
+  it("should report what the page shows as the list loads", async () => {
+    const { onStatusChange } = renderAgents();
+    expect(onStatusChange).toHaveBeenLastCalledWith("loading");
 
     await screen.findByText("Oscar\u2019s agent");
-    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
+
+    expect(onStatusChange).toHaveBeenLastCalledWith("ready");
   });
 
-  it("should show the landing page without the add button or reading the list while the wallet has no identity", async () => {
-    const { onAddAgentAvailabilityChange } = renderAgents({ canListAgents: false });
+  it("should report an error when the agents cannot be loaded", async () => {
+    listProfiles.mockImplementation(() => agentIntentErrorResponse(500, "Boom"));
+    const { onStatusChange } = renderAgents();
+
+    await screen.findByText("Try again");
+
+    expect(onStatusChange).toHaveBeenLastCalledWith("error");
+  });
+
+  it("should show the landing page without reading the list while the wallet has no identity", async () => {
+    const { onStatusChange } = renderAgents({ canListAgents: false });
 
     expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
-    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(false);
+    expect(onStatusChange).toHaveBeenLastCalledWith("empty");
     expect(pullToRefresh("agent-intent-empty")()).toBe(false);
     expect(listProfiles).not.toHaveBeenCalled();
   });
 
-  it("should keep the add button hidden until the first agent is registered", async () => {
+  it("should report the empty state until the first agent is registered", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
-    const { onAddAgentAvailabilityChange } = renderAgents();
+    const { onStatusChange } = renderAgents();
 
     await screen.findByText("Use your agents in Ledger Wallet");
-    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(false);
+    expect(onStatusChange).toHaveBeenLastCalledWith("empty");
   });
 
   it("should tell how many agents could not be read", async () => {
@@ -150,24 +163,57 @@ describe("Agents (Native)", () => {
 
     expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
     expect(screen.getByText(buildAgentSetupPrompt(AGENT_APP_URL))).toBeVisible();
-    const sources = screen.getByTestId("agent-intent-empty-sources");
-    for (const label of [
-      "Claude Code",
-      "Codex",
-      "Muse",
-      "Grok Bot",
-      "OpenClaw",
-      "Hermes",
-      "Cursor",
-    ]) {
-      expect(within(sources).getByText(label)).toBeVisible();
-    }
-    expect(screen.getByText("What your agent can do in Ledger Wallet")).toBeVisible();
+    expect(screen.getByText("What it can do")).toBeVisible();
     expect(screen.getAllByTestId(/^agent-intent-example-/)).toHaveLength(6);
     expect(screen.getByText("Read-only")).toBeVisible();
     expect(screen.getAllByText("Needs approval")).toHaveLength(5);
     expect(screen.getByText("How it works")).toBeVisible();
     expect(screen.getByText("Agent proposes. You decide")).toBeVisible();
+  });
+
+  it("should show the agent logos without names, as decoration", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+    await screen.findByTestId("agent-intent-empty");
+
+    const hidden = { includeHiddenElements: true };
+    const collage = screen.getByTestId("agent-intent-logo-collage", hidden);
+    expect(collage).toHaveProp("importantForAccessibility", "no-hide-descendants");
+    for (const source of [
+      "openclaw",
+      "muse",
+      "hermes",
+      "claude-duet",
+      "openai-dots",
+      "grok-bot",
+      "claude-code",
+      "codex",
+    ]) {
+      expect(
+        within(collage).getByTestId(`agent-intent-source-logo-${source}`, hidden),
+      ).toBeOnTheScreen();
+    }
+    expect(screen.queryByText("Claude Code", hidden)).toBeNull();
+  });
+
+  it("should keep the list below a transparent header", async () => {
+    renderAgents({ headerHeight: 108 });
+    await screen.findByText("Oscar\u2019s agent");
+
+    expect(screen.getByTestId("agent-intent-agents-page")).toHaveStyle({ marginTop: 108 });
+  });
+
+  it("should cover the content that scrolls behind the header", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents({ headerHeight: 108 });
+    const page = await screen.findByTestId("agent-intent-empty");
+    expect(headerBackdrop()).toHaveStyle({ height: 108, opacity: 0 });
+
+    fireEvent.scroll(page, { nativeEvent: { contentOffset: { y: 40 } } });
+    expect(headerBackdrop()).toHaveStyle({ opacity: 1 });
+
+    fireEvent.scroll(page, { nativeEvent: { contentOffset: { y: 0 } } });
+    expect(headerBackdrop()).toHaveStyle({ opacity: 0 });
   });
 
   it("should copy the prompt of the empty state", async () => {
@@ -181,18 +227,18 @@ describe("Agents (Native)", () => {
     expect(onCopyPrompt).toHaveBeenCalledTimes(1);
   });
 
-  it("should shorten the setup prompt and show it again in full", async () => {
+  it("should show the setup prompt in full and shorten it again", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
     const user = userEvent.setup();
     renderAgents();
     const prompt = await screen.findByTestId("agent-intent-empty-prompt");
-    expect(prompt).not.toHaveProp("numberOfLines", 3);
-
-    await user.press(screen.getByText("Show less"));
-    expect(screen.getByTestId("agent-intent-empty-prompt")).toHaveProp("numberOfLines", 3);
+    expect(prompt).toHaveProp("numberOfLines", 3);
 
     await user.press(screen.getByText("Show more"));
     expect(screen.getByTestId("agent-intent-empty-prompt")).not.toHaveProp("numberOfLines", 3);
+
+    await user.press(screen.getByText("Show less"));
+    expect(screen.getByTestId("agent-intent-empty-prompt")).toHaveProp("numberOfLines", 3);
   });
 
   it("should show the example prompts without copy buttons before the first agent", async () => {

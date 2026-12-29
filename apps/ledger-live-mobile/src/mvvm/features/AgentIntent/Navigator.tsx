@@ -43,7 +43,7 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
         component={isBffConfigured ? AgentIntentAgentsScreen : AgentIntentPlaceholderScreen}
         initialParams={isTabRoot ? { source: AGENT_INTENT_SOURCE.navBar } : undefined}
         options={{
-          headerShown: isBffConfigured || !isTabRoot,
+          ...(isBffConfigured ? transparentHeader : { headerShown: !isTabRoot }),
           title: isBffConfigured ? t("agentIntent.title") : "",
           lumenNavBar: isTabRoot ? withoutBackButton : undefined,
         }}

@@ -12,14 +12,17 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
   onOpenAgent={openAgent}
   onCopyPrompt={copy}
   onHowItWorks={openGuide}
-  onAddAgentAvailabilityChange={showAddButton}
+  onStatusChange={updateHeader}
   onClose={leaveAgents}
+  headerHeight={headerHeight}
 />
 ```
 
+`onStatusChange` tells the app what the page shows (`loading`, `error`, `empty` or `ready`), so it can set the title and the "+" button. `headerHeight` keeps the content below a transparent header, which the halftone of the empty state runs behind.
+
 When the agents cannot be loaded, the error page offers Try again, and Close when `onClose` is given.
 
-The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. The "+" button is offered as soon as the list has loaded, empty or not. Without `canListAgents` (no Agent Intent identity yet) the list is not read: the empty state and "+" show at once.
+The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. Without `canListAgents` (no Agent Intent identity yet) the list is not read: the empty state shows at once.
 
 `AddAgent` shows the same prompt behind the list's "+" button.
 

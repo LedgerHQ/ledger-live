@@ -9,6 +9,8 @@ const SOURCE_LABELS: ReadonlyMap<string, string> = new Map([
   ["cursor", "Cursor"],
   ["muse", "Muse"],
   ["grok-bot", "Grok Bot"],
+  ["claude-duet", "Claude Duet"],
+  ["openai-dots", "OpenAI Dots"],
   ["other", "Other"],
 ]);
 

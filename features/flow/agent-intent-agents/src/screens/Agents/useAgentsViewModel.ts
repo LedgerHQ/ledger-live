@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import type { AgentProfileRecord } from "@domain/entity-agent-intent";
 import {
@@ -22,19 +22,18 @@ function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): A
 const byOldestFirst = (a: AgentProfileRecord, b: AgentProfileRecord) =>
   Date.parse(a.createdAt) - Date.parse(b.createdAt);
 
-export function useAgentsViewModel({
+function useAgentsPage({
   canListAgents,
   agentAppUrl,
   onOpenAgent,
   onCopyPrompt,
   onHowItWorks,
-  onAddAgentAvailabilityChange,
   onClose,
-}: AgentsProps): AgentsViewProps {
+}: Omit<AgentsProps, "onStatusChange" | "headerHeight">): AgentsViewProps {
   const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(undefined, {
     skip: !canListAgents,
   });
-  const [isPromptExpanded, setIsPromptExpanded] = useState(true);
+  const [isPromptExpanded, setIsPromptExpanded] = useState(false);
   const [expandedGuideCard, setExpandedGuideCard] = useState<AgentsGuideCard>();
   const onTogglePrompt = useCallback(() => setIsPromptExpanded(isExpanded => !isExpanded), []);
   const onToggleGuideCard = useCallback(
@@ -53,11 +52,6 @@ export function useAgentsViewModel({
     void refetch().finally(() => setIsRefreshing(false));
   }, [canListAgents, refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
-  const hasRegisteredAgents = data !== undefined && !isEmpty;
-
-  useEffect(() => {
-    onAddAgentAvailabilityChange(hasRegisteredAgents);
-  }, [hasRegisteredAgents, onAddAgentAvailabilityChange]);
 
   if (canListAgents) {
     if (isLoading || (isFetching && !data)) return { status: "loading" };
@@ -79,4 +73,15 @@ export function useAgentsViewModel({
     };
   }
   return { status: "ready", agents, unreadableCount: data.unreadable.length, onOpenAgent };
+}
+
+export function useAgentsViewModel({
+  onStatusChange,
+  ...props
+}: Omit<AgentsProps, "headerHeight">): AgentsViewProps {
+  const page = useAgentsPage(props);
+  useLayoutEffect(() => {
+    onStatusChange(page.status);
+  }, [page.status, onStatusChange]);
+  return page;
 }
