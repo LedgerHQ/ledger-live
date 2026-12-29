@@ -14,6 +14,8 @@ import { getDeviceModel } from "@ledgerhq/devices";
 type UseBleDevicePairingArgs = {
   device: Device;
   enabled?: boolean;
+  /** Pairs without ending the sessions of the other connected devices. */
+  keepOtherSessions?: boolean;
 };
 
 type InternalPairingError = typeof PeerRemovedPairing | DmkError;
@@ -26,6 +28,7 @@ type UseBleDevicePairingResult = {
 export const useBleDevicePairing = ({
   device,
   enabled = true,
+  keepOtherSessions = false,
 }: UseBleDevicePairingArgs): UseBleDevicePairingResult => {
   const dmk = useDeviceManagementKit();
   const [isPaired, setIsPaired] = useState(false);
@@ -34,7 +37,9 @@ export const useBleDevicePairing = ({
     try {
       if (!dmk) return;
       // TODO: Remove this connect call and use transport instead
-      await dmk.close();
+      if (!keepOtherSessions) {
+        await dmk.close();
+      }
       const sessionId = await dmk.connect({
         device: {
           id: device.deviceId,
@@ -58,7 +63,7 @@ export const useBleDevicePairing = ({
         setPairingError(error as DmkError);
       }
     }
-  }, [dmk, device]);
+  }, [dmk, device, keepOtherSessions]);
   useEffect(() => {
     if (enabled && device) {
       connectDevice();

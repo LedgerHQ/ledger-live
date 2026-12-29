@@ -6,8 +6,11 @@ import { Device } from "@ledgerhq/types-devices";
 import { act, render } from "@testing-library/react";
 import { Observable } from "rxjs";
 
-const TestComponent: React.FC<{ device: Device }> = ({ device }) => {
-  const { isPaired, pairingError } = useBleDevicePairing({ device });
+const TestComponent: React.FC<{ device: Device; keepOtherSessions?: boolean }> = ({
+  device,
+  keepOtherSessions,
+}) => {
+  const { isPaired, pairingError } = useBleDevicePairing({ device, keepOtherSessions });
   return (
     <div>
       <span data-testid="is-paired">{String(isPaired)}</span>
@@ -34,6 +37,8 @@ describe("useBleDevicePairing", () => {
       .mockReturnValue(dmk as unknown as DeviceManagementKit);
     dmk.close.mockResolvedValue(undefined);
     dmk.getDeviceSessionState.mockReturnValue(new Observable());
+    dmk.close.mockClear();
+    dmk.connect.mockReset();
   });
   it("should pair a device", async () => {
     // given
@@ -76,5 +81,29 @@ describe("useBleDevicePairing", () => {
     // then
     expect(isPaired).toHaveTextContent("false");
     expect(pairingError).toHaveTextContent("Error: connect error");
+  });
+  it("ends every session before connecting by default", async () => {
+    dmk.connect.mockResolvedValue("session");
+    const device = { deviceId: "id", deviceName: "name", modelId: "model" };
+
+    await act(async () => {
+      render(<TestComponent device={device} />);
+    });
+
+    expect(dmk.close).toHaveBeenCalled();
+    expect(dmk.close.mock.invocationCallOrder[0]).toBeLessThan(
+      dmk.connect.mock.invocationCallOrder[0],
+    );
+  });
+  it("keeps the other sessions open when asked", async () => {
+    dmk.connect.mockResolvedValue("session");
+    const device = { deviceId: "id", deviceName: "name", modelId: "model" };
+
+    await act(async () => {
+      render(<TestComponent device={device} keepOtherSessions />);
+    });
+
+    expect(dmk.close).not.toHaveBeenCalled();
+    expect(dmk.connect).toHaveBeenCalled();
   });
 });
