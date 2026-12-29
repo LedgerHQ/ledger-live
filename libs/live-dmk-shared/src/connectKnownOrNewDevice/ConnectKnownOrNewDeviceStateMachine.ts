@@ -11,7 +11,9 @@ import {
   enqueueActions,
   fromCallback,
   fromPromise,
+  not,
   setup,
+  and,
   type AnyEventObject,
 } from "xstate";
 import { connectSession, type MultiSession } from "../deviceConnectivity/connectSession";
@@ -210,9 +212,11 @@ const createConnectKnownOrNewDeviceStateMachine = <
     },
     delays: {
       deviceNotFoundDelay: ({ context }) => context.deviceNotFoundDelay,
+      unreachableDelay: ({ context }) => context.unreachableDelay ?? 0,
     },
     guards: {
       isPaused: ({ context }) => context.isPaused,
+      hasUnreachableDelay: ({ context }) => context.unreachableDelay !== null,
       hasOnAddNewDevice: ({ context }) => context.onAddNewDevice !== undefined,
       tappedDeviceHasStatus: ({ context }, params: { key: string; status: DeviceListItemStatus }) =>
         findEntry(context.deviceList, params.key)?.status === params.status,
@@ -386,6 +390,15 @@ const createConnectKnownOrNewDeviceStateMachine = <
           close: () => self.send({ type: EventTypes.UserClosesWaitingForDevice }),
         });
       },
+      emitDeviceUnreachable: ({ context, self }) => {
+        context.observer.next({
+          type: ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable,
+          devices: context.deviceList.map(toDeviceListItem),
+          device: context.selectedEntry!.device,
+          retry: () => self.send({ type: EventTypes.UserTapsUnreachableRetry }),
+          close: () => self.send({ type: EventTypes.UserClosesDeviceUnreachable }),
+        });
+      },
       emitConnecting: ({ context, self }) => {
         context.observer.next({
           type: ConnectKnownOrNewDeviceUIStateTypes.Connecting,
@@ -435,6 +448,7 @@ const createConnectKnownOrNewDeviceStateMachine = <
       return {
         ...rest,
         deviceNotFoundDelay: delays?.deviceNotFoundDelay ?? DEFAULT_DEVICE_NOT_FOUND_DELAY,
+        unreachableDelay: delays?.unreachableDelay ?? null,
         connectNewDeviceDelays: delays?.connectNewDevice,
         isPaused: isPaused ?? false,
         knownDevices: [],
@@ -534,6 +548,10 @@ const createConnectKnownOrNewDeviceStateMachine = <
         entry: ["hideDeviceNotFound", "startDiscovery", "emitWaitingForDevice"],
         after: {
           deviceNotFoundDelay: { actions: ["showDeviceNotFound", "emitWaitingForDevice"] },
+          unreachableDelay: {
+            guard: and(["hasUnreachableDelay", not("isPaused")]),
+            target: "DeviceUnreachable",
+          },
         },
         always: [
           {
@@ -572,9 +590,33 @@ const createConnectKnownOrNewDeviceStateMachine = <
           ],
           [EventTypes.UserClosesWaitingForDevice]: { target: "Discovering" },
           [EventTypes.Pause]: { actions: ["pauseDiscovery", "emitWaitingForDevice"] },
+          // Re-entering restarts the delays, so the device gets a full scan after a pause.
           [EventTypes.Resume]: {
-            actions: ["markResumed", "startDiscovery", "emitWaitingForDevice"],
+            target: "WaitingForDevice",
+            reenter: true,
+            actions: "markResumed",
           },
+        },
+      },
+      DeviceUnreachable: {
+        entry: ["stopDiscovery", "emitDeviceUnreachable"],
+        always: {
+          guard: "selectedDeviceIsConnected",
+          target: "Discovering",
+          actions: {
+            type: "onConnectedWithExistingSession",
+            params: ({ context }) => ({ key: context.selectedEntry!.key }),
+          },
+        },
+        on: {
+          [EventTypes.KnownDevicesChanged]: {
+            actions: ["updateDeviceList", "emitDeviceUnreachable"],
+          },
+          [EventTypes.ConnectedDevicesChanged]: {
+            actions: ["updateDeviceList", "emitDeviceUnreachable"],
+          },
+          [EventTypes.UserTapsUnreachableRetry]: { target: "WaitingForDevice" },
+          [EventTypes.UserClosesDeviceUnreachable]: { target: "Discovering" },
         },
       },
       Connecting: {

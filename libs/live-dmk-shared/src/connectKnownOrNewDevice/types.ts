@@ -83,6 +83,8 @@ export type ConnectKnownOrNewDeviceOnConnected = (result: DeviceConnectionResult
 export type ConnectKnownOrNewDeviceDelays = {
   /** Before WaitingForDevice shows the hint that opens the Add mode. */
   deviceNotFoundDelay?: number;
+  /** Before WaitingForDevice gives up and goes to DeviceUnreachable. Omit it to wait with no end. */
+  unreachableDelay?: number;
   connectNewDevice?: Pick<
     ConnectNewDeviceStateMachineInput,
     "deviceNotFoundDelay" | "successDelay"
@@ -130,6 +132,7 @@ export type ConnectKnownOrNewDeviceStateMachineContext<
   "knownDevices$" | "connectedDevices$" | "isPaused" | "delays"
 > & {
   deviceNotFoundDelay: number;
+  unreachableDelay: number | null;
   connectNewDeviceDelays: ConnectKnownOrNewDeviceDelays["connectNewDevice"];
   isPaused: boolean;
   knownDevices: Array<KnownDevice>;
@@ -159,6 +162,8 @@ export enum ConnectKnownOrNewDeviceStateMachineEventTypes {
   UserTapsRemoveDevice = "user-taps-remove-device",
   UserTapsAddNewDevice = "user-taps-add-new-device",
   UserClosesWaitingForDevice = "user-closes-waiting-for-device",
+  UserTapsUnreachableRetry = "user-taps-unreachable-retry",
+  UserClosesDeviceUnreachable = "user-closes-device-unreachable",
   UserClosesConnecting = "user-closes-connecting",
   UserClosesConnectNewDevice = "user-closes-connect-new-device",
   UserTapsDiscoveryRetry = "user-taps-discovery-retry",
@@ -217,6 +222,8 @@ export type ConnectKnownOrNewDeviceStateMachineEvent<
         | ConnectKnownOrNewDeviceStateMachineEventTypes.Resume
         | ConnectKnownOrNewDeviceStateMachineEventTypes.UserTapsAddNewDevice
         | ConnectKnownOrNewDeviceStateMachineEventTypes.UserClosesWaitingForDevice
+        | ConnectKnownOrNewDeviceStateMachineEventTypes.UserTapsUnreachableRetry
+        | ConnectKnownOrNewDeviceStateMachineEventTypes.UserClosesDeviceUnreachable
         | ConnectKnownOrNewDeviceStateMachineEventTypes.UserClosesConnecting
         | ConnectKnownOrNewDeviceStateMachineEventTypes.UserClosesConnectNewDevice
         | ConnectKnownOrNewDeviceStateMachineEventTypes.UserTapsDiscoveryRetry
@@ -236,6 +243,7 @@ export const ConnectKnownOrNewDeviceUIStateTypes = {
   ...ConnectivityUIStateTypes,
   Discovering: "discovering",
   WaitingForDevice: "waiting-for-device",
+  DeviceUnreachable: "device-unreachable",
   Connecting: "connecting",
   ConnectNewDevice: "connect-new-device",
 } as const;
@@ -269,6 +277,14 @@ export type ConnectKnownOrNewDeviceUIState<
       showDeviceNotFound: boolean;
       /** Missing while paused. */
       addNewDevice?: () => void;
+      close: () => void;
+    })
+  | (WithDeviceList & {
+      /** Only with `delays.unreachableDelay`. Discovery is stopped. */
+      type: typeof ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable;
+      device: Device;
+      /** Looks for the device again, for another delay. */
+      retry: () => void;
       close: () => void;
     })
   | (WithDeviceList & {

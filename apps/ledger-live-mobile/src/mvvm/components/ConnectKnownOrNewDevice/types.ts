@@ -14,6 +14,8 @@ import type {
 export type ConnectKnownOrNewDeviceDelays = {
   /** Time before the waiting drawer shows the hint that opens the Add mode, in ms. */
   deviceNotFound?: number;
+  /** Time before the waiting state gives up and shows the device as unreachable, in ms. Omit it to wait with no end. */
+  unreachable?: number;
   /** The delays of the Add mode. */
   connectNewDevice?: ConnectNewDeviceDelays;
 };

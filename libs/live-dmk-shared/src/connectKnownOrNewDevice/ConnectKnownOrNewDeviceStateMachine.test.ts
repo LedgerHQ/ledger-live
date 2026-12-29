@@ -723,6 +723,19 @@ describe("ConnectKnownOrNewDeviceStateMachine", () => {
       expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.Discovering)).toBeDefined();
     });
 
+    it("GIVEN no unreachable delay, WHEN a long time has elapsed, THEN it should keep waiting", () => {
+      // GIVEN
+      const setup = setupTest();
+      waitForNanoX(setup);
+
+      // WHEN
+      jest.advanceTimersByTime(60_000);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice)).toBeDefined();
+      expect(setup.deviceDiscoveryService.stop).not.toHaveBeenCalled();
+    });
+
     it("GIVEN the machine waits for a device, WHEN discovery fails, THEN it should emit the DiscoveryError", () => {
       // GIVEN
       const setup = setupTest();
@@ -733,6 +746,125 @@ describe("ConnectKnownOrNewDeviceStateMachine", () => {
 
       // THEN
       expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DiscoveryError)).toBeDefined();
+    });
+  });
+
+  describe("DeviceUnreachable", () => {
+    const UNREACHABLE_DELAY = 8_000;
+    const waitForNanoX = (setup: Setup) => {
+      setup.machine.start();
+      setup.row(NANO_X_KEY).connect();
+    };
+    const setupUnreachable = () => {
+      const setup = setupTest({ delays: { unreachableDelay: UNREACHABLE_DELAY } });
+      waitForNanoX(setup);
+      jest.advanceTimersByTime(UNREACHABLE_DELAY);
+      return setup;
+    };
+
+    it("GIVEN an unreachable delay, WHEN it elapses while waiting, THEN it should emit DeviceUnreachable and stop discovery", () => {
+      // GIVEN
+      const setup = setupTest({ delays: { unreachableDelay: UNREACHABLE_DELAY } });
+      waitForNanoX(setup);
+
+      // WHEN
+      jest.advanceTimersByTime(UNREACHABLE_DELAY - 1);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice)).toBeDefined();
+
+      // WHEN
+      jest.advanceTimersByTime(1);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable).device.id).toBe(
+        "nano-x-id",
+      );
+      expect(setup.deviceDiscoveryService.isRunning).toBe(false);
+    });
+
+    it("GIVEN the flow is paused while waiting, WHEN the unreachable delay elapses, THEN it should keep waiting until a full delay after the resume", () => {
+      // GIVEN
+      const setup = setupTest({ delays: { unreachableDelay: UNREACHABLE_DELAY } });
+      waitForNanoX(setup);
+      setup.machine.pause();
+
+      // WHEN
+      jest.advanceTimersByTime(UNREACHABLE_DELAY);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice)).toBeDefined();
+
+      // WHEN
+      setup.machine.resume();
+      jest.advanceTimersByTime(UNREACHABLE_DELAY - 1);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice)).toBeDefined();
+      expect(setup.deviceDiscoveryService.isRunning).toBe(true);
+
+      // WHEN
+      jest.advanceTimersByTime(1);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable)).toBeDefined();
+    });
+
+    it("GIVEN the device is unreachable, WHEN it shows up, THEN it should not connect until Retry", () => {
+      // GIVEN
+      const setup = setupUnreachable();
+
+      // WHEN
+      setup.discoverDevices([nanoX]);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable)).toBeDefined();
+      expect(setup.connect).not.toHaveBeenCalled();
+    });
+
+    it("GIVEN the device is unreachable, WHEN Retry is tapped, THEN it should wait for the device again with discovery running", () => {
+      // GIVEN
+      const setup = setupUnreachable();
+
+      // WHEN
+      setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable).retry();
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice)).toBeDefined();
+      expect(setup.deviceDiscoveryService.isRunning).toBe(true);
+
+      // WHEN
+      jest.advanceTimersByTime(UNREACHABLE_DELAY);
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable)).toBeDefined();
+    });
+
+    it("GIVEN the device is unreachable, WHEN it is closed, THEN it should go back to the list with discovery running", () => {
+      // GIVEN
+      const setup = setupUnreachable();
+
+      // WHEN
+      setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable).close();
+
+      // THEN
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.Discovering)).toBeDefined();
+      expect(setup.deviceDiscoveryService.isRunning).toBe(true);
+    });
+
+    it("GIVEN the device is unreachable, WHEN it gets a session in another way, THEN it should call onConnected and go back to the list", () => {
+      // GIVEN
+      const setup = setupUnreachable();
+      const connectedNanoX = makeConnectedDevice();
+
+      // WHEN
+      setup.setConnectedDevices([connectedNanoX]);
+
+      // THEN
+      expect(setup.onConnected).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "nano-x-session" }),
+      );
+      expect(setup.lastState(ConnectKnownOrNewDeviceUIStateTypes.Discovering)).toBeDefined();
     });
   });
 

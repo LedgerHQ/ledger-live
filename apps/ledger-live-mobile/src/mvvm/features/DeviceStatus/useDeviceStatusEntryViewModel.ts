@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { getDeviceModel } from "@ledgerhq/devices";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -20,11 +20,11 @@ import { toDeviceStatusGlyph } from "./utils/toDeviceStatusGlyph";
 
 const NO_OP = () => undefined;
 
+/** Until the product sets the timeout (PRD Q19), the delay of My Wallet's "add it" hint. */
+const UNREACHABLE_DELAY_MS = 8_000;
+
 const nameOf = ({ name, deviceModelId }: Device): string =>
   name ?? getDeviceModel(deviceModelId).productName;
-
-const isSameDevice = (a: Pick<Device, "id" | "transport">, b: Pick<Device, "id" | "transport">) =>
-  a.id === b.id && a.transport === b.transport;
 
 /**
  * Feeds the device status with the active-device store and the device list of My Wallet: one data
@@ -38,7 +38,6 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
   const activeSessionStatus =
     activeSessionId === null ? undefined : sessionStatuses[activeSessionId];
   const [isOpen, setIsOpen] = useState(false);
-  const [retryKey, setRetryKey] = useState<string | null>(null);
 
   const onManageDevices = useCallback(() => {
     setIsOpen(false);
@@ -57,6 +56,7 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
       onAddModeChange: NO_OP,
       isPaused: !isOpen,
       onAddDevice: onManageDevices,
+      delays: { unreachable: UNREACHABLE_DELAY_MS },
     });
 
   const connect = useCallback(
@@ -66,14 +66,6 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
     },
     [state],
   );
-
-  useEffect(() => {
-    if (retryKey === null || state.type !== ConnectKnownOrNewDeviceUIStateTypes.Discovering) return;
-    setRetryKey(null);
-    connect(retryKey);
-  }, [retryKey, state, connect]);
-
-  const keyOf = (device: Device) => devices.find(item => isSameDevice(item.device, device))?.key;
 
   const rows: ReadonlyArray<DeviceStatusRow> = devices.map(item => ({
     key: item.key,
@@ -85,25 +77,20 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
 
   const connection = ((): DeviceStatusConnection => {
     switch (state.type) {
-      case ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice: {
-        const deviceKey = keyOf(state.device);
-        return state.showDeviceNotFound
-          ? {
-              type: "failed",
-              deviceName: nameOf(state.device),
-              retry: () => {
-                setRetryKey(deviceKey ?? null);
-                onCloseDeviceStateSheet();
-              },
-              cancel: onCloseDeviceStateSheet,
-            }
-          : {
-              type: "connecting",
-              deviceName: nameOf(state.device),
-              isSearching: true,
-              cancel: onCloseDeviceStateSheet,
-            };
-      }
+      case ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice:
+        return {
+          type: "connecting",
+          deviceName: nameOf(state.device),
+          isSearching: true,
+          cancel: onCloseDeviceStateSheet,
+        };
+      case ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable:
+        return {
+          type: "failed",
+          deviceName: nameOf(state.device),
+          retry: state.retry,
+          cancel: onCloseDeviceStateSheet,
+        };
       case ConnectKnownOrNewDeviceUIStateTypes.Connecting:
         return {
           type: "connecting",
