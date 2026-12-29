@@ -219,6 +219,9 @@ export default defineCommand({
         return;
       }
 
+      process.stderr.write(
+        "Destroying the Ledger Key Ring makes every secret granted to your agents unavailable.\n",
+      );
       const confirmed = await confirmDestroy();
       if (!confirmed) {
         trackRingDestroyCancelled();

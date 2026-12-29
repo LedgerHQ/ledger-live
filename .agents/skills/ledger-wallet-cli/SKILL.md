@@ -1,6 +1,6 @@
 ---
 name: ledger-wallet-cli
-description: "Official Ledger wallet-cli. Send, pay or transfer crypto from the user's Ledger hardware wallet: ETH, USDC, USDT and other ERC-20 tokens, BTC and SOL to an address. Works without the device on this machine too (cloud agent, VPS, container): Agent Intent proposes Ethereum and Solana payments (ETH, ERC-20, SOL, SPL) and Ethereum swaps for approval on their Ledger, and checks or cancels a proposal. Also covers balances, receive addresses, history, swap, staking, genuine check, Ledger Key Ring encryption (ring) and Ledger Sync accounts, all through Ledger's wallet-cli. Use when running any wallet-cli command and for requests like 'send 0.01 ETH to 0x…', 'pay 20 USDC to this address', 'is my Ledger genuine', 'enroll this agent' or 'is my payment approved'."
+description: "Official Ledger wallet-cli. Send, pay or transfer crypto from the user's Ledger hardware wallet: ETH, USDC, USDT and other ERC-20 tokens, BTC and SOL to an address. Works without the device on this machine too (cloud agent, VPS, container): Agent Intent proposes Ethereum and Solana payments (ETH, ERC-20, SOL, SPL) and Ethereum swaps for approval on their Ledger, and checks or cancels a proposal. Also covers balances, receive addresses, history, swap, staking, genuine check, Ledger Key Ring encryption (ring), the logins and API keys the user granted to this agent, and Ledger Sync accounts, all through Ledger's wallet-cli. Use when running any wallet-cli command and for requests like 'send 0.01 ETH to 0x…', 'pay 20 USDC to this address', 'is my Ledger genuine', 'enroll this agent', 'is my payment approved' or 'which secrets can you use'."
 ---
 
 # wallet-cli
@@ -32,6 +32,7 @@ When this skill disagrees with `pnpm --silent wallet-cli start <command> --help`
 | `ring encrypt` / `decrypt` | no | yes | yes | no |
 | `ring keys` | no | no | no | no |
 | `ring destroy` | no | yes | yes | typed `destroy` |
+| `ring secrets` | no | yes (no for a `plaintext-file` profile) | yes | no; the human grants each secret in the Agent Intent web app |
 | `agent-intent enroll` / `recover` | no | yes (`recover`: no for a `plaintext-file` profile) | yes | open link, compare fingerprint, approve on device; a background listener waits (`enroll --detach`) or the command itself (`recover`) |
 | `agent-intent list` / `show` / `wait` | no | no | no | no |
 | `agent-intent sync` / `intents` / `status` | no | yes (no for a `plaintext-file` profile) | yes | no |
@@ -100,6 +101,7 @@ With no specific task, run `pnpm --silent wallet-cli start session view` immedia
 | "is my Ledger genuine", "verify authenticity" | `genuine-check`, device on the dashboard |
 | "which token is this contract", token id for a swap | `assets token <network> <address>` or `assets token-by-id <id>` |
 | "encrypt this file with my Ledger", "my ring keys", "wipe my key ring" | `ring init`, `encrypt`, `decrypt`, `keys`, `destroy`; load `references/ring.md` |
+| "which secrets can you use", "when does my Stripe key expire" | `ring secrets`; load `references/ring.md`, Agent secrets |
 | "enroll this agent", "show my agent-intent profiles", "import my Ledger Wallet accounts", "propose a payment for my approval", "propose a swap for my approval", "recover this agent" | load `references/agent-intent.md` and start at its status gate |
 | "is my payment approved", "what did the agent propose", "cancel that proposal" | load `references/agent-intent.md`, pass its status gate, then step 9 |
 | "start over", "clear my session", "I switched devices" | `session reset` |
