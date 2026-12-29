@@ -61,7 +61,7 @@ jest.mock("@ledgerhq/live-common/families/internet_computer/react", () => ({
   useCanTopUpNeuron: () => canTopUp,
 }));
 
-// 1 ICP at both bonuses maxed (3x delay, 1.25x age): potential voting power is exactly 3.75 ICP.
+// 1 ICP at both bonuses maxed (3x delay, 1.25x age): potential voting power is exactly 3.75.
 const fullyBonused = (overrides: Partial<ICPNeuron> = {}) =>
   makeHealthyNeuron({
     controller: CONTROLLER,
@@ -243,7 +243,7 @@ describe("NeuronDetails", () => {
     renderDetails();
 
     expect(screen.getByText(/Dissolve delay bonus: \+50%/)).toBeVisible();
-    expect(screen.getByText("1.5 ICP")).toBeVisible();
+    expect(screen.getByText("1.5")).toBeVisible();
   });
 
   it("labels the dissolve delay action Set for a dissolved neuron and Increase otherwise", () => {
@@ -399,7 +399,7 @@ describe("NeuronDetails", () => {
 
     renderDetails();
 
-    expect(screen.getByText("3.75 ICP")).toBeVisible();
+    expect(screen.getByText("3.75")).toBeVisible();
   });
 
   it("reduces the figure in step with the decay the row beside it announces", () => {
@@ -411,10 +411,10 @@ describe("NeuronDetails", () => {
 
     renderDetails();
 
-    // Half the decay window has passed, so the canister counts half of the 3.75 ICP potential.
+    // Half the decay window has passed, so the canister counts half of the 3.75 potential.
     expect(screen.getByText(/Voting power is decaying/)).toBeVisible();
-    expect(screen.getByText("1.875 ICP")).toBeVisible();
-    expect(screen.queryByText("3.75 ICP")).toBeNull();
+    expect(screen.getByText("1.875")).toBeVisible();
+    expect(screen.queryByText("3.75")).toBeNull();
   });
 
   it("reads None once the window has fully elapsed, matching its own warning", () => {
@@ -428,7 +428,7 @@ describe("NeuronDetails", () => {
 
     expect(screen.getByText(/Voting power lost/)).toBeVisible();
     expect(screen.getByText("None")).toBeVisible();
-    expect(screen.queryByText("3.75 ICP")).toBeNull();
+    expect(screen.queryByText("3.75")).toBeNull();
   });
 
   // Staked maturity belongs to two totals — the maturity the neuron holds, and the base its voting
@@ -442,6 +442,19 @@ describe("NeuronDetails", () => {
     renderDetails();
 
     expect(screen.getAllByText("Staked maturity")).toHaveLength(2);
+  });
+
+  it("shows the staked maturity under voting power without the ICP unit", () => {
+    neuron = makeHealthyNeuron({
+      controller: CONTROLLER,
+      maturityE8sEquivalent: BigInt(1.5 * DEFAULT_MIN_NEURON_STAKE),
+      stakedMaturityE8sEquivalent: BigInt(2.5 * DEFAULT_MIN_NEURON_STAKE),
+    });
+
+    renderDetails();
+
+    const [underVotingPower] = screen.getAllByText(/^2\.5( ICP)?$/);
+    expect(underVotingPower).toHaveTextContent(/^2\.5$/);
   });
 
   // The bonuses multiply (cached stake - fees) + staked maturity. The row showed the raw cached
