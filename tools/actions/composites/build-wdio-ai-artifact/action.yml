@@ -5,7 +5,7 @@ inputs:
     description: "Path to the raw Allure results"
     required: true
   artifact-name:
-    description: "Name of the uploaded artifact, also used as the output directory"
+    description: "Name of the uploaded artifact"
     required: true
 
 runs:
@@ -15,15 +15,16 @@ runs:
       id: build
       shell: bash
       run: |
+        OUT="$(mktemp -d "$RUNNER_TEMP/ai-artifact.XXXXXX")/out"
+        export OUT
         bash "$GITHUB_ACTION_PATH/build-ai-artifact.sh"
-        if [[ -f "$OUT/summary.json" ]]; then echo "built=true" >> "$GITHUB_OUTPUT"; fi
+        if [[ -f "$OUT/summary.json" ]]; then echo "dir=$OUT" >> "$GITHUB_OUTPUT"; fi
       env:
         RESULTS: ${{ inputs.results-path }}
-        OUT: ${{ runner.temp }}/${{ inputs.artifact-name }}
     - name: Upload AI artifact
-      if: steps.build.outputs.built == 'true'
+      if: steps.build.outputs.dir != ''
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ inputs.artifact-name }}
-        path: ${{ runner.temp }}/${{ inputs.artifact-name }}
+        path: ${{ steps.build.outputs.dir }}
         retention-days: 7
