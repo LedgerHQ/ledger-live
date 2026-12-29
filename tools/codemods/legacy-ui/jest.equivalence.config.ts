@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+
 const TRANSFORMED_PACKAGES = [
   "@react-native/polyfills",
   "(jest-)?react-native",
@@ -14,6 +16,10 @@ const TRANSFORMED_PACKAGES = [
 
 const fromPackage = (specifier: string) => `<rootDir>/node_modules/${specifier}`;
 
+const reanimatedJestResolver = createRequire(import.meta.url).resolve(
+  "react-native-reanimated/jest/resolver",
+);
+
 export default {
   rootDir: import.meta.dirname,
   preset: "@react-native/jest-preset",
@@ -25,6 +31,7 @@ export default {
     `node_modules/(?!(.pnpm|${TRANSFORMED_PACKAGES.join("|")})/)`,
     "\\.pnp\\.[^\\/]+$",
   ],
+  resolver: reanimatedJestResolver,
   moduleDirectories: ["node_modules"],
   modulePaths: ["<rootDir>/node_modules"],
   testEnvironmentOptions: { customExportConditions: ["react-native", "default"] },
@@ -42,6 +49,7 @@ export default {
     "^react$": fromPackage("react"),
     "^react/(.*)$": fromPackage("react/$1"),
     "^react-native$": fromPackage("react-native"),
+    "^react-native/(setup-env|react-private-interface)$": fromPackage("react-native/src/$1.js"),
     "^react-native/(.*)$": fromPackage("react-native/$1"),
     "^react-native-gesture-handler$": fromPackage("react-native-gesture-handler"),
     "^react-native-gesture-handler/(.*)$": fromPackage("react-native-gesture-handler/$1"),
