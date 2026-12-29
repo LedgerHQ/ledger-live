@@ -74,5 +74,5 @@ export function MyWalletDeviceListView({
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16 },
-  fill: { flex: 1 },
+  fill: { flex: 1, flexShrink: 1 },
 });

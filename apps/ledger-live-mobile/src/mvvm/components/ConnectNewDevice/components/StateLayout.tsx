@@ -32,7 +32,7 @@ export function StateLayout({
   const { colorScheme } = useTheme();
 
   return (
-    <Box lx={{ flex: 1, gap: "s24" }} testID={testID}>
+    <Box lx={{ flex: 1, flexShrink: 1, gap: "s24" }} testID={testID}>
       <Box lx={{ alignItems: "center", justifyContent: "center" }} style={styles.illustration}>
         <SpotAnimation
           animation={animation}
