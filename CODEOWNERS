@@ -417,6 +417,7 @@ features/platform/card/                                                      @le
 features/platform/intent-hyperliquid-sign/                                   @ledgerhq/trading
 libs/live-signer-hyperliquid/                                                @ledgerhq/trading
 features/platform/predictions/                                               @ledgerhq/trading
+features/platform/wallet-api-exchange/                                       @ledgerhq/trading @ledgerhq/earn
 features/platform/wallet-api-operation-details/                              @ledgerhq/trading @ledgerhq/earn
 domain/entity/predictions/                                                   @ledgerhq/trading
 devtools/predictions/                                                        @ledgerhq/trading
