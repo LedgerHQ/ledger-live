@@ -1,6 +1,7 @@
 package com.ledger.live
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -31,6 +32,9 @@ class MainActivity : ReactActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         SplashScreenManager.registerOnActivity(this)
+        if (BuildConfig.BUILD_TYPE.startsWith("e2e") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.clearOnExitAnimationListener()
+        }
         super.onCreate(null)
 
         val sharedI18nUtilInstance = I18nUtil.getInstance()
