@@ -1,7 +1,13 @@
 import { db } from "~/renderer/bridge";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import * as flushInRoundsModule from "~/helpers/flushInRounds";
-import { flushPendingWrites, persistAgentIntentIdentity, resetAll, setKey } from "./storage";
+import {
+  flushPendingWrites,
+  persistAgentIntentIdentity,
+  resetAll,
+  saveKeyNowUntilReset,
+  setKey,
+} from "./storage";
 
 jest.mock("~/helpers/flushInRounds", () => ({
   __esModule: true,
@@ -234,5 +240,46 @@ describe("persistAgentIntentIdentity", () => {
     jest.mocked(db.saveNow).mockRejectedValueOnce(failure);
 
     await expect(persistAgentIntentIdentity(() => records)).rejects.toBe(failure);
+  });
+});
+
+describe("saveKeyNowUntilReset", () => {
+  beforeEach(() => {
+    jest.mocked(db.setKey).mockClear();
+    jest.mocked(db.saveNow).mockClear();
+  });
+
+  it("writes the key to main and saves app.json", async () => {
+    await saveKeyNowUntilReset()("app", "sponsoredRents", [{ id: "rent" }]);
+
+    expect(db.setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "rent" }]);
+    expect(db.saveNow).toHaveBeenCalledWith("app");
+  });
+
+  it.each(["sponsoredRents", "sponsoredRentsApart", "sponsoredRentsInUse"] as const)(
+    "rejects without writing %s once the database was reset since it was made",
+    async keyPath => {
+      const save = saveKeyNowUntilReset();
+      await resetAll();
+
+      await expect(save("app", keyPath, "sponsoredRents")).rejects.toThrow("reset");
+      expect(db.setKey).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a write the database was reset under", async () => {
+    jest.mocked(db.saveNow).mockImplementationOnce(async () => {
+      await resetAll();
+    });
+
+    await expect(saveKeyNowUntilReset()("app", "sponsoredRents", [])).rejects.toThrow("reset");
+  });
+
+  it("writes normally when made after the reset", async () => {
+    await resetAll();
+
+    await saveKeyNowUntilReset()("app", "sponsoredRents", [{ id: "after" }]);
+
+    expect(db.setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "after" }]);
   });
 });
