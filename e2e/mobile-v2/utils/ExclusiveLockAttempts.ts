@@ -24,7 +24,7 @@ export type LockAttemptPlan = {
   readonly canRequeue: boolean;
   /** Skip the spec when its keys are busy, instead of waiting for them. */
   readonly mayDefer: boolean;
-  /** Earlier attempts of the spec that ran its tests, i.e. WDIO retries. */
+  /** Earlier attempts of the spec that WDIO counted toward its retries. */
   readonly testRuns: number;
 };
 

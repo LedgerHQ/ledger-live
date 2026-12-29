@@ -106,20 +106,19 @@ export class ExclusiveLockService {
     if (takenReport === "unreadable" && exitCode === 0) {
       this.specsMaybeNotRun.push(`${history.name} (unreadable lock attempt report)`);
     }
+    history.lastRunFailed = exitCode !== 0;
     if (report?.outcome === "discovered" || report?.outcome === "deferred") {
       history.keys = report.keys;
       const deferred = report.outcome === "deferred";
       if (deferred) history.deferrals += 1;
       else history.discoveries += 1;
-      history.lastRunFailed = exitCode !== 0;
-      // A non-zero exit is a real failure: WDIO already queued its retry or failed the run.
+      // A non-zero exit is a real failure: WDIO already queued its retry, so it counts as a run.
       if (exitCode === 0) {
         this.requeue({ files: specs, retries, rid: cid }, deferred ? "end" : "front");
+        return;
       }
-      return;
     }
     history.testRuns += 1;
-    history.lastRunFailed = exitCode !== 0;
   }
 
   onComplete(): void {
