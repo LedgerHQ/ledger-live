@@ -1,6 +1,6 @@
 import { Cbor, requestIdOf } from "@icp-sdk/core/agent";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import { AccountBridge, DeviceId, OperationType } from "@ledgerhq/types-live";
+import { AccountBridge, DeviceId, OperationType, Xpub } from "@ledgerhq/types-live";
 import invariant from "invariant";
 import { Observable } from "rxjs";
 import type { IcpContext } from "../config";
@@ -34,7 +34,7 @@ const toHex = (bytes: ArrayBuffer | Uint8Array): string =>
 // Assemble the CBOR envelope submitted to the replica: signed content + DER pubkey + raw signature.
 const signedEnvelope = (
   content: UnsignedTransaction | object,
-  xpub: string,
+  xpub: Xpub,
   senderSig: Buffer,
 ): string =>
   toHex(Cbor.encode({ content, sender_pubkey: pubkeyToDer(xpub), sender_sig: senderSig }));
@@ -99,7 +99,7 @@ async function signTransfer(
   transaction: Transaction,
   senderAddress: string,
   derivationPath: string,
-  xpub: string,
+  xpub: Xpub,
   transferFee: bigint,
   signerContext: SignerContext<ICPSigner>,
   deviceId: DeviceId,
@@ -147,7 +147,7 @@ async function signTransfer(
 async function signGovernanceCall(
   transaction: Transaction,
   derivationPath: string,
-  xpub: string,
+  xpub: Xpub,
   signerContext: SignerContext<ICPSigner>,
   deviceId: DeviceId,
 ) {

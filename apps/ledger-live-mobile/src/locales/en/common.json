@@ -13,8 +13,8 @@
       "continueShareViewKey_one": "Share view key",
       "continueShareViewKey_other": "Share view keys",
       "stop": "Stop scanning",
-      "used": "Used",
-      "new": "New",
+      "newAccount": "New account",
+      "editName": "Edit name",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -61,7 +61,7 @@
       "stakedBalance": "Staked Balance",
       "stakedBalanceTooltip": "The total amount of ICP tokens currently staked in neurons. Staked ICP earns voting rewards and can be used for governance.",
       "totalMaturity": "Total Maturity",
-      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be either staked again or claimed as liquid ICP."
+      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be staked again or spawned into a new neuron. Maturity is not ICP: the amount of ICP a spawned neuron receives depends on maturity modulation."
     },
     "duration": {
       "years_one": "{{count}} year",
@@ -4371,6 +4371,7 @@
       "delegatedTo": "Delegated to",
       "delegatedAmount": "Delegated amount",
       "deposit": "Deposit",
+      "refund": "Refunded deposit",
       "voteDelegatedTo": "Vote delegated to",
       "redelegated": "Redelegated ({{amount}})",
       "redelegatedFrom": "Redelegated from",
@@ -6725,7 +6726,6 @@
         "title": "Select fee payment",
         "regular": "Regular transfer",
         "sponsored": "Pay with {{provider}}",
-        "payIn": "Pay network fee in {{feeCurrency}}",
         "paidIn": "Paid in {{currency}}",
         "nudge": "You could save {{amount}} with {{provider}}",
         "saved": "Saved with {{provider}}",
@@ -6733,6 +6733,8 @@
         "confirm": "Confirm",
         "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
         "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+        "insufficientNativeFunds": "You don't have enough {{nativeCurrency}} to pay the network fees with {{provider}}.",
+        "insufficientAmountFunds": "You don't have enough {{currency}} to cover the amount.",
         "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
       },
       "sponsoredRentSignature": {
@@ -7310,6 +7312,19 @@
       "title": "Connection timed out",
       "description": "Restart the update.",
       "restart": "Restart OS update"
+    },
+    "rebootTimedOut": {
+      "title": "Connection timed out",
+      "turnOff": {
+        "powerButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the power button until it turns off.",
+        "leftButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the left button until it turns off.",
+        "unplugOnly": "1. If your Ledger is plugged in via USB, unplug the cable."
+      },
+      "reconnect": {
+        "leftButton": "2. Press and hold the left button while you connect your Ledger to a USB cable until the <bold>Bootloader</bold> screen appears.",
+        "powerButton": "2. Press and hold the power button while you connect your Ledger to a USB cable until the <bold>Update Mode</bold> screen appears."
+      },
+      "continueOnDesktop": "You may need to continue your update from the Ledger Wallet desktop app via USB. If you have a device backup on mobile, you can reinstall it from My Ledger once the update is complete."
     },
     "unexpectedError": {
       "title": "Something went wrong",
@@ -8272,15 +8287,30 @@
       "noConfidenceDetails": "Your ADA counts as a Yes vote on motions of no-confidence in the constitutional committee, and as a No vote on every other governance action.",
       "start": "Start vote delegation",
       "change": "Change vote delegation",
+      "stop": "Stop vote delegation",
+      "recoverDeposit": "Recover deposit",
       "current": "Current",
       "flow": {
         "target": {
-          "title": "Choose vote delegation"
+          "title": "Choose vote delegation",
+          "dRep": "Delegate to a DRep",
+          "dRepDetails": "Choose who votes on governance actions on your behalf."
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
         },
         "review": {
           "title": "Review",
           "account": "Account",
           "voteDelegation": "Vote delegation",
+          "dRepId": "DRep ID",
           "networkFee": "Network fee",
           "deposit": "Refundable deposit",
           "depositInfo": "This transaction registers your stake key. The network holds this deposit and returns it when the key is deregistered.",
@@ -8305,6 +8335,33 @@
       "undelegate": "Undelegate",
       "undelegationMessage": "By un-delegating you will not receive any rewards for current and upcoming epochs",
       "verificationSuccessTitle": "You have successfully undelegated your assets",
+      "withdrawnRewards": "Withdrawn rewards",
+      "voteEnds": "This also ends your vote delegation.",
+      "voteMayEnd": "If your vote delegation is still in effect, this also ends it.",
+      "deposit": {
+        "message": "This deregisters your stake key and returns the deposit to your balance.",
+        "stopVoteSuccess": {
+          "title": "Transaction sent",
+          "description": "When the network confirms it, any vote delegation ends and your deposit returns to your balance."
+        },
+        "recoverDepositSuccess": {
+          "title": "Deposit recovery sent",
+          "description": "Your deposit returns to your balance when the network confirms the transaction."
+        },
+        "prepare": {
+          "title": "Prepare deposit recovery",
+          "reason": "Recovering your deposit withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+          "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can stop the vote delegation to recover your deposit.",
+          "pending": {
+            "description": "Once it is confirmed and your account is synced, come back to recover your deposit."
+          },
+          "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the deposit recovery, then try again.",
+          "success": {
+            "title": "Deposit recovery prepared",
+            "description": "Once the blockchain confirms the transaction and your account is synced, come back and stop the vote delegation to recover your deposit."
+          }
+        }
+      },
       "prepare": {
         "title": "Prepare undelegation",
         "reason": "Undelegating withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
@@ -8700,6 +8757,10 @@
       }
     },
     "delegation": {
+      "redelegateAvailableDate": "You can redelegate again {{date}}",
+      "redelegateMaxReached": "You cannot redelegate more than 7 validators at a time",
+      "undelegateMaxReached": "You cannot undelegate more than 7 validators at a time",
+      "redelegateBannerTitle": "Redelegate to Ledger",
       "delegationEarn": "You can earn {{ticker}} rewards by delegating your assets.",
       "info": "How Delegation works",
       "claimRewards": "Claim rewards",
@@ -12105,7 +12166,7 @@
       "tradingVolume": "24h trading volume",
       "tradingVolumeTooltip": "The total amount traded in the last 24 hours.",
       "error": "Unable to load market stats",
-      "disclaimer": "Market stats sourced from CoinGecko"
+      "disclaimer": "Market data is provided by CoinGecko."
     },
     "pricePerformance": {
       "title": "Price performance",

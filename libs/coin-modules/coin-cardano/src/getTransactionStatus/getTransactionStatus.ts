@@ -38,7 +38,9 @@ export const buildGetTransactionStatus =
     }
 
     const isStakingWithoutUtxo =
-      account.cardanoResources.utxos.length === 0 && transaction.mode !== "send";
+      account.cardanoResources.utxos.length === 0 &&
+      transaction.mode !== "send" &&
+      transaction.mode !== "claimReward";
     if (isStakingWithoutUtxo) {
       const errors = {
         amount: new CardanoNotEnoughFunds(),

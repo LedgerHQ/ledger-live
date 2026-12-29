@@ -188,7 +188,12 @@ export type CardanoResourcesRaw = {
   utxoModelVersion?: number;
 };
 
-export type CardanoOperationMode = "send" | "delegate" | "undelegate" | "voteDelegate";
+export type CardanoOperationMode =
+  | "send"
+  | "delegate"
+  | "undelegate"
+  | "voteDelegate"
+  | "claimReward";
 
 /**
  * Cardano transaction

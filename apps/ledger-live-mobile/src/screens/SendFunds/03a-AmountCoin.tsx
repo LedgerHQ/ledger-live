@@ -177,7 +177,7 @@ function SendAmountCoinContent({ navigation, route, account, parentAccount }: Co
         ]}
       >
         <KeyboardView style={styles.container}>
-          <TouchableWithoutFeedback onPress={blur}>
+          <TouchableWithoutFeedback onPress={blur} accessible={false}>
             <View style={styles.amountWrapper}>
               <AmountInputWrapper>
                 <AmountInput

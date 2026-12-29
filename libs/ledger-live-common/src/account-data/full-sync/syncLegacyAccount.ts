@@ -1,6 +1,6 @@
 import { lastValueFrom } from "rxjs";
 import { tap } from "rxjs/operators";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId, AccountId } from "@ledgerhq/types-live";
 import { getAccountBridge } from "../../bridge";
 import { legacySyncConfig } from "../../bridge/syncConfig";
 import { applyAndObserveSettlements } from "./applyAndObserveSettlements";
@@ -10,17 +10,17 @@ export type SyncLegacyAccountOptions = {
   prepareCurrency(currency: Account["currency"]): Promise<unknown>;
   blacklistedTokenIds: string[];
   /** Applies each update of the sync to the account the store holds. */
-  updateAccountWithUpdater(accountId: string, updater: (account: Account) => Account): void;
+  updateAccountWithUpdater(accountId: AnyAccountId, updater: (account: Account) => Account): void;
   /** Called once when the sync adds operations its previous successful sync missed; callers joining a sync in flight are not called. */
   onLateOperations?(event: LateOperationsEvent): void;
 };
 
 const NO_BASELINE = 0;
 
-const inflight = new Map<string, Promise<void>>();
-const completedAt = new Map<string, number>();
+const inflight = new Map<AccountId, Promise<void>>();
+const completedAt = new Map<AccountId, number>();
 /** `NO_BASELINE` once a sync updated the store then failed, before any success this session or after a cache clear. */
-const succeededAt = new Map<string, number>();
+const succeededAt = new Map<AccountId, number>();
 
 async function run(
   account: Account,
@@ -33,7 +33,7 @@ async function run(
 ): Promise<void> {
   let before: Account | undefined;
   let after: Account | undefined;
-  const updateAndCapture = (accountId: string, updater: (account: Account) => Account) =>
+  const updateAndCapture = (accountId: AnyAccountId, updater: (account: Account) => Account) =>
     updateAccountWithUpdater(accountId, stored => {
       before ??= stored;
       after = updater(stored);

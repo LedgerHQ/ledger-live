@@ -7,7 +7,7 @@ import { useGlobalSyncState } from "@ledgerhq/live-common/bridge/react/useGlobal
 import { accountsSelector, isUpToDateSelector } from "~/reducers/accounts";
 import { ScreenName } from "~/const";
 import { useAssetAccountChainNavigate } from "LLM/utils/assetAccountChain";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import isEqual from "lodash/isEqual";
 import { useCountervaluesCache } from "@features/platform-market-countervalues";
 import { calculate } from "@domain/entity-market-countervalues";
@@ -21,7 +21,7 @@ import {
 
 export default function useCryptoAddressesViewModel(
   sourceScreenName?: ScreenName,
-  accountIds?: string[],
+  accountIds?: AnyAccountId[],
   hideAddAccount?: boolean,
 ) {
   const { t } = useTranslation();

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useWalletAPIClient } from "@ledgerhq/wallet-api-client-react";
-import { VersionedTransaction } from "@solana/web3.js";
 import BigNumber from "bignumber.js";
+import { decodeSolanaTransaction } from "./solanaTransaction";
 import "./App.css";
 
 export default function App() {
@@ -132,8 +132,7 @@ export default function App() {
       };
       const result = await client?.transaction.sign(accountId, transaction);
       if (result) {
-        const resTransaction = VersionedTransaction.deserialize(result);
-        setRes(resTransaction);
+        setRes(decodeSolanaTransaction(result));
       } else {
         setRes("no response");
       }
@@ -153,8 +152,7 @@ export default function App() {
       };
       const result = await client?.transaction.sign(accountId, transaction);
       if (result) {
-        const resTransaction = VersionedTransaction.deserialize(result);
-        setRes(resTransaction);
+        setRes(decodeSolanaTransaction(result));
       } else {
         setRes("no response");
       }

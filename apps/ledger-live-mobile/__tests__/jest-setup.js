@@ -406,6 +406,7 @@ jest.mock("~/firebase/remoteConfig", () => ({
   readCachedFlags: jest.fn().mockResolvedValue({}),
   fetchRemoteFlags: jest.fn().mockResolvedValue({}),
   subscribeToRemoteFlags: jest.fn(() => () => {}),
+  hasFetchedRemoteFlags: jest.fn(() => false),
 }));
 
 jest.mock("@braze/react-native-sdk", () => ({

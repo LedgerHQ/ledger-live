@@ -42,6 +42,7 @@ function renderSearch({
   const onOpenInSplit = jest.fn();
   const element = (isOpen: boolean) => (
     <ToolSearch
+      variant="large"
       open={isOpen}
       onOpenChange={onOpenChange}
       catalog={dialogCatalog}

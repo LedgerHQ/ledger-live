@@ -9,7 +9,7 @@ import {
   DateTimeIsoSchema,
   type BigNumberStr,
 } from "@shared/schema-primitives";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, TokenCurrencyId } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { UnitSchema, type Unit } from "@domain/entity-currency-unit";
 import { parseV1, toV0 } from "../shared/accountDescriptor";
@@ -127,11 +127,11 @@ export const BalanceSchema = z.discriminatedUnion("kind", [
 export type Balance = z.infer<typeof BalanceSchema>;
 
 export type HeldToken = { token: TokenCurrency; balance: BigNumberStr };
-export type AccountBalances = { balances: Balance[]; skippedTokenIds: string[] };
+export type AccountBalances = { balances: Balance[]; skippedTokenIds: TokenCurrencyId[] };
 
 export function toAccountBalances(native: Balance, heldTokens: HeldToken[]): AccountBalances {
   const balances = [native];
-  const skippedTokenIds: string[] = [];
+  const skippedTokenIds: TokenCurrencyId[] = [];
   for (const { token, balance } of heldTokens) {
     if (tokenUnit(token)) {
       balances.push({ kind: "token", assetId: token.id, balance, token: toTokenInfo(token) });

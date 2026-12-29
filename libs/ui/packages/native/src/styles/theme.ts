@@ -68,6 +68,11 @@ export type Theme = {
   zIndexes: number[];
 };
 
+declare module "styled-components/native" {
+  // oxlint-disable-next-line typescript/no-empty-interface
+  export interface DefaultTheme extends Theme {}
+}
+
 const theme: Theme = {
   theme: "light",
   sizes: {

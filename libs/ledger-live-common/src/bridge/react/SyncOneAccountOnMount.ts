@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useEffect } from "react";
 import { useBridgeSync } from "./context";
 export const SyncOneAccountOnMount = ({
@@ -5,7 +6,7 @@ export const SyncOneAccountOnMount = ({
   accountId,
   reason = "one-account",
 }: {
-  accountId: string;
+  accountId: AnyAccountId;
   priority: number;
   reason?: string;
 }): null => {

@@ -16,7 +16,7 @@ import type Transport from "@ledgerhq/hw-transport";
 import type { Bridge } from "@ledgerhq/types-live";
 import { createResolver, executeWithSigner, type CreateSigner } from "../../bridge/setup";
 import { buildContext } from "../../bridge/generic-coin-framework/api/context";
-import { isZcashShieldedEnabled } from "../../bridge/zcashRouting";
+import { isZcashShieldedEnabled, isZcashShieldedSendEnabled } from "../../bridge/zcashRouting";
 import { createDeriveAccountDescriptor } from "./deriveAccountDescriptor";
 
 type TransportWithDmk = Transport &
@@ -36,7 +36,7 @@ const signerContext = executeWithSigner(createSigner);
 const bridge: Bridge<ZcashTransaction, ZcashAccount, ZcashTransactionStatus> = createBridges(
   signerContext,
   buildContext<ZcashCoinConfig>("zcash"),
-  { isShieldedEnabled: isZcashShieldedEnabled },
+  { isShieldedEnabled: isZcashShieldedEnabled, isShieldedSendEnabled: isZcashShieldedSendEnabled },
 );
 
 const resolver = createResolver(createSigner, zcashAddressResolver);

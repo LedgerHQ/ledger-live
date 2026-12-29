@@ -1,8 +1,9 @@
 import * as currencies from "@ledgerhq/live-common/currencies/index";
 import type { TokenAccount } from "@ledgerhq/types-live";
 import React from "react";
+import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { render, screen } from "tests/testSetup";
-import { makeICPAccount, makeNeuron } from "./testUtils";
+import { icpCurrency, makeICPAccount, makeNeuron } from "./testUtils";
 
 jest.mock("@ledgerhq/live-common/currencies/index", () => ({
   __esModule: true,
@@ -52,6 +53,20 @@ describe("AccountBalanceSummaryFooter (internet_computer)", () => {
     expect(screen.getByText("staked:3.0")).toBeInTheDocument();
     expect(screen.getByText("Total Maturity")).toBeInTheDocument();
     expect(screen.getByText("maturity:0.5")).toBeInTheDocument();
+  });
+
+  it("shows the ICP unit on the staked balance but not on the total maturity", () => {
+    jest.mocked(currencies.formatCurrencyUnit).mockRestore();
+    jest.mocked(useAccountUnit).mockReturnValue(icpCurrency.units[0]);
+    const account = makeICPAccount({
+      neurons: [
+        makeNeuron({ cachedNeuronStakeE8s: 200_000_000n, maturityE8sEquivalent: 500_000_000n }),
+      ],
+    });
+    render(<AccountBalanceSummaryFooter account={account} />);
+
+    expect(screen.getByTestId("icp-staked-balance")).toHaveTextContent(/^2 ICP$/);
+    expect(screen.getByTestId("icp-total-maturity")).toHaveTextContent(/^5$/);
   });
 
   it("subtracts neuron fees from the staked balance and aggregates across neurons", () => {

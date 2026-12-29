@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { AppManifest } from "@ledgerhq/live-common/wallet-api/types";
 import { createAction } from "redux-actions";
@@ -36,8 +37,8 @@ export const openExchangeDrawer = createAction(
         type: "EXCHANGE_START";
         exchangeType: ExchangeType;
         provider?: string;
-        fromAccountId?: string;
-        toAccountId?: string;
+        fromAccountId?: AnyAccountId;
+        toAccountId?: AnyAccountId;
         tokenCurrency?: string;
         onResult: (result: StartExchangeSuccessResult) => void;
         onCancel: (cancelResult: { error: Error; device: Device }) => void;

@@ -21,7 +21,7 @@ import {
   type ResolveOsUpdatePathDAInput,
 } from "@ledgerhq/dmk-ledger-wallet";
 import { log } from "@ledgerhq/logs";
-import { assign, enqueueActions, fromPromise, sendTo, setup } from "xstate";
+import { assign, enqueueActions, fromPromise, or, sendTo, setup } from "xstate";
 import { createDeviceActionStateMachine } from "@features/platform-device-kit";
 import { ApplyUpdatesStateType, type ApplyUpdatesState } from "../../types/ApplyUpdatesState";
 import { RestoreBackupStateType, type RestoreBackupState } from "../../types/RestoreBackupState";
@@ -45,10 +45,10 @@ import {
   isAllowSecureConnectionRefusedError,
 } from "../shared/utils/isPromptRefusedError";
 import {
+  MCU_FLASH_REBOOT_TIMEOUT_MS,
   MCU_FLASH_TARGET,
   RESTORE_WEIGHT,
   UPDATES_WEIGHT,
-  WAIT_READY_TIMEOUT_AFTER_FLASH_MS,
   WAIT_READY_TIMEOUT_MS,
 } from "./constants";
 import {
@@ -282,23 +282,25 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
     logData: (_, params: { message: string; data: Record<string, unknown> }) => {
       log(LOG_TYPE, params.message, params.data);
     },
-    sendStop: sendTo(({ context }) => context.parentRef, {
-      type: OsUpdatesOrchestratorStateMachineEventType.STOP,
-    } as const),
     assignWaitTimedOut: assign({
       error: () => new Error("Timed out waiting for the device to come back"),
     }),
+    sendStop: sendTo(({ context }) => context.parentRef, {
+      type: OsUpdatesOrchestratorStateMachineEventType.STOP,
+    } as const),
   },
   guards: {
     isBootloader: ({ context }) => context.osVersion?.isBootloader === true,
     isOsu: ({ context }) => context.osVersion?.isOsu === true,
     hasFinalFirmware: ({ context }) => Boolean(currentUpdate(context)?.finalFirmware.firmware),
+    isLastFlashNotMcu: ({ context }) => context.lastFlashTarget !== MCU_FLASH_TARGET,
+    hasFlashFailed: ({ context }) => context.hasFlashFailed,
     shouldFlashMcu: ({ context }) => currentUpdate(context)?.shouldFlashMcu === true,
     hasAnotherUpdate: ({ context }) => context.updateIndex < context.osUpdates.length - 1,
   },
   delays: {
     waitReadyTimeout: WAIT_READY_TIMEOUT_MS,
-    waitReadyAfterFlashTimeout: WAIT_READY_TIMEOUT_AFTER_FLASH_MS,
+    mcuFlashRebootTimeout: MCU_FLASH_REBOOT_TIMEOUT_MS,
   },
 }).createMachine({
   id: "applyUpdates",
@@ -314,6 +316,7 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
     flashesDone: 0,
     lastFlashTarget: null,
     currentFlashProgress: 0,
+    hasFlashFailed: false,
     flashCompleted: false,
     finalProgress: 0,
     restoreProgress: 0,
@@ -546,6 +549,17 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
         },
       },
       after: {
+        mcuFlashRebootTimeout: {
+          guard: "shouldFlashMcu",
+          actions: {
+            type: "logData",
+            params: ({ context }) => ({
+              message: "event: waitTimedOut",
+              data: { lastAction: context.lastAction },
+            }),
+          },
+          target: "RebootTimedOut",
+        },
         waitReadyTimeout: {
           actions: [
             {
@@ -599,15 +613,36 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
           },
         },
         onDone: [
+          // LIVE-39622: a flash can crash the device, which then either reboots or turns off.
+          // A reboot is reconnected and flashed again, a second failure means the device is off.
+          {
+            guard: ({ event, context }) => event.output.isLeft() && context.hasFlashFailed,
+            actions: assign({
+              error: ({ event }) => event.output.extract(),
+              lastAction: ApplyUpdatesStateMachineLastAction.WaitForReadyAfterFlash,
+              currentFlashProgress: 0,
+              lastProgress: ({ context }) =>
+                overallProgress({ ...context, currentFlashProgress: 0, lastProgress: 0 }),
+            }),
+            target: "RebootTimedOut",
+          },
           {
             guard: ({ event }) => event.output.isLeft(),
-            actions: assign({ error: ({ event }) => event.output.extract() }),
-            target: "CheckErrorCause",
+            actions: assign({
+              error: ({ event }) => event.output.extract(),
+              lastAction: ApplyUpdatesStateMachineLastAction.WaitForReadyAfterFlash,
+              hasFlashFailed: true,
+              currentFlashProgress: 0,
+              lastProgress: ({ context }) =>
+                overallProgress({ ...context, currentFlashProgress: 0, lastProgress: 0 }),
+            }),
+            target: "ResumeLastAction",
           },
           {
             actions: assign({
               flashesDone: ({ context }) => context.flashesDone + 1,
               hasUnexplainedRecovery: false,
+              hasFlashFailed: false,
               currentFlashProgress: 0,
               lastFlashTarget: ({ event }) =>
                 event.output.isRight() ? event.output.unsafeCoerce().target : null,
@@ -652,7 +687,18 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
         },
       },
       after: {
-        waitReadyAfterFlashTimeout: {
+        mcuFlashRebootTimeout: {
+          guard: or(["isLastFlashNotMcu", "hasFlashFailed"]),
+          actions: {
+            type: "logData",
+            params: ({ context }) => ({
+              message: "event: waitTimedOut",
+              data: { lastAction: context.lastAction },
+            }),
+          },
+          target: "RebootTimedOut",
+        },
+        waitReadyTimeout: {
           actions: [
             {
               type: "logData",
@@ -706,15 +752,36 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
           },
         },
         onDone: [
+          // LIVE-39622: a flash can crash the device, which then either reboots or turns off.
+          // A reboot is reconnected and flashed again, a second failure means the device is off.
+          {
+            guard: ({ event, context }) => event.output.isLeft() && context.hasFlashFailed,
+            actions: assign({
+              error: ({ event }) => event.output.extract(),
+              lastAction: ApplyUpdatesStateMachineLastAction.WaitForReadyAfterRecoveryFlash,
+              currentFlashProgress: 0,
+              lastProgress: ({ context }) =>
+                overallProgress({ ...context, currentFlashProgress: 0, lastProgress: 0 }),
+            }),
+            target: "RebootTimedOut",
+          },
           {
             guard: ({ event }) => event.output.isLeft(),
-            actions: assign({ error: ({ event }) => event.output.extract() }),
-            target: "CheckErrorCause",
+            actions: assign({
+              error: ({ event }) => event.output.extract(),
+              lastAction: ApplyUpdatesStateMachineLastAction.WaitForReadyAfterRecoveryFlash,
+              hasFlashFailed: true,
+              currentFlashProgress: 0,
+              lastProgress: ({ context }) =>
+                overallProgress({ ...context, currentFlashProgress: 0, lastProgress: 0 }),
+            }),
+            target: "ResumeLastAction",
           },
           {
             actions: assign({
               flashesDone: ({ context }) => context.flashesDone + 1,
               hasUnexplainedRecovery: false,
+              hasFlashFailed: false,
               currentFlashProgress: 0,
               lastFlashTarget: ({ event }) =>
                 event.output.isRight() ? event.output.unsafeCoerce().target : null,
@@ -758,7 +825,18 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
         },
       },
       after: {
-        waitReadyAfterFlashTimeout: {
+        mcuFlashRebootTimeout: {
+          guard: or(["isLastFlashNotMcu", "hasFlashFailed"]),
+          actions: {
+            type: "logData",
+            params: ({ context }) => ({
+              message: "event: waitTimedOut",
+              data: { lastAction: context.lastAction },
+            }),
+          },
+          target: "RebootTimedOut",
+        },
+        waitReadyTimeout: {
           actions: [
             {
               type: "logData",
@@ -1125,6 +1203,23 @@ export const applyUpdatesStateMachine: ApplyUpdatesStateMachine = setup({
           cancel: () => context.send({ type: ApplyUpdatesStateMachineEventType.CANCEL }),
         }),
       },
+      on: {
+        [ApplyUpdatesStateMachineEventType.RETRY]: "ResumeLastAction",
+        [ApplyUpdatesStateMachineEventType.CANCEL]: "Canceled",
+      },
+    },
+    RebootTimedOut: {
+      entry: [
+        { type: "logState", params: "RebootTimedOut" },
+        {
+          type: "sendStateUpdate",
+          params: ({ context }) => ({
+            type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+            retry: () => context.send({ type: ApplyUpdatesStateMachineEventType.RETRY }),
+            cancel: () => context.send({ type: ApplyUpdatesStateMachineEventType.CANCEL }),
+          }),
+        },
+      ],
       on: {
         [ApplyUpdatesStateMachineEventType.RETRY]: "ResumeLastAction",
         [ApplyUpdatesStateMachineEventType.CANCEL]: "Canceled",

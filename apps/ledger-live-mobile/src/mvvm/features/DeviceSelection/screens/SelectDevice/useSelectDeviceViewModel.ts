@@ -9,8 +9,11 @@ import { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 import { DeviceSelectionNavigationProps, DeviceSelectionNavigatorParamsList } from "../../types";
 import { getCustomAddAccountFlow } from "LLM/features/Accounts/utils/customAddAccountFlow";
 import { NetworkBasedAddAccountNavigator } from "LLM/features/Accounts/screens/AddAccount/types";
-import { useSelector } from "~/context/hooks";
+import { useSelector, useStore } from "~/context/hooks";
+import { knownDevicesSelector } from "~/reducers/knownDevices";
 import { readOnlyModeEnabledSelector } from "~/reducers/settings";
+import type { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
+import type { AddAccountsNavigation } from "LLM/features/Accounts/hooks/useOpenAddAccountOnExecutor";
 
 export default function useSelectDeviceViewModel(
   route: RouteProp<
@@ -25,6 +28,7 @@ export default function useSelectDeviceViewModel(
   const action = useAppDeviceAction();
   const isFocused = useIsFocused();
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
+  const store = useStore();
 
   const onDeviceUpdated = useRef<(() => void) | undefined>(undefined);
 
@@ -32,10 +36,27 @@ export default function useSelectDeviceViewModel(
     onDeviceUpdated.current = handler;
   }, []);
 
-  const selectDevice = useCallback((device: Device | null) => {
-    setDevice(device);
-    onDeviceUpdated.current?.();
-  }, []);
+  const replaceWithAddAccountOnExecutor = useCallback(() => {
+    const { createTokenAccount } = route.params;
+    navigation
+      .getParent<StackNavigatorNavigation<AddAccountsNavigation> | undefined>()
+      ?.replace(NavigatorName.AddAccounts, {
+        screen: ScreenName.AddAccountOnExecutor,
+        params: { currency, createTokenAccount, context, onCloseNavigation },
+      });
+  }, [navigation, route, currency, context, onCloseNavigation]);
+
+  const selectDevice = useCallback(
+    (device: Device | null) => {
+      if (device && route.params?.addAccountOnExecutor) {
+        replaceWithAddAccountOnExecutor();
+        return;
+      }
+      setDevice(device);
+      onDeviceUpdated.current?.();
+    },
+    [route, replaceWithAddAccountOnExecutor],
+  );
 
   const onClose = useCallback(() => {
     setDevice(null);
@@ -75,13 +96,24 @@ export default function useSelectDeviceViewModel(
     prepareCurrency(currency);
   }, [currency]);
 
-  // Opened under device onboarding: back here without a device means the user gave up.
+  // Opened under device onboarding: back here in read-only mode means the user gave up.
   useFocusEffect(
     useCallback(() => {
-      if (!readOnlyModeEnabled) return;
-      onCloseNavigation?.();
-      navigation.getParent()?.goBack();
-    }, [readOnlyModeEnabled, onCloseNavigation, navigation]),
+      if (readOnlyModeEnabled) {
+        onCloseNavigation?.();
+        navigation.getParent()?.goBack();
+        return;
+      }
+      const hasPairedDevice = knownDevicesSelector(store.getState()).length > 0;
+      if (route.params?.addAccountOnExecutor && hasPairedDevice) replaceWithAddAccountOnExecutor();
+    }, [
+      readOnlyModeEnabled,
+      onCloseNavigation,
+      navigation,
+      route,
+      store,
+      replaceWithAddAccountOnExecutor,
+    ]),
   );
 
   return {

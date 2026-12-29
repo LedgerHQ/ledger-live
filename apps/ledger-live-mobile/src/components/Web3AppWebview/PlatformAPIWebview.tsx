@@ -6,7 +6,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import { WebView as RNWebView, WebViewMessageEvent } from "react-native-webview";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type {
   RawPlatformTransaction,
   RawPlatformSignedTransaction,
@@ -211,7 +211,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const receiveOnAccount = useCallback(
-      ({ accountId }: { accountId: string }) =>
+      ({ accountId }: { accountId: AnyAccountId }) =>
         receiveOnAccountLogic(
           walletState.accountNames,
           { manifest, accounts, tracking },
@@ -249,7 +249,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         }: // TODO: use type SignTransactionParams from LedgerLiveApiSdk
         // }: SignTransactionParams) => {
         {
-          accountId: string;
+          accountId: AnyAccountId;
           transaction: RawPlatformTransaction;
           params?: {
             /**
@@ -315,7 +315,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           accountId,
           signedTransaction,
         }: {
-          accountId: string;
+          accountId: AnyAccountId;
           signedTransaction: RawPlatformSignedTransaction;
         },
         session: BridgeSession,
@@ -388,8 +388,8 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       (
         request: {
           provider: string;
-          fromAccountId: string;
-          toAccountId: string;
+          fromAccountId: AnyAccountId;
+          toAccountId: AnyAccountId;
           transaction: RawPlatformTransaction;
           binaryPayload: string;
           signature: string;
@@ -450,7 +450,10 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const signMessage = useCallback(
-      ({ accountId, message }: { accountId: string; message: string }, session: BridgeSession) =>
+      (
+        { accountId, message }: { accountId: AnyAccountId; message: string },
+        session: BridgeSession,
+      ) =>
         signMessageLogic(
           { manifest, accounts, tracking },
           accountId,

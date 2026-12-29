@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import type { AccountLike, SwapOperation } from "@ledgerhq/types-live";
+import type { AccountLike, SwapOperation, OperationId } from "@ledgerhq/types-live";
 import { accountWithMandatoryTokens, getAccountCurrency } from "../../../account";
 import { getSavedTokenId } from "../../../exchange/swap/getSavedTokenId";
 import type { SwapStatus } from "../../../exchange/swap/types";
@@ -71,7 +71,9 @@ async function getReceivingAccount(
   return tokenAccount ?? savedReceiver;
 }
 
-export function getSenderOperation(entry: SwapOperation): { id: string; hash: string } | undefined {
+export function getSenderOperation(
+  entry: SwapOperation,
+): { id: OperationId; hash: string } | undefined {
   const hash = isPerpsWithdrawEntry(entry) ? undefined : getHashFromOperationId(entry.operationId);
   return hash ? { id: entry.operationId, hash } : undefined;
 }
@@ -89,7 +91,7 @@ function getOperationHash(
   return entry.operationId || remoteStatus?.txHash;
 }
 
-function getHashFromOperationId(operationId: string): string | undefined {
+function getHashFromOperationId(operationId: OperationId): string | undefined {
   return /-([^-]+)-[A-Z_]+(?:-i\d+)?$/.exec(operationId)?.[1];
 }
 

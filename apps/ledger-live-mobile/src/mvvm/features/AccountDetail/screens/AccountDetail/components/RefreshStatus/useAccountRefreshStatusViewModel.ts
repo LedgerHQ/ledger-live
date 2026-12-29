@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import {
   POLLING_FINISHED_DELAY_MS,
   useAccountSyncState,
@@ -11,7 +12,7 @@ import { useAccountManualRefresh } from "./useAccountManualRefresh";
 import { useAccountSyncError } from "./useAccountSyncError";
 
 type Input = Readonly<{
-  accountId: string;
+  accountId: AnyAccountId;
   lastClickTimestamp: number;
   lastOfflineAttemptTimestamp: number;
 }>;

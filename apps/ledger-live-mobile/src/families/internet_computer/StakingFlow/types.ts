@@ -3,7 +3,7 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/internet_computer/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 import { ScreenName } from "~/const";
 
@@ -14,20 +14,20 @@ import { ScreenName } from "~/const";
  */
 export type InternetComputerStakingFlowParamList = {
   [ScreenName.InternetComputerStakingStarted]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerStakingAmount]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerStakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
     device?: Device;
@@ -37,8 +37,8 @@ export type InternetComputerStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerStakingConnectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
     device: Device;
@@ -47,15 +47,15 @@ export type InternetComputerStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerStakingValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     result: Operation;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerStakingValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     error: Error;
     // Whether the device produced a signature: a request that was never sent is always safe to retry.

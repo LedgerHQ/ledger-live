@@ -161,7 +161,11 @@ describe("withMetrics", () => {
 
     expect(() => api.getStakes({}, "addr")).toThrow("getStakes is not supported");
     expect(events).toEqual([
-      expect.objectContaining({ method: "getStakes", status: "not_supported", errorName: "Error" }),
+      expect.objectContaining({
+        method: "getStakes",
+        status: "not_supported",
+        errorName: "NotSupportedError",
+      }),
     ]);
     expect(events[0].errorCategory).toBeUndefined();
   });

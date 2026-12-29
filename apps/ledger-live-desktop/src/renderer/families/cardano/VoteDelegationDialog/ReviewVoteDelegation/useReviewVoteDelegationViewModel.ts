@@ -9,11 +9,11 @@ import type {
 } from "@ledgerhq/live-common/families/cardano/types";
 import { trackGovernanceButton } from "../../governanceAnalytics";
 import { useVoteDelegationSignature } from "../Signature/useVoteDelegationSignature";
-import type { PredefinedVoteTarget } from "../types";
+import type { VoteTarget } from "../types";
 
 type Params = Readonly<{
   account: CardanoAccount;
-  voteTarget: PredefinedVoteTarget;
+  voteTarget: VoteTarget;
   onClose: () => void;
 }>;
 

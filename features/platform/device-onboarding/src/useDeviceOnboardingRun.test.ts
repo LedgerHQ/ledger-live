@@ -1,11 +1,17 @@
 /**
  * @jest-environment jsdom
  */
-import { CommandResultFactory, DeviceModelId, DeviceStatus } from "@ledgerhq/device-management-kit";
-import { act, renderHook } from "@testing-library/react";
+import {
+  CommandResultFactory,
+  DeviceBusyError,
+  DeviceModelId,
+  DeviceStatus,
+} from "@ledgerhq/device-management-kit";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { Subject } from "rxjs";
 import { settle } from "./__tests__/actorHarness";
 import {
+  deviceDisconnected,
   handoverScript,
   os,
   passingChecks,
@@ -336,6 +342,39 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.device?.sessionId).toBe("session-2");
   });
 
+  it("should keep the busy prompt and reconnect when the session reports a disconnect after the read retries", async () => {
+    const disconnected = { throws: deviceDisconnected.fails };
+    const { result, connection, connectionTo, session, leaveOnboarding } = createHarness({
+      script: {
+        osVersion: [
+          { throws: new DeviceBusyError() },
+          disconnected,
+          disconnected,
+          disconnected,
+          os(unseeded),
+        ],
+      },
+    });
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+    expect(result.current.state).toBe("deviceBusy");
+
+    await waitFor(() => expect(result.current.snapshot?.value).toBe("deviceBusyFailurePending"), {
+      timeout: 3500,
+    });
+    expect(result.current.state).toBe("deviceBusy");
+    act(() => session.set(DeviceStatus.NOT_CONNECTED));
+    expect(result.current.state).toBe("awaitingSession");
+    expect(result.current.device).toBeNull();
+
+    act(() => result.current.adopt(connectionTo("session-2")));
+    await act(() => settle());
+    act(() => result.current.send({ type: "SESSION_READY" }));
+    await act(() => settle());
+    expect(result.current.state).toBe("awaitingStart");
+    expect(leaveOnboarding).not.toHaveBeenCalled();
+  });
+
   it("leaves the machine waiting for the host's SESSION_READY when the same Ledger comes back after the transport was lost", async () => {
     const { result, connection, connectionTo } = createHarness();
     act(() => result.current.adopt(connection));
@@ -449,6 +488,43 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.exit?.reason).toBe("userQuit");
     expect(session.watched).toBe(false);
   });
+
+  type Harness = ReturnType<typeof createHarness>;
+
+  it.each([
+    ["unmount", ({ unmount }: Harness) => unmount()],
+    ["discard", ({ result }: Harness) => result.current.discard()],
+    ["reset", ({ result }: Harness) => result.current.reset()],
+  ])(
+    "keeps the session open on %s until the device answers the early check exit",
+    async (_name, leave) => {
+      const harness = createHarness();
+      const { result, connection, closeSession, fake } = harness;
+      act(() => result.current.adopt(connection));
+      await act(() => settle());
+      act(() => {
+        result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      let answerExit = (): void => undefined;
+      fake.sendCommand.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerExit = () => resolve(CommandResultFactory({ data: undefined }));
+        }),
+      );
+      act(() => {
+        result.current.send({ type: "QUIT" });
+      });
+
+      act(() => leave(harness));
+      await act(() => settle());
+      expect(closeSession).not.toHaveBeenCalled();
+
+      answerExit();
+      await act(() => settle());
+      expect(closeSession).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("closes the session and goes back to idle when it is reset", async () => {
     const { result, connection, closeSession } = createHarness();

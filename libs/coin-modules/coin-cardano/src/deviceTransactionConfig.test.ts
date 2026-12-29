@@ -37,6 +37,19 @@ describe("getDeviceTransactionConfig", () => {
     );
   });
 
+  it("shows only the fee of the built body for a reward claim", async () => {
+    const result = await getDeviceTransactionConfig({
+      account: mockAccount,
+      parentAccount: null,
+      transaction: { mode: "claimReward", fees: new BigNumber(1) } as any,
+      status: { estimatedFees: new BigNumber(170000) } as any,
+    });
+
+    expect(result).toEqual([
+      { type: "text", label: "Transaction Fee", value: expect.stringMatching(/^0\.17\s*ADA$/) },
+    ]);
+  });
+
   describe("vote delegation", () => {
     const xpub =
       "2b7203eaac6970424a3c03c6523d73d5c5c8608bbdb2da6cac0fa818a550070226ff4d533833edaf32c8153559089195376128ae9f533a5e89fc4c256a50f6df";

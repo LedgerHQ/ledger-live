@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { defer, from, map, of, switchMap, tap } from "rxjs";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
@@ -6,7 +7,7 @@ import { hederaAccountKey } from "./accountKey";
 import { getAddressesForPublicKey } from "./bridge/api";
 import { createSigner as createFrameworkSigner } from "./signer";
 
-type KeyAccounts = { publicKey: string; accountIds: string[] };
+type KeyAccounts = { publicKey: string; accountIds: NonAccountString[] };
 
 /** The device key and the account ids the mirror node lists for it, per network and derived key path, for one scan (its `runOnTransport`): one device read and one lookup per mode. */
 const accountIdsByScan = new WeakMap<RunOnTransport, Map<string, KeyAccounts>>();

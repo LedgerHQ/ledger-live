@@ -7,7 +7,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
-import type { Operation, OperationType } from "@ledgerhq/types-live";
+import type { Operation, OperationType, AccountId, OperationId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { MINA_BLOCK_INFO_CONCURRENCY, MINA_BLOCK_INFO_TIMEOUT } from "../consts";
@@ -19,7 +19,7 @@ import { fetchValidators, getEpochInfo, RosettaTransaction } from "../network";
 import { MinaAccount, MinaAccountRaw, MinaOperation } from "../types";
 
 export const mapRosettaTxnToOperation = async (
-  accountId: string,
+  accountId: AccountId,
   address: string,
   txn: RosettaTransaction,
   blockTimestamp?: number,
@@ -178,7 +178,7 @@ export function refineDelegationTypes(operations: MinaOperation[]): MinaOperatio
     });
 
   let delegating = false;
-  const refined = new Map<string, MinaOperation>();
+  const refined = new Map<OperationId, MinaOperation>();
 
   for (const op of delegations) {
     if (op.type === "UNDELEGATE") {

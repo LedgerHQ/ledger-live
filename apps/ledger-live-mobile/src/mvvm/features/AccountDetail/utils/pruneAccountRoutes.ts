@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 type RouteLike = Readonly<{
   key?: string;
   params?: object;
@@ -17,11 +18,17 @@ type ParamsLike = {
   params?: ParamsLike;
 };
 
-function ownParamsAreAboutAccount(params: ParamsLike | undefined, accountId: string): boolean {
+function ownParamsAreAboutAccount(
+  params: ParamsLike | undefined,
+  accountId: AnyAccountId,
+): boolean {
   return params?.accountId === accountId || params?.parentId === accountId;
 }
 
-function nestedParamsAreAboutAccount(params: ParamsLike | undefined, accountId: string): boolean {
+function nestedParamsAreAboutAccount(
+  params: ParamsLike | undefined,
+  accountId: AnyAccountId,
+): boolean {
   if (!params?.params) return false;
   return (
     ownParamsAreAboutAccount(params.params, accountId) ||
@@ -35,7 +42,7 @@ function withoutNestedTarget(params: ParamsLike | undefined): object | undefined
   return Object.keys(rest).length ? rest : undefined;
 }
 
-function pruneRoute(route: RouteLike, accountId: string): RouteLike | undefined {
+function pruneRoute(route: RouteLike, accountId: AnyAccountId): RouteLike | undefined {
   const params = route.params as ParamsLike | undefined;
   if (ownParamsAreAboutAccount(params, accountId)) return undefined;
   if (!route.state) return nestedParamsAreAboutAccount(params, accountId) ? undefined : route;
@@ -53,7 +60,7 @@ function pruneRoute(route: RouteLike, accountId: string): RouteLike | undefined 
 
 export function pruneAccountRoutes<State extends NavigatorStateLike>(
   state: State,
-  accountId: string,
+  accountId: AnyAccountId,
 ): State | undefined {
   const routes = state.routes
     .map(route => pruneRoute(route, accountId))

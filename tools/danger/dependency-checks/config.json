@@ -20,8 +20,8 @@
       "why": "Lodash versions were uniformized through the pnpm catalog (LIVE-35624).",
       "maxVersions": 1
     },
-    "@solana/web3.js": {
-      "why": "The Solana signer and coin module must share one web3.js.",
+    "@solana/kit": {
+      "why": "Kit types from two copies do not match, and each copy adds to the app bundles.",
       "maxVersions": 1
     },
     "redux": {

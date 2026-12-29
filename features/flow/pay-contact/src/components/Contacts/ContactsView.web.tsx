@@ -22,7 +22,7 @@ export type ContactsViewProps = Pick<
     labels: ContactsTableLabels;
     isEmpty: boolean;
     rows: readonly ContactRowViewModel[];
-    meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+    meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
     emptyState: EmptyStateProps;
     addContactDialog: AddContactDialogViewModel;
   }>;

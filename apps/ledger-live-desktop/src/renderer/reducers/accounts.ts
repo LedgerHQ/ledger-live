@@ -1,6 +1,6 @@
 import { createSelector, createSelectorCreator, lruMemoize } from "reselect";
 import { handleActions } from "redux-actions";
-import { Account, AccountUserData, AccountLike } from "@ledgerhq/types-live";
+import { Account, AccountUserData, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import {
   flattenAccounts,
   getAccountCurrency,
@@ -27,7 +27,7 @@ type HandlersPayloads = {
   REORDER_ACCOUNTS: { comparator: AccountComparator };
   INIT_ACCOUNTS: { accounts: Account[]; accountsUserData: AccountUserData[] };
   ADD_ACCOUNTS: AddAccountsAction["payload"];
-  UPDATE_ACCOUNT: { accountId: string; updater: (a: Account) => Account };
+  UPDATE_ACCOUNT: { accountId: AnyAccountId; updater: (a: Account) => Account };
   REMOVE_ACCOUNT: Account;
   REPLACE_ACCOUNTS: Account[];
 };
@@ -112,7 +112,7 @@ export const accountSelector = createSelector(
     {
       accountId,
     }: {
-      accountId: string;
+      accountId: AnyAccountId;
     },
   ) => accountId,
   (accounts, accountId) => accounts.find(a => a.id === accountId),

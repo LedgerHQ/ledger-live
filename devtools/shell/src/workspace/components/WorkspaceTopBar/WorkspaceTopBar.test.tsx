@@ -6,6 +6,7 @@ const renderBar = (props: Partial<Parameters<typeof WorkspaceTopBar>[0]> = {}) =
   const handlers = { onToggleSplit: jest.fn() };
   render(
     <WorkspaceTopBar
+      variant="large"
       search={<p>Search slot</p>}
       isSplitOpen={false}
       canSplit
@@ -18,6 +19,18 @@ const renderBar = (props: Partial<Parameters<typeof WorkspaceTopBar>[0]> = {}) =
 };
 
 describe("WorkspaceTopBar", () => {
+  it.each([
+    ["large", true],
+    ["standard", false],
+    ["small", false],
+  ] as const)("in the %s variant, the tabs sit before the actions: %s", (variant, isBefore) => {
+    renderBar({ variant, tabs: <p>Tabs slot</p>, status: { trigger: <span>Host status</span> } });
+    const tabs = screen.getByText("Tabs slot");
+    const status = screen.getByText("Host status");
+    const position = tabs.compareDocumentPosition(status);
+    expect(Boolean(position & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(isBefore);
+  });
+
   it("shows the search slot", () => {
     renderBar();
     expect(screen.getByText("Search slot")).toBeVisible();

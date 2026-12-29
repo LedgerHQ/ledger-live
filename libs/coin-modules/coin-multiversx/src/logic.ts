@@ -1,4 +1,4 @@
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, TokenCurrencyId } from "@ledgerhq/types-live";
 import { decode, fromWords } from "bech32";
 import BigNumber from "bignumber.js";
 import type { Transaction, MultiversXTransactionMode, MultiversXDelegation } from "./types";
@@ -76,6 +76,6 @@ export const computeDelegationBalance = (delegations: MultiversXDelegation[]): B
   return totalDelegationBalance;
 };
 
-export const extractTokenId = (tokenId: string) => {
+export const extractTokenId = (tokenId: TokenCurrencyId) => {
   return tokenId.split("/")[2];
 };

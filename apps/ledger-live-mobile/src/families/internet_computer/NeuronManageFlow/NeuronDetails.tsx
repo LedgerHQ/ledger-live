@@ -203,7 +203,12 @@ export default function NeuronDetails({ navigation, route }: Props) {
           hint={t("internetComputer.manageNeuronFlow.manage.votingPower.tooltip")}
           value={
             votingPower > 0n ? (
-              <CurrencyUnitValue disableRounding unit={unit} value={toBigNumber(votingPower)} />
+              <CurrencyUnitValue
+                disableRounding
+                showCode={false}
+                unit={unit}
+                value={toBigNumber(votingPower)}
+              />
             ) : (
               t("internetComputer.common.none")
             )
@@ -247,7 +252,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
             value={
               <CurrencyUnitValue
                 disableRounding
-                showCode
+                showCode={false}
                 unit={unit}
                 value={toBigNumber(neuron.stakedMaturityE8sEquivalent)}
               />

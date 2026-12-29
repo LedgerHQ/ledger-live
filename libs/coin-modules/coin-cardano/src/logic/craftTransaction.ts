@@ -18,22 +18,33 @@ import { getAllTransactionsByKeys } from "../api/fetchTransactions";
 import { getDelegationInfo } from "../api/getDelegationInfo";
 import { fetchNetworkInfo } from "../api/getNetworkInfo";
 import { CARDANO_MAX_SUPPLY, MEMO_LABEL } from "../constants";
-import { CardanoMinAmountError } from "../errors";
+import type { APITransaction } from "../api/api-types";
+import { CardanoMinAmountError, CardanoVoteDelegationRequired } from "../errors";
 import {
   type DerivedUtxo,
   deriveUtxos,
+  findVoteDelegation,
   getTTL,
+  isFailedTransaction,
   isTestnet,
   isTokenAsset,
   mergeTokens,
   toTyphonProtocolParams,
 } from "../logic";
+import { getNetworkParameters } from "../networks";
 import { CardanoDelegation, ProtocolParams } from "../types";
 import {
   EMPTY_CREDENTIAL_KEY,
   extractPaymentKeyFromAddress,
   extractStakeKeyFromAddress,
 } from "../utils";
+import { withDRepStatus } from "./dReps";
+import {
+  type CastVote,
+  resolveVoteDelegationEffect,
+  type VoteDelegationEffect,
+} from "./voteDelegationEffect";
+import { isSameVoteTarget } from "./voteTarget";
 
 /**
  * The CoinModule API receives only the sender address (no xpub), so all inputs share the
@@ -84,40 +95,52 @@ function stakeHashCredential(stakeKey: string): TyphonTypes.HashCredential {
 }
 
 /**
- * Account-level reward/governance obligations for the staking flows (delegate/undelegate): sweep
- * claimable rewards via a withdrawal (only withdrawable once delegated to a dRep — the Conway
- * ConwayWdrlNotDelegatedToDRep rule) and, when rewards exist but no dRep is set, opt the account
- * into governance with an ABSTAIN vote-delegation certificate so future withdrawals stay valid.
- * Deliberately NOT run for a plain send/token transfer: a transfer that does not withdraw needs
- * neither, and injecting either breaks swaps (the device swap policy denies any certificate or
- * withdrawal).
+ * The newest vote for the current DRep cast since it registered. Only the sender's payment key is
+ * visible, so a newer vote can be missing: an older one must not prove the delegation ineffective.
  */
-function addAccountObligations(
+function findVoteForCurrentDRep(
+  transactions: APITransaction[],
+  stakeKey: string,
+  networkId: number,
+  delegation: CardanoDelegation,
+): CastVote | undefined {
+  const registeredAt = Date.parse(delegation.dRepRegisteredAt ?? "");
+  return transactions.reduce<CastVote | undefined>((latest, tx) => {
+    if (isFailedTransaction(tx)) return latest;
+    const target = findVoteDelegation(tx, stakeKey, networkId)?.voteTarget;
+    if (!target || !isSameVoteTarget(target, delegation.dRepHex)) return latest;
+    const date = new Date(tx.timestamp);
+    const isSinceRegistration = date.getTime() >= registeredAt;
+    return isSinceRegistration && (!latest || date > latest.date) ? { date, target } : latest;
+  }, undefined);
+}
+
+/**
+ * Withdraws the rewards on the staking flows (delegate/undelegate). Conway rejects a withdrawal
+ * without a vote delegation in force (ConwayWdrlNotDelegatedToDRep), so a delegation keeps the
+ * rewards unless the vote is "effective". A stake key with rewards left cannot be de-registered, so
+ * an undelegation withdraws them on "unknown" too, and the network may reject it. Not run for a send
+ * or token transfer: the device swap policy denies any certificate or withdrawal.
+ */
+function addRewardWithdrawal(
   typhonTx: TyphonTransaction,
   config: CardanoCoinConfig,
   stakeKey: string,
-  delegation: CardanoDelegation,
+  rewards: BigNumber,
+  mode: string,
+  voteEffect: VoteDelegationEffect,
 ): void {
-  const rewards = delegation.rewards ?? new BigNumber(0);
-  if (rewards.lte(0)) return;
+  const isUndelegation = mode === "undelegate";
+  if (isUndelegation && voteEffect === "notEffective") throw new CardanoVoteDelegationRequired();
+  if (!isUndelegation && voteEffect !== "effective") return;
 
-  const stakeCredential = stakeHashCredential(stakeKey);
   const networkId = isTestnet(config)
     ? TyphonTypes.NetworkId.TESTNET
     : TyphonTypes.NetworkId.MAINNET;
-
-  if (delegation.dRepHex) {
-    typhonTx.addWithdrawal({
-      rewardAccount: new TyphonAddress.RewardAddress(networkId, stakeCredential),
-      amount: rewards,
-    });
-  } else {
-    const abstainDRep: TyphonTypes.DRep = { type: TyphonTypes.DRepType.ABSTAIN, key: undefined };
-    typhonTx.addCertificate({
-      type: TyphonTypes.CertificateType.VOTE_DELEGATION,
-      cert: { stakeCredential, dRep: abstainDRep },
-    });
-  }
+  typhonTx.addWithdrawal({
+    rewardAccount: new TyphonAddress.RewardAddress(networkId, stakeHashCredential(stakeKey)),
+    amount: rewards,
+  });
 }
 
 function addStakingCertificates(
@@ -282,6 +305,17 @@ function applyCustomFee(
   typhonTx.setFee(customFee);
 }
 
+async function getSenderDelegation(
+  config: CardanoCoinConfig,
+  stakeKey: string | undefined,
+  intent: TransactionIntent<StringMemo>,
+): Promise<CardanoDelegation | undefined> {
+  if (!stakeKey) return undefined;
+  const delegation = await getDelegationInfo(config, stakeKey);
+  const needsDRepStatus = intent.intentType === "staking" && !!delegation?.rewards.gt(0);
+  return needsDRepStatus ? withDRepStatus(config, delegation) : delegation;
+}
+
 /**
  * Build the unsigned Typhon transaction for a CoinModule intent (native ADA, token, or
  * staking delegate/undelegate). Inputs are the sender address's UTXOs and change returns to
@@ -306,7 +340,7 @@ export async function buildUnsignedTransaction(
   const [{ protocolParams }, { transactions }, delegation] = await Promise.all([
     fetchNetworkInfo(config),
     getAllTransactionsByKeys(config, [paymentKey], 0),
-    stakeKey ? getDelegationInfo(config, stakeKey) : Promise.resolve(undefined),
+    getSenderDelegation(config, stakeKey, intent),
   ]);
 
   const typhonTx = new TyphonTransaction({
@@ -340,10 +374,6 @@ export async function buildUnsignedTransaction(
 
   if (intent.intentType === "staking") {
     if (!stakeKey) throw new Error("Sender address has no stake credential");
-    // Account-level reward/vote obligations (Conway) belong to the staking flows only.
-    if (delegation) {
-      addAccountObligations(typhonTx, config, stakeKey, delegation);
-    }
     addStakingCertificates(
       typhonTx,
       intent as StakingTransactionIntent<StringMemo>,
@@ -351,6 +381,23 @@ export async function buildUnsignedTransaction(
       stakeKey,
       delegation,
     );
+    // After the certificates, so that an unregistered stake key is reported first.
+    if (delegation?.rewards.gt(0)) {
+      const { networkId } = getNetworkParameters(currencyId);
+      const voteEffect = resolveVoteDelegationEffect(
+        delegation,
+        () => findVoteForCurrentDRep(transactions, stakeKey, networkId, delegation),
+        currencyId,
+      );
+      addRewardWithdrawal(
+        typhonTx,
+        config,
+        stakeKey,
+        delegation.rewards,
+        (intent as StakingTransactionIntent<StringMemo>).mode,
+        voteEffect,
+      );
+    }
   } else if (isTokenTransfer) {
     addTokenOutput(typhonTx, intent, inputs, protocolParams);
   } else {

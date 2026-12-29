@@ -88,6 +88,18 @@ describe("formatTransaction", () => {
     expect(formatTransaction(restored, {} as Account)).toBe(`\n  VOTEDELEGATE ${KEY_DREP_ID}`);
   });
 
+  it("shows a claim without the amount and recipient left from another mode", () => {
+    const transaction: Transaction = {
+      ...voteTx(KEY_DREP_ID),
+      mode: "claimReward",
+      amount: new BigNumber(5),
+      useAllAmount: true,
+      recipient: "addr",
+    };
+
+    expect(formatTransaction(transaction, {} as Account)).toBe("\n  CLAIMREWARD");
+  });
+
   it("shows an invalid DRep ID as given", () => {
     expect(formatTransaction(voteTx("drep1invalid"), {} as Account)).toBe(
       "\n  VOTEDELEGATE drep1invalid",

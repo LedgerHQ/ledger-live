@@ -1,3 +1,4 @@
+import type { LooseBrand } from "@shared/schema-primitives";
 import type { ContactId } from "@domain/entity-contact";
 
 /**
@@ -6,14 +7,14 @@ import type { ContactId } from "@domain/entity-contact";
  * History filter. `date` is epoch milliseconds.
  */
 export type OutgoingOperation = Readonly<{
-  id?: string;
+  id?: LooseBrand<"OperationId">;
   recipientAddress: string;
   date: number;
   currencyId: string;
 }>;
 
 type ContactOperationBase = Readonly<{
-  id: string;
+  id: LooseBrand<"OperationId">;
   currencyId: string;
   /** Epoch milliseconds, like {@link OutgoingOperation}. */
   date: number;

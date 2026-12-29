@@ -1,5 +1,11 @@
 import BigNumber from "bignumber.js";
-import type { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  Operation,
+  TokenAccount,
+  AccountId,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 
@@ -9,11 +15,16 @@ const emptyBalanceHistoryCache = {
   WEEK: { balances: [], latestDate: undefined },
 };
 
-export type CommonOverrides = Partial<
-  Pick<Account, "id" | "balance" | "spendableBalance" | "operations" | "operationsCount">
+type BalanceOverrides = Partial<
+  Pick<Account, "balance" | "spendableBalance" | "operations" | "operationsCount">
 >;
 
-export type TokenAccountOverrides = CommonOverrides & { parentId?: string };
+export type CommonOverrides = BalanceOverrides & { id?: AccountId };
+
+export type TokenAccountOverrides = BalanceOverrides & {
+  id?: TokenAccount["id"];
+  parentId?: AccountId;
+};
 
 type CommonDefaults = {
   balance: BigNumber;
@@ -22,7 +33,7 @@ type CommonDefaults = {
   operationsCount: number;
 };
 
-function applyCommonDefaults(id: string, overrides: CommonOverrides): CommonDefaults {
+function applyCommonDefaults(id: AnyAccountId, overrides: BalanceOverrides): CommonDefaults {
   const operations = (overrides.operations ?? []).map(op => ({ ...op, accountId: id }));
   const balance = overrides.balance ?? new BigNumber(0);
   return {

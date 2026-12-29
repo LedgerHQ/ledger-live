@@ -27,7 +27,7 @@ import { avatarSyncModule, type StoredAvatar } from "@domain/entity-avatar";
 import { contactsSyncModule, type Contact } from "@domain/entity-contact";
 import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/helpers";
-import { Account, BridgeCacheSystem, ScanAccountEvent } from "@ledgerhq/types-live";
+import { Account, BridgeCacheSystem, ScanAccountEvent, AccountId } from "@ledgerhq/types-live";
 import { makeBridgeCacheSystem } from "@ledgerhq/live-common/bridge/cache";
 import { getCryptoCurrencyById, listCryptoCurrencies } from "@domain/entity-currency-crypto";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -455,8 +455,8 @@ function AccountRow({
 }: {
   account: Account;
   walletState: WalletState;
-  setAccountName: (id: string, name: string) => void;
-  removeAccount: (id: string) => void;
+  setAccountName: (id: AccountId, name: string) => void;
+  removeAccount: (id: AccountId) => void;
 }) {
   const currency = getAccountCurrency(account);
 

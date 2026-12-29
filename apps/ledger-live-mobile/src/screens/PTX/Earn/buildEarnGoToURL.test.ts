@@ -2,7 +2,7 @@ import {
   NATIVE_STAKE_POSITION_INPUT_KEY,
   NATIVE_STAKE_POSITION_INPUT_VALUE,
 } from "@features/flow-stake-position";
-import { buildEarnGoToURL } from "./buildEarnGoToURL";
+import { buildEarnGoToURL, withInputsInGoToURL } from "./buildEarnGoToURL";
 
 describe("buildEarnGoToURL", () => {
   it("merges init params into the dapp URL, preserving existing query params", () => {
@@ -60,5 +60,34 @@ describe("buildEarnGoToURL", () => {
 
   it("returns the original string when the URL cannot be parsed", () => {
     expect(buildEarnGoToURL("not a url", { intent: "deposit" })).toBe("not a url");
+  });
+});
+
+describe("withInputsInGoToURL", () => {
+  it("should carry every input on the goToURL, over the values it was built with", () => {
+    const { goToURL } = withInputsInGoToURL({
+      goToURL: "https://dapp.test/stake?foo=1&uiVersion=v1",
+      uiVersion: "v4",
+      lw40enabled: "true",
+    });
+
+    expect(goToURL).toBe("https://dapp.test/stake?foo=1&uiVersion=v4&lw40enabled=true");
+  });
+
+  it("should keep a granted stake position capability on the goToURL", () => {
+    const { goToURL } = withInputsInGoToURL({
+      goToURL: "https://dapp.test/stake",
+      [NATIVE_STAKE_POSITION_INPUT_KEY]: NATIVE_STAKE_POSITION_INPUT_VALUE,
+    });
+
+    expect(new URL(goToURL ?? "").searchParams.get(NATIVE_STAKE_POSITION_INPUT_KEY)).toBe(
+      NATIVE_STAKE_POSITION_INPUT_VALUE,
+    );
+  });
+
+  it("should leave inputs without a goToURL untouched", () => {
+    const inputs = { goToURL: undefined, uiVersion: "v4" };
+
+    expect(withInputsInGoToURL(inputs)).toBe(inputs);
   });
 });

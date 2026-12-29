@@ -3,7 +3,13 @@ import invariant from "invariant";
 import { getEnv } from "@ledgerhq/live-env";
 import { encodeTokenAccountId } from "./accountId";
 import { emptyHistoryCache } from "./balanceHistoryCache";
-import type { Account, AccountLike, AccountLikeArray, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AccountLikeArray,
+  TokenAccount,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { CryptoCurrency, TokenCurrency, Unit } from "../types";
 
 // By convention, a main account is the top level account
@@ -90,7 +96,7 @@ export function clearAccount<T extends AccountLike>(
   return copy as T;
 }
 
-export function findSubAccountById(account: Account, id: string): TokenAccount | undefined {
+export function findSubAccountById(account: Account, id: AnyAccountId): TokenAccount | undefined {
   return account.subAccounts?.find(a => a.id === id);
 }
 

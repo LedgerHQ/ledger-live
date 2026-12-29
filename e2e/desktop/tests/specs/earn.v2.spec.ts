@@ -10,6 +10,8 @@ import {
   FF_EARN_V2_DESKTOP,
   FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
   FF_ANALYTICS_OPTIN_DISABLED,
+  FF_SOL_EARN_STAKING_DISABLED,
+  FF_SOL_EARN_STAKING_ENABLED,
   FF_STAKE_PROGRAMS_MODAL,
   FF_SWAP_TO_EARN_DISABLED,
   FF_SWAP_TO_EARN_ENABLED,
@@ -268,7 +270,7 @@ test.describe("Earn v2", () => {
     test.use({
       settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
-      featureFlags: FF_EARN_V2_DESKTOP,
+      featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SOL_EARN_STAKING_DISABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
       speculosForSetupOnly: true,
     });
@@ -284,6 +286,43 @@ test.describe("Earn v2", () => {
         await navigateToEarn(app);
         await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
         await app.earnV2Dashboard.verifyModalContainerVisible();
+      },
+    );
+  });
+
+  test.describe("Entry points to the SOL Earn deposit", () => {
+    const account = Account.SOL_2;
+
+    test.use({
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
+      speculosApp: account.currency.speculosApp,
+      featureFlags: {
+        ...FF_EARN_V2_DESKTOP,
+        ...FF_SOL_EARN_STAKING_ENABLED,
+        ...FF_SWAP_TO_EARN_ENABLED,
+      },
+      cliCommands: [liveDataWithAddressCommand(account)],
+      speculosForSetupOnly: true,
+    });
+
+    test(
+      `[${account.currency.testLabel}] - Account Stake and Earn v2 CTA open the Earn deposit`,
+      {
+        tag: buildTags({ currencyId: account.currency.id }),
+        annotation: { type: "TMS", description: "B2CQA-7163" },
+      },
+      async ({ app }) => {
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
+        await app.accounts.navigateToAccountByName(account.accountName);
+        await app.account.startStakingFlowFromMainStakeButton({ asset: account.currency });
+        await app.earnV2Dashboard.verifyV2DepositFlowVisible();
+        await app.earnV2Dashboard.verifyV2DepositAccount(account);
+
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
+        await navigateToEarn(app);
+        await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
+        await app.earnV2Dashboard.verifyV2DepositFlowVisible();
+        await app.earnV2Dashboard.verifyV2DepositAccount(account);
       },
     );
   });

@@ -6,7 +6,7 @@ import {
   type WorkspaceLayoutProps,
 } from "./useWorkspaceLayoutViewModel";
 
-/** The Browser workspace: sidebar, top bar, open tools and their panes, wired to in-memory navigation. */
+/** The Browser workspace: sidebar, top bar, open tools and their panes, with its navigation in memory or held by the host. */
 export function WorkspaceLayout(props: WorkspaceLayoutProps) {
   const viewModel = useWorkspaceLayoutViewModel(props);
   return (

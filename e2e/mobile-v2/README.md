@@ -101,3 +101,4 @@ For more information on specific topics refer to the following files in the `doc
 - [`architectural-overview.md`](docs/architectural-overview.md) for parallel worker, Appium, and host-bridge architecture.
 - [`context-handling.md`](docs/context-handling.md) for context switching and webview handling.
 - [`troubleshooting.md`](docs/troubleshooting.md) for common errors and their fixes.
+- [`e2e-mobile-conventions.md`](docs/e2e-mobile-conventions.md) for the rules every spec MUST follow, such as declaring what it broadcasts from.

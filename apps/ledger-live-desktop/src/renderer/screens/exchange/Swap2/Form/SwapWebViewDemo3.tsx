@@ -16,7 +16,7 @@ import {
   getCustomFeesPerFamily,
 } from "@ledgerhq/live-common/exchange/swap/webApp/utils";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { Account, TokenAccount, SwapOperation } from "@ledgerhq/types-live";
+import { Account, TokenAccount, SwapOperation, WalletApiAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -77,9 +77,9 @@ export class UnableToLoadSwapLiveError extends Error {
 
 export type SwapProps = {
   provider: string;
-  fromAccountId: string;
-  fromParentAccountId?: string;
-  toAccountId: string;
+  fromAccountId: WalletApiAccountId;
+  fromParentAccountId?: WalletApiAccountId;
+  toAccountId: WalletApiAccountId;
   fromAmount: string;
   toAmount?: string;
   finalAmount?: string;
@@ -185,7 +185,7 @@ const SwapWebView = ({
         params,
       }: {
         params: {
-          fromAccountId: string;
+          fromAccountId: WalletApiAccountId;
           fromAmount: string;
           feeStrategy: string;
           openDrawer: boolean;
@@ -347,7 +347,7 @@ const SwapWebView = ({
       }: {
         params: {
           transactionHash: string;
-          fromAccountId: string;
+          fromAccountId: WalletApiAccountId;
           SWAP_VERSION: string;
         };
       }): Promise<

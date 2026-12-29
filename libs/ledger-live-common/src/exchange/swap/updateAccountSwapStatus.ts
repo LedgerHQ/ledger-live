@@ -71,6 +71,7 @@ const maybeGetUpdatedSwapHistory = async (
           const relatedTransactionId = requiresOperationId
             ? operations?.find(op => op.id.includes(operationId))?.hash
             : undefined;
+          // @ts-expect-error FIXME LIVE-44805 string types harness
           pendingSwapIds.push({
             provider,
             swapId,

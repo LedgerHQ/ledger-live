@@ -1,10 +1,10 @@
 import { isConcordiumAccount } from "@ledgerhq/coin-concordium/bridge/serialization";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import { useMemo } from "react";
 
 export interface UseConcordiumCreatableAccountsProps {
   scannedAccounts: Account[];
-  selectedIds: string[];
+  selectedIds: AccountId[];
 }
 
 export interface UseConcordiumCreatableAccountsReturn {

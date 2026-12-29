@@ -1,4 +1,4 @@
-import { TokenAccount } from "@ledgerhq/types-live";
+import { TokenAccount, Xpub } from "@ledgerhq/types-live";
 import invariant from "invariant";
 import { makeUnsignedContractCall, AnchorMode, StacksTransactionWire } from "@stacks/transactions";
 import type { StacksNetworkName } from "@stacks/network";
@@ -17,7 +17,7 @@ type BaseRawData = {
   // call-site compatibility with older rawData payloads, never actually used.
   anchorMode: AnchorMode;
   network: string;
-  xpub: string;
+  xpub: Xpub;
 };
 
 type TokenTransferRawData = BaseRawData & {

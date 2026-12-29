@@ -28,6 +28,8 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:chromedriverPort": 8210 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
       "appium:automationName": "UiAutomator2",
+      // Outlasts the setup budget, whose CLI seeding sends Appium no command
+      "appium:newCommandTimeout": 300,
       "appium:adbExecTimeout": 30_000,
       "appium:ensureWebviewsHavePages": true,
       "appium:disableWindowAnimation": true,

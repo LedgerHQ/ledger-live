@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React, { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { Trans } from "~/context/Locale";
@@ -8,7 +9,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import LText from "~/components/LText";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 
-const ReceiveButton = ({ accountId }: { accountId: string }) => {
+const ReceiveButton = ({ accountId }: { accountId: AnyAccountId }) => {
   const { colors } = useTheme();
   const navigation = useNavigation();
   const onReceiveClick = useCallback(() => {
@@ -30,7 +31,7 @@ const ReceiveButton = ({ accountId }: { accountId: string }) => {
   );
 };
 
-const Placeholder = ({ accountId }: { accountId: string }) => {
+const Placeholder = ({ accountId }: { accountId: AnyAccountId }) => {
   const { colors } = useTheme();
   const navigation = useNavigation();
   const { account } = useAccountScreen({

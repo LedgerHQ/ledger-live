@@ -8,6 +8,7 @@ import {
   Tag,
 } from "@ledgerhq/lumen-ui-react";
 import { KEYBINDINGS, formatKeybinding } from "../../keybindings";
+import type { WorkspaceVariant } from "../../hooks/useWorkspaceVariant";
 import { KbdHint } from "../KbdHint";
 import { ToolSearchResultItem } from "./ToolSearchResultItem";
 import { optionIdOf, type ToolSearchViewModel } from "./useToolSearchViewModel";
@@ -23,7 +24,14 @@ const shortcutHints = () => [
   { keys: formatKeybinding(KEYBINDINGS.openSelectedResultInSplit), action: "Open in split" },
 ];
 
+const TRIGGER_CLASSES: Record<WorkspaceVariant, string> = {
+  small: "w-full min-w-0",
+  standard: "w-[240px] min-w-[200px] shrink",
+  large: "w-[360px] min-w-[200px] shrink",
+};
+
 export function ToolSearchView({
+  variant,
   inputRef,
   listboxId,
   activeOptionId,
@@ -56,7 +64,7 @@ export function ToolSearchView({
             tabIndex={-1}
             aria-haspopup={undefined}
             aria-expanded={undefined}
-            className={cn(props.className, "relative w-[360px] min-w-[200px] shrink")}
+            className={cn(props.className, "relative", TRIGGER_CLASSES[variant])}
           >
             <SearchInput
               ref={inputRef}
@@ -78,7 +86,7 @@ export function ToolSearchView({
               aria-label={TITLE}
               data-testid="workspace-top-bar-search"
             />
-            {query.length === 0 && (
+            {query.length === 0 && variant !== "small" && (
               <span className="pointer-events-none absolute inset-y-0 right-16 flex items-center">
                 <KbdHint binding={KEYBINDINGS.openSearch} />
               </span>

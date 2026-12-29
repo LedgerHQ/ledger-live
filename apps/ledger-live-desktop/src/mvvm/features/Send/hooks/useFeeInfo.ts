@@ -3,7 +3,7 @@ import BigNumber from "bignumber.js";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "LLD/hooks/redux";
 import { useCalculate } from "@features/platform-market-countervalues";
-import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, AccountLike, TokenAccount, TokenAccountId } from "@ledgerhq/types-live";
 import type { TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { counterValueCurrencySelector, localeSelector } from "~/renderer/reducers/settings";
 import { useMaybeAccountUnit } from "~/renderer/hooks/useAccountUnit";
@@ -17,7 +17,7 @@ type UseFeeInfoParams = Readonly<{
   account: AccountLike;
   parentAccount: Account | null;
   status: TransactionStatus;
-  feeCurrencyAccountId?: string | null;
+  feeCurrencyAccountId?: TokenAccountId | null;
 }>;
 
 export function useFeeInfo({

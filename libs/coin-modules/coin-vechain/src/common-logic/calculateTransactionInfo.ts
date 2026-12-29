@@ -1,12 +1,12 @@
 import BigNumber from "bignumber.js";
-import { Account, TokenAccount } from "@ledgerhq/types-live";
+import { Account, TokenAccount, AnyAccountId } from "@ledgerhq/types-live";
 import { Transaction, TransactionInfo } from "../types";
 import type { VechainCurrencyConfig } from "../config";
 import { ImpossibleToCalculateAmountAndFees } from "../errors";
 import { calculateGasFees } from "./calculateGasFees";
 
 const getTokenAccount = (
-  subAccountId: string | null | undefined,
+  subAccountId: AnyAccountId | null | undefined,
   subAccounts: TokenAccount[] | undefined,
 ) =>
   subAccountId && subAccounts

@@ -1,9 +1,9 @@
 import BigNumber from "bignumber.js";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId } from "@ledgerhq/types-live";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 
 type BuildOptimisticOperationParams = {
-  accountId: string;
+  accountId: AccountId;
   fee: BigNumber;
   value?: BigNumber;
   senders?: string[];

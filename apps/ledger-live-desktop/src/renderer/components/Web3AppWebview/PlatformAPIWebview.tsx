@@ -1,7 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { Operation, SignedOperation } from "@ledgerhq/types-live";
+import { Operation, SignedOperation, AnyAccountId } from "@ledgerhq/types-live";
 import { useBroadcastOperationToast } from "LLD/hooks/useBroadcastOperationToast";
 import {
   receiveOnAccountLogic,
@@ -153,7 +153,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const receiveOnAccount = useCallback(
-      ({ accountId }: { accountId: string }, session: BridgeSession) =>
+      ({ accountId }: { accountId: AnyAccountId }, session: BridgeSession) =>
         receiveOnAccountLogic(
           walletState.accountNames,
           { manifest, accounts, tracking },
@@ -195,7 +195,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           transaction,
           params,
         }: {
-          accountId: string;
+          accountId: AnyAccountId;
           transaction: RawPlatformTransaction;
           params?: {
             /**
@@ -246,7 +246,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           accountId,
           signedTransaction,
         }: {
-          accountId: string;
+          accountId: AnyAccountId;
           signedTransaction: RawPlatformSignedTransaction;
         },
         session: BridgeSession,
@@ -330,7 +330,10 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     );
 
     const signMessage = useCallback(
-      ({ accountId, message }: { accountId: string; message: string }, session: BridgeSession) => {
+      (
+        { accountId, message }: { accountId: AnyAccountId; message: string },
+        session: BridgeSession,
+      ) => {
         return signMessageLogic(
           { manifest, accounts, tracking },
           accountId,

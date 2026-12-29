@@ -1,7 +1,12 @@
 import React from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
+import { useFeature } from "@features/platform-feature-flags";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
+import {
+  getDeregistrationKind,
+  getVoteDelegationEffect,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
 import FormattedVal from "~/renderer/components/FormattedVal";
@@ -9,6 +14,7 @@ import Text from "~/renderer/components/Text";
 import CounterValue from "~/renderer/components/CounterValue";
 import ErrorBanner from "~/renderer/components/ErrorBanner";
 import TranslatedError from "~/renderer/components/TranslatedError";
+import { COPY } from "../copy";
 import { StepProps } from "../types";
 import BigNumber from "bignumber.js";
 import Alert from "~/renderer/components/Alert";
@@ -24,18 +30,30 @@ const Separator = styled.div`
   margin: 15px 0;
 `;
 
+const VOTE_DISCLOSURE_KEYS = {
+  effective: "cardano.unDelegation.voteEnds",
+  unknown: "cardano.unDelegation.voteMayEnd",
+  notEffective: undefined,
+} as const;
+
 function StepSummary(props: StepProps) {
-  const { account, transaction, status, error } = props;
+  const { account, transaction, status, error, kind } = props;
   const { estimatedFees, errors, warnings } = status;
   const { feeTooHigh } = warnings;
-  const displayError = errors.amount?.message ? errors.amount : "";
-  const notEnoughFundsError = error && error?.name === "CardanoNotEnoughFunds";
+  const notEnoughFundsError = (error ?? errors.amount)?.name === "CardanoNotEnoughFunds";
+  const displayError =
+    !error && !notEnoughFundsError && errors.amount?.message ? errors.amount : "";
+  const isVoteDelegationEnabled = useFeature("cardanoVoteDelegation")?.enabled === true;
 
   const accountUnit = useMaybeAccountUnit(account);
   if (!account || !transaction || !account.cardanoResources.delegation) return null;
 
   const feesCurrency = getAccountCurrency(account);
-  const stakeKeyDeposit = account.cardanoResources.delegation.deposit;
+  const { messageKey } = COPY[getDeregistrationKind(account) ?? kind];
+  const { deposit: stakeKeyDeposit, rewards } = account.cardanoResources.delegation;
+  const voteDisclosureKey = isVoteDelegationEnabled
+    ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
+    : undefined;
 
   return (
     <Box flow={4} mx={40}>
@@ -46,8 +64,13 @@ function StepSummary(props: StepProps) {
           <Box horizontal alignItems="center">
             <Box flex={1}>
               <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2}>
-                <Trans i18nKey="cardano.unDelegation.message" />
+                <Trans i18nKey={messageKey} />
               </Text>
+              {voteDisclosureKey ? (
+                <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2} mt={2}>
+                  <Trans i18nKey={voteDisclosureKey} />
+                </Text>
+              ) : null}
             </Box>
           </Box>
         </Box>
@@ -57,7 +80,7 @@ function StepSummary(props: StepProps) {
           <Text ff="Inter|Medium" color="neutral.c60" fontSize={4}>
             <Trans i18nKey="cardano.unDelegation.refund" />
           </Text>
-          <Box>
+          <Box data-testid="undelegate-deposit-refund">
             <FormattedVal
               color={"neutral.c80"}
               disableRounding
@@ -70,6 +93,25 @@ function StepSummary(props: StepProps) {
             />
           </Box>
         </Box>
+        {rewards.gt(0) ? (
+          <Box horizontal justifyContent="space-between" mt={2}>
+            <Text ff="Inter|Medium" color="neutral.c60" fontSize={4}>
+              <Trans i18nKey="cardano.unDelegation.withdrawnRewards" />
+            </Text>
+            <Box data-testid="undelegate-withdrawn-rewards">
+              <FormattedVal
+                color={"neutral.c80"}
+                disableRounding
+                unit={accountUnit}
+                alwaysShowValue
+                val={rewards}
+                fontSize={4}
+                inline
+                showCode
+              />
+            </Box>
+          </Box>
+        ) : null}
         <Separator />
         <Box horizontal justifyContent="space-between">
           <Text

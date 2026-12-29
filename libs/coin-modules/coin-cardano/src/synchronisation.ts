@@ -7,7 +7,7 @@ import {
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type { Operation, OperationType, TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, OperationType, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import uniqBy from "lodash/uniqBy";
@@ -225,7 +225,7 @@ export const makeGetAccountShape =
 
 export function mapTxToAccountOperation(
   tx: APITransaction,
-  accountId: string,
+  accountId: AccountId,
   accountCredentialsMap: Record<string, PaymentCredential>,
   stakeCredential: StakeCredential,
   subAccounts: Array<TokenAccount>,

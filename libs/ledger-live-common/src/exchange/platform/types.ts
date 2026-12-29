@@ -1,6 +1,12 @@
 import type { DeviceModelId } from "@ledgerhq/devices";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import type { Account, AccountLike, AccountRaw, AccountRawLike } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AccountRaw,
+  AccountRawLike,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { ExchangeTypes, RateTypes } from "@ledgerhq/hw-app-exchange";
 import type Transport from "@ledgerhq/hw-transport";
 import type { Transaction } from "../../coin-modules/transaction-types";
@@ -58,8 +64,8 @@ export type StartExchangeInput = {
   exchangeType: number;
   appVersion?: string;
   provider?: string;
-  fromAccountId?: string;
-  toAccountId?: string;
+  fromAccountId?: AnyAccountId;
+  toAccountId?: AnyAccountId;
 };
 
 interface CompleteExchangeInputCommon {

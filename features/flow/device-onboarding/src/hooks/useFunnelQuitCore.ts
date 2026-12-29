@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
+import { toGenuineError } from "../logic/checksPhase";
 import { awaitingSessionAfterFirmwareUpdateState } from "../logic/sessionStates";
 
 export type FunnelQuitCoreInput = Readonly<{
   state: string | null;
+  genuineFailureKind: string | null;
   confirmsQuit: boolean;
-  send: (event: { type: "QUIT" }) => boolean;
+  send: (event: { type: "QUIT" | "RETRY" }) => boolean;
   leaveFirmwareReconnect: () => void;
   closeFirmwareHandover?: () => void;
   onLeaveFinished: () => void;
@@ -22,6 +24,7 @@ export type FunnelQuitCore = Readonly<{
 
 export function useFunnelQuitCore({
   state,
+  genuineFailureKind,
   confirmsQuit,
   send,
   leaveFirmwareReconnect,
@@ -51,7 +54,13 @@ export function useFunnelQuitCore({
 
   const continueSetup = useCallback(() => {
     setQuitConfirmationOpen(false);
-  }, []);
+    if (
+      state === "checks.genuineFailed" &&
+      toGenuineError(genuineFailureKind)?.kind === "network"
+    ) {
+      send({ type: "RETRY" });
+    }
+  }, [genuineFailureKind, send, state]);
 
   const leaveWithoutSaving = useCallback(() => {
     if (quitSentRef.current) return;

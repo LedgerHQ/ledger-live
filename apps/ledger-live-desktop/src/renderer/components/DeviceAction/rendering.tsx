@@ -235,6 +235,7 @@ const ButtonGroup = styled(Box).attrs(({ theme }) => ({
   ${ButtonBase} {
     flex: 1 0 0;
     justify-content: center;
+    white-space: nowrap;
   }
 `;
 

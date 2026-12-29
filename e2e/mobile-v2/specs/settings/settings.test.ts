@@ -27,8 +27,7 @@ export function runUserCanExportLogsTest(options: TestMetaOptions) {
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
 
-      await pages.mainNavigation.navigateToSettings();
-      await pages.settings.navigateToHelpSettings();
+      await pages.mainNavigation.navigateToHelp();
       await pages.settingsHelp.clearExportedLogs();
       await pages.settingsHelp.clickOnExportLogsRow();
       await pages.settingsHelp.verifyLogsAreExported();
@@ -40,6 +39,7 @@ async function initPasswordTest(featureFlags?: PartialFeatures) {
   await InitializationManager.initialize({
     speculosApp: AppInfos.ETHEREUM,
     cliCommands: [liveDataCommand(Account.ETH_1)],
+    speculosForSetupOnly: true,
     featureFlags,
   });
   await pages.mainNavigation.waitForWallet40Ready();

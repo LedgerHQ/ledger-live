@@ -15,6 +15,7 @@ import type {
   SignedOperation,
   TokenAccount,
   TransactionCommon,
+  OperationId,
 } from "@ledgerhq/types-live";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
@@ -415,7 +416,7 @@ export class BridgeAdapter {
   private mapOperation(
     op: Account["operations"][number],
     assetId: string,
-    { parentId, unit }: { parentId?: string; unit?: Unit } = {},
+    { parentId, unit }: { parentId?: OperationId; unit?: Unit } = {},
   ): Operation {
     return {
       id: op.id,

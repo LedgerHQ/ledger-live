@@ -110,6 +110,47 @@ const signer = {
   sign: jest.fn(),
 };
 const broadcast = jest.fn();
+const dRepList = jest.fn();
+
+const ARMY = {
+  dRepId: "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx",
+  hex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab",
+  name: "Army of Spies",
+};
+const UNNAMED = {
+  dRepId: "drep1y2fuq57as394eh7674mux3gpc6u8vqh8a7yfyd5p0npmnwg4aj6j8",
+  hex: "2293c053dd844b5cdfdaf577c34501c6b87602e7ef889236817cc3b9b9",
+};
+const DREP_ROWS = {
+  army: {
+    hex: ARMY.hex,
+    active: "2026-12-20T12:00:00.000Z",
+    registered: "2026-08-11T12:33:00.000Z",
+    retired: null,
+    meta: { givenName: ARMY.name },
+  },
+  unnamed: {
+    hex: UNNAMED.hex,
+    active: null,
+    registered: "2026-08-11T12:33:00.000Z",
+    retired: null,
+    meta: null,
+  },
+};
+
+/** Two pages without a search; with one, the DRep whose name contains it or whose ID it is. */
+const answerDRepList = ({ request }: { request: Request }) => {
+  const { searchParams } = new URL(request.url);
+  const search = searchParams.get("search")?.toLowerCase();
+  if (search) {
+    const isFound = ARMY.name.toLowerCase().includes(search) || search === ARMY.dRepId;
+    const dRepList = isFound ? [DREP_ROWS.army] : [];
+    return HttpResponse.json({ count: dRepList.length, dRepList });
+  }
+  const dRepList = [searchParams.get("pageNo") === "1" ? DREP_ROWS.army : DREP_ROWS.unnamed];
+  return HttpResponse.json({ count: 51, dRepList });
+};
+
 const backHandlerSpy = jest.spyOn(BackHandler, "addEventListener");
 
 const Stack = createNativeStackNavigator();
@@ -158,6 +199,25 @@ const reachReview = async (user: User, target = "abstain") => {
   await user.press(screen.getByText("Start vote delegation"));
   await user.press(await screen.findByTestId(`cardano-vote-target-${target}`));
   expect(await screen.findByTestId("cardano-vote-review-target")).toBeVisible();
+};
+
+const openDRepList = async (user: User) => {
+  await user.press(screen.getByText(/^(Start|Change) vote delegation$/));
+  await user.press(await screen.findByTestId("cardano-vote-target-drep"));
+};
+
+const findDRep = ({ dRepId }: { dRepId: string }) => screen.findByTestId(`cardano-drep-${dRepId}`);
+
+const loadNextPage = async () => {
+  await findDRep(ARMY);
+  await act(async () => {
+    screen.getByTestId("cardano-drep-list").props.onEndReached?.({ distanceFromEnd: 0 });
+  });
+};
+
+const selectDRep = async (user: User, dRep: { dRepId: string }) => {
+  await user.press(await findDRep(dRep));
+  expect(await screen.findByTestId("cardano-vote-review-drep-id")).toHaveTextContent(dRep.dRepId);
 };
 
 const continueToDevice = async (user: User) => {
@@ -230,7 +290,9 @@ describe("Cardano vote delegation flow", () => {
     const bridge = { ...accountBridge, broadcast };
     const resolved = Object.assign(Promise.resolve(bridge), { status: "fulfilled", value: bridge });
     mockGetAccountBridge.mockReturnValue(resolved);
+    dRepList.mockReset().mockImplementation(answerDRepList);
     server.use(
+      http.get("*/v1/drep/list", dRepList),
       http.get("*/v1/network/info", () =>
         HttpResponse.json({ protocolParams: getProtocolParamsFixture() }),
       ),
@@ -532,4 +594,136 @@ describe("Cardano vote delegation flow", () => {
       expect(track).toHaveBeenCalledWith(event, expect.objectContaining({ flow: "governance" }));
     },
   );
+
+  it.each([
+    ["name", "spies"],
+    ["ID", ARMY.dRepId],
+  ])("should sign a vote for the DRep found by %s", async (_kind, search) => {
+    const { user, store } = renderFlow(registered());
+    await openDRepList(user);
+    await user.type(await screen.findByTestId("cardano-drep-search"), search);
+    await waitFor(() => expect(dRepList).toHaveBeenCalledTimes(2));
+    const { request } = dRepList.mock.calls[1][0];
+    expect(new URL(request.url).searchParams.get("search")).toBe(search);
+
+    expect(await findDRep(ARMY)).toBeVisible();
+    expect(screen.getByText(ARMY.name)).toBeVisible();
+    expect(screen.getByText(ARMY.dRepId)).toBeVisible();
+    expect(screen.getByText(/^Last active .*2026/)).toBeVisible();
+    await selectDRep(user, ARMY);
+    expect(screen.getByTestId("cardano-vote-review-target")).toHaveTextContent(
+      new RegExp(ARMY.name),
+    );
+    await continueToDevice(user);
+    await sign(user);
+
+    expect(await findSuccess()).toBeVisible();
+    expect(signedCertificates()).toEqual([
+      expect.objectContaining({
+        type: "VOTE_DELEGATION",
+        params: expect.objectContaining({
+          dRep: expect.objectContaining({ keyHashHex: ARMY.hex.slice(2) }),
+        }),
+      }),
+    ]);
+    await waitFor(() =>
+      expect(accountsSelector(store.getState())[0].pendingOperations[0].extra).toMatchObject({
+        voteTarget: { type: "drep", dRepId: ARMY.dRepId },
+      }),
+    );
+    const events = JSON.stringify([
+      jest.mocked(track).mock.calls,
+      jest.mocked(trackPage).mock.calls,
+    ]);
+    expect(events).not.toMatch(new RegExp(`spies|${ARMY.dRepId}`, "i"));
+  });
+
+  it("should load the next DReps at the end of the list", async () => {
+    const { user } = renderFlow(registered());
+    await openDRepList(user);
+    await loadNextPage();
+
+    expect(await findDRep(UNNAMED)).toBeVisible();
+    expect(screen.getByText("Unnamed DRep")).toBeVisible();
+    expect(screen.getByText("Last activity unavailable")).toBeVisible();
+    expect(screen.getByText(ARMY.name)).toBeVisible();
+  });
+
+  it("should mark the current DRep and accept a change to another one", async () => {
+    const { user } = renderFlow(createAccount(getDelegationFixture({ dRepHex: ARMY.hex })));
+    await openDRepList(user);
+    await loadNextPage();
+
+    expect(await findDRep(ARMY)).toBeDisabled();
+    expect(screen.getByText("Current")).toBeVisible();
+    await selectDRep(user, UNNAMED);
+    await continueToDevice(user);
+
+    expect(await screen.findByTestId("sign-on-device")).toBeVisible();
+  });
+
+  it("should tell when no DRep matches the search", async () => {
+    const { user } = renderFlow(registered());
+    await openDRepList(user);
+    await user.type(await screen.findByTestId("cardano-drep-search"), "nobody");
+
+    expect(await screen.findByText("No DRep found")).toBeVisible();
+  });
+
+  it("should show an error, not an empty list, and load the list on retry", async () => {
+    dRepList.mockImplementationOnce(() => HttpResponse.json({}, { status: 400 }));
+    const { user } = renderFlow(registered());
+    await openDRepList(user);
+
+    expect(await screen.findByText("The DRep list could not be loaded")).toBeVisible();
+    expect(screen.queryByText("No DRep found")).toBeNull();
+    await user.press(screen.getByText("Retry"));
+
+    expect(await findDRep(ARMY)).toBeVisible();
+    expect(screen.queryByTestId("cardano-drep-error")).toBeNull();
+  });
+
+  it("should not sign a vote for a DRep when the Cardano app is older than 8.0.10", async () => {
+    signer.getAppVersion.mockResolvedValue({ major: 8, minor: 0, patch: 9 });
+    const { user } = renderFlow(registered());
+    await openDRepList(user);
+    await selectDRep(user, ARMY);
+    await continueToDevice(user);
+    await sign(user);
+
+    expect(await screen.findByText("App update needed")).toBeVisible();
+    expect(signer.sign).not.toHaveBeenCalled();
+  });
+
+  it("should keep the DRep name in the review after a signing error", async () => {
+    signer.sign.mockRejectedValueOnce(new Error("device failure"));
+    const { user } = renderFlow(registered());
+    await openDRepList(user);
+    await selectDRep(user, ARMY);
+    await continueToDevice(user);
+    await sign(user);
+    await user.press(await screen.findByText("Retry"));
+
+    expect(await screen.findByTestId("cardano-vote-review-target")).toHaveTextContent(
+      new RegExp(ARMY.name),
+    );
+  });
+
+  it("should keep the DRep name in the review when the account changed meanwhile", async () => {
+    const { user, store } = renderFlow(registered());
+    await openDRepList(user);
+    await selectDRep(user, ARMY);
+    await waitFor(() => expect(screen.getByTestId("cardano-vote-review-continue")).toBeEnabled());
+    await user.press(screen.getByTestId("cardano-vote-review-continue"));
+    await screen.findByTestId("select-device");
+    await updateStoredAccount(store, { pendingOperations: [{ id: "op" } as Operation] });
+    await user.press(screen.getByTestId("select-device"));
+
+    expect(
+      await screen.findByText("Your account has changed. Check the details again."),
+    ).toBeVisible();
+    expect(screen.getByTestId("cardano-vote-review-target")).toHaveTextContent(
+      new RegExp(ARMY.name),
+    );
+  });
 });
