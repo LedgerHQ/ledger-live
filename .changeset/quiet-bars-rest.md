@@ -2,4 +2,4 @@
 "live-mobile": minor
 ---
 
-Keep the bottom of the My Wallet add device screen above the system navigation bar
+Fix the top and bottom spacing of the My Wallet add device screen
