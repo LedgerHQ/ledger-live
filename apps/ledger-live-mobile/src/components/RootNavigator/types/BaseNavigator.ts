@@ -145,7 +145,7 @@ export type RecoverRouteParams = {
   date?: string;
 };
 
-type ZcashActivationParams = { accountId: string };
+type ZcashActivationParams = { accountId: AccountId };
 
 export type ZcashActivationFlowParamList = {
   [ScreenName.ZcashActivationBirthday]: ZcashActivationParams;

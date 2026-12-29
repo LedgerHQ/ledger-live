@@ -62,8 +62,7 @@ describe("useDeviceViewModel", () => {
     });
   });
 
-  it("keeps the key with a null address when the derivation fails", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  it("shows the retry screen and keeps nothing when the derivation fails", async () => {
     mockBridge({
       getFullViewingKey: jest.fn().mockResolvedValue({ viewKey: "uview1" }),
       deriveShieldedAddress: jest.fn().mockRejectedValue(new Error("derive")),
@@ -72,7 +71,9 @@ describe("useDeviceViewModel", () => {
 
     await act(() => result.current.onAppResult({ device: stax } as never));
 
-    expect(mockSetExportedKey).toHaveBeenCalledWith("uview1", null);
+    expect(result.current.error?.message).toBe("derive");
+    expect(mockSetExportedKey).not.toHaveBeenCalled();
+    expect(navigation.replace).not.toHaveBeenCalled();
   });
 
   it.each([

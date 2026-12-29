@@ -7,9 +7,17 @@ export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
-export function isInvalidBirthday(value: string, today: string): boolean {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// A date-only ISO string parses as UTC, so a real calendar date round-trips unchanged.
+function isCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) || parsed < ZCASH_ACTIVATION_DATE || value > today;
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function isInvalidBirthday(value: string, today: string): boolean {
+  return !isCalendarDate(value) || new Date(value) < ZCASH_ACTIVATION_DATE || value > today;
 }
 
 export function isCostlyBirthday(birthday: string, today: string, syncFromZero: boolean): boolean {

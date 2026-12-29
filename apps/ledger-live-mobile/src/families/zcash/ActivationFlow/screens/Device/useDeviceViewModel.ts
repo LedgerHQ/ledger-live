@@ -73,13 +73,7 @@ export function useDeviceViewModel({ navigation, route }: DeviceProps) {
           path: mainAccount.freshAddressPath,
         });
 
-        let shieldedAddress: string | null = null;
-        try {
-          shieldedAddress = await bridge.deriveShieldedAddress(viewKey);
-        } catch (deriveError) {
-          console.warn("Failed to derive shielded address:", deriveError);
-        }
-
+        const shieldedAddress = await bridge.deriveShieldedAddress(viewKey);
         setExportedKey(viewKey, shieldedAddress);
         navigation.replace(ScreenName.ZcashActivationConfirmation, { accountId });
       } catch (exportError) {

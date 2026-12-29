@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import type { StateTree } from "@features/flow-settings-debug/native";
+import type { State } from "~/reducers/types";
 import { useApplicationStateAdapter } from "./useApplicationStateAdapter";
 
 describe("useApplicationStateAdapter", () => {
@@ -85,5 +86,46 @@ describe("useApplicationStateAdapter", () => {
     const exported = Buffer.from(url.replace("data:text/plain;base64,", ""), "base64").toString();
     expect(JSON.parse(exported)).toHaveProperty("settings");
     expect(exported).not.toContain(record.memberCredentials.privatekey);
+  });
+
+  describe("account private info", () => {
+    const privateInfo = { ufvk: "uview1secret", transactions: [{ memo: "decoded" }] };
+    const withAccount = (state: State) => ({
+      ...state,
+      accounts: {
+        ...state.accounts,
+        active: [{ id: "zcash-acc", privateInfo }] as unknown as State["accounts"]["active"],
+      },
+    });
+
+    beforeEach(() => jest.mocked(Share.open).mockClear());
+
+    it("shows and exports the state without the viewing key or decoded history", async () => {
+      const { result } = renderHook(() => useApplicationStateAdapter(), {
+        overrideInitialState: withAccount,
+      });
+
+      expect(JSON.stringify(result.current.state)).not.toContain("uview1secret");
+      await act(() => result.current.onExport());
+
+      await waitFor(() => expect(Share.open).toHaveBeenCalledTimes(1));
+      const [{ url = "" }] = jest.mocked(Share.open).mock.calls[0];
+      const exported = Buffer.from(url.replace("data:text/plain;base64,", ""), "base64").toString();
+      expect(exported).not.toContain("uview1secret");
+      expect(exported).not.toContain("decoded");
+    });
+
+    it("keeps the real private info when an edited state is applied", () => {
+      const { result, store } = renderHook(() => useApplicationStateAdapter(), {
+        overrideInitialState: withAccount,
+      });
+
+      act(() => result.current.onConfirm(result.current.state));
+
+      const [account] = store.getState().accounts.active as unknown as Array<{
+        privateInfo: unknown;
+      }>;
+      expect(account.privateInfo).toEqual(privateInfo);
+    });
   });
 });

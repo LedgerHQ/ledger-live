@@ -18,7 +18,15 @@ describe("localToday", () => {
 describe("isInvalidBirthday", () => {
   const today = "2026-12-21";
 
-  it.each(["", "not-a-date", "2026-07-27", "2026-12-22"])("rejects %p", value => {
+  it.each([
+    "",
+    "not-a-date",
+    "2026-07-27",
+    "2026-12-22",
+    "2026-11-31",
+    "1793404800000",
+    "2026-1-5",
+  ])("rejects %p", value => {
     expect(isInvalidBirthday(value, today)).toBe(true);
   });
 

@@ -13939,7 +13939,8 @@
   "zcash": {
     "activation": {
       "entry": {
-        "button": "Enable private balance"
+        "button": "Enable private balance",
+        "startSync": "Start private sync"
       },
       "steps": {
         "birthday": "Birthday",
@@ -13964,8 +13965,8 @@
       },
       "confirmation": {
         "title": "UFVK successfully imported",
-        "text": "You will be able to receive shielded ZEC and sign private transactions.",
-        "info": "Your Unified Full Viewing Key remains stored locally on this phone and is never transmitted or exposed to external systems.",
+        "text": "You will be able to see your private balance and receive shielded ZEC. Sending shielded ZEC is not available in this app yet.",
+        "info": "Your Unified Full Viewing Key is stored on this phone. Your phone's backup may include it.",
         "warning": "Accounts with an older birth height may require a longer synchronisation (up to 2 hours). Please keep the app open until syncing finishes.",
         "startSync": "Start sync now",
         "later": "Later"

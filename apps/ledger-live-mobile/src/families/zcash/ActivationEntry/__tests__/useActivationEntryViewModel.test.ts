@@ -90,4 +90,48 @@ describe("useActivationEntryViewModel", () => {
       params: { accountId: "acc-1" },
     });
   });
+
+  describe("after Later on the confirmation step", () => {
+    const deferredAccount = {
+      ...zcashAccount,
+      privateInfo: { ufvk: "uview1", syncState: "stopped", lastSyncError: null },
+    };
+
+    it("offers to start the private sync, even on a Nano S", () => {
+      const { result } = render({ account: deferredAccount, lastDevice: "nanoS" });
+
+      expect(result.current.visible).toBe(true);
+      expect(result.current.label).toBe("Start private sync");
+    });
+
+    it("stays hidden when the sync stopped on an error", () => {
+      const account = {
+        ...deferredAccount,
+        privateInfo: { ...deferredAccount.privateInfo, lastSyncError: "boom" },
+      };
+      expect(render({ account }).result.current.visible).toBe(false);
+    });
+
+    it("marks the account ready to sync without opening the flow", () => {
+      setZcashShieldedFlagInFirebase(true);
+      const { result, store } = renderHook(
+        () => useActivationEntryViewModel({ account: deferredAccount as never }),
+        {
+          overrideInitialState: (state: State) => ({
+            ...state,
+            accounts: {
+              ...state.accounts,
+              active: [deferredAccount] as unknown as State["accounts"]["active"],
+            },
+          }),
+        },
+      );
+
+      act(() => result.current.onPress());
+
+      const [saved] = store.getState().accounts.active as unknown as Array<typeof deferredAccount>;
+      expect(saved.privateInfo).toEqual({ ...deferredAccount.privateInfo, syncState: "ready" });
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
 });

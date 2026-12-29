@@ -10,18 +10,23 @@ import type { State } from "~/reducers/types";
 import logger from "~/logger";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 import { restoreSectionsFromState } from "LLM/features/Settings/persistence/savedSettingsSections";
+import { redactAccountPrivateInfo, restoreAccountPrivateInfo } from "./accountPrivateInfoRedaction";
 
 export function useApplicationStateAdapter() {
   const rootState = useSelector(s => s);
-  const state = useMemo(() => redactAgentIntentIdentityState(rootState), [rootState]);
+  const state = useMemo(
+    () => redactAccountPrivateInfo(redactAgentIntentIdentityState(rootState)),
+    [rootState],
+  );
   const dispatch = useDispatch();
 
   const onConfirm = useCallback(
-    (next: StateTree) => {
+    (edited: StateTree) => {
+      const next = restoreAccountPrivateInfo(edited, rootState);
       dispatch(dangerouslyOverrideState(next as State));
       restoreSectionsFromState(next as Partial<State>).forEach(action => dispatch(action));
     },
-    [dispatch],
+    [dispatch, rootState],
   );
 
   const onExport = useCallback(async () => {
