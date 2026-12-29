@@ -1,6 +1,7 @@
 import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Flex, InfiniteLoader, Text } from "@ledgerhq/react-ui/index";
+import { Flex, Text } from "@ledgerhq/react-ui/index";
+import { Spinner } from "@ledgerhq/lumen-ui-react";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import { AnimatePresence } from "framer-motion";
@@ -294,15 +295,12 @@ const ModularDrawerAddAccountFlowManager = ({
 
   if (regionGate === "checking") {
     return (
-      <Flex
-        flex={1}
-        height="100%"
-        alignItems="center"
-        justifyContent="center"
+      <div
+        className="flex h-full flex-1 items-center justify-center"
         data-testid="add-account-region-check"
       >
-        <InfiniteLoader />
-      </Flex>
+        <Spinner size={32} />
+      </div>
     );
   }
   if (regionGate === "restricted") return null;
