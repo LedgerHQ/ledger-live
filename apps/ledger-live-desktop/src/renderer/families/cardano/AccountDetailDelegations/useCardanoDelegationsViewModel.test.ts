@@ -150,6 +150,7 @@ describe("useCardanoDelegationsViewModel", () => {
       flow: "stake",
       action: "claim_rewards",
       currency: "ADA",
+      source: "Account Page",
       page: "Page Account",
       button: "claim rewards",
     });

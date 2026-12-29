@@ -5,7 +5,6 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   canPrepareUndelegation,
-  type DeregistrationKind,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount, Transaction } from "@ledgerhq/live-common/families/cardano/types";
@@ -14,7 +13,7 @@ import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpe
 import { ScreenName } from "~/const";
 import { useLocale } from "~/context/Locale";
 import { getDeviceTrackingParams } from "./deregistration";
-import type { CardanoUndelegationFlowParamList } from "./types";
+import type { CardanoUndelegationFlowParamList, FlowKind } from "./types";
 
 type Props = StackNavigatorProps<
   CardanoUndelegationFlowParamList,
@@ -24,7 +23,7 @@ type Props = StackNavigatorProps<
 export function usePrepareSummaryViewModel(
   account: CardanoAccount,
   preparation: UndelegationPreparation,
-  kind: DeregistrationKind,
+  kind: FlowKind,
 ) {
   const { locale } = useLocale();
   const navigation = useNavigation<Props["navigation"]>();
@@ -66,7 +65,8 @@ export function usePrepareSummaryViewModel(
 
   const isUpToDate = !wasLeft && !bridgePending && reviewedAccount === account;
   const error = bridgeError ?? (isUpToDate ? Object.values(status.errors)[0] : undefined);
-  const isMissingFunds = error?.name === "CardanoNotEnoughFunds";
+  // The low-balance block speaks about unstaking.
+  const isMissingFunds = kind !== "claimRewards" && error?.name === "CardanoNotEnoughFunds";
   const isPending = preparation === "pending";
   const canContinue = isUpToDate && !!transaction && !error && canPrepareUndelegation(preparation);
 
@@ -78,7 +78,7 @@ export function usePrepareSummaryViewModel(
       replaceUnknownVote,
       transaction,
       status,
-      ...getDeviceTrackingParams(kind),
+      ...getDeviceTrackingParams(kind, true),
     });
   }, [account.id, canContinue, kind, navigation, replaceUnknownVote, status, transaction]);
 

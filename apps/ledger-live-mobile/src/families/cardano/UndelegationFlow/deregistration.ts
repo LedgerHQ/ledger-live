@@ -1,5 +1,6 @@
-import type { DeregistrationKind } from "@ledgerhq/live-common/families/cardano/drep";
+import { CLAIM_PROPERTIES, CLAIM_SCREEN_PROPERTIES } from "../claimAnalytics";
 import { VOTE_DELEGATION_TRACKING } from "../VoteDelegationFlow/analytics";
+import type { FlowKind } from "./types";
 
 const DEPOSIT_COPY = {
   messageKey: "cardano.undelegation.deposit.message",
@@ -26,13 +27,35 @@ export const COPY = {
     successTitleKey: "cardano.undelegation.deposit.recoverDepositSuccess.title",
     successDescriptionKey: "cardano.undelegation.deposit.recoverDepositSuccess.description",
   },
-} as const satisfies Record<DeregistrationKind, unknown>;
+  claimRewards: {
+    titleKey: "cardano.claimRewards.title",
+    successTitleKey: "cardano.claimRewards.success.title",
+    successDescriptionKey: "cardano.claimRewards.success.description",
+    prepareKey: "cardano.claimRewards.prepare",
+  },
+} as const satisfies Record<FlowKind, unknown>;
 
-export const getTrackingProperties = (kind: DeregistrationKind) =>
-  kind === "undelegate" ? undefined : VOTE_DELEGATION_TRACKING;
+export const getTrackingProperties = (kind: FlowKind) => {
+  if (kind === "claimRewards") return CLAIM_PROPERTIES;
+  return kind === "undelegate" ? undefined : VOTE_DELEGATION_TRACKING;
+};
 
-export const getDeviceTrackingParams = (kind: DeregistrationKind) => {
-  const screenTrackingProperties = getTrackingProperties(kind);
+export const getScreenTrackingProperties = (kind: FlowKind) =>
+  kind === "claimRewards" ? CLAIM_SCREEN_PROPERTIES : getTrackingProperties(kind);
+
+export const getTrackingCategory = (kind: FlowKind, isPreparation: boolean) => {
+  if (kind === "claimRewards") {
+    return isPreparation ? "CardanoPrepareClaimRewards" : "CardanoClaimRewards";
+  }
+  return isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation";
+};
+
+export const getDeviceTrackingParams = (kind: FlowKind, isPreparation = false) => {
+  const screenTrackingProperties =
+    kind === "claimRewards"
+      ? // The device screens name their category after the route, which the undelegation shares.
+        { ...CLAIM_SCREEN_PROPERTIES, category: getTrackingCategory(kind, isPreparation) }
+      : getTrackingProperties(kind);
   return (
     screenTrackingProperties && {
       analyticsPropertyFlow: screenTrackingProperties.flow,

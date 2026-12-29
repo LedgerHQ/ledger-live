@@ -1,6 +1,7 @@
 /* @flow */
 import { TrackScreen } from "@shared/analytics-react";
-import React, { useCallback } from "react";
+import { track } from "@shared/analytics";
+import React, { useCallback, useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 import { Trans } from "~/context/Locale";
 import { useTheme } from "@react-navigation/native";
@@ -12,7 +13,13 @@ import type {
   StackNavigatorNavigation,
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
-import { COPY, getTrackingProperties } from "./deregistration";
+import { CLAIM_PROPERTIES } from "../claimAnalytics";
+import {
+  COPY,
+  getScreenTrackingProperties,
+  getTrackingCategory,
+  getTrackingProperties,
+} from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
@@ -48,13 +55,18 @@ export default function ValidationSuccess({ navigation, route }: Props) {
   const isPreparation = transaction?.mode === "voteDelegate";
   const { prepareKey, successTitleKey, successDescriptionKey } = COPY[kind];
   const trackingProperties = getTrackingProperties(kind);
+  const isClaimSent = kind === "claimRewards" && !isPreparation;
+
+  useEffect(() => {
+    if (isClaimSent) track("claim_rewards_completed", CLAIM_PROPERTIES);
+  }, [isClaimSent]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <TrackScreen
-        category={isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation"}
+        category={getTrackingCategory(kind, isPreparation)}
         name="ValidationSuccess"
-        {...trackingProperties}
+        {...getScreenTrackingProperties(kind)}
       />
       <PreventNativeBack />
       <ValidateSuccess

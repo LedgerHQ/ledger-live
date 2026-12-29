@@ -1,10 +1,7 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import { Box, Button, Skeleton, Text } from "@ledgerhq/lumen-ui-rnative";
-import type {
-  DeregistrationKind,
-  UndelegationPreparation,
-} from "@ledgerhq/live-common/families/cardano/drep";
+import type { UndelegationPreparation } from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { TrackScreen } from "@shared/analytics-react";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -13,13 +10,14 @@ import NotEnoughFundFeesAlert from "~/families/shared/StakingErrors/NotEnoughFun
 import { DetailRow } from "~/families/xrp/components/DetailRow";
 import { ErrorBanner } from "~/families/xrp/components/ErrorBanner";
 import { FullTextBanner } from "~/families/xrp/components/FullTextBanner";
-import { COPY, getTrackingProperties } from "./deregistration";
+import { COPY, getScreenTrackingProperties, getTrackingCategory } from "./deregistration";
+import type { FlowKind } from "./types";
 import { usePrepareSummaryViewModel } from "./usePrepareSummaryViewModel";
 
 type Props = Readonly<{
   account: CardanoAccount;
   preparation: UndelegationPreparation;
-  kind: DeregistrationKind;
+  kind: FlowKind;
 }>;
 
 export default function PrepareSummary({ account, preparation, kind }: Props) {
@@ -31,9 +29,9 @@ export default function PrepareSummary({ account, preparation, kind }: Props) {
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen
-        category="CardanoPrepareUndelegation"
+        category={getTrackingCategory(kind, true)}
         name="Summary"
-        {...getTrackingProperties(kind)}
+        {...getScreenTrackingProperties(kind)}
       />
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 16 }}
