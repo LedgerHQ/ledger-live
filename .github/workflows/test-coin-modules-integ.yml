@@ -1,4 +1,4 @@
-name: "[Coin] - Test Coin modules - Scheduled"
+name: "[Coin] - Test Coin modules - Scheduled and Manual"
 
 on:
   schedule:
