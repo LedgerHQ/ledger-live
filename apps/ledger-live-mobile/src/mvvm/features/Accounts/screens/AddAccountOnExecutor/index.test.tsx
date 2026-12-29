@@ -68,6 +68,7 @@ function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabl
   const parentGoBack = jest.fn();
   const parentReplace = jest.fn();
   const navigation = {
+    navigate: jest.fn(),
     goBack: jest.fn(),
     getParent: () => ({ goBack: parentGoBack, replace: parentReplace }),
   };
@@ -242,6 +243,18 @@ describe("AddAccountOnExecutor", () => {
     ).toEqual({ modelId: "stax", transport: "usb" });
   });
 
+  it("opens the name editor on a found account", () => {
+    const { navigation } = setup();
+    const onRename = jest.fn();
+
+    act(() => flowProps().editAccountName?.("Bitcoin 1", onRename));
+
+    expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.AccountSettings, {
+      screen: ScreenName.EditAccountName,
+      params: { draftName: "Bitcoin 1", onDraftNameChange: onRename },
+    });
+  });
+
   it("goes back and tells the caller when the user leaves the flow", () => {
     const onCloseNavigation = jest.fn();
     const { navigation } = setup({ onCloseNavigation });
@@ -292,6 +305,28 @@ describe("AddAccountOnExecutor", () => {
           accountsToAdd: [synced],
           currency: canton,
           addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        },
+      });
+    });
+
+    it("forwards account renames to the onboarding screen", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { parentReplace } = setup({ currency: canton });
+
+      await act(async () => {
+        await flowProps().add([
+          { descriptor: fromLegacyAccount(synced), name: "Savings" },
+        ] as never);
+      });
+
+      expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+        screen: ScreenName.CantonOnboardAccount,
+        params: {
+          accountsToAdd: [synced],
+          currency: canton,
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+          renamings: { [synced.id]: "Savings" },
         },
       });
     });

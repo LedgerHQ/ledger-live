@@ -1,3 +1,4 @@
+import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { NavigatorName, ScreenName } from "~/const";
 import { getAddAccountsScreenOptions } from "./getAddAccountsScreenOptions";
 
@@ -26,6 +27,20 @@ describe("getAddAccountsScreenOptions", () => {
 
     expect(options).toMatchObject({ presentation: "transparentModal" });
   });
+
+  it.each([ScreenName.AddAccountsWarning, ScreenName.AddAccountsSuccess])(
+    "shows %s at once when it replaces the executor",
+    screen => {
+      const replacing = route(screen);
+
+      const options = getAddAccountsScreenOptions({
+        ...replacing,
+        params: { screen, params: { addAccountFlow: NEW_ADD_ACCOUNT_FLOW } },
+      });
+
+      expect(options).toEqual({ headerShown: false, animation: "none" });
+    },
+  );
 
   it("keeps the regular presentation for the other add account screens", () => {
     expect(getAddAccountsScreenOptions(route(ScreenName.ScanDeviceAccounts))).toEqual({

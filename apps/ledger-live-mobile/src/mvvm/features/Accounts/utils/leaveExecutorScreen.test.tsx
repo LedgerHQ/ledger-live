@@ -3,6 +3,7 @@ import { Button } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import { render, screen } from "@tests/test-renderer";
+import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { NavigatorName, ScreenName } from "~/const";
 import { getAddAccountsScreenOptions } from "../getAddAccountsScreenOptions";
 import { leaveExecutorScreen } from "./leaveExecutorScreen";
@@ -23,7 +24,7 @@ function Executor() {
       onPress={() =>
         leaveExecutorScreen(navigation, {
           screen: ScreenName.AddAccountsSuccess,
-          params: {} as never,
+          params: { addAccountFlow: NEW_ADD_ACCOUNT_FLOW } as never,
         })
       }
     />
@@ -63,6 +64,9 @@ describe("leaveExecutorScreen", () => {
 
     expect(flowRoutes.map(route => route.name)).toEqual([ScreenName.AddAccountsSuccess]);
     expect(baseRoutes).toHaveLength(1);
-    expect(getAddAccountsScreenOptions(baseRoutes[0])).toEqual({ headerShown: false });
+    expect(getAddAccountsScreenOptions(baseRoutes[0])).toEqual({
+      headerShown: false,
+      animation: "none",
+    });
   });
 });

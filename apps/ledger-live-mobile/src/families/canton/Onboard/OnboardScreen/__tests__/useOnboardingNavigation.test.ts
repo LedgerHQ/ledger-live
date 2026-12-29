@@ -130,6 +130,52 @@ describe("useOnboardingNavigation", () => {
       expect(mockParentNavigate).toHaveBeenCalled();
     });
 
+    it("should carry account renames onto the onboarded account id and kept accounts", () => {
+      const usedAccount = createMockAccount({ id: "used-1", used: true });
+      const pendingAccount = createMockAccount({ id: "pre-onboard-1", used: false });
+      const onboardResult = createMockOnboardResult({
+        account: createMockAccount({ id: "onboarded-party-1" }),
+        partyId: "party-123",
+      });
+      const mockRoute = {
+        params: {
+          renamings: {
+            "used-1": "Main",
+            "pre-onboard-1": "Savings",
+          },
+        },
+      };
+
+      const { result } = renderHook(() =>
+        useOnboardingNavigation({
+          navigation: mockNavigation as any,
+          route: mockRoute as any,
+          accountsToAdd: [usedAccount, pendingAccount],
+          accountToOnboard: pendingAccount,
+          cryptoCurrency: mockCryptoCurrency,
+          dispatch: mockDispatch,
+          existingAccounts: mockExistingAccounts,
+          restoreNavigationSnapshot: mockRestoreNavigationSnapshot,
+        }),
+      );
+
+      act(() => {
+        result.current.finishOnboarding(onboardResult);
+      });
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        addAccountsAction({
+          existingAccounts: mockExistingAccounts,
+          scannedAccounts: [usedAccount, onboardResult.account],
+          selectedIds: [usedAccount.id, onboardResult.account.id],
+          renamings: {
+            "used-1": "Main",
+            "onboarded-party-1": "Savings",
+          },
+        }),
+      );
+    });
+
     it("should keep already-onboarded (unfunded) Canton accounts instead of dropping them", () => {
       // Re-adding a previously-onboarded account alongside onboarding a new one: the re-added
       // party is unfunded (used=false) but exists on-chain (isOnboarded=true) and must be kept.

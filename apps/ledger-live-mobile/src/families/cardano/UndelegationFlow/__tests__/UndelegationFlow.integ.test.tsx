@@ -12,18 +12,23 @@ import { getProtocolParamsFixture } from "@ledgerhq/coin-cardano/fixtures/protoc
 import type { CardanoSigner } from "@ledgerhq/coin-cardano/signer";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import type { Operation } from "@ledgerhq/types-live";
-import { act, render, screen, waitFor } from "@tests/test-renderer";
+import { act, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { NavigatorName } from "~/const";
 import { useSelector } from "~/context/hooks";
-import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 import { accountsSelector } from "~/reducers/accounts";
 import type { State } from "~/reducers/types";
+import AccountDetailDelegations from "../../AccountDetailDelegations";
 import CardanoDelegations from "../../Delegations";
 import { component as UndelegationFlow } from "../index";
 
 const mockGetAccountBridge = jest.fn();
+const mockNotifyFlowCompleted = jest.fn();
+
+jest.mock("LLM/features/NotificationsPrompt", () => ({
+  useNotificationsPrompt: () => ({ notifyFlowCompleted: mockNotifyFlowCompleted }),
+}));
 
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/index"),
@@ -94,18 +99,20 @@ const AccountScreen = () => {
   const [account] = useSelector(accountsSelector);
   return <CardanoDelegations account={account} />;
 };
-const TestNavigator = () => (
+const VoteAccountScreen = () => {
+  const [account] = useSelector(accountsSelector);
+  return <AccountDetailDelegations account={account} />;
+};
+const TestNavigator = ({ screen: Account = AccountScreen }: { screen?: React.ComponentType }) => (
   <QueryClientProvider client={new QueryClient()}>
-    <NotificationsPromptProvider>
-      <Stack.Navigator>
-        <Stack.Screen name="Account" component={AccountScreen} />
-        <Stack.Screen
-          name={NavigatorName.CardanoUndelegationFlow}
-          component={UndelegationFlow}
-          options={{ headerShown: false }}
-        />
-      </Stack.Navigator>
-    </NotificationsPromptProvider>
+    <Stack.Navigator>
+      <Stack.Screen name="Account" component={Account} />
+      <Stack.Screen
+        name={NavigatorName.CardanoUndelegationFlow}
+        component={UndelegationFlow}
+        options={{ headerShown: false }}
+      />
+    </Stack.Navigator>
   </QueryClientProvider>
 );
 
@@ -148,6 +155,17 @@ const openUndelegation = async (account: CardanoAccount) => {
   await rendered.user.press(await screen.findByText("Undelegate"));
   return rendered;
 };
+
+const openFromVoteBlock = async (action: string, account: CardanoAccount) => {
+  const rendered = render(<TestNavigator screen={VoteAccountScreen} />, {
+    overrideInitialState: (state: State) => {
+      const withFlag = withFlagOverrides({ cardanoVoteDelegation: { enabled: true } })(state);
+      return { ...withFlag, accounts: { ...withFlag.accounts, active: [account] } };
+    },
+  });
+  await rendered.user.press(await screen.findByText(action));
+  return rendered;
+};
 type Rendered = Awaited<ReturnType<typeof openUndelegation>>;
 
 const updateStoredAccount = ({ store }: Rendered, update: Partial<CardanoAccount>) =>
@@ -160,6 +178,13 @@ const updateStoredAccount = ({ store }: Rendered, update: Partial<CardanoAccount
     );
   });
 
+const FUNDS_ERROR = "Please ensure you have enough funds to pay for fees";
+const STOP_SENT = /any vote delegation ends and your deposit returns/;
+const NO_POOL = { poolId: undefined };
+const DEPOSIT_MESSAGE = /This deregisters your stake key and returns the deposit/;
+const VOTE_ENDS = "This also ends your vote delegation.";
+const VOTE_MAY_END = /If your vote delegation is still in effect/;
+const PREPARE_RECOVERY_REASON = /Recovering your deposit withdraws your staking rewards/;
 const PREPARE_CONTINUE = "cardano-prepare-undelegation-continue";
 const UNDELEGATE_CONTINUE = "enabled-delegation-undelegate-continue";
 
@@ -357,6 +382,27 @@ describe("Cardano undelegation flow", () => {
     expect(signedTransaction().withdrawals[0].amount).toBe("7000000");
   });
 
+  it("should ask for a new review when the rewards change during the device selection", async () => {
+    const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+    await waitFor(() => expect(screen.getByTestId(UNDELEGATE_CONTINUE)).toBeEnabled());
+    await rendered.user.press(screen.getByTestId(UNDELEGATE_CONTINUE));
+    await screen.findByTestId("select-device");
+
+    await updateStoredAccount(
+      rendered,
+      createAccount({ dRepHex: ABSTAIN_HEX, rewards: new BigNumber(7e6) }),
+    );
+    await rendered.user.press(screen.getByTestId("select-device"));
+
+    expect(await screen.findByText(/^7 .*ADA$/)).toBeVisible();
+    expect(screen.queryByTestId("sign-on-device")).toBeNull();
+    expect(signer.sign).not.toHaveBeenCalled();
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await sign(rendered);
+    expect(await screen.findByText("You have successfully undelegated your assets")).toBeVisible();
+    expect(signedTransaction().withdrawals[0].amount).toBe("7000000");
+  });
+
   it("should block the undelegation when a sync removes the delegation on the summary", async () => {
     const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
     expect(await screen.findByTestId("undelegation-message")).toBeVisible();
@@ -461,5 +507,188 @@ describe("Cardano undelegation flow", () => {
 
     expect(await screen.findByText("Retry")).toBeVisible();
     expect(screen.queryByText("Prepare undelegation")).toBeNull();
+  });
+
+  it("should offer ways to add funds when no UTXO is left to undelegate", async () => {
+    const account = createAccount({ dRepHex: ABSTAIN_HEX }, { balance: new BigNumber(5e6) });
+    account.cardanoResources.utxos = [];
+    await openUndelegation(account);
+
+    expect(await screen.findByText(/insufficient to pay for the network fees/)).toBeVisible();
+    expect(screen.getByTestId("disabled-delegation-undelegate-continue")).toBeDisabled();
+  });
+
+  it("should show a network error over an earlier lack of funds", async () => {
+    const account = createAccount({ dRepHex: ABSTAIN_HEX }, { balance: new BigNumber(5e6) });
+    const { cardanoResources } = account;
+    const rendered = await openUndelegation({
+      ...account,
+      cardanoResources: { ...cardanoResources, utxos: [] },
+    });
+    expect(await screen.findByText(/insufficient to pay for the network fees/)).toBeVisible();
+    server.use(
+      http.get("*/v1/network/info", () =>
+        HttpResponse.json({ error: "backend is down" }, { status: 500 }),
+      ),
+    );
+
+    await updateStoredAccount(rendered, { cardanoResources });
+
+    expect(await screen.findByText(/backend is down/)).toBeVisible();
+    expect(screen.queryByText(/insufficient to pay for the network fees/)).toBeNull();
+    expect(screen.queryByText(FUNDS_ERROR)).toBeNull();
+  });
+
+  it("should not mention the vote delegation when the feature flag is off", async () => {
+    await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+
+    expect(await screen.findByTestId("undelegation-message")).toBeVisible();
+    expect(screen.queryByText(VOTE_ENDS)).toBeNull();
+  });
+
+  it("should notify the stake flow completion after a pool undelegation", async () => {
+    const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await sign(rendered);
+    await screen.findByText("You have successfully undelegated your assets");
+
+    await rendered.user.press(screen.getByText("Close"));
+
+    await waitFor(() => expect(mockNotifyFlowCompleted).toHaveBeenCalledWith("stake"));
+  });
+
+  describe("without a pool", () => {
+    it("should stop the vote delegation and recover the deposit and the rewards", async () => {
+      const rendered = await openFromVoteBlock(
+        "Stop vote delegation",
+        createAccount({ ...NO_POOL, dRepHex: ABSTAIN_HEX }),
+      );
+
+      expect(await screen.findByText(DEPOSIT_MESSAGE)).toBeVisible();
+      expect(screen.getByText(VOTE_ENDS)).toBeVisible();
+      expect(screen.getByText(/^2 .*ADA$/)).toBeVisible();
+      expect(screen.getByText("Withdrawn rewards")).toBeVisible();
+      expect(screen.getByText(/^5 .*ADA$/)).toBeVisible();
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await sign(rendered);
+
+      expect(await screen.findByText(STOP_SENT)).toBeVisible();
+      const { certificates, withdrawals } = signedTransaction();
+      expect(certificates).toEqual([
+        expect.objectContaining({
+          type: expect.stringMatching(/DEREGISTRATION/),
+          params: expect.objectContaining({ deposit: "2000000" }),
+        }),
+      ]);
+      expect(withdrawals).toHaveLength(1);
+
+      await updateStoredAccount(rendered, withoutDelegation());
+      expect(screen.getByText(STOP_SENT)).toBeVisible();
+
+      await rendered.user.press(screen.getByText("Close"));
+      expect(await screen.findByText("Start vote delegation")).toBeVisible();
+      expect(screen.queryByText("Recover deposit")).toBeNull();
+      expect(mockNotifyFlowCompleted).not.toHaveBeenCalled();
+    });
+
+    it("should recover the deposit when a retired DRep ended the vote delegation", async () => {
+      const rendered = await openFromVoteBlock(
+        "Recover deposit",
+        createAccount({
+          ...NO_POOL,
+          dRepHex: DREP_HEX,
+          dRepRetired: true,
+          rewards: new BigNumber(0),
+        }),
+      );
+
+      expect(await screen.findByText(DEPOSIT_MESSAGE)).toBeVisible();
+      expect(screen.queryByText(VOTE_ENDS)).toBeNull();
+      expect(screen.queryByText(VOTE_MAY_END)).toBeNull();
+      expect(screen.queryByText("Withdrawn rewards")).toBeNull();
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await sign(rendered);
+
+      expect(await screen.findByText("Deposit recovery sent")).toBeVisible();
+    });
+
+    it("should prepare first, then say that the recovery ends the new vote delegation", async () => {
+      const rendered = await openFromVoteBlock("Recover deposit", createAccount(NO_POOL));
+      expect(await screen.findByText(PREPARE_RECOVERY_REASON)).toBeVisible();
+
+      await updateStoredAccount(rendered, createAccount({ ...NO_POOL, dRepHex: ABSTAIN_HEX }));
+
+      expect(await screen.findByText(DEPOSIT_MESSAGE)).toBeVisible();
+      expect(screen.getByText(VOTE_ENDS)).toBeVisible();
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await sign(rendered);
+      expect(await screen.findByText("Deposit recovery sent")).toBeVisible();
+    });
+
+    it("should keep the recovery when the preparation is retried", async () => {
+      broadcast.mockRejectedValueOnce(new Error("tx submission failed"));
+      const rendered = await openFromVoteBlock(
+        "Stop vote delegation",
+        createAccount({ ...NO_POOL, dRepHex: DREP_HEX }),
+      );
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await sign(rendered);
+      await rendered.user.press(await screen.findByText("Prepare deposit recovery"));
+      signer.sign.mockRejectedValueOnce(new Error("device failure"));
+      await continueToDevice(rendered, PREPARE_CONTINUE);
+      await sign(rendered);
+
+      await rendered.user.press(await screen.findByText("Retry"));
+
+      expect(await screen.findByText(PREPARE_RECOVERY_REASON)).toBeVisible();
+      await continueToDevice(rendered, PREPARE_CONTINUE);
+      await sign(rendered);
+      expect(await screen.findByText("Deposit recovery prepared")).toBeVisible();
+      expect(signedTransaction(2).certificates).toEqual([abstainVote]);
+    });
+
+    it("should return to a pool review when a pool appears on the device step", async () => {
+      const rendered = await openFromVoteBlock(
+        "Stop vote delegation",
+        createAccount({ ...NO_POOL, dRepHex: ABSTAIN_HEX }),
+      );
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await screen.findByTestId("sign-on-device");
+
+      await updateStoredAccount(rendered, createAccount({ dRepHex: ABSTAIN_HEX }));
+
+      expect(await screen.findByText(/By un-delegating you will not receive/)).toBeVisible();
+      expect(screen.queryByText(DEPOSIT_MESSAGE)).toBeNull();
+      expect(screen.queryByTestId("sign-on-device")).toBeNull();
+    });
+
+    it("should keep the recovery when a pending operation interrupts the device step", async () => {
+      const rendered = await openFromVoteBlock("Recover deposit", createAccount(NO_POOL));
+      await continueToDevice(rendered, PREPARE_CONTINUE);
+      await screen.findByTestId("sign-on-device");
+
+      await updateStoredAccount(rendered, { pendingOperations: [pendingOperation] });
+
+      expect(await screen.findByText(PREPARE_RECOVERY_REASON)).toBeVisible();
+    });
+
+    it("should offer to prepare when the network rejects an unknown vote delegation", async () => {
+      broadcast.mockRejectedValueOnce(new Error("tx submission failed"));
+      const rendered = await openFromVoteBlock(
+        "Stop vote delegation",
+        createAccount({ ...NO_POOL, dRepHex: DREP_HEX }),
+      );
+      expect(await screen.findByText(VOTE_MAY_END)).toBeVisible();
+      await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+      await sign(rendered);
+
+      await rendered.user.press(await screen.findByText("Prepare deposit recovery"));
+      expect(await screen.findByText(PREPARE_RECOVERY_REASON)).toBeVisible();
+      await continueToDevice(rendered, PREPARE_CONTINUE);
+      await sign(rendered);
+
+      expect(await screen.findByText("Deposit recovery prepared")).toBeVisible();
+      expect(signedTransaction(1).certificates).toEqual([abstainVote]);
+    });
   });
 });

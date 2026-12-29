@@ -17,6 +17,7 @@ import type {
   StackNavigatorNavigation,
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
+import { COPY, getTrackingProperties } from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { ScreenName } from "~/const";
@@ -35,15 +36,21 @@ export default function ValidationError({ navigation, route }: Props) {
     navigation.getParent<StackNavigatorNavigation<BaseNavigatorStackParamList>>().pop();
   }, [navigation]);
 
-  const { accountId, error, replaceUnknownVote, transaction } = route.params;
+  const { accountId, error, kind = "undelegate", replaceUnknownVote, transaction } = route.params;
+  const { prepareKey } = COPY[kind];
+  const trackingProperties = getTrackingProperties(kind);
   const isPreparation = transaction?.mode === "voteDelegate";
   const retry = useCallback(() => {
     if (isPreparation) {
-      navigation.popTo(ScreenName.CardanoUndelegationSummary, { accountId, replaceUnknownVote });
+      navigation.popTo(ScreenName.CardanoUndelegationSummary, {
+        accountId,
+        kind,
+        replaceUnknownVote,
+      });
     } else {
       navigation.goBack();
     }
-  }, [accountId, isPreparation, navigation, replaceUnknownVote]);
+  }, [accountId, isPreparation, kind, navigation, replaceUnknownVote]);
 
   const { t } = useTranslation();
   const { account } = useAccountScreen(route);
@@ -56,28 +63,31 @@ export default function ValidationError({ navigation, route }: Props) {
   const onPrepare = useCallback(() => {
     navigation.popTo(ScreenName.CardanoUndelegationSummary, {
       accountId,
+      kind,
       replaceUnknownVote: true,
     });
-  }, [accountId, navigation]);
+  }, [accountId, kind, navigation]);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={["bottom"]}>
       <TrackScreen
         category={isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation"}
         name="ValidationError"
+        {...trackingProperties}
       />
       <ValidateError
         error={error}
         onRetry={retry}
         onClose={onClose}
+        eventProperties={trackingProperties}
         primaryButton={
           canPrepare ? (
             <Box lx={{ alignSelf: "stretch", marginTop: "s16", gap: "s16" }}>
               <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
-                {t("cardano.undelegation.prepare.rejected")}
+                {t(`${prepareKey}.rejected`)}
               </Text>
               <Button appearance="gray" size="lg" isFull onPress={onPrepare}>
-                {t("cardano.undelegation.prepare.title")}
+                {t(`${prepareKey}.title`)}
               </Button>
             </Box>
           ) : null
