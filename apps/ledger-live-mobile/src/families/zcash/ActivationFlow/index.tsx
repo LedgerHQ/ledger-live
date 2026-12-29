@@ -58,7 +58,6 @@ function ActivationFlow() {
           options={{
             headerTitle: ConfirmationHeader,
             headerBackVisible: false,
-            headerRight: () => null,
             gestureEnabled: false,
           }}
         />

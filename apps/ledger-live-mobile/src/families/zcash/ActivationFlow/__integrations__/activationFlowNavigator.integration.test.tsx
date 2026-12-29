@@ -97,6 +97,7 @@ describe("Zcash activation flow on the real navigator", () => {
     ["birthday", ScreenName.ZcashActivationBirthday, "zcash-birthday-continue"],
     ["key", ScreenName.ZcashActivationUfvk, "zcash-ufvk-continue"],
     ["device", ScreenName.ZcashActivationDevice, undefined],
+    ["confirmation", ScreenName.ZcashActivationConfirmation, "zcash-confirmation-later"],
   ])("closing at the %s step leaves the account unchanged", async (_step, name, readyTestId) => {
     const { user, store } = renderFlowAt(name);
     if (readyTestId) expect(await screen.findByTestId(readyTestId)).toBeVisible();
@@ -108,13 +109,6 @@ describe("Zcash activation flow on the real navigator", () => {
     expect(await screen.findByText("account screen")).toBeVisible();
     expect(privateInfoOf(store)).toBeUndefined();
     expect(mockGetFullViewingKey).not.toHaveBeenCalled();
-  });
-
-  it("offers no close button on the confirmation step", async () => {
-    renderFlowAt(ScreenName.ZcashActivationConfirmation);
-
-    expect(await screen.findByTestId("zcash-confirmation-later")).toBeVisible();
-    expect(screen.queryByTestId("NavigationHeaderCloseButton")).toBeNull();
   });
 
   it("walks every step and saves the key only when the user picks Later", async () => {
