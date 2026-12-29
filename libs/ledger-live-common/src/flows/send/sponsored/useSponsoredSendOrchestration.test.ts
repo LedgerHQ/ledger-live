@@ -34,6 +34,7 @@ import {
   getSponsoredRentPaymentTxId,
   getSponsoredRetry,
 } from "./failure";
+import { getSponsoredSendEvents } from "./tracking";
 import { genAccount } from "../../../mock/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
@@ -49,7 +50,12 @@ import {
   RENT_PAYMENT_UNKNOWN,
   RENT_TERMS,
 } from "./fixtures/rent";
-import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE, type ApprovedSponsoredOffer } from "./types";
+import {
+  SPONSORED_FAILURE_KIND,
+  SPONSORED_PHASE,
+  SPONSORED_SEND_EVENT,
+  type ApprovedSponsoredOffer,
+} from "./types";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 
@@ -1937,6 +1943,60 @@ describe("after the payment was sent", () => {
     expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txB");
     expect(releasePendingOperation).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["while the order is open", "open"],
+    ["when the order can't be read", "unreadable"],
+  ])("keeps the refund message for a payment the check saw paid %s", async (_case, order) => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN);
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({ readRentDelivery, readRentSettlement });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED);
+
+    readRentDelivery
+      .mockReset()
+      .mockResolvedValueOnce(RENT_PAID_ONLY)
+      .mockRejectedValue(new Error("network down"));
+    if (order === "unreadable") readRentSettlement.mockRejectedValue(new Error("network down"));
+    await retry({ result, ...hook });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
+  });
+
+  it.each([
+    ["never landed", RENT_PAYMENT_UNKNOWN, SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED],
+    ["failed", RENT_PAYMENT_FAILED, SPONSORED_FAILURE_KIND.PAYMENT_FAILED],
+  ])(
+    "shows the check running, then fails again, for a closed payment that %s",
+    async (_case, delivery, kind) => {
+      const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN);
+      const readRentSettlement = jest.fn().mockResolvedValue("open");
+      const { result, ...hook } = await pay({ readRentDelivery, readRentSettlement });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+
+      const settlement = deferred<string>();
+      readRentDelivery.mockResolvedValue(delivery);
+      readRentSettlement.mockReturnValue(settlement.promise);
+      await retry({ result, ...hook });
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+      const checking = result.current.state;
+
+      settlement.resolve("paymentFailed");
+      await advance(0);
+
+      expect(getSponsoredSendEvents(checking, result.current.state)).toContain(
+        SPONSORED_SEND_EVENT.SEND_FAILED,
+      );
+
+      expect(result.current.state).toMatchObject({
+        phase: SPONSORED_PHASE.FAILED,
+        failureKind: kind,
+      });
+    },
+  );
 
   it("gives up sooner on a payment whose upload failed, and says why", async () => {
     const uploadError = new Error("upload boom");

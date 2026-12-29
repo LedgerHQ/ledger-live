@@ -337,9 +337,9 @@ export async function readRent(
   return state;
 }
 
-/** The hold's settlement, with the payment as the latest read saw it: null when that read failed. */
+/** The hold's settlement and the payment as the latest reads saw them: null when a read failed. */
 export type RentHoldRefresh = Readonly<{
-  settlement: RentSettlement;
+  settlement: RentSettlement | null;
   payment: RentPaymentState | null;
 }>;
 
@@ -362,8 +362,11 @@ export async function refreshRentHold(
     },
   );
   const proofIds = getRent(paymentTxId)?.proofIds ?? [];
-  const settlement = await seam.readRentSettlement(held.rent, proofIds);
-  if (settlement === "open") return { settlement, payment };
+  const settlement = await seam.readRentSettlement(held.rent, proofIds).catch(error => {
+    log("sponsored-send", "rent settlement check failed", { error });
+    return null;
+  });
+  if (settlement === null || settlement === "open") return { settlement, payment };
   settleRent(paymentTxId);
   if (settlement === "paymentFailed") onPaymentFailed?.(paymentTxId);
   return { settlement, payment };
