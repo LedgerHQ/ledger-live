@@ -125,7 +125,7 @@ const AmountField = (props: Props) => {
     ],
     [initialAmount],
   );
-  const error = errors.amount || errors.unbonding;
+  const error = errors.amount;
   const warning = useMemo(
     () => (focused && Object.values(warnings || {})[0]) || undefined,
     [focused, warnings],

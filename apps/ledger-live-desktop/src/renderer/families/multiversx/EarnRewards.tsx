@@ -3,7 +3,7 @@ import { useDispatch } from "LLD/hooks/redux";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
 import BigNumber from "bignumber.js";
-import { useMultiversXRandomizedValidators } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXRandomizedProviders } from "@ledgerhq/live-common/families/multiversx/react";
 import {
   denominate,
   hasMinimumDelegableBalance,
@@ -43,13 +43,14 @@ const Wrapper = styled(Box).attrs(() => ({
 /* eslint-disable react/display-name */
 const Delegation = (props: DelegationPropsType) => {
   const { account } = props;
-  const validators = useMultiversXRandomizedValidators();
+  const validators = useMultiversXRandomizedProviders(account.currency.id);
   const [delegationResources, setDelegationResources] = useState<DelegationType[]>(
     account.multiversxResources ? account.multiversxResources.delegations : [],
   );
 
   const dispatch = useDispatch();
   const delegationEnabled = hasMinimumDelegableBalance(account);
+  const hasValidators = validators.length > 0;
 
   const findValidator = useCallback(
     (validator: string) => validators.find(item => item.contract === validator),
@@ -167,7 +168,7 @@ const Delegation = (props: DelegationPropsType) => {
                   <Button
                     id={"account-delegate-button"}
                     mr={2}
-                    disabled={!delegationEnabled}
+                    disabled={!delegationEnabled || !hasValidators}
                     color="primary.c80"
                     small={true}
                     onClick={onDelegate}
@@ -187,7 +188,7 @@ const Delegation = (props: DelegationPropsType) => {
               >
                 <Button
                   id="account-rewards-button"
-                  disabled={!hasRewards}
+                  disabled={!hasRewards || !hasValidators}
                   color="primary.c80"
                   small={true}
                   onClick={onClaimRewards}
@@ -239,7 +240,7 @@ const Delegation = (props: DelegationPropsType) => {
                 <Button
                   primary={true}
                   small={true}
-                  disabled={!delegationEnabled}
+                  disabled={!delegationEnabled || !hasValidators}
                   onClick={onEarnRewards}
                 >
                   <Box horizontal={true} flow={1} alignItems="center">

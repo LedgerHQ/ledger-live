@@ -71,8 +71,11 @@ export type MultiversXTransactionMode =
   | "send"
   | "delegate"
   | "reDelegateRewards"
+  | "compoundReward"
   | "unDelegate"
+  | "undelegate"
   | "claimRewards"
+  | "claimReward"
   | "withdraw";
 
 /**
@@ -228,17 +231,19 @@ export type MultiversXOperationRaw = OperationRaw<MultiversXOperationExtraRaw>;
 
 export type MultiversXOperationExtra = {
   amount?: BigNumber;
+  contract?: string;
 };
 
 export function isMultiversXOperationExtra(op: OperationExtra): op is MultiversXOperationExtra {
-  return op !== null && typeof op === "object" && "amount" in op;
+  return op !== null && typeof op === "object" && ("amount" in op || "contract" in op);
 }
 
 export type MultiversXOperationExtraRaw = {
   amount?: string;
+  contract?: string;
 };
 export function isMultiversXOperationExtraRaw(
   op: OperationExtraRaw,
 ): op is MultiversXOperationExtraRaw {
-  return op !== null && typeof op === "object" && "amount" in op;
+  return op !== null && typeof op === "object" && ("amount" in op || "contract" in op);
 }

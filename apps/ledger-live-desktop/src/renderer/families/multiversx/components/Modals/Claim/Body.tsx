@@ -96,7 +96,7 @@ const Body = (props: Props) => {
     return {
       account: params.account,
       transaction: bridge.updateTransaction(transaction, {
-        mode: "claimRewards",
+        mode: "claimReward",
       }),
     };
   });

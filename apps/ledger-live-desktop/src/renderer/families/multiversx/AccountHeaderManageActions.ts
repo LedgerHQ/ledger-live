@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useDispatch } from "LLD/hooks/redux";
 import { hasMinimumDelegableBalance } from "@ledgerhq/live-common/families/multiversx/helpers";
-import { useMultiversXRandomizedValidators } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXRandomizedProviders } from "@ledgerhq/live-common/families/multiversx/react";
 import { openModal } from "~/renderer/actions/modals";
 import IconCoins from "~/renderer/icons/Coins";
 import { TokenAccount } from "@ledgerhq/types-live";
@@ -16,7 +16,11 @@ const AccountHeaderManageActions = (props: {
   const { account, source } = props;
   const dispatch = useDispatch();
   const label = useGetStakeLabelLocaleBased();
-  const validators = useMultiversXRandomizedValidators();
+
+  const currencyId =
+    account.type === "Account" ? account.currency.id : account.token.parentCurrencyId;
+
+  const validators = useMultiversXRandomizedProviders(currencyId);
 
   const earnRewardEnabled = useMemo(
     () => account.type === "Account" && hasMinimumDelegableBalance(account),

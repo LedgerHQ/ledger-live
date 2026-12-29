@@ -35,8 +35,8 @@ const StepConfirmation = (props: StepProps) => {
       input: String(transaction?.amount),
       decimals: 4,
     })} ${unit.code || "EGLD"}`;
-    const titleKey = transaction?.mode === "claimRewards" ? "title" : "titleCompound";
-    const textKey = transaction?.mode === "claimRewards" ? "text" : "textCompound";
+    const titleKey = transaction?.mode === "claimReward" ? "title" : "titleCompound";
+    const textKey = transaction?.mode === "claimReward" ? "text" : "textCompound";
     return (
       <Container>
         <TrackScreen

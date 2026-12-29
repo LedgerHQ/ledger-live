@@ -7,7 +7,7 @@ import {
 import { AccountBanner } from "~/renderer/screens/account/AccountBanner";
 import React from "react";
 import { StakeAccountBannerParams } from "./types";
-import { useMultiversXPreloadData } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXProviders } from "@ledgerhq/live-common/families/multiversx/react";
 import {
   MultiversXAccount,
   MultiversXProvider,
@@ -23,10 +23,9 @@ const StakeBanner: React.FC<{ account: MultiversXAccount }> = ({ account }) => {
   const stakeAccountBannerParams: StakeAccountBannerParams | null =
     stakeAccountBanner?.params ?? null;
 
-  const multiversxPreloadData = useMultiversXPreloadData();
-
   const dispatch = useDispatch();
-  const bannerState: AccountBannerState = getMultiversXBannerState(account, multiversxPreloadData);
+  const validators = useMultiversXProviders(account.currency.id);
+  const bannerState: AccountBannerState = getMultiversXBannerState(account, { validators });
   const showDelegationBanner = bannerState.bannerType === "delegate";
   if (!stakeAccountBannerParams?.multiversx?.delegate && showDelegationBanner) {
     return null;
@@ -66,9 +65,7 @@ const StakeBanner: React.FC<{ account: MultiversXAccount }> = ({ account }) => {
 
     if (bannerState.bannerType === "redelegate") {
       const findValidator = (validator: string) =>
-        multiversxPreloadData.validators.find(
-          (item: MultiversXProvider) => item.contract === validator,
-        );
+        validators.find((item: MultiversXProvider) => item.contract === validator);
 
       const mappedDelegations = account.multiversxResources.delegations.map(delegation => ({
         ...delegation,
@@ -78,8 +75,8 @@ const StakeBanner: React.FC<{ account: MultiversXAccount }> = ({ account }) => {
       dispatch(
         openModal("MODAL_MULTIVERSX_UNDELEGATE", {
           account,
+          validators,
           contract: bannerState.worstDelegation.contract,
-          validators: multiversxPreloadData.validators,
           delegations: mappedDelegations,
           amount: bannerState.worstDelegation.userActiveStake,
         }),
@@ -88,7 +85,7 @@ const StakeBanner: React.FC<{ account: MultiversXAccount }> = ({ account }) => {
       dispatch(
         openModal("MODAL_MULTIVERSX_DELEGATE", {
           account,
-          validators: multiversxPreloadData.validators,
+          validators,
           delegations: account.multiversxResources.delegations,
         }),
       );
