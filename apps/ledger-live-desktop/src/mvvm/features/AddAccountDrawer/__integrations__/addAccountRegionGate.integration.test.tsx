@@ -148,6 +148,29 @@ describe("add account region gate", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("ignores a restricted result that arrives after the currency changed", async () => {
+    mockAdi(async () => {
+      await delay(300);
+      return status(403)();
+    }, rpcAnswers);
+
+    const { rerender } = setup();
+    expect(screen.getByTestId("add-account-region-check")).toBeVisible();
+    rerender(
+      <>
+        <ModularDrawerAddAccountFlowManager currency={ethereum} />
+        <CurrencyRegionRestrictedDialog />
+      </>,
+    );
+
+    await waitFor(() => expect(adiRequests.some(url => url.startsWith(rpcUri))).toBe(true));
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(setDrawer).not.toHaveBeenCalled();
+    expect(screen.getByTestId("connect-your-device")).toBeVisible();
+  });
+
   it("shows no loader and sends no request to the ADI hosts for another currency", () => {
     mockAdi(status(403), rpcAnswers);
 
