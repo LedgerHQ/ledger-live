@@ -271,17 +271,25 @@ export class ElementHandle {
     await this.scrollTo(container);
     // Room for a floating tab bar or footer over the bottom of the list
     const clearance = 200;
-    const [elementRect, containerRect] = await this.getRects(container);
-    const containerBottom = containerRect.y + containerRect.height;
-    if (containerBottom - (elementRect.y + elementRect.height) >= clearance) return;
-    const centerX = Math.round(containerRect.x + containerRect.width / 2);
-    const centerY = Math.round(containerRect.y + containerRect.height / 2);
-    // A slow drag scrolls by its length instead of flinging further
-    await driver.swipe({
-      from: { x: centerX, y: centerY + clearance / 2 },
-      to: { x: centerX, y: centerY - clearance / 2 },
-      duration: 1000,
-    });
+    const maxDrags = 3;
+    let previousTop: number | undefined;
+    // Android cuts an element's rect at the screen edge, so its full height shows only after a drag
+    for (let drags = 0; drags < maxDrags; drags++) {
+      const [elementRect, containerRect] = await this.getRects(container);
+      const containerBottom = containerRect.y + containerRect.height;
+      const isClear = containerBottom - (elementRect.y + elementRect.height) >= clearance;
+      const isEndOfList = elementRect.y === previousTop;
+      if (isClear || isEndOfList) return;
+      previousTop = elementRect.y;
+      const centerX = Math.round(containerRect.x + containerRect.width / 2);
+      const centerY = Math.round(containerRect.y + containerRect.height / 2);
+      // A slow drag scrolls by its length instead of flinging further
+      await driver.swipe({
+        from: { x: centerX, y: centerY + clearance / 2 },
+        to: { x: centerX, y: centerY - clearance / 2 },
+        duration: 1000,
+      });
+    }
   }
 
   // Geometry instead of isDisplayed(): iOS reports list rows and containers as hidden while on screen
