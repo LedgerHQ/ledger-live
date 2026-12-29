@@ -507,8 +507,7 @@
     "install": {
       "exclude": [
         "react-native-gesture-handler",
-        "react-native-reanimated",
-        "react-native-worklets"
+        "react-native-reanimated"
       ]
     }
   },
