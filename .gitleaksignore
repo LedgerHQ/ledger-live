@@ -39,3 +39,7 @@ apps/ledger-live-mobile/android/app/src/e2ePreRelease/google-services.json:gcp-a
 # EIP-1559 env key name in the settings-debug env rows — not a secret.
 features/flow/settings-debug/src/hooks/useEnvDebugRows.ts:generic-api-key:40
 features/flow/settings-debug/src/hooks/useEnvDebugRows.test.tsx:generic-api-key:105
+
+# CocoaPods SPEC CHECKSUMS in Podfile.lock are public SHA-1 sums of pod specs, not secrets
+apps/ledger-live-mobile/ios/Podfile.lock:generic-api-key:4815
+apps/ledger-live-mobile/ios/Podfile.lock:generic-api-key:4900
