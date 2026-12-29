@@ -562,6 +562,30 @@ describe("DeviceOnboardingFunnel", () => {
       expect(doneEvents()).toHaveLength(0);
       expect(mockNavigate).not.toHaveBeenCalled();
     });
+
+    it("sends RETRY when continuing setup after closing the Network error dialog on a seeded device", () => {
+      const run = fakeRun({
+        state: "checks.genuineFailed",
+        context: {
+          onboardedOnEntry: true,
+          genuineFailureKind: "SECURE_CHANNEL_LOST",
+        } as unknown as FakeRun["context"],
+      });
+
+      renderFunnel(run);
+
+      const networkDialog = screen.getByTestId("device-onboarding-checks-network-sheet");
+      expect(networkDialog).toBeVisible();
+
+      fireEvent.click(within(networkDialog).getByText("Close"));
+
+      const quitDialog = screen.getByTestId("device-onboarding-quit-confirmation");
+      expect(quitDialog).toBeVisible();
+
+      fireEvent.click(within(quitDialog).getByRole("button", { name: "Continue setup" }));
+
+      expect(run.send).toHaveBeenCalledWith({ type: "RETRY" });
+    });
   });
 
   describe("unseeded quit confirmation", () => {

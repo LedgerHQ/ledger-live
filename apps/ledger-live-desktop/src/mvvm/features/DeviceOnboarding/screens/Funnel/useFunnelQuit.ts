@@ -78,6 +78,7 @@ export function useFunnelQuit({
   const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
     useFunnelQuitCore({
       state: run.state,
+      genuineFailureKind: run.context?.genuineFailureKind ?? null,
       confirmsQuit,
       send: run.send,
       leaveFirmwareReconnect,

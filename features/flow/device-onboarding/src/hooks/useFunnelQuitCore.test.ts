@@ -4,6 +4,7 @@ import { useFunnelQuitCore, type FunnelQuitCoreInput } from "./useFunnelQuitCore
 function makeInput(overrides: Partial<FunnelQuitCoreInput> = {}): FunnelQuitCoreInput {
   return {
     state: "checks.checksIdle",
+    genuineFailureKind: null,
     confirmsQuit: true,
     send: jest.fn(() => true),
     leaveFirmwareReconnect: jest.fn(),
@@ -60,7 +61,7 @@ describe("useFunnelQuitCore", () => {
 
     it("ignores a second quitMachine call before rerender and resets the guard on state change", () => {
       const send = jest
-        .fn<boolean, [{ type: "QUIT" }]>()
+        .fn<boolean, [{ type: "QUIT" | "RETRY" }]>()
         .mockReturnValueOnce(true)
         .mockReturnValueOnce(false);
       const input = makeInput({ state: "awaitingSession", send });
@@ -204,6 +205,44 @@ describe("useFunnelQuitCore", () => {
       act(() => result.current.leaveWithoutSaving());
 
       expect(input.onFallbackLeave).toHaveBeenCalledTimes(1);
+      expect(input.send).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("continueSetup", () => {
+    it("should retry once when continuing after a genuine check network error", () => {
+      const input = makeInput({
+        state: "checks.genuineFailed",
+        genuineFailureKind: "SECURE_CHANNEL_LOST",
+      });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      expect(result.current.quitConfirmationOpen).toBe(true);
+
+      act(() => result.current.continueSetup());
+
+      expect(result.current.quitConfirmationOpen).toBe(false);
+      expect(input.send).toHaveBeenCalledTimes(1);
+      expect(input.send).toHaveBeenCalledWith({ type: "RETRY" });
+    });
+
+    it.each([
+      ["checks.genuineFailed", "GENUINE_CHECK_REFUSED"],
+      ["checks.genuineFailed", "GENUINE_CHECK_FAILED"],
+      ["checks.genuineFailed", null],
+      ["checks.checksIdle", "SECURE_CHANNEL_LOST"],
+      ["checks.genuineCheck.running", null],
+      ["deviceSetup.waiting", null],
+      [null, null],
+    ])("should not retry when continuing from %s with failure %s", (state, genuineFailureKind) => {
+      const input = makeInput({ state, genuineFailureKind });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      act(() => result.current.continueSetup());
+
+      expect(result.current.quitConfirmationOpen).toBe(false);
       expect(input.send).not.toHaveBeenCalled();
     });
   });
