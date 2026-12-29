@@ -19,7 +19,10 @@ import {
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { buildMultiCV } from "@domain/entity-market-countervalues/mock";
-import type { AgentPageScroll } from "@features/platform-agent-intent/native";
+import {
+  AgentHalftoneScrollView,
+  type AgentPageScroll,
+} from "@features/platform-agent-intent/native";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentDetail } from "./AgentDetail";
 
@@ -46,7 +49,7 @@ const USD = getFiatCurrencyByTicker("USD");
 const SOLANA = getCryptoCurrencyById("solana");
 const ETHEREUM = getCryptoCurrencyById("ethereum");
 
-function renderDetail(state?: Record<string, unknown>) {
+function renderDetail(state?: Record<string, unknown>, isFocused?: boolean) {
   const props = {
     agentPubkey: profile.agentPubkey,
     onTitleChange: jest.fn(),
@@ -54,6 +57,7 @@ function renderDetail(state?: Record<string, unknown>) {
     onViewHistory: jest.fn(),
     trackUsdRates: jest.fn(),
     scrollY: { get: () => 0, set: jest.fn() } as unknown as AgentPageScroll,
+    isFocused,
   };
   renderWithProviders(<AgentDetail {...props} />, { state });
   return props;
@@ -99,6 +103,13 @@ describe("AgentDetail (Native)", () => {
     });
 
     expect(scrollY.set).toHaveBeenLastCalledWith(80);
+  });
+
+  it("should tell the page when another screen covers it", async () => {
+    renderDetail(undefined, false);
+    await screen.findByTestId("agent-intent-agent-detail");
+
+    expect(screen.UNSAFE_getByType(AgentHalftoneScrollView).props.isFocused).toBe(false);
   });
 
   it("should give the name of the agent to the title", async () => {
@@ -153,7 +164,7 @@ describe("AgentDetail (Native)", () => {
     expect(within(approvalRate).getByText("—")).toBeVisible();
   });
 
-  it("should draw the agent's image and its halftone at the top of its scrolled profile", async () => {
+  it("should draw the agent's image and its dots behind the top of its profile", async () => {
     getProfile.mockImplementation(() =>
       HttpResponse.json({
         ...profile,
@@ -163,9 +174,7 @@ describe("AgentDetail (Native)", () => {
     const { onTitleChange } = renderDetail();
 
     await screen.findByText("Send SOL");
-    expect(
-      within(screen.getByTestId("agent-intent-agent-detail")).getByTestId("agent-intent-halftone"),
-    ).toBeOnTheScreen();
+    expect(screen.getByTestId("agent-intent-halftone")).toBeOnTheScreen();
     expect(screen.getByTestId("agent-intent-avatar-replay").props.accessibilityLabel).toBe(
       "Replay Oscar\u2019s agent avatar animation",
     );

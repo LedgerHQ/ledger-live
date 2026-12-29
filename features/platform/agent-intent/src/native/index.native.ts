@@ -6,4 +6,5 @@ export * from "../components/ErrorState";
 export * from "../components/IntentRow";
 export * from "../components/IntentStatusTag";
 export * from "../components/LoadingState";
+export * from "../components/RisingLine";
 export * from "../components/StateMessage";

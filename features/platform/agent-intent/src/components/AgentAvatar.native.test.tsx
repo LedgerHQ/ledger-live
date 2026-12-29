@@ -1,9 +1,8 @@
 import React from "react";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { ReduceMotion, withDelay, withTiming } from "react-native-reanimated";
-import { AGENT_MARK_SHAPES } from "../display/agentMarkDesign";
-import { circleAppearDelayMs } from "../display/agentMarkMotion";
+import { Easing, ReduceMotion, withTiming } from "react-native-reanimated";
+import { AGENT_MARK_MOTIONS } from "../display/agentMarkMotion";
 import { AgentAvatar, AgentHeroAvatar } from "./AgentAvatar";
 
 type RenderedChild = ReturnType<typeof screen.getByTestId> | string;
@@ -40,50 +39,54 @@ describe("AgentAvatar (Native)", () => {
     expect(screen.getByTestId("agent-intent-avatar-placeholder")).toBeVisible();
   });
 
-  it("should start the mark turned back and its circles at nothing when animated", () => {
+  it("should start with every circle at nothing, and without turning the mark, when animated", () => {
     render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} animated />);
 
     const mark = screen.getByTestId("agent-intent-avatar");
-    expect(StyleSheet.flatten(mark.props.style)).toMatchObject({
-      transform: [{ rotate: "-360deg" }],
-    });
-    expect(mark.children).toHaveLength(11);
+    expect(JSON.stringify(mark.props.style)).not.toContain("rotate");
     const hidden = mark.findAll(
       node =>
         typeof node.type === "string" &&
-        StyleSheet.flatten(node.props.style)?.opacity === 0 &&
-        JSON.stringify(StyleSheet.flatten(node.props.style).transform) === '[{"scale":0}]',
+        JSON.stringify(StyleSheet.flatten(node.props.style)?.transform) === '[{"scale":0}]',
     );
     expect(hidden).toHaveLength(11);
   });
 
-  it("should pop each circle in after the web app's delay for its place", () => {
-    jest.mocked(withDelay).mockClear();
-    render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} animated />);
-
-    expect(jest.mocked(withDelay).mock.calls.map(([delayMs]) => delayMs)).toEqual(
-      AGENT_MARK_SHAPES[1].map(([x, y]) => circleAppearDelayMs(x, y)),
-    );
-  });
-
-  it("should play the whole motion when Reduce Motion was on at app start but is off now", () => {
-    jest.mocked(withDelay).mockClear();
+  it("should run the whole motion of its shape at a steady pace, even when Reduce Motion was on at app start", () => {
     jest.mocked(withTiming).mockClear();
     render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} animated />);
 
-    const applied = [
-      ...jest.mocked(withDelay).mock.calls.map(([, , reduceMotion]) => reduceMotion),
-      ...jest.mocked(withTiming).mock.calls.map(([, config]) => config?.reduceMotion),
-    ];
-    expect(new Set(applied)).toEqual(new Set([ReduceMotion.Never]));
+    const { durationMs } = AGENT_MARK_MOTIONS[1];
+    expect(jest.mocked(withTiming).mock.calls).toEqual([
+      [
+        durationMs,
+        expect.objectContaining({
+          duration: durationMs,
+          easing: Easing.linear,
+          reduceMotion: ReduceMotion.Never,
+        }),
+      ],
+    ]);
+  });
+
+  it("should draw the liquid between the circles under them, in their colours and one between", () => {
+    render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} animated />);
+
+    const [first] = screen.getByTestId("agent-intent-avatar").children;
+    expect(typeof first === "string" ? first : first.props.testID).toBe(
+      "agent-intent-avatar-liquid",
+    );
+    const fills = screen
+      .getByTestId("agent-intent-avatar-liquid")
+      .findAll(node => String(node.type) === "Path")
+      .map(path => path.props.fill);
+    expect(fills).toEqual(["#86D177", "rgb(171, 223, 160)", "#CFEDC9"]);
   });
 
   it("should draw the still mark without any motion when not animated", () => {
     render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} />);
 
-    expect(JSON.stringify(screen.getByTestId("agent-intent-avatar").props.style)).not.toContain(
-      "rotate",
-    );
+    expect(screen.queryByTestId("agent-intent-avatar-liquid")).toBeNull();
   });
 
   it("should replay the appearance when the big image is tapped", async () => {
@@ -92,9 +95,7 @@ describe("AgentAvatar (Native)", () => {
     expect(replay.props.accessibilityRole).toBe("button");
     expect(replay.props.accessibilityLabel).toBe("Replay Savings bot avatar animation");
     const before = screen.getByTestId("agent-intent-avatar");
-    expect(StyleSheet.flatten(before.props.style)).toMatchObject({
-      transform: [{ rotate: "-360deg" }],
-    });
+    expect(screen.getByTestId("agent-intent-avatar-liquid")).toBeOnTheScreen();
 
     fireEvent.press(replay);
 
@@ -106,9 +107,7 @@ describe("AgentAvatar (Native)", () => {
     await renderHero();
 
     expect(screen.queryByTestId("agent-intent-avatar-replay")).toBeNull();
-    expect(JSON.stringify(screen.getByTestId("agent-intent-avatar").props.style)).not.toContain(
-      "rotate",
-    );
+    expect(screen.queryByTestId("agent-intent-avatar-liquid")).toBeNull();
   });
 
   it("should fade the big image as one layer, so its overlapping circles don't show through", async () => {
@@ -120,29 +119,13 @@ describe("AgentAvatar (Native)", () => {
     );
   });
 
-  it("should hold every circle of the turning big image in the layer it fades in", async () => {
-    await renderHero();
-
-    const { width, height, padding, margin } = StyleSheet.flatten(
-      screen.getByTestId("agent-intent-hero-image").props.style,
-    );
-    const circleReaches = AGENT_MARK_SHAPES.flat().map(
-      ([x, y]) => (Math.hypot(x - 24, y - 24) + 8) * (96 / 48),
-    );
-    expect(width / 2).toBeGreaterThan(Math.max(...circleReaches));
-    expect(height).toBe(width);
-    expect(width - 2 * padding).toBe(96);
-    expect(margin).toBe(-padding);
-  });
-
   it("should keep the place of the big image empty until the system says whether to reduce motion", async () => {
     render(<AgentHeroAvatar avatar={{ shape: 2, palette: 1 }} size={96} replayLabel="Replay" />);
 
     expect(screen.queryByTestId("agent-intent-avatar")).toBeNull();
     expect(screen.getByTestId("agent-intent-hero-image")).toHaveStyle({
-      width: 128,
-      height: 128,
-      margin: -16,
+      width: 96,
+      height: 96,
     });
 
     await act(async () => {});

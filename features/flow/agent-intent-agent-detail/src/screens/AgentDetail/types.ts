@@ -11,6 +11,7 @@ export type AgentDetailProps = Readonly<{
   trackUsdRates: TrackUsdRates;
   headerHeight?: number;
   scrollY?: AgentPageScroll;
+  isFocused?: boolean;
 }>;
 
 export type AgentDetailViewProps =

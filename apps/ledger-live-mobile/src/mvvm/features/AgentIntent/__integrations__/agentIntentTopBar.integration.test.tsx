@@ -1,6 +1,6 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { render, screen } from "@tests/test-renderer";
+import { act, render, screen } from "@tests/test-renderer";
 import type { AgentDetailProps } from "@features/flow-agent-intent-agent-detail";
 import type { AgentEnrollmentProps } from "@features/flow-agent-intent-agents";
 import { NavigatorName, ScreenName } from "~/const";
@@ -49,6 +49,16 @@ describe("Agent Intent top bar", () => {
     expect(screen.getByTestId("agent-intent-top-bar-button")).toHaveStyle({
       transform: [{ translateY: -6 }],
     });
+  });
+
+  it("should tell the agent page when another screen covers it", () => {
+    mockAgentPage.mockReset().mockReturnValue(null);
+    renderScreen(ScreenName.AgentIntentAgent, { agentPubkey: `03${"ab".repeat(32)}` });
+    expect(mockAgentPage.mock.lastCall?.[0].isFocused).toBe(true);
+
+    act(() => mockAgentPage.mock.lastCall?.[0].onViewHistory?.());
+
+    expect(mockAgentPage.mock.lastCall?.[0].isFocused).toBe(false);
   });
 
   it("should lift the back button with the enrollment review", () => {

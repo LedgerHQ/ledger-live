@@ -48,6 +48,7 @@ import {
   AgentSourceLogo,
   ErrorState,
   LoadingState,
+  RisingLine,
 } from "@features/platform-agent-intent/native";
 import type {
   AgentEnrollmentViewProps,
@@ -57,7 +58,11 @@ import type {
 } from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
-type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
+type PageProps = Readonly<{
+  headerHeight: number;
+  scrollY?: AgentPageScroll;
+  isFocused?: boolean;
+}>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
 type BannerProblem = Exclude<EnrollmentProblem, { kind: "declined" }>;
 
@@ -101,27 +106,35 @@ function ReviewHeader({
         replayLabel={t("agentIntent.replayAvatar", { name: agent.name })}
       />
       <Box lx={{ alignItems: "center", gap: "s4", paddingTop: "s12" }}>
-        <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
-          {t(recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle")}
-        </Text>
-        <Text
-          typography="heading4SemiBold"
-          lx={{ color: "base", textAlign: "center" }}
-          numberOfLines={1}
-        >
-          {agent.name}
-        </Text>
+        <RisingLine avatar={agent.avatar} line={0}>
+          <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
+            {t(
+              recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
+            )}
+          </Text>
+        </RisingLine>
+        <RisingLine avatar={agent.avatar} line={1}>
+          <Text
+            typography="heading4SemiBold"
+            lx={{ color: "base", textAlign: "center" }}
+            numberOfLines={1}
+          >
+            {agent.name}
+          </Text>
+        </RisingLine>
       </Box>
-      <Button
-        appearance="gray"
-        size="sm"
-        style={{ minWidth: EDIT_BUTTON_MIN_WIDTH }}
-        disabled={!canEditName}
-        onPress={onEditName}
-        testID="agent-intent-enrollment-edit-name"
-      >
-        {t("agentIntent.enrollment.edit")}
-      </Button>
+      <RisingLine avatar={agent.avatar} line={2}>
+        <Button
+          appearance="gray"
+          size="sm"
+          style={{ minWidth: EDIT_BUTTON_MIN_WIDTH }}
+          disabled={!canEditName}
+          onPress={onEditName}
+          testID="agent-intent-enrollment-edit-name"
+        >
+          {t("agentIntent.enrollment.edit")}
+        </Button>
+      </RisingLine>
     </Box>
   );
 }
@@ -679,7 +692,7 @@ function DeclinedSheet({
   );
 }
 
-function Review(props: ReviewProps & TopBarProps) {
+function Review(props: ReviewProps & PageProps) {
   const {
     agent,
     recovery,
@@ -696,6 +709,7 @@ function Review(props: ReviewProps & TopBarProps) {
     onDismissProblem,
     headerHeight,
     scrollY,
+    isFocused,
   } = props;
   const { t } = useTranslation();
   const isBusy = step !== "review";
@@ -718,18 +732,21 @@ function Review(props: ReviewProps & TopBarProps) {
           recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
         )}
         scrollY={scrollY}
+        isFocused={isFocused}
         testID="agent-intent-enrollment-review-content"
       >
-        <Box lx={{ gap: "s32" }}>
-          <IntentPath agent={agent} recovery={recovery} />
-          <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
-          <AgentDetails
-            agent={agent}
-            recovery={recovery}
-            isBusy={isBusy}
-            onEditDescription={onEditDescription}
-          />
-        </Box>
+        <RisingLine avatar={agent.avatar} line={3}>
+          <Box lx={{ gap: "s32" }}>
+            <IntentPath agent={agent} recovery={recovery} />
+            <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
+            <AgentDetails
+              agent={agent}
+              recovery={recovery}
+              isBusy={isBusy}
+              onEditDescription={onEditDescription}
+            />
+          </Box>
+        </RisingLine>
       </AgentHalftoneScrollView>
       <ReviewFooter {...props} problem={isDeclined ? undefined : problem} />
       <AgentIdInfoSheet isOpen={isAgentIdInfoOpen} onClose={onHideAgentIdInfo} />
@@ -878,7 +895,7 @@ function AgentEnrollmentContent(props: Exclude<AgentEnrollmentViewProps, ReviewP
   }
 }
 
-export function AgentEnrollmentView(props: AgentEnrollmentViewProps & TopBarProps) {
+export function AgentEnrollmentView(props: AgentEnrollmentViewProps & PageProps) {
   if (props.status === "review") return <Review {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>

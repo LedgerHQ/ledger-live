@@ -25,7 +25,12 @@ function AnimatedScrollView(props) {
   return React.createElement("ScrollView", props, props.children);
 }
 
-// Animated styles and reactions run on render only, so a test re-renders after it scrolls.
+function createAnimatedComponent(Component) {
+  return ({ animatedProps, ...props }) =>
+    React.createElement(Component, { ...props, ...animatedProps });
+}
+
+// Animated styles, props and reactions run on render only, so a test re-renders after it scrolls.
 function useAnimatedStyle(factory) {
   return factory();
 }
@@ -70,9 +75,15 @@ function LayoutAnimationConfig({ children }) {
 module.exports = {
   __esModule: true,
   css: { create: passthroughValue, keyframes: passthroughValue },
+  cancelAnimation: jest.fn(),
   cubicBezier: () => "cubic-bezier",
-  Easing: { bezier: () => passthroughValue },
-  default: { View: AnimatedView, ScrollView: AnimatedScrollView, Text: "Text" },
+  Easing: { bezier: () => passthroughValue, linear: passthroughValue },
+  default: {
+    View: AnimatedView,
+    ScrollView: AnimatedScrollView,
+    Text: "Text",
+    createAnimatedComponent,
+  },
   FadeIn: chainable(),
   FadeInUp: chainable(),
   FadeOut: chainable(),
@@ -82,10 +93,12 @@ module.exports = {
   makeMutable,
   ReduceMotion: { System: "system", Always: "always", Never: "never" },
   useSharedValue,
+  useAnimatedProps: useAnimatedStyle,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   withDelay: jest.fn((_delayMs, animation) => animation),
+  withRepeat: jest.fn(passthroughValue),
   withSpring: passthroughValue,
   withTiming: jest.fn(passthroughValue),
 };
