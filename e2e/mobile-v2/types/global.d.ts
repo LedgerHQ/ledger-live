@@ -11,6 +11,8 @@ declare global {
       "custom:capa": {
         websocketPort: number;
         wsToken: string;
+        /** Port of the Device Connect that serves this worker's AWS device. */
+        deviceConnectPort?: number;
       };
       "custom:data"?: {
         isLastRetry: boolean;

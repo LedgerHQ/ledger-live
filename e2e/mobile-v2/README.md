@@ -47,6 +47,24 @@ For example, to run specs with 3 emulators in parallel follow these steps:
 2. Set the env var in your terminal: `export E2E_WDIO_INSTANCES=3`
 3. Launch the tests for the relevant platform, eg `pnpm nx run lwm-e2e-tests:run:android-staging`
 
+## Running on AWS Device Farm
+
+Set `E2E_DEVICE_PROVIDER=aws` to run on an Android device in AWS Device Farm instead of a local emulator. The default is `local`.
+
+[Device Connect](https://docs.aws.amazon.com/devicefarm/latest/developerguide/device-connect.html) exposes the device of a remote access session to the local `adb`:
+
+1. Build the app for the emulator's CPU: `E2E_ANDROID_ABI=x86_64 pnpm nx run live-mobile:e2e:build:android`
+2. Start a remote access session on an Android emulator, in `us-west-2`.
+3. Start Device Connect: `devicefarm-connect bridge start --port 5038 --allow-adb-reverse`
+4. Attach the session: `devicefarm-connect device add --session-arn "<session ARN>"`
+5. Run a spec: `E2E_DEVICE_PROVIDER=aws pnpm nx run lwm-e2e-tests:run:android-staging -- --spec specs/languageChange.spec.ts`
+6. Stop Device Connect and the session, which is billed per minute.
+
+Limits:
+
+- Android only, with one device at a time.
+- Device Connect refuses `localabstract:` sockets, which Appium uses to reach **Webviews**.
+
 ## Running app under test in debug mode
 
 Running the app in debug mode allows us to see bridge logs, inspect the UI, etc.

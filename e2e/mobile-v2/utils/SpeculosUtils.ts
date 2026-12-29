@@ -25,6 +25,8 @@ import {
   assertBudgetLeft,
   waitForSpeculosWithinBudget,
 } from "@e2e-mobile/utils/SpeculosSetupBudget";
+import { relaySpeculosToAwsDevice } from "@e2e-mobile/utils/AwsDeviceFarm";
+import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
 import { trackSpeculos, untrackSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
 import logger from "@wdio/logger";
 
@@ -62,6 +64,7 @@ export class SpeculosUtils {
   /** Device id to API port for the Speculos instances this worker started. */
   private static readonly speculosDevices = new Map<string, number>();
   private static readonly failedRunIds = new Set<string>();
+  private static relayedAddress: string | undefined;
 
   static readonly resetSpeculosDevices = () => {
     SpeculosUtils.speculosDevices.clear();
@@ -356,7 +359,8 @@ export class SpeculosUtils {
         const deviceID = driver.capabilities.deviceUDID ?? driver.capabilities["appium:deviceName"];
         execSync(`adb -s ${deviceID} reverse --remove tcp:${speculosPort}`);
       }
-      const knownAddress = SpeculosUtils.getKnownSpeculosAddress(speculosPort);
+      const knownAddress =
+        SpeculosUtils.relayedAddress ?? SpeculosUtils.getKnownSpeculosAddress(speculosPort);
       removeKnownSpeculos(knownAddress);
     }
   };
@@ -463,7 +467,11 @@ export class SpeculosUtils {
   };
 
   static readonly registerKnownSpeculos = async (speculosPort: number) => {
-    const address = SpeculosUtils.getKnownSpeculosAddress(speculosPort);
+    const hostAddress = SpeculosUtils.getKnownSpeculosAddress(speculosPort);
+    if (getDeviceProvider() === "aws" && SpeculosUtils.isSpeculosRemote()) {
+      SpeculosUtils.relayedAddress = await relaySpeculosToAwsDevice(hostAddress);
+    }
+    const address = SpeculosUtils.relayedAddress ?? hostAddress;
     addKnownSpeculos(address);
     await SpeculosUtils.waitForBridgeEnv("DEVICE_PROXY_URL", address);
   };

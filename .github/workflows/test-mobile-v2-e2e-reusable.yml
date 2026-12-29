@@ -378,23 +378,9 @@ jobs:
       NX_KEY: ${{ secrets.NX_KEY }}
       S3_DIRECTCONNECT_ENDPOINT: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
 
-  setup-android-avd:
-    name: "Setup Android AVD"
-    needs: [determine-builds]
-    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' && fromJSON(needs.determine-builds.outputs.plan).avd_exists != 'true' }}
-    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
-    steps:
-      - name: Setup Android AVDs
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
-        with:
-          avd_cores: ${{ inputs.avd_cores }}
-          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
-          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
-
   test-android:
     name: "Android E2E Tests (${{ matrix.shard }}, ${{ matrix.total }})"
-    needs: [determine-builds, build-android, setup-android-avd]
+    needs: [determine-builds, build-android]
     if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' }}
     outputs:
       status: ${{ steps.run-android.outcome }}
@@ -499,45 +485,33 @@ jobs:
         with:
           install_sdk: "false"
 
-      - name: Load AVD configuration
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
-        with:
-          config_only: "true"
-          avd_cores: ${{ inputs.avd_cores }}
-
-      - name: Prepare the AVD
-        timeout-minutes: 10
-        uses: LedgerHQ/ledger-live/tools/actions/composites/prepare-android-avd@develop
-        with:
-          cache_key: ${{ fromJSON(needs.determine-builds.outputs.plan).avd_cache_key }}
-          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
-          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
-
-      - name: Duplicate AVDs for parallel testing
-        uses: LedgerHQ/ledger-live/tools/actions/composites/duplicate-avd@develop
-        with:
-          source_avd_name: ${{ env.AVD_NAME }}
-          target_suffixes: "_2,_3"
-          avd_api: ${{ env.AVD_API }}
-
-      - name: Cleanup any running Android emulators (pre-boot)
-        run: tools/scripts/cleanup-android-emulators.sh || true
-
-      - name: Boot Android Emulators in Background
-        shell: bash
+      - name: Install Device Connect
         env:
-          EMULATOR_COUNT: ${{ inputs.wdio_instances }}
+          VERSION: v1.0.0
+          SHA256: bdb181131c5bc002268407671cfdc75690680ecf294b411242a5592b6d2832aa
         run: |
-          LOG_FILE="${{ env.MOBILE_ARTIFACTS_ROOT }}/emulator-boot.log"
-          mkdir -p "${{ env.MOBILE_ARTIFACTS_ROOT }}"
-          nohup bash tools/scripts/boot-android-emulators-ci.sh > "$LOG_FILE" 2>&1 &
+          mkdir -p "$HOME/.local/bin"
+          curl --fail --silent --show-error --location --output "$HOME/.local/bin/devicefarm-connect" \
+            "https://github.com/aws/device-connect-devicefarm/releases/download/$VERSION/devicefarm-connect_linux_amd64"
+          echo "$SHA256  $HOME/.local/bin/devicefarm-connect" | sha256sum --check
+          chmod +x "$HOME/.local/bin/devicefarm-connect"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Check Android emulators are ready
-        timeout-minutes: 10
+      - name: Sign in to the Device Farm account
         env:
-          EMULATOR_COUNT: ${{ inputs.wdio_instances }}
-        uses: LedgerHQ/ledger-live/tools/actions/composites/check-android-emulators@develop
+          KEY_ID: ${{ secrets.QAA_1927_AWS_ACCESS_KEY_ID }}
+          SECRET_KEY: ${{ secrets.QAA_1927_AWS_SECRET_ACCESS_KEY }}
+          TOKEN: ${{ secrets.QAA_1927_AWS_SESSION_TOKEN }}
+        run: |
+          [ -n "$KEY_ID" ] || { echo "::error::The temporary AWS keys are not set"; exit 1; }
+          aws configure set aws_access_key_id "$KEY_ID" --profile device-farm
+          aws configure set aws_secret_access_key "$SECRET_KEY" --profile device-farm
+          aws configure set aws_session_token "$TOKEN" --profile device-farm
+          aws configure set region us-west-2 --profile device-farm
+          identity="$(aws sts get-caller-identity --profile device-farm --query '[Account,Arn]' --output text)"
+          read -r account arn <<< "$identity"
+          echo "::add-mask::$account"
+          echo "::add-mask::${arn##*/}"
 
       - name: Compute userdata cache key date
         if: ${{ env.USERDATA_CACHE_ENABLED == 'true' }}
@@ -566,7 +540,9 @@ jobs:
         env:
           CI: "true"
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
-          E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
+          AWS_PROFILE: device-farm
+          DEVICE_FARM_PROJECT: qaa-1927-poc
+          DEVICE_FARM_DEVICES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_ANDROID }}-${{ matrix.shard }}.json
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
@@ -578,7 +554,7 @@ jobs:
           INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
+          GITHUB_STEP_SUMMARY=/dev/null e2e/mobile-v2/scripts/run-on-device-farm.sh ${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''

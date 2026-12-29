@@ -55,6 +55,10 @@ _Avoid_: instance, thread
 The **Launcher**-side pool that acquires and releases emulator/simulator capabilities across parallel **Workers**.
 _Avoid_: device pool, emulator pool
 
+**Device provider**:
+Where the device under test runs, set by `E2E_DEVICE_PROVIDER`: a `local` emulator/simulator or `aws` (AWS Device Farm).
+_Avoid_: environment, device farm
+
 **Host bridge**:
 The per-**Worker** WebSocket server (`bridge/server.ts`) that talks directly to the app under test to load **Userdata**, override feature flags, and keep the app in sync.
 _Avoid_: WS server

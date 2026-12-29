@@ -2,6 +2,8 @@ import { setEnv } from "@shared/env";
 import { rmSync } from "node:fs";
 import { initBridge, closeBridge } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
+import { ensureAwsDeviceAttached, getDeviceConnectPort } from "@e2e-mobile/utils/AwsDeviceFarm";
+import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
 import { TimingService } from "@e2e-mobile/services/TimingService";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
@@ -193,6 +195,11 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<Object>} capabilities list of capabilities details
    */
   onPrepare: async function (config, capabilities: WebdriverIO.Capabilities[]) {
+    if (getDeviceProvider() === "aws") {
+      for (let i = 0; i < INSTANCES_COUNT; i++) {
+        await ensureAwsDeviceAttached(getDeviceConnectPort(i));
+      }
+    }
     rmSync(NANO_APP_CATALOG_PATH, { force: true });
     process.env.APPIUM_HOME = APPIUM_HOME;
     await ensureAppiumServer();

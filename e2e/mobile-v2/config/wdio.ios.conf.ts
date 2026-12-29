@@ -1,8 +1,13 @@
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
+import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+
+if (getDeviceProvider() === "aws") {
+  throw new Error("E2E_DEVICE_PROVIDER=aws supports Android only");
+}
 
 const getAppPath = () => {
   const basePath = "../../apps/ledger-live-mobile/ios/build";

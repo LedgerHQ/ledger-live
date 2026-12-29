@@ -162,8 +162,9 @@ export function init() {
     ws.close();
   }
 
-  const ipAddress = Platform.OS === "ios" ? "localhost" : "10.0.2.2";
-  const path = `${ipAddress}:${wsPort}`;
+  const defaultHost = Platform.OS === "ios" ? "localhost" : "10.0.2.2";
+  const wsHost = LaunchArguments.value()["wsHost"] || defaultHost;
+  const path = `${wsHost}:${wsPort}`;
   ws = new WebSocket(`ws://${path}/?token=${wsToken}`);
 
   ws.onopen = () => {
