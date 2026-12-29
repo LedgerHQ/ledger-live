@@ -1750,11 +1750,13 @@ describe("after the payment was sent", () => {
 
   it("keeps the support message when a later check can't read the rent", async () => {
     const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
-    const { result, ...hook } = await pay({ readRentDelivery });
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({ readRentDelivery, readRentSettlement });
     await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
     expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
 
     readRentDelivery.mockRejectedValue(new Error("network down"));
+    readRentSettlement.mockRejectedValue(new Error("network down"));
     await retry({ result, ...hook });
     await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
 
@@ -1770,11 +1772,17 @@ describe("after the payment was sent", () => {
     const checkSponsoredTransfer = jest
       .fn()
       .mockResolvedValue({ status: "blocked", reason: "trx" });
-    const { result, ...hook } = await pay({ readRentDelivery, checkSponsoredTransfer });
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({
+      readRentDelivery,
+      checkSponsoredTransfer,
+      readRentSettlement,
+    });
     await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
     expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED);
 
     readRentDelivery.mockRejectedValue(new Error("network down"));
+    readRentSettlement.mockRejectedValue(new Error("network down"));
     await retry({ result, ...hook });
     await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
 
@@ -1844,6 +1852,66 @@ describe("after the payment was sent", () => {
       expect(getSponsoredRetry(state)).toBe(SPONSORED_RETRY.START_AGAIN);
       expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
       expect(releasePendingOperation).not.toHaveBeenCalled();
+    },
+  );
+
+  it("checks the delivery again when the order's state can't be read", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({ readRentDelivery, readRentSettlement });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    readRentSettlement.mockRejectedValue(new Error("network down"));
+    readRentDelivery.mockResolvedValue(RENT_DELIVERED);
+    await retry({ result, ...hook });
+    await advance(RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+  });
+
+  it.each([
+    ["seen failed on-chain", RENT_PAYMENT_FAILED],
+    ["unreadable", "unreadable"],
+  ])("doesn't say nothing was charged for a closed payment %s", async (_case, delivery) => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN);
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({ readRentDelivery, readRentSettlement });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    if (delivery === "unreadable") readRentDelivery.mockRejectedValue(new Error("network down"));
+    else readRentDelivery.mockResolvedValue(delivery);
+    readRentSettlement.mockResolvedValue("paymentFailed");
+    await retry({ result, ...hook });
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_FAILED);
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+  });
+
+  it.each([
+    ["still blocked", { status: "blocked", reason: "trx" }, SPONSORED_PHASE.FAILED],
+    ["ready", { status: "ready", burn: 0n }, SPONSORED_PHASE.TRANSFER],
+  ])(
+    "keeps a delivered rent's own buttons once its proof is final and the transfer is %s",
+    async (_case, check, phase) => {
+      const checkSponsoredTransfer = jest
+        .fn()
+        .mockResolvedValue({ status: "blocked", reason: "trx" });
+      const readRentSettlement = jest.fn().mockResolvedValue("open");
+      const { result, ...hook } = await pay({ checkSponsoredTransfer, readRentSettlement });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      readRentSettlement.mockResolvedValue("settled");
+      checkSponsoredTransfer.mockResolvedValue(check);
+      await retry({ result, ...hook });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      const { state } = result.current;
+      expect(state.phase).toBe(phase);
+      expect(state.rentClosed).toBe(false);
+      if (phase === SPONSORED_PHASE.FAILED) {
+        expect(getSponsoredRetry(state)).toBe(SPONSORED_RETRY.CHECK_AGAIN);
+      }
     },
   );
 

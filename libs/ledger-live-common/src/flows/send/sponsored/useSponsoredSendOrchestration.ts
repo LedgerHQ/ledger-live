@@ -299,6 +299,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         phase: SPONSORED_PHASE.POLLING,
         failureKind: null,
         failureError: null,
+        rentClosed: false,
         transferBlock: null,
       };
     case "POLLING_SUCCESS":
@@ -594,16 +595,17 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         isStale,
         earlier,
       });
-      if (!wait || isStale()) return;
+      if (!wait || isStale()) return null;
       if (wait.status === "ready") {
         dispatch({ type: "POLLING_SUCCESS" });
-        return;
+        return wait;
       }
       if (wait.status === "paymentFailed") {
         settleRent(paymentTxId);
         releasePendingOperation(paymentTxId);
       }
       dispatch({ type: "POLLING_FAILURE", failure: pollingFailureOf(wait, uploadError) });
+      return wait;
     },
     [getMainAccount, releasePendingOperation],
   );
@@ -774,7 +776,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   const retry = useCallback(() => {
     const { failureKind, paymentTxId, rentOrderRejection, transferBlock, rentClosed } =
       stateRef.current;
-    if (rentClosed) {
+    if (rentClosed && failureKind === SPONSORED_FAILURE_KIND.DELIVERY_FAILED) {
       reset();
       return;
     }
@@ -791,28 +793,40 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
           if (!seam || !paymentTxId || !mainAccountId || isStale()) return;
           const seenPaid = failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED;
           // Releases on the same answers as the idle check, and frees the balance as it does.
-          const settlement = await refreshRentHold(seam, mainAccountId, releasePendingOperation);
+          // An unreadable order leaves the delivery to answer.
+          const refresh = await refreshRentHold(seam, mainAccountId, releasePendingOperation).catch(
+            error => {
+              log(LOG_TYPE, "rent hold check failed", { error });
+              return null;
+            },
+          );
           if (isStale()) return;
+          const settlement = refresh?.settlement ?? null;
           if (settlement === "paymentFailed") {
-            const failure = seenPaid
+            // Only a payment no read ever found was surely not charged: a failed one may cost a fee.
+            const neverLanded = !seenPaid && refresh?.payment?.status === "unknown";
+            const failure = neverLanded
               ? {
-                  kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
-                  error: new SponsoredPaymentFailedError(),
-                }
-              : {
                   kind: SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED,
                   error: new SponsoredPaymentNeverLandedError(),
+                }
+              : {
+                  kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+                  error: new SponsoredPaymentFailedError(),
                 };
             dispatch({ type: "POLLING_FAILURE", failure });
             return;
           }
-          // A settled order was paid: its energy may still be usable, else the refund is owed.
+          // A settled rent was paid: its energy may still be usable, else the refund is owed.
           const earlier = {
             paid: seenPaid || settlement === "settled",
             block: failureKind === SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED ? transferBlock : null,
           };
-          await pollDelivery(seam, paymentTxId, null, isStale, earlier);
-          if (settlement === "settled" && !isStale()) dispatch({ type: "RENT_CLOSED" });
+          const wait = await pollDelivery(seam, paymentTxId, null, isStale, earlier);
+          // Only an undelivered paid rent ends with its order: a delivered one keeps its energy.
+          if (settlement === "settled" && wait?.status === "undelivered" && !isStale()) {
+            dispatch({ type: "RENT_CLOSED" });
+          }
         }).catch(error => log(LOG_TYPE, "rent check not started", { error }));
         return;
     }

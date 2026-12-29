@@ -85,12 +85,12 @@ export class SponsoredPaymentUnconfirmedError extends Error {
   }
 }
 
-/** The rent payment failed on-chain: it burned a fee, but paid no rent. */
 /** The rent payment was never seen on-chain, and its order is closed. */
 export class SponsoredPaymentNeverLandedError extends Error {
   override name = "SponsoredPaymentNeverLandedError";
 }
 
+/** The rent payment failed on-chain: it burned a fee, but paid no rent. */
 export class SponsoredPaymentFailedError extends Error {
   override name = "SponsoredPaymentFailedError";
   constructor() {

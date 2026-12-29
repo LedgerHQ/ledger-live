@@ -118,7 +118,7 @@ export type SponsoredState = Readonly<{
   failureError: Error | null;
   /** Why the rent order failed, when the flow can tell the user. */
   rentOrderRejection: RentOrderRejection | null;
-  /** The rent's order is closed, so checking it again can't change the outcome. */
+  /** A paid rent's order closed without its energy: checking again can't bring it. */
   rentClosed: boolean;
   /** Why the transfer wasn't given to the device. */
   transferBlock: SponsoredTransferBlock | null;

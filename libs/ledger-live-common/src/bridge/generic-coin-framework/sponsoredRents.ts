@@ -2,6 +2,7 @@ import { log } from "@ledgerhq/logs";
 import type { AccountId, Operation, SignedOperation } from "@ledgerhq/types-live";
 import type {
   RentDeliveryState,
+  RentPaymentState,
   RentSettlement,
   RentToDeliver,
   SponsoredCoinApi,
@@ -336,24 +337,34 @@ export async function readRent(
   return state;
 }
 
+/** The hold's settlement, with the payment as the latest read saw it: null when that read failed. */
+export type RentHoldRefresh = Readonly<{
+  settlement: RentSettlement;
+  payment: RentPaymentState | null;
+}>;
+
 /** Ends the account's hold once the chain shows it may rent again. One read: the caller repeats it. */
 export async function refreshRentHold(
   seam: SponsoredCoinApi,
   mainAccountId: AccountId,
   onPaymentFailed?: (paymentTxId: string) => void,
-): Promise<RentSettlement | null> {
+): Promise<RentHoldRefresh | null> {
   const held = getRentHold(mainAccountId);
   if (!held || held.submitting) return null;
   const { paymentTxId } = held.rent;
-  await readRent(seam, paymentTxId).catch(error => {
-    log("sponsored-send", "rent delivery check failed", { error });
-  });
+  const payment = await readRent(seam, paymentTxId).then(
+    state => state.payment,
+    error => {
+      log("sponsored-send", "rent delivery check failed", { error });
+      return null;
+    },
+  );
   const proofIds = getRent(paymentTxId)?.proofIds ?? [];
   const settlement = await seam.readRentSettlement(held.rent, proofIds);
-  if (settlement === "open") return settlement;
+  if (settlement === "open") return { settlement, payment };
   settleRent(paymentTxId);
   if (settlement === "paymentFailed") onPaymentFailed?.(paymentTxId);
-  return settlement;
+  return { settlement, payment };
 }
 
 export function resetRentsForTests(): void {
