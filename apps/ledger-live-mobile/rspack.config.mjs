@@ -167,12 +167,13 @@ const withRozeniteUrlFix = rozeniteConfig => {
 };
 
 const isDetoxBuild = process.env.DETOX === "1" || (process.env.ENVFILE || "").includes("mock");
+const isE2eBuild = isDetoxBuild || (process.env.ENVFILE || "").includes(".env.e2e");
 
 const appVersion = JSON.parse(readFileSync(path.join(__dirname, "package.json"), "utf8")).version;
 
-// Detox reuses cached native builds and only swaps the JS bundle, so the native version can be stale
-const defineDetoxAppVersion = platform => {
-  if (!isDetoxBuild) return "undefined";
+// The native version files are not synced with package.json, so E2E bundles carry the version
+const defineE2eAppVersion = platform => {
+  if (!isE2eBuild) return "undefined";
   return JSON.stringify(platform === "ios" ? appVersion.split(/[+-]/)[0] : appVersion);
 };
 
@@ -363,7 +364,7 @@ export default withRozeniteUrlFix(
           }),
           ...getRsdoctorPlugin(),
           new rspack.DefinePlugin({
-            "process.env.DETOX_APP_VERSION": defineDetoxAppVersion(platform),
+            "process.env.DETOX_APP_VERSION": defineE2eAppVersion(platform),
             // expo/fetch needs ReadableStream, which Hermes lacks, and breaks Detox sync (wix/Detox#4973)
             "process.env.EXPO_PUBLIC_USE_RN_FETCH": JSON.stringify("1"),
           }),
