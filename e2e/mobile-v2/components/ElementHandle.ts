@@ -3,6 +3,7 @@ import type { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 import { ensureContext } from "@e2e-mobile/context/EnsureContext";
+import { androidSwipe, androidTap } from "@e2e-mobile/utils/AndroidInput";
 import { idMatchingSelector, idSelector, textSelector, webTestIdSelector } from "./Selectors";
 
 export type ElementHandleOptions = {
@@ -241,6 +242,10 @@ export class ElementHandle {
       });
       return;
     }
+    if (driver.isAndroid && !this.webview) {
+      await androidTap(element);
+      return;
+    }
     await element.tap();
   }
 
@@ -253,6 +258,10 @@ export class ElementHandle {
     for (let swipes = 0; swipes < maxSwipes; swipes++) {
       if (await this.isInside(container)) return;
       // A fresh container query per swipe: React Native lists re-render and stale a cached element id
+      if (driver.isAndroid && !this.webview) {
+        await this.swipeUpOnAndroid(container, swipePercent);
+        continue;
+      }
       await driver.swipe({
         direction: "up",
         percent: swipePercent,
@@ -267,6 +276,16 @@ export class ElementHandle {
     );
   }
 
+  private async swipeUpOnAndroid(container: ElementHandle, swipePercent: number) {
+    const list = await container.wdioElement;
+    const { x, y } = await list.getLocation();
+    const { width, height } = await list.getSize();
+    const margin = (height * (1 - swipePercent)) / 2;
+    const centerX = x + width / 2;
+    // 1500 ms is the driver.swipe default
+    await androidSwipe({ x: centerX, y: y + height - margin }, { x: centerX, y: y + margin }, 1500);
+  }
+
   private async revealForTap(container: ElementHandle) {
     await this.scrollTo(container);
     // Room for a floating tab bar or footer over the bottom of the list
@@ -276,12 +295,14 @@ export class ElementHandle {
     if (containerBottom - (elementRect.y + elementRect.height) >= clearance) return;
     const centerX = Math.round(containerRect.x + containerRect.width / 2);
     const centerY = Math.round(containerRect.y + containerRect.height / 2);
+    const from = { x: centerX, y: centerY + clearance / 2 };
+    const to = { x: centerX, y: centerY - clearance / 2 };
     // A slow drag scrolls by its length instead of flinging further
-    await driver.swipe({
-      from: { x: centerX, y: centerY + clearance / 2 },
-      to: { x: centerX, y: centerY - clearance / 2 },
-      duration: 1000,
-    });
+    if (driver.isAndroid && !this.webview) {
+      await androidSwipe(from, to, 1000);
+      return;
+    }
+    await driver.swipe({ from, to, duration: 1000 });
   }
 
   // Geometry instead of isDisplayed(): iOS reports list rows and containers as hidden while on screen
