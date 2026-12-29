@@ -1,4 +1,4 @@
-import { readExperimentalFlags } from "../../experimentalStorage";
+import { readExperimentalFlags } from "./experimentalStorage";
 
 const toInteger = (value: unknown): number | undefined => {
   const parsed = typeof value === "string" ? Number.parseInt(value, 10) : value;
