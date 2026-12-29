@@ -6,7 +6,7 @@ import {
   type OnboardingOsUpdateProps,
 } from "./useOnboardingOsUpdateViewModel";
 
-export default function OnboardingOsUpdateScreen(props: OnboardingOsUpdateProps) {
+export default function OnboardingOsUpdateScreen(props: Readonly<OnboardingOsUpdateProps>) {
   const { ports, ...flow } = useOnboardingOsUpdateViewModel(props);
 
   if (!ports) return null;

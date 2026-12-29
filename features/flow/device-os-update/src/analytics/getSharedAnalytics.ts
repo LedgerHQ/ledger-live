@@ -1,4 +1,5 @@
 import { OsUpdateFlowMode } from "../types/OsUpdateFlowMode";
+import type { OsUpdateOnboarding } from "../types/OsUpdateOnboarding";
 import { OsUpdateMode, OsUpdateTransport, type OsUpdateSharedProperties } from "./analyticsTypes";
 import { OS_UPDATE_ANALYTICS_PLATFORM } from "./analyticsPlatform";
 
@@ -7,7 +8,7 @@ type Input = Readonly<{
   wired: boolean;
   mode?: OsUpdateFlowMode;
   updateCount?: number;
-  onboardingPhase?: OsUpdateSharedProperties["phase"];
+  onboardingPhase?: OsUpdateOnboarding["phase"];
 }>;
 
 function getOsUpdateMode(mode: OsUpdateFlowMode | undefined): OsUpdateMode {
