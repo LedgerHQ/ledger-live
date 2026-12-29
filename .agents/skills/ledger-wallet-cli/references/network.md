@@ -9,8 +9,8 @@ wallet-cli calls the hosts below over HTTPS. In a sandbox that allows only liste
 | `global.api.prd.ledger.com` | token lists (`/cal`): `account discover`, `balances`, `operations`, `send`, `assets`, `swap`, `earn positions`, `agent-intent send` and `swap`. Agent Intent (`/agent-intent`, `/keycloak`): every `agent-intent` command that has Network = yes in SKILL.md, except `sync` | yes |
 | `swap.ledger.com` | `swap`, `agent-intent swap` | yes |
 | `earn.api.live.ledger.com` | `earn` | yes for `earn`; optional for `balances` and `operations` on Solana accounts |
-| `trustchain.api.live.ledger.com` (HTTPS and WebSocket) | `ring init`, `encrypt`, `decrypt`, `destroy`, `secrets`, `get`; `agent-intent` enroll, recover, `sync` and the authenticated commands | yes; optional for `swap quote` and `execute` (API auth key) |
-| `cloud-sync.api.live.ledger.com` | `agent-intent sync`, `ring secrets`, `ring get` | yes |
+| `trustchain.api.live.ledger.com` (HTTPS and WebSocket) | `ring init`, `encrypt`, `decrypt`, `destroy`, `secrets`; `agent-intent` enroll, recover, `sync` and the authenticated commands | yes; optional for `swap quote` and `execute` (API auth key) |
+| `cloud-sync.api.live.ledger.com` | `agent-intent sync`, `ring secrets` | yes |
 | `manager.api.live.ledger.com`, `scriptrunner.api.live.ledger.com` (WebSocket) | `genuine-check`; other device commands when the device must open or install an app | yes |
 | `api.segment.io` | every command (analytics) | no: a block costs at most 2.5 s |
 

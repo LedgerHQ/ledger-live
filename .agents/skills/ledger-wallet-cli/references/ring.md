@@ -2,9 +2,9 @@
 
 `ring` encrypts files and text with keys rooted in the human's Ledger. `ring init` provisions the ring once per machine through the Ledger Sync app on the device. After that, `encrypt` and `decrypt` run without the device: each `--key` name derives its own AES-256-GCM key (HKDF-SHA256 from the ring root), and every run calls the Ledger Key Ring backend to restore the ring, so the network is required. The ring is recoverable from the seed on any new machine.
 
-Exact flags: `pnpm --silent wallet-cli start ring <init|encrypt|decrypt|keys|destroy|secrets|get> --help`.
+Exact flags: `pnpm --silent wallet-cli start ring <init|encrypt|decrypt|keys|destroy|secrets> --help`.
 
-`ring secrets` and `ring get` are separate from the rest: they read what the human granted to an agent profile, with the agent's own key. They need no `ring init` and no `WALLET_PASS`; see [Agent secrets](#agent-secrets).
+`ring secrets` is separate from the rest: it lists what the human granted to an agent profile, with the agent's own key. It needs no `ring init` and no `WALLET_PASS`; see [Agent secrets](#agent-secrets).
 
 ## Password: WALLET_PASS from the OS keychain
 
@@ -66,16 +66,14 @@ The ring's keys derive from an encryption key that rotates whenever a member is 
 
 ## Agent secrets
 
-The human saves logins and API keys in the Agent Intent web app and grants each one to the agents they choose. An enrolled profile (agent-intent.md) reads what it was granted, without the device:
+The human saves logins and API keys in the Agent Intent web app and grants each one to the agents they choose. An enrolled profile (agent-intent.md) lists what it was granted, without the device:
 
 ```bash
 pnpm --silent wallet-cli start ring secrets --profile <id> --output json
-pnpm --silent wallet-cli start ring get --profile <id> --secret 'GitHub' --out <file>
 ```
 
 - `ring secrets` shows each secret's id, name, type and username or key name, never its value, and when an API key expires (`expires_on`) if the human set a date: tell them when it has passed. `missing` means that nothing is stored for the grant, `unreadable` that its data or key is damaged.
-- `ring get` takes the exact name with `--secret`, or `--id` when several secrets share a name. It returns a login's password or an API key's value.
-- **Always pass `--out`**, never `--stdout`: it puts the value in your transcript. The file is written 0600; leave it unread and delete it after use.
+- No command returns a value. If the human asks you to use a secret, say so; do not decrypt it another way.
 - A secret that is not listed was not granted to this profile: ask the human to grant it in the web app.
 
 ## Errors
@@ -93,8 +91,6 @@ pnpm --silent wallet-cli start ring get --profile <id> --secret 'GitHub' --out <
 | `No input: provide --input FILE or pipe data to stdin` | no `-i` and nothing piped | pass `-i` or pipe the data |
 | `Remote teardown failed (network/backend). No local changes made` | destroy could not reach the backend | retry later |
 | `Agent secrets are not available yet` | the secret storage backend is not deployed | tell the human; retrying does not help |
-| `No granted secret is named` / `has the id` | wrong name, or the secret was not granted to this profile | compare with `ring secrets`, then ask the human to grant it |
-| `Several granted secrets match` | several secrets share the name | choose one with `--id` |
-| `is missing: it was granted but nothing is stored for it` / `is unreadable` | the secret was not saved completely, or its data is damaged | the human deletes it in the web app and adds it again |
+| status `missing` or `unreadable` in `ring secrets` | the secret was not saved completely, or its data is damaged | the human deletes it in the web app and adds it again |
 | `no longer has access to the Ledger Key Ring` | the human removed the agent | tell the human; enroll a new profile only when they ask |
 | `No confirmation received: stdin ended before "destroy" was typed` | `ring destroy` ran with no terminal to answer the prompt | hand the human the command to run in their own terminal |

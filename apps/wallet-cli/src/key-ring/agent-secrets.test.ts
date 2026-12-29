@@ -4,7 +4,6 @@ import { resetTestSeams } from "../shared/test-seam";
 import {
   AgentSecretsFixture,
   cloudSyncDocument,
-  loginPayload,
   PROFILE_ID,
   SECRET_VALUE,
   sectionPath,
@@ -12,7 +11,7 @@ import {
 import { redirectHttpTo } from "../testing/cli-runner";
 import { InMemoryKeychain } from "../testing/in-memory-keychain";
 import { pointStateHomeAt } from "../testing/state-home";
-import { discoverSections, readAgentSecret, readSectionKey } from "./agent-secrets";
+import { discoverSections, listAgentSecrets, readSectionKey } from "./agent-secrets";
 import { _setTestKeychain } from "./keychain-entry";
 
 let fixture: AgentSecretsFixture;
@@ -123,7 +122,7 @@ describe("readSectionKey", () => {
   });
 });
 
-describe("reading a secret", () => {
+describe("reading secrets", () => {
   let restoreStateHome: () => void;
 
   beforeEach(async () => {
@@ -135,27 +134,6 @@ describe("reading a secret", () => {
     restoreStateHome();
   });
 
-  it("explains why no single value can be returned", async () => {
-    await fixture.grant("1", loginPayload("1", "GitHub"));
-    await fixture.grant("2", loginPayload("2", "GitHub"));
-    await fixture.grant("3", loginPayload("3", "Note", { type: "note" }));
-    await fixture.grant("4");
-    await fixture.grant("5", loginPayload("5", ""));
-
-    await expect(readAgentSecret(PROFILE_ID, { name: "GitHub" })).rejects.toThrow(/ids: 1, 2/);
-    await expect(readAgentSecret(PROFILE_ID, { name: "Note" })).rejects.toThrow(/type "note"/);
-    await expect(readAgentSecret(PROFILE_ID, { name: "github" })).rejects.toThrow(
-      /named "github".*ids: 4, 5/,
-    );
-    await expect(readAgentSecret("nobody", { name: "GitHub" })).rejects.toThrow(/named "nobody"/);
-  });
-
-  it("strips control characters from an unsupported type", async () => {
-    await fixture.grant("1", loginPayload("1", "Card", { type: "ca\u001b[2Jrd" }));
-
-    await expect(readAgentSecret(PROFILE_ID, { name: "Card" })).rejects.toThrow('type "ca[2Jrd"');
-  });
-
   it("keeps an unreadable Ledger Sync document out of the whole error chain", async () => {
     await fixture.grant("1");
     const payload = await fixture.ledgerSyncDocument(SECRET_VALUE);
@@ -164,7 +142,7 @@ describe("reading a secret", () => {
     process.env.WALLET_CLI_AGENT_SECRETS_STORAGE = "app16-collocated";
     let error: unknown;
     try {
-      error = await readAgentSecret(PROFILE_ID, { name: "GitHub" }).catch((e: unknown) => e);
+      error = await listAgentSecrets(PROFILE_ID).catch((e: unknown) => e);
     } finally {
       delete process.env.WALLET_CLI_AGENT_SECRETS_STORAGE;
     }

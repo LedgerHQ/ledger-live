@@ -9,8 +9,6 @@ import {
   spyOn,
   type Mock,
 } from "bun:test";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import * as analytics from "@shared/analytics";
 import { _setTestKeychain } from "../../key-ring/keychain-entry";
@@ -34,21 +32,16 @@ let fixture: AgentSecretsFixture;
 let sessionBefore: string;
 let trackSpy: Mock<typeof analytics.track>;
 
-type RingResult = { exitCode: number; stdout: string; stderr: string; rawStdout: string };
-
-/** Also captures what `ring get` and bunli's errors write past `runCli`, to the process streams. */
-async function ring(args: string[], env: Record<string, string> = {}): Promise<RingResult> {
-  const rawStdout: Buffer[] = [];
-  const rawStderr: Buffer[] = [];
-  const capture = (chunks: Buffer[]) =>
-    ((chunk: string | Uint8Array) => {
-      chunks.push(Buffer.from(chunk as Uint8Array));
-      return true;
-    }) as typeof process.stdout.write;
+async function ring(args: string[], env: Record<string, string> = {}) {
+  let bunliErrors = "";
+  const capture = ((chunk: string | Uint8Array) => {
+    bunliErrors += Buffer.from(chunk as Uint8Array).toString("utf8");
+    return true;
+  }) as typeof process.stdout.write;
   const stdoutWrite = process.stdout.write;
   const stderrWrite = process.stderr.write;
-  process.stdout.write = capture(rawStdout);
-  process.stderr.write = capture(rawStderr);
+  process.stdout.write = capture;
+  process.stderr.write = capture;
   let result;
   try {
     result = await runCli(["ring", ...args], { ...fixture.env, ...env });
@@ -56,18 +49,16 @@ async function ring(args: string[], env: Record<string, string> = {}): Promise<R
     process.stdout.write = stdoutWrite;
     process.stderr.write = stderrWrite;
   }
-  result.stderr += Buffer.concat(rawStderr).toString("utf8").replaceAll('\\"', '"');
+  result.stderr += bunliErrors.replaceAll('\\"', '"');
   const tracked = JSON.stringify(trackSpy.mock.calls);
   const visible = [result.stdout, result.stderr, tracked].join("\n");
   expect(visible).not.toContain(SECRET_VALUE);
   expect(visible).not.toContain(fixture.credentials.privatekey);
   expect(fixture.session).toBe(sessionBefore);
-  return { ...result, rawStdout: Buffer.concat(rawStdout).toString("utf8") };
+  return result;
 }
 
 const list = (env?: Record<string, string>) => ring(["secrets", "--profile", PROFILE_ID], env);
-const get = (...args: string[]) => ring(["get", "--profile", PROFILE_ID, ...args]);
-const getToStdout = (...args: string[]) => get(...args, "--stdout");
 
 async function listJson(env?: Record<string, string>) {
   const result = await ring(["secrets", "--profile", PROFILE_ID, "--output", "json"], env);
@@ -115,14 +106,13 @@ describe("ring secrets", () => {
     ]);
   });
 
-  it("lists and reads an api key saved without a key name", async () => {
+  it("lists an api key saved without a key name", async () => {
     await fixture.grant("1", apiKeyPayload("1", "Stripe", { data: { value: SECRET_VALUE } }));
 
     expect((await list()).stdout).toMatch(/^1 +Stripe +api_key$/m);
     expect(await listJson()).toEqual([
       { id: "1", status: "available", type: "api_key", name: "Stripe" },
     ]);
-    expect((await getToStdout("--secret", "Stripe")).rawStdout).toBe(SECRET_VALUE);
   });
 
   it("shows when an api key expires", async () => {
@@ -135,14 +125,13 @@ describe("ring secrets", () => {
   });
 
   it.each(["2027-02-30", "tomorrow"])(
-    "keeps an api key readable without its invalid expiry date %s",
+    "lists an api key without its invalid expiry date %s",
     async expiresOn => {
       await fixture.grant("1", expiringKey("1", expiresOn));
 
       expect(await listJson()).toEqual([
         { id: "1", status: "available", type: "api_key", name: "Expiring" },
       ]);
-      expect((await getToStdout("--secret", "Expiring")).rawStdout).toBe(SECRET_VALUE);
     },
   );
 
@@ -192,132 +181,6 @@ describe("ring secrets", () => {
   });
 });
 
-describe("ring get", () => {
-  beforeEach(async () => {
-    await fixture.grant("1", loginPayload("1", "GitHub"));
-    await fixture.grant("2", apiKeyPayload("2", "Stripe"));
-  });
-
-  it.each([
-    ["a login's password by name", ["--secret", "GitHub"]],
-    ["an api key's value by name", ["--secret", "Stripe"]],
-    ["a value by id", ["--id", "2"]],
-  ])("writes exactly %s to stdout", async (_name, args) => {
-    const { rawStdout, stdout, exitCode } = await getToStdout(...args);
-
-    expect(exitCode).toBe(0);
-    expect(rawStdout).toBe(SECRET_VALUE);
-    expect(stdout).toBe("");
-  });
-
-  it("writes to a file and keeps the value out of the output", async () => {
-    const dest = join(fixture.env.XDG_STATE_HOME, "secret.txt");
-
-    const human = await get("--secret", "GitHub", "--out", dest);
-    const json = await get("--secret", "GitHub", "--out", dest, "--output", "json");
-
-    expect(readFileSync(dest, "utf8")).toBe(SECRET_VALUE);
-    expect(human.stdout).toContain(dest);
-    expect(JSON.parse(json.stdout)).toMatchObject({ command: "ring get", output: dest });
-    expect(human.rawStdout + json.rawStdout).toBe("");
-  });
-
-  it("says when an api key expires, outside the value", async () => {
-    await fixture.grant("3", expiringKey("3", "2027-03-31"));
-    const dest = join(fixture.env.XDG_STATE_HOME, "secret.txt");
-
-    const raw = await getToStdout("--id", "3");
-    const file = await get("--id", "3", "--out", dest);
-    const json = await get("--id", "3", "--out", dest, "--output", "json");
-
-    expect(raw.rawStdout).toBe(SECRET_VALUE);
-    expect(raw.stderr).toContain("Expires on 2027-03-31");
-    expect(file.stdout).toContain("(expires on 2027-03-31)");
-    expect(JSON.parse(json.stdout)).toMatchObject({ output: dest, expires_on: "2027-03-31" });
-  });
-
-  it.skipIf(process.platform === "win32")("creates the file with 0600 permissions", async () => {
-    const dest = join(fixture.env.XDG_STATE_HOME, "secret.txt");
-
-    await get("--secret", "GitHub", "--out", dest);
-
-    expect(statSync(dest).mode & 0o777).toBe(0o600);
-  });
-
-  it.each([
-    ["neither --secret nor --id", [], /exactly one of --secret/],
-    ["both --secret and --id", ["--secret", "GitHub", "--id", "1"], /exactly one of --secret/],
-    ["json without --out", ["--id", "1", "--stdout", "--output", "json"], /requires --out/],
-    ["neither --out nor --stdout", ["--id", "1"], /exactly one of --out/],
-    ["both --out and --stdout", ["--id", "1", "--out", "x", "--stdout"], /exactly one of --out/],
-    ["--out without a file", ["--id", "1", "--out"], /exactly one of --out/],
-    ["-o without a file", ["--id", "1", "-o"], /exactly one of --out/],
-    ["a misspelled --out", ["--id", "1", "--file", "x"], /exactly one of --out/],
-  ])("refuses %s before any request", async (_name, args, message) => {
-    const { exitCode, stdout, stderr, rawStdout } = await get(...args);
-
-    expect(exitCode).toBe(1);
-    expect(stdout + stderr).toMatch(message);
-    expect(rawStdout).toBe("");
-    expect(fixture.requests).toEqual([]);
-  });
-
-  it("refuses an ambiguous name, lists the ids and reads the right one by id", async () => {
-    await fixture.grant(
-      "3",
-      loginPayload("3", "GitHub", { data: { username: "bob", password: "other" } }),
-    );
-
-    const ambiguous = await getToStdout("--secret", "GitHub");
-
-    expect(ambiguous.exitCode).toBe(1);
-    expect(ambiguous.stderr).toContain("ids: 1, 3");
-    expect((await getToStdout("--id", "3")).rawStdout).toBe("other");
-  });
-
-  it("matches the name exactly", async () => {
-    const { exitCode, stderr } = await getToStdout("--secret", "github");
-
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('No granted secret is named "github".');
-    expect(stderr).not.toContain("unreadable");
-  });
-
-  it("says when an unknown name could belong to an unavailable secret", async () => {
-    await fixture.grant("3");
-    await fixture.grant("4", loginPayload("4", ""));
-
-    expect((await getToStdout("--secret", "GitLab")).stderr).toMatch(
-      /missing or unreadable \(ids: 3, 4\)/,
-    );
-  });
-
-  it("reads a secret by id without fetching the others", async () => {
-    fixture.intercept = url =>
-      url.searchParams.get("path") === sectionPath("2")
-        ? new Response("broken", { status: 500 })
-        : undefined;
-
-    expect((await getToStdout("--id", "1")).rawStdout).toBe(SECRET_VALUE);
-    expect((await getToStdout("--secret", "GitHub")).stderr).toContain("broken");
-  });
-
-  it("fails for an unknown id", async () => {
-    const { exitCode, stderr } = await getToStdout("--id", "9");
-
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('No granted secret has the id "9".');
-  });
-
-  it("tracks only how the secret was selected and where it went", async () => {
-    await getToStdout("--id", "1");
-
-    expect(trackSpy.mock.calls.filter(([event]) => event === "ring_secret_read")).toEqual([
-      ["ring_secret_read", { page: "Ring - Get", selectedBy: "id", outputDest: "stdout" }],
-    ]);
-  });
-});
-
 describe("unavailable secrets", () => {
   const unreadable: [string, (id: string) => Promise<void> | void][] = [
     ["a blob that is not encrypted", id => fixture.storeRaw(id, "AAAA")],
@@ -343,9 +206,6 @@ describe("unavailable secrets", () => {
       { id: "1", status: "available" },
       { id: "2", status: "unreadable" },
     ]);
-    const { exitCode, stderr } = await getToStdout("--id", "2");
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain("Secret 2 is unreadable");
   });
 
   it("marks a section without a blob as missing and still lists the rest", async () => {
@@ -357,7 +217,6 @@ describe("unavailable secrets", () => {
     expect(exitCode).toBe(0);
     expect(stdout).toMatch(/^1 +GitHub/m);
     expect(stdout).toMatch(/^2 +\(missing\)$/m);
-    expect((await getToStdout("--id", "2")).stderr).toContain("Secret 2 is missing");
   });
 
   it.each<[string, () => Promise<void> | void]>([
@@ -369,7 +228,7 @@ describe("unavailable secrets", () => {
         fixture.corruptSignature(sectionPath("2"));
       },
     ],
-  ])("marks a section %s as unreadable and still reads the rest", async (_name, breakSection) => {
+  ])("marks a section %s as unreadable and still lists the rest", async (_name, breakSection) => {
     await fixture.grant("1", loginPayload("1", "GitHub"));
     await breakSection();
 
@@ -377,8 +236,6 @@ describe("unavailable secrets", () => {
       { id: "1", status: "available" },
       { id: "2", status: "unreadable" },
     ]);
-    expect((await getToStdout("--id", "1")).rawStdout).toBe(SECRET_VALUE);
-    expect((await getToStdout("--id", "2")).stderr).toContain("Secret 2 is unreadable");
   });
 
   it("does not list a corrupt section that was granted to another agent", async () => {
@@ -387,7 +244,6 @@ describe("unavailable secrets", () => {
     fixture.corruptSignature(sectionPath("2"));
 
     expect(await listJson()).toMatchObject([{ id: "1", status: "available" }]);
-    expect((await getToStdout("--id", "2")).stderr).toContain('No granted secret has the id "2"');
   });
 
   it("is not affected by a broken stream outside the secrets", async () => {
@@ -397,15 +253,12 @@ describe("unavailable secrets", () => {
     expect(await listJson()).toMatchObject([{ id: "1", status: "available" }]);
   });
 
-  it("lists an unknown type but refuses to read it", async () => {
+  it("lists a secret of an unknown type", async () => {
     await fixture.grant("1", loginPayload("1", "Card", { type: "card", data: SECRET_VALUE }));
 
     expect(await listJson()).toEqual([
       { id: "1", status: "available", type: "card", name: "Card" },
     ]);
-    const { exitCode, stderr } = await getToStdout("--secret", "Card");
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('unsupported type "card"');
   });
 });
 
@@ -519,10 +372,10 @@ describe("failures", () => {
       Response.json({ message, status: 400, type: "BAD_REQUEST" }, { status: 400 }),
     );
 
-    for (const { exitCode, stderr } of [await list(), await getToStdout("--secret", "GitHub")]) {
-      expect(exitCode).toBe(1);
-      expect(stderr).toContain("Agent secrets are not available yet.");
-    }
+    const { exitCode, stderr } = await list();
+
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("Agent secrets are not available yet.");
   });
 
   it.each([
@@ -591,17 +444,15 @@ describe("failures", () => {
   it.each([
     ["Trustchain", "/v1/challenge"],
     ["Cloud Sync", "/atomic/v1/agent-secrets"],
-  ])("fails when the %s backend is unreachable, and writes no file", async (_name, pathname) => {
+  ])("fails when the %s backend is unreachable", async (_name, pathname) => {
     const closedPort = "http://localhost:1/";
     fixture.intercept = url =>
       url.pathname === pathname ? Response.redirect(closedPort) : undefined;
-    const dest = join(fixture.env.XDG_STATE_HOME, "secret.txt");
 
-    const { exitCode, stderr } = await get("--secret", "GitHub", "--out", dest);
+    const { exitCode, stderr } = await list();
 
     expect(exitCode).toBe(1);
     expect(stderr).toMatch(/connect|ECONNREFUSED|network/i);
     expect(stderr).not.toMatch(/missing|was removed|not available yet/);
-    expect(existsSync(dest)).toBe(false);
   });
 });

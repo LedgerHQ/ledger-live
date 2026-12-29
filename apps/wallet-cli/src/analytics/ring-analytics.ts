@@ -9,7 +9,6 @@ const DECRYPT = "Ring - Decrypt";
 const KEYS = "Ring - Keys";
 const DESTROY = "Ring - Destroy";
 const SECRETS = "Ring - Secrets";
-const GET = "Ring - Get";
 
 type IoSource = "file" | "stdin";
 type IoDest = "file" | "stdout";
@@ -96,13 +95,5 @@ export function trackRingSecretsListed(p: {
     page: SECRETS,
     secretsCount: p.secretsCount,
     unavailableCount: p.unavailableCount,
-  });
-}
-
-export function trackRingSecretRead(p: { selectedBy: "name" | "id"; outputDest: IoDest }): void {
-  track("ring_secret_read", {
-    page: GET,
-    selectedBy: p.selectedBy,
-    outputDest: p.outputDest,
   });
 }

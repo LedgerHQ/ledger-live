@@ -254,7 +254,6 @@ export interface CommandOutput {
   ringDecrypt(result: { dest: string }): void;
   /** Output granted agent secrets, never their values (human: table; json: envelope). */
   ringSecrets(secrets: readonly AgentSecretSummary[]): void;
-  ringSecretWritten(p: { dest: string; expiresOn?: string }): void;
 
   // ---- Agent Intent ----
 
@@ -871,11 +870,6 @@ class HumanCommandOutput implements CommandOutput {
     const format = (row: string[]) => row.map((cell, i) => cell.padEnd(widths[i])).join("  ");
     writeStdout(colors.bold(format(header).trimEnd()));
     for (const row of rows) writeStdout(format(row).trimEnd());
-  }
-
-  ringSecretWritten({ dest, expiresOn }: { dest: string; expiresOn?: string }): void {
-    const expiry = expiresOn ? ` (expires on ${expiresOn})` : "";
-    writeStdout(`${colors.green("✔")} Written to ${dest}${expiry}`);
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {
@@ -1641,10 +1635,6 @@ class JsonCommandOutput implements CommandOutput {
         ),
       }),
     );
-  }
-
-  ringSecretWritten({ dest, expiresOn }: { dest: string; expiresOn?: string }): void {
-    this._writeNdjson(this._envelope({ output: dest, expires_on: expiresOn }));
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {
