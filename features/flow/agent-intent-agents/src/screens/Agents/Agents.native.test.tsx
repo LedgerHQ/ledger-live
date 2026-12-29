@@ -1,5 +1,14 @@
-import React from "react";
-import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import React, { useState } from "react";
+import { BackHandler } from "react-native";
+import {
+  act,
+  fireEvent,
+  renderHook,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -10,6 +19,7 @@ import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock"
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
 import type { AgentsProps } from "./types";
+import { useExistingAgents } from "./useExistingAgents";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
 const AGENT_APP_URL = "https://app.agents.ledger.com";
@@ -43,6 +53,8 @@ function pullToRefresh(scrollViewTestId: string) {
 function renderAgents(overrides: Partial<AgentsProps> = {}) {
   const props = {
     canListAgents: true,
+    isLoadingIdentity: false,
+    onConnectLedger: jest.fn(() => Promise.resolve(false)),
     agentAppUrl: AGENT_APP_URL,
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
@@ -53,6 +65,44 @@ function renderAgents(overrides: Partial<AgentsProps> = {}) {
   renderWithProviders(<Agents {...props} />);
   return props;
 }
+
+const noAgentsFound = () => screen.queryByText("No agents found");
+
+/** Like the app: the wallet can list the agents once the Ledger is connected. */
+function renderWithoutIdentity(outcomes: readonly boolean[]) {
+  const onCopyPrompt = jest.fn();
+  const connect = jest.fn<Promise<boolean>, []>();
+  for (const isConnected of outcomes) connect.mockResolvedValueOnce(isConnected);
+  function App() {
+    const [canListAgents, setCanListAgents] = useState(false);
+    const onConnectLedger = async () => {
+      const isConnected = await connect();
+      setCanListAgents(isConnected);
+      return isConnected;
+    };
+    return (
+      <Agents
+        canListAgents={canListAgents}
+        isLoadingIdentity={false}
+        onConnectLedger={onConnectLedger}
+        agentAppUrl={AGENT_APP_URL}
+        onOpenAgent={jest.fn()}
+        onCopyPrompt={onCopyPrompt}
+        onHowItWorks={jest.fn()}
+        onStatusChange={jest.fn()}
+      />
+    );
+  }
+  renderWithProviders(<App />);
+  return { connect, onCopyPrompt, user: userEvent.setup() };
+}
+
+const existingAgentsOf = (hasAgents: boolean) => ({
+  onConnectLedger: () => Promise.resolve(true),
+  hasAgents,
+  hasNoAgents: !hasAgents,
+  onCopyPrompt: jest.fn(),
+});
 
 describe("Agents (Native)", () => {
   beforeEach(() => {
@@ -139,6 +189,150 @@ describe("Agents (Native)", () => {
 
     await screen.findByText("Use your agents in Ledger Wallet");
     expect(onStatusChange).toHaveBeenLastCalledWith("empty");
+  });
+
+  describe("existing agents", () => {
+    type User = ReturnType<typeof userEvent.setup>;
+    const openIntro = async (user: User) => {
+      await user.press(screen.getByText("Already have agents? Connect your Ledger"));
+      expect(await screen.findByText("Already have agents?")).toBeVisible();
+    };
+    const connectDevice = (user: User) => user.press(screen.getByText("Connect device"));
+
+    it("should list the agents of the connected Ledger", async () => {
+      const { user, connect } = renderWithoutIdentity([true]);
+
+      await openIntro(user);
+      await connectDevice(user);
+
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(noAgentsFound()).toBeNull();
+    });
+
+    it("should stay on the landing page with Not now", async () => {
+      const { user, connect } = renderWithoutIdentity([]);
+
+      await openIntro(user);
+      await user.press(screen.getByText("Not now"));
+
+      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+      expect(connect).not.toHaveBeenCalled();
+    });
+
+    it("should come back to the landing page when no Ledger was connected", async () => {
+      const { user, connect } = renderWithoutIdentity([false]);
+
+      await openIntro(user);
+      await connectDevice(user);
+
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+      expect(listProfiles).not.toHaveBeenCalled();
+    });
+
+    it("should offer the prompt when the connected Ledger has no agents", async () => {
+      listProfiles.mockImplementation(() => HttpResponse.json([]));
+      const { user, onCopyPrompt } = renderWithoutIdentity([true]);
+
+      await openIntro(user);
+      await connectDevice(user);
+      expect(await screen.findByText("No agents found")).toBeVisible();
+      await user.press(screen.getByTestId("agent-intent-no-agents-found-copy"));
+
+      expect(onCopyPrompt).toHaveBeenCalledWith(buildAgentSetupPrompt(AGENT_APP_URL));
+      expect(noAgentsFound()).toBeNull();
+    });
+
+    it("should connect another Ledger when the first one has no agents", async () => {
+      listProfiles.mockImplementation(() => HttpResponse.json([]));
+      const { user, connect } = renderWithoutIdentity([true, false]);
+
+      await openIntro(user);
+      await connectDevice(user);
+      await user.press(await screen.findByText("Try another Ledger"));
+
+      expect(connect).toHaveBeenCalledTimes(2);
+      expect(noAgentsFound()).toBeNull();
+    });
+
+    it("should not say that no agents were found when no Ledger was connected", async () => {
+      listProfiles.mockImplementation(() => HttpResponse.json([]));
+      renderAgents();
+
+      expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
+      expect(noAgentsFound()).toBeNull();
+    });
+
+    it("should not say that no agents were found once the last loaded agent is removed", async () => {
+      const { result, rerender } = renderHook(useExistingAgents, {
+        initialProps: existingAgentsOf(false),
+      });
+      await act(async () => result.current.onConnectLedger());
+      expect(result.current.isNoAgentsFoundOpen).toBe(true);
+
+      rerender(existingAgentsOf(true));
+      rerender(existingAgentsOf(false));
+
+      expect(result.current.isNoAgentsFoundOpen).toBe(false);
+    });
+
+    it("should keep the sheet of the connected Ledger when the first sheet closes late", async () => {
+      const { result } = renderHook(useExistingAgents, { initialProps: existingAgentsOf(false) });
+      act(() => result.current.onOpenIntro());
+      await act(async () => result.current.onConnectLedger());
+
+      act(() => result.current.onCloseIntro());
+
+      expect(result.current.isNoAgentsFoundOpen).toBe(true);
+    });
+
+    it("should reopen the first sheet after it was dismissed", async () => {
+      const { user } = renderWithoutIdentity([]);
+      await openIntro(user);
+
+      await user.press(screen.getByTestId("agent-intent-existing-agents-sheet-dismiss"));
+
+      expect(screen.queryByText("Already have agents?")).toBeNull();
+      await openIntro(user);
+    });
+
+    it("should dismiss the sheet of a Ledger without agents", async () => {
+      listProfiles.mockImplementation(() => HttpResponse.json([]));
+      const { user } = renderWithoutIdentity([true]);
+      await openIntro(user);
+      await connectDevice(user);
+      await screen.findByText("No agents found");
+
+      await user.press(screen.getByTestId("agent-intent-no-agents-found-sheet-dismiss"));
+
+      expect(noAgentsFound()).toBeNull();
+    });
+
+    it("should close the sheet, not the page, with the Android back button", async () => {
+      const addEventListener = jest.spyOn(BackHandler, "addEventListener").mockClear();
+      const { user } = renderWithoutIdentity([]);
+      expect(addEventListener).not.toHaveBeenCalled();
+      await openIntro(user);
+      const [, onBackPress] = addEventListener.mock.calls.at(-1) ?? [];
+
+      let isHandled: boolean | null | undefined;
+      act(() => {
+        isHandled = onBackPress?.({ type: "hardwareBackPress", timeStamp: 0 });
+      });
+
+      expect(isHandled).toBe(true);
+      expect(screen.queryByText("Already have agents?")).toBeNull();
+      addEventListener.mockRestore();
+    });
+
+    it("should show the loading page while the wallet loads its new identity", () => {
+      renderAgents({ canListAgents: false, isLoadingIdentity: true });
+
+      expect(screen.getByTestId("agent-intent-loading")).toBeVisible();
+    });
   });
 
   it("should tell how many agents could not be read", async () => {

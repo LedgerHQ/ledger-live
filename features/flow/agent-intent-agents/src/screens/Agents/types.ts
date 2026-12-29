@@ -3,6 +3,9 @@ import type { AgentAvatar } from "@features/platform-agent-intent";
 
 export type AgentsProps = Readonly<{
   canListAgents: boolean;
+  isLoadingIdentity: boolean;
+  /** Adds this wallet to the agents of a Ledger; false when the user cancelled or it failed. */
+  onConnectLedger: () => Promise<boolean>;
   agentAppUrl: string;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
@@ -24,6 +27,16 @@ export type AgentsGuideCard = "securityModel" | "ledgerSync";
 
 type PullToRefresh = Readonly<{ isRefreshing: boolean; onRefresh: () => void }>;
 
+export type ExistingAgentsProps = Readonly<{
+  isIntroOpen: boolean;
+  isNoAgentsFoundOpen: boolean;
+  onOpenIntro: () => void;
+  onCloseIntro: () => void;
+  onCloseNoAgentsFound: () => void;
+  onConnectLedger: () => void;
+  onCopyPrompt: () => void;
+}>;
+
 export type AgentsEmptyViewProps = PullToRefresh &
   Readonly<{
     prompt: string;
@@ -33,6 +46,7 @@ export type AgentsEmptyViewProps = PullToRefresh &
     onHowItWorks: () => void;
     expandedGuideCard: AgentsGuideCard | undefined;
     onToggleGuideCard: (card: AgentsGuideCard) => void;
+    existingAgents: ExistingAgentsProps;
   }>;
 
 export type AgentsViewProps =

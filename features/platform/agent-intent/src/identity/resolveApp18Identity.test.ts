@@ -275,6 +275,31 @@ describe("resolveApp18Identity", () => {
       });
     });
 
+    it.each([
+      ["identity", { status: "unverified", identity: mockApp18Identity() }],
+      [
+        "pending credentials",
+        { status: "pending", memberCredentials: mockApp18Identity().memberCredentials },
+      ],
+    ] as const)(
+      "should replace the stored %s with new credentials for another Ledger",
+      async (_, stored) => {
+        const harness = createDependencies();
+        harness.store.load.mockResolvedValue(stored);
+
+        const resolved = await resolveApp18Identity(harness.dependencies, { replaceStored: true });
+
+        expect(harness.store.clear).toHaveBeenCalledWith(mockApp18Identity().memberCredentials);
+        expect(harness.store.savePending).toHaveBeenCalledWith(generated);
+        expect(harness.trustchain.restoreTrustchain).not.toHaveBeenCalled();
+        expect(resolved).toEqual({
+          type: "device-step",
+          memberCredentials: generated,
+          discarded: "replaced",
+        });
+      },
+    );
+
     it("should not compare roots when the app does not know the Ledger Sync trustchain", async () => {
       const harness = createDependencies();
       withStored(harness);

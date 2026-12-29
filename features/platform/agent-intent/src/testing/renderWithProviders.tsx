@@ -26,6 +26,20 @@ const RESOURCES = {
         },
         hub: {
           register: "Register a new agent",
+          existingAgents: {
+            link: "Already have agents? Connect your Ledger",
+            title: "Already have agents?",
+            description:
+              "Connect your Ledger to find the agents you registered on the web. No prompt needed.",
+            connect: "Connect device",
+            notNow: "Not now",
+          },
+          noAgentsFound: {
+            title: "No agents found",
+            description:
+              "We couldn’t find any agents linked to this Ledger. Copy the prompt and paste it into your agent’s chat to register one.",
+            tryAnother: "Try another Ledger",
+          },
           empty: {
             title: "Use your agents in Ledger Wallet",
             description: "Ensure your agent never moves your funds without your approval.",

@@ -48,9 +48,9 @@ Underneath, `ensureApp18Identity` chains the steps over a `TrustchainPort` and a
 
 1. `resolveApp18Identity`: either the stored identity is `ready`, or it returns an `App18DeviceStep`
    with the credentials for the device step. A stored identity it throws away is named in
-   `discarded`: an unreadable record, another seed's identity, or a member removed from the
+   `discarded`: an unreadable record, another seed's identity, a member removed from the
    trustchain or whose App-18 stream is closed (new credentials, as Ledger Sync does after an
-   ejection).
+   ejection), or any stored record with `replaceStored`, for a user who connects another Ledger.
 2. `persist(memberCredentials)`, so the pending credentials are on disk before the device adds
    them; a failure or a refusal stops the run.
 3. The device step: `getOrCreateTrustchain` as a Device Intent on the app's device session, with
@@ -64,8 +64,12 @@ Underneath, `ensureApp18Identity` chains the steps over a `TrustchainPort` and a
 
 What to know when wiring it:
 - A resolve during the device step returns the same pending credentials and starts a second
-  approval on the device. Pending credentials are reused, never replaced: the device may already
-  have added them before the app stopped.
+  approval on the device. Pending credentials are reused, not replaced: the device may already
+  have added them before the app stopped. On a resolve, only `replaceStored` clears them: the next
+  Ledger may hold another seed, which gets its own identity.
+- `replaceStored` clears the stored identity before the device step, so a user who then cancels
+  connects a Ledger again to list agents. With `ledgerSyncRootId`, another seed than the Ledger
+  Sync one is still refused.
 - Pass `ledgerSyncRootId` only when Ledger Sync runs on the same trustchain backend as the identity
   (`ledgerSyncRootIdFor`): the same seed has the same root in App-16 and App-18 only within one
   backend. The device step carries it to `completeApp18Identity`.
