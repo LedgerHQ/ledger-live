@@ -6,7 +6,7 @@ import {
   getSpendableIronwoodBalance,
   hasMaturingIronwoodNotes,
 } from "@ledgerhq/coin-zcash/logic/account/spendability";
-import { boundTransparentUtxos } from "@ledgerhq/coin-zcash/bridge/statusHelpers";
+import { boundTransparentUtxos } from "@ledgerhq/coin-zcash/bridge/boundTransparentUtxos";
 import { getReservedNullifiers } from "@ledgerhq/coin-zcash/bridge/note-reservation";
 import { getWalletAccount } from "@ledgerhq/coin-zcash/bridge/getWalletAccount";
 import type { Transaction as ZcashTransaction, ZcashAccount } from "@ledgerhq/coin-zcash/types";
