@@ -1209,7 +1209,7 @@ jobs:
         with:
           token: ${{ secrets.SLACK_LIVE_CI_BOT_TOKEN }}
           channel: C05FKJ7DFAP
-          product: "Ledger Live Desktop E2E"
+          product: "Ledger Wallet Desktop E2E"
           ref: ${{ env.REF }}
           smoke_tests: ${{ inputs.smoke_tests }}
           run_url: ${{ env.RUN_URL }}
