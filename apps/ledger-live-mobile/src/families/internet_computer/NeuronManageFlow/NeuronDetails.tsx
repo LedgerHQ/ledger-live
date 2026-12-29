@@ -327,13 +327,21 @@ export default function NeuronDetails({ navigation, route }: Props) {
         <NeuronSection
           title={t("internetComputer.manageNeuronFlow.manage.maturity.title")}
           hint={t("internetComputer.manageNeuronFlow.manage.maturity.tooltip")}
-          value={<CurrencyUnitValue disableRounding unit={unit} value={toBigNumber(maturity)} />}
+          value={
+            <CurrencyUnitValue
+              disableRounding
+              showCode={false}
+              unit={unit}
+              value={toBigNumber(maturity)}
+            />
+          }
         >
           <NeuronDetailRow
             label={t("internetComputer.manageNeuronFlow.manage.maturity.available")}
             value={
               <CurrencyUnitValue
                 disableRounding
+                showCode={false}
                 unit={unit}
                 value={toBigNumber(neuron.maturityE8sEquivalent)}
               />
@@ -360,6 +368,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
             value={
               <CurrencyUnitValue
                 disableRounding
+                showCode={false}
                 unit={unit}
                 value={toBigNumber(neuron.stakedMaturityE8sEquivalent)}
               />

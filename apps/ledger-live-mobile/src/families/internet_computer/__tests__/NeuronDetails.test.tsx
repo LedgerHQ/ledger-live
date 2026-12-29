@@ -444,7 +444,7 @@ describe("NeuronDetails", () => {
     expect(screen.getAllByText("Staked maturity")).toHaveLength(2);
   });
 
-  it("shows the staked maturity under voting power without the ICP unit", () => {
+  it("shows every maturity amount without the ICP unit", () => {
     neuron = makeHealthyNeuron({
       controller: CONTROLLER,
       maturityE8sEquivalent: BigInt(1.5 * DEFAULT_MIN_NEURON_STAKE),
@@ -453,8 +453,9 @@ describe("NeuronDetails", () => {
 
     renderDetails();
 
-    const [underVotingPower] = screen.getAllByText(/^2\.5( ICP)?$/);
-    expect(underVotingPower).toHaveTextContent(/^2\.5$/);
+    expect(screen.getAllByText("2.5")).toHaveLength(2);
+    expect(screen.getByText("1.5")).toBeVisible();
+    expect(screen.getByText("4")).toBeVisible();
   });
 
   // The bonuses multiply (cached stake - fees) + staked maturity. The row showed the raw cached
