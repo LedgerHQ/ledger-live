@@ -2,6 +2,7 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { byId } from "@e2e-mobile/components/ElementHandle";
 import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
 import { step } from "@wdio/allure-reporter";
 
 export class MainNavigationPage {
@@ -16,6 +17,11 @@ export class MainNavigationPage {
   async waitForWallet40Ready(timeout = TIMEOUT.xxlarge) {
     await step("Wait for Wallet 4.0 navigation to be ready", async () => {
       await this.topBarDiscover.waitVisible(timeout);
+      // Backgrounding should end a stuck splash reveal, which makes every tap take 10 s
+      if (driver.isAndroid) {
+        await sendToHomeAndBack(1_000);
+        await this.topBarDiscover.waitVisible(timeout);
+      }
     });
   }
 
