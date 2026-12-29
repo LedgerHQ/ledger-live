@@ -434,7 +434,7 @@ apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts          @le
 apps/ledger-live-mobile/src/screens/PTX/                                     @ledgerhq/trading
 apps/ledger-live-mobile/src/screens/Swap/                                    @ledgerhq/trading @ledgerhq/earn
 libs/ledger-live-common/src/exchange/                                        @ledgerhq/trading
-libs/exchange-module/                                                        @ledgerhq/trading @ledgerhq/earn
+libs/exchange-module/                                                        @ledgerhq/trading
 /tests/dummy-ptx-app/                                                        @ledgerhq/trading
 libs/ledgerjs/packages/hw-app-exchange/                                      @ledgerhq/trading
 libs/ledger-services/cal/src/partners/                                       @ledgerhq/trading
