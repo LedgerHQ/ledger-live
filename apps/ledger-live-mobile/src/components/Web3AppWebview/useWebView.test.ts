@@ -176,7 +176,7 @@ describe("useWebView bridge messages", () => {
       onMessage(messageEvent(e2eLog(E2E_WEBVIEW_NETWORK_LOG_TYPE), "https://evil.com/", false));
       onMessage(messageEvent(e2eLog(E2E_WEBVIEW_CONSOLE_LOG_TYPE), "https://evil.com/", false));
 
-      expect(addNetworkLog).toHaveBeenCalledWith({ id: 1 });
+      expect(addNetworkLog).toHaveBeenCalledWith({ id: 1 }, expect.anything());
       expect(addConsoleLog).toHaveBeenCalledWith({ id: 1 });
       expect(mockOnWalletApiMessage).not.toHaveBeenCalled();
       addNetworkLog.mockRestore();

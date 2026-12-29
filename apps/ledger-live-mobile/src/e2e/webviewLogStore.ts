@@ -18,6 +18,10 @@ export interface WebviewNetworkLog {
   ageMs?: number;
 }
 
+export interface WebviewPageStarted {
+  pageStarted: true;
+}
+
 export interface WebviewConsoleLog {
   timestamp: string;
   level: string;
@@ -36,21 +40,38 @@ const MAX_CONSOLE_LOGS = 200;
 const MAX_LOAD_ERRORS = 50;
 
 const networkLogs: WebviewNetworkLog[] = [];
-const pendingRequests = new Map<string, WebviewNetworkLog>();
+const pendingRequests = new Map<string, { entry: WebviewNetworkLog; webview: object }>();
 const consoleLogs: WebviewConsoleLog[] = [];
 const loadErrors: WebviewLoadError[] = [];
 
+function addFinishedRequest(entry: WebviewNetworkLog) {
+  networkLogs.unshift(entry);
+  while (networkLogs.length > MAX_NETWORK_LOGS) {
+    networkLogs.pop();
+  }
+}
+
 export const webviewLogStore = {
-  addNetworkLog(entry: WebviewNetworkLog) {
+  addNetworkLog(entry: WebviewNetworkLog | WebviewPageStarted, webview: object) {
+    if ("pageStarted" in entry) {
+      webviewLogStore.endPendingRequests(webview);
+      return;
+    }
     if (entry.id && !entry.pending) pendingRequests.delete(entry.id);
     if (!shouldKeepNetworkLog(entry)) return;
     if (entry.id && entry.pending) {
-      pendingRequests.set(entry.id, entry);
+      pendingRequests.set(entry.id, { entry, webview });
       return;
     }
-    networkLogs.unshift(entry);
-    while (networkLogs.length > MAX_NETWORK_LOGS) {
-      networkLogs.pop();
+    addFinishedRequest(entry);
+  },
+
+  endPendingRequests(webview: object) {
+    for (const [id, request] of pendingRequests) {
+      if (request.webview !== webview) continue;
+      pendingRequests.delete(id);
+      const { pending: _, ...entry } = request.entry;
+      addFinishedRequest({ ...entry, failureText: "Page closed before the response" });
     }
   },
 
@@ -71,9 +92,9 @@ export const webviewLogStore = {
 
   getNetworkLogs(): WebviewNetworkLog[] {
     const now = Date.now();
-    const oldestPendingFirst = [...pendingRequests.values()].map(request => ({
-      ...request,
-      ageMs: now - Date.parse(request.timestamp),
+    const oldestPendingFirst = [...pendingRequests.values()].map(({ entry }) => ({
+      ...entry,
+      ageMs: now - Date.parse(entry.timestamp),
     }));
     return [...oldestPendingFirst, ...networkLogs];
   },

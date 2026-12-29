@@ -23,6 +23,8 @@ try {
       } catch (e) {}
     };
 
+    sendNetworkLog({ pageStarted: true });
+
     const pageId = Math.random().toString(36).slice(2);
     let lastRequestId = 0;
     const sendRequestStarted = function (method, url) {
@@ -88,41 +90,72 @@ try {
       const origOpen = XHR.prototype.open;
       const origSend = XHR.prototype.send;
       if (typeof origOpen === "function" && typeof origSend === "function") {
-        XHR.prototype.open = function (method, url) {
-          this._e2eMethod = method;
-          this._e2eUrl = url;
-          this._e2eStart = Date.now();
-          return origOpen.apply(this, arguments);
+        const endRequest = function (xhr, outcome) {
+          const request = xhr._e2eRequest;
+          if (!request) return;
+          xhr._e2eRequest = null;
+          sendNetworkLog(
+            Object.assign(
+              {
+                id: request.id,
+                timestamp: new Date().toISOString(),
+                method: request.method,
+                url: request.url,
+                duration: Date.now() - request.start,
+              },
+              outcome,
+            ),
+          );
         };
-        XHR.prototype.send = function () {
-          const xhr = this;
-          const method = xhr._e2eMethod || "GET";
-          const url = xhr._e2eUrl || "";
-          const start = xhr._e2eStart || Date.now();
-          const id = sendRequestStarted(method, url);
-          xhr.addEventListener("load", function () {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              id: id,
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              status: xhr.status,
-              duration: duration,
+        const listenOnce = function (xhr) {
+          if (xhr._e2eListening) return;
+          xhr._e2eListening = true;
+          const onDone = function (name, getOutcome) {
+            xhr.addEventListener(name, function () {
+              const reopenedByPageListener = xhr.readyState !== 4;
+              if (!reopenedByPageListener) endRequest(xhr, getOutcome());
             });
+          };
+          onDone("load", function () {
+            return { status: xhr.status };
           });
           ["error", "abort", "timeout"].forEach(function (failure) {
-            xhr.addEventListener(failure, function () {
-              sendNetworkLog({
-                id: id,
-                timestamp: new Date().toISOString(),
-                method: method,
-                url: url,
-                failureText: "XHR " + failure,
-              });
+            onDone(failure, function () {
+              return { failureText: "XHR " + failure };
             });
           });
-          return origSend.apply(xhr, arguments);
+        };
+        XHR.prototype.open = function (method, url) {
+          const previousStatus = this.readyState === 4 && this.status;
+          const result = origOpen.apply(this, arguments);
+          endRequest(
+            this,
+            previousStatus
+              ? { status: previousStatus }
+              : { failureText: "XHR reopened before the response" },
+          );
+          this._e2eMethod = method;
+          this._e2eUrl = url;
+          return result;
+        };
+        XHR.prototype.send = function () {
+          const alreadySent = Boolean(this._e2eRequest);
+          if (alreadySent) return origSend.apply(this, arguments);
+          const method = this._e2eMethod || "GET";
+          const url = this._e2eUrl || "";
+          listenOnce(this);
+          this._e2eRequest = {
+            id: sendRequestStarted(method, url),
+            method: method,
+            url: url,
+            start: Date.now(),
+          };
+          try {
+            return origSend.apply(this, arguments);
+          } catch (err) {
+            endRequest(this, { failureText: (err && err.message) || "XHR send failed" });
+            throw err;
+          }
         };
       }
     }

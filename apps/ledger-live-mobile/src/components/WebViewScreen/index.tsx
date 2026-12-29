@@ -15,6 +15,7 @@ import {
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
 } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
+import { useWebviewNetworkLog } from "~/e2e/useWebviewNetworkLog";
 
 const SafeContainer = styled(SafeAreaView)`
   flex: 1;
@@ -82,13 +83,14 @@ const WebViewScreen = ({
     [screenName],
   );
 
+  const addNetworkLog = useWebviewNetworkLog();
   const handleMessage = useCallback(
     (e: WebViewMessageEvent) => {
       if (Config.DETOX && e.nativeEvent?.data) {
         try {
           const msg = JSON.parse(e.nativeEvent.data);
           if (msg.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
-            webviewLogStore.addNetworkLog(msg.payload);
+            addNetworkLog(msg.payload);
             return;
           }
           if (msg.type === E2E_WEBVIEW_CONSOLE_LOG_TYPE) {
@@ -101,7 +103,7 @@ const WebViewScreen = ({
       }
       onMessage?.(e);
     },
-    [onMessage],
+    [addNetworkLog, onMessage],
   );
 
   const handleError = useCallback(
