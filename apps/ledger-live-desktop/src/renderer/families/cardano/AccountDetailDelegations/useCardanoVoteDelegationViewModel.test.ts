@@ -170,6 +170,74 @@ describe("useCardanoVoteDelegationViewModel", () => {
     );
   });
 
+  describe("with a registered stake key", () => {
+    const CHANGE = { id: "change", label: "Change vote delegation" };
+    const STOP = { id: "stop", label: "Stop vote delegation" };
+    const RECOVER = { id: "recoverDeposit", label: "Recover deposit" };
+    const registered = { status: true, poolId: undefined };
+    const retired = { dRepHex: DREP_HEX, dRepRetired: true };
+
+    it("should offer to change or stop a vote delegation", () => {
+      const props = render(accountWith({ ...registered, dRepHex: "2" }));
+
+      expect(props?.rows[0].actions).toEqual([CHANGE, STOP]);
+      expect(props?.headerActions).toEqual([]);
+    });
+
+    it.each([
+      ["no vote delegation", {}],
+      ["a retired DRep", retired],
+    ])("should offer to recover the deposit with %s", (_name, delegation) => {
+      const props = render(accountWith({ ...registered, ...delegation }));
+
+      expect(props?.rows).toEqual([]);
+      expect(props?.headerActions).toEqual([RECOVER]);
+      expect(props?.emptyState?.actionLabel).toBe("Start vote delegation");
+    });
+
+    it("should offer only to stop a vote delegation that cannot be read", () => {
+      const props = render(accountWith({ ...registered, dRepHex: "ff" }));
+
+      expect(props).toMatchObject({ title: "Vote delegation", rows: [], headerActions: [STOP] });
+      expect(props?.emptyState).toBeUndefined();
+    });
+
+    it.each([
+      ["a vote delegation", { dRepHex: "2" }, [[CHANGE]]],
+      ["a retired DRep", retired, []],
+    ])("should leave the deposit to the pool block with a pool and %s", (_name, vote, actions) => {
+      const props = render(accountWith({ status: true, poolId: "pool1", ...vote }));
+
+      expect(props?.rows.map(row => row.actions)).toEqual(actions);
+      expect(props?.headerActions).toEqual([]);
+    });
+
+    it("should show nothing with a pool when the vote delegation cannot be read", () => {
+      expect(render(accountWith({ status: true, poolId: "pool1", dRepHex: "ff" }))).toBeNull();
+    });
+
+    it.each([
+      ["Stop vote delegation", { dRepHex: "2" }, STOP.id, "stopVote"],
+      ["Recover deposit", {}, RECOVER.id, "recoverDeposit"],
+    ])("should open the undelegation flow from %s", (button, vote, actionId, kind) => {
+      const account = accountWith({ ...registered, ...vote });
+      const { result, store } = renderHook(() => useCardanoVoteDelegationViewModel(account), {
+        initialState: withFlagOverrides({ cardanoVoteDelegation: { enabled: true } }),
+      });
+
+      act(() => result.current?.onSelectRowAction("abstain", actionId));
+
+      expect(store.getState().modals.MODAL_CARDANO_UNDELEGATE).toEqual({
+        isOpened: true,
+        data: { account, kind },
+      });
+      expect(track).toHaveBeenCalledWith(
+        "button_clicked2",
+        expect.objectContaining({ flow: "governance", page: "Page Account", button }),
+      );
+    });
+  });
+
   it("should show nothing when the vote delegation cannot be read", () => {
     expect(render(accountWith({ dRepHex: "ff" }))).toBeNull();
   });

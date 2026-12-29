@@ -104,17 +104,16 @@ const AccountScreenInner = ({
     });
   }, [dispatch, useCounterValue]);
 
+  const mainAccount = getMainAccount(account, parentAccount);
+  const currency = mainAccount.currency;
+
   const onAccountPress = debounce((tokenAccount?: TokenAccount) => {
     if (!tokenAccount) return;
     navigation.push(ScreenName.Account, {
-      // @ts-expect-error FIXME LIVE-44811 string types harness
-      parentId: account.id,
+      parentId: mainAccount.id,
       accountId: tokenAccount.id,
     });
   }, 300);
-
-  const mainAccount = getMainAccount(account, parentAccount);
-  const currency = mainAccount.currency;
 
   const analytics = (
     <TrackScreen

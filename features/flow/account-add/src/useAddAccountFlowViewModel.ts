@@ -63,6 +63,7 @@ import {
   continuationPlan,
   hasNewRefusal,
   settleScan,
+  withNames,
   type ScanNotice,
   type SelectedDiscoveredAccount,
 } from "./logic/addAccountPlan";
@@ -72,6 +73,7 @@ import { createCompleteIntent } from "./sessions/createCompleteIntent";
 import type { ScanIntent } from "./sessions/createScanIntent";
 import { createScanIntent } from "./sessions/createScanIntent";
 import { createScanGate, type ScanGate } from "./sessions/scanGate";
+import { SHOWS_CONNECTED_INTRO_ON_PAGE } from "./sessions/connectedIntroPlacement";
 import type { AddAccountFoundRow } from "./AddAccountView.types";
 
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
@@ -81,6 +83,10 @@ const { selectAccountEntry } = accountsSlice.getSelectors();
 type Readings = Readonly<Record<string, AddAccountReading | null>>;
 
 const NO_READINGS: Readings = {};
+
+type Names = ReadonlyMap<AccountUUID, string>;
+
+const NO_NAMES: Names = new Map();
 
 type Run<SetupInput, Flow extends string> =
   | {
@@ -111,10 +117,13 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
   const [scanStarted, setScanStarted] = useState(false);
+  const [introHeld, setIntroHeld] = useState(false);
   const { readAccount, formatAccount } = props;
   const [readings, setReadings] = useState(NO_READINGS);
+  const [names, setNames] = useState(NO_NAMES);
 
   const propsRef = useRef(props);
+  const namesRef = useRef(names);
   const labelsRef = useRef(labels);
   const journeyRef = useRef(journey);
   const entriesRef = useRef(accountEntries);
@@ -196,7 +205,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     labelsRef.current = labels;
     journeyRef.current = journey;
     entriesRef.current = accountEntries;
-  }, [accountEntries, journey, labels, props]);
+    namesRef.current = names;
+  }, [accountEntries, journey, labels, names, props]);
 
   const storeCompletion = useCallback((next: CompletionStates) => {
     completionRef.current = next;
@@ -324,7 +334,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       adding.current = true;
       setBusy(true);
       try {
-        const result = await propsRef.current.add(accounts);
+        const named = withNames(accounts, namesRef.current);
+        const result = await propsRef.current.add(named);
         const added = result ? result.added : accounts.length;
         if (reported.current) return;
         handedOff.current = true;
@@ -343,7 +354,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         }
         setJourney(current => finished(current));
         setRun(null);
-        propsRef.current.onComplete(accounts);
+        propsRef.current.onComplete(named);
       } catch (error) {
         if (detached.current) {
           endDetachedOperation(expectedId =>
@@ -460,6 +471,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     stoppedByUser.current = false;
     scanStop.current = undefined;
     setScanStarted(false);
+    setIntroHeld(false);
     remembered.current.clear();
     readScan.current.abort();
     readScan.current = new AbortController();
@@ -490,6 +502,9 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       isHeld: isHeldUUID,
       dispatch,
       gate: scanGate.current,
+      onHeld: () => {
+        if (activeRun.current === id) setIntroHeld(true);
+      },
       remembered: remembered.current,
       isCurrent: () => activeRun.current === id && !left.current,
       onStarted: () => {
@@ -601,6 +616,18 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const listedAccounts = freshAccounts(journey.found, isRowHidden).filter(account =>
     isRead(account.accountUUID),
   );
+  const renamed = (accountUUID: AccountUUID) => {
+    const name = names.get(accountUUID);
+    return name ? { name } : undefined;
+  };
+  const editName = (accountUUID: AccountUUID) => {
+    const account = journey.found.find(found => found.accountUUID === accountUUID);
+    if (!account || busy || adding.current || left.current) return;
+    const { name } = renamed(accountUUID) ?? foundAccountName(props.currency, account.candidate);
+    props.editAccountName?.(name, next =>
+      setNames(current => new Map(current).set(accountUUID, next)),
+    );
+  };
   const sections = <Row>(toRow: (row: AddAccountFoundRow) => Row) => {
     const rowsWhere = (used: boolean) =>
       listedAccounts
@@ -611,6 +638,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             accountUUID: account.accountUUID,
             ...foundAccountName(props.currency, account.candidate),
             ...(reading ? formatAccount?.(reading) : undefined),
+            ...renamed(account.accountUUID),
           });
         });
     const usedRows = rowsWhere(true);
@@ -624,6 +652,20 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     .filter(account => !isHeldNow(account.descriptor))
     .every(account => isRead(account.accountUUID));
 
+  const cancelScan = () => {
+    if (run?.kind === "scan" && activeRun.current !== run.id) return;
+    leave();
+  };
+  const gate = scanGate.current;
+  const introOnPage =
+    SHOWS_CONNECTED_INTRO_ON_PAGE &&
+    gate &&
+    introHeld &&
+    !scanStarted &&
+    journey.phase === "scanning"
+      ? { Component: gate.Component, onAllow: gate.allow, onCancel: cancelScan }
+      : null;
+
   return {
     scan:
       run?.kind === "scan"
@@ -633,12 +675,9 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             intent: run.intent,
             Executor: props.Executor,
             deviceConnectionParams: props.deviceConnectionParams,
-            gate: scanGate.current,
-            hidden: scanStarted || !scanGate.current,
-            onUserCancel: () => {
-              if (run.kind === "scan" && activeRun.current !== run.id) return;
-              leave();
-            },
+            gate: SHOWS_CONNECTED_INTRO_ON_PAGE ? undefined : gate,
+            hidden: SHOWS_CONNECTED_INTRO_ON_PAGE || scanStarted || !gate,
+            onUserCancel: cancelScan,
             onSetupFailed: failSetup,
           }
         : null,
@@ -663,6 +702,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
           }
         : null,
     view: {
+      intro: introOnPage,
       visible: journey.phase === "selecting" || journey.phase === "done",
       scanning:
         journey.phase === "scanning" && scanStarted
@@ -697,6 +737,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (busy || adding.current || left.current) return;
         setJourney(current => toggleSelected(current, accountUUID));
       },
+      onEditName: props.editAccountName ? editName : undefined,
       onContinue: () => {
         tracking.button("continue");
         setNotice(undefined);
