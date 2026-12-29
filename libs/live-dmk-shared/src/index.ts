@@ -119,7 +119,6 @@ export { syncFirmwareDistributionSalt } from "./services/syncFirmwareDistributio
 export {
   LiveBlindSigningReporter,
   liveBlindSigningReporter,
-  buildDefaultHttpSignReporter,
 } from "./services/LiveBlindSigningReporter";
 export type { LiveBlindSigningContext } from "./services/LiveBlindSigningReporter";
 export { DmkCompatTransport } from "./transport/DmkCompatTransport";

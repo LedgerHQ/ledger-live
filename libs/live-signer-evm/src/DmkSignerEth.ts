@@ -23,7 +23,8 @@ import { EthAppPleaseEnableContractData, EthAppTransactionSigningFailed } from "
 import { readBlindSigningEnabled } from "./readBlindSigningEnabled";
 import { LockedDeviceError, UserRefusedOnDevice } from "@ledgerhq/hw-transport/errors";
 import type { EvmAddress, EvmSigner, EvmSignerEvent } from "./types";
-import { buildDefaultHttpSignReporter, liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
+import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
+import { buildDefaultHttpSignReporter } from "@ledgerhq/live-dmk-shared/services/buildDefaultHttpSignReporter";
 import { evmAddressBookProvider } from "./addressBook/evmAddressBookProvider";
 
 function describeBlindSigning(blindSigningEnabled: boolean | undefined): string {
