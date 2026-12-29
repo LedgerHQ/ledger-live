@@ -59,6 +59,22 @@ function createSwapIntentHashes({
   }
 }
 
+const APPROVED_STATE_FIELDS = [
+  "swapStep",
+  "statusCode",
+  "errorMessage",
+  "sourceCurrencyId",
+  "targetCurrencyId",
+  "hardwareWalletType",
+  "swapType",
+] as const;
+
+function approvedStateFields(
+  request: Partial<Pick<SwapStateAcceptedRequest, (typeof APPROVED_STATE_FIELDS)[number]>>,
+) {
+  return Object.fromEntries(APPROVED_STATE_FIELDS.map(field => [field, request[field]]));
+}
+
 const getWallet40Header = (flags?: SwapFeatureFlags): Record<string, string> =>
   flags?.wallet40Ux ? { "x-ledger-client-v4-ux": "true" } : {};
 
@@ -113,7 +129,13 @@ export const postSwapAccepted = async (
     await network({
       method: "POST",
       url: `${context.baseUrl}/swap/accepted`,
-      data: { provider, swapId, swapIntentWithProvider, swapIntentWithoutProvider, ...rest },
+      data: {
+        provider,
+        swapId,
+        swapIntentWithProvider,
+        swapIntentWithoutProvider,
+        ...approvedStateFields(rest),
+      },
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
   } catch (error) {
@@ -198,7 +220,7 @@ export const postSwapCancelled = async (
         spendableBalance,
         pendingOperationsCount,
       }),
-      ...rest,
+      ...approvedStateFields(rest),
     };
 
     await network({

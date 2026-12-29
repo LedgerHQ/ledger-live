@@ -1,3 +1,4 @@
+import { DeviceModelId } from "@ledgerhq/devices";
 import * as logs from "@ledgerhq/logs";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { http, HttpResponse } from "msw";
@@ -291,6 +292,53 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
       nativeCurrency: "ETH",
       statusCode: "DeviceRejected",
     });
+  });
+
+  it("should keep the seed identifiers and the payout addresses out of the accepted body", async () => {
+    await postSwapAccepted(context, {
+      provider: "changelly",
+      swapId: "swap-id",
+      transactionId: "tx-id",
+      seedIdFrom: "seed-from-secret",
+      seedIdTo: "seed-to-secret",
+      refundAddress: "0xrefund-secret",
+      payoutAddress: "bc1payout-secret",
+      sourceCurrencyId: "ethereum",
+      targetCurrencyId: "bitcoin",
+      hardwareWalletType: DeviceModelId.nanoX,
+      swapType: "fixed",
+      ...swapAddresses,
+    });
+
+    const body = await sentBody();
+    expect(body).toEqual({
+      provider: "changelly",
+      swapId: "swap-id",
+      swapIntentWithProvider,
+      swapIntentWithoutProvider,
+      sourceCurrencyId: "ethereum",
+      targetCurrencyId: "bitcoin",
+      hardwareWalletType: "nanoX",
+      swapType: "fixed",
+    });
+    expect(JSON.stringify(body)).not.toMatch(/secret/);
+  });
+
+  it("should keep the unapproved fields out of the cancelled body", async () => {
+    await postSwapCancelled(context, {
+      provider: "changelly",
+      swapId: "swap-id",
+      seedIdFrom: "seed-from-secret",
+      seedIdTo: "seed-to-secret",
+      sponsored: true,
+      swapStep: "SIGN",
+      ...swapAddresses,
+    });
+
+    const body = await sentBody();
+    expect(body).toMatchObject({ swapStep: "SIGN" });
+    expect(body).not.toHaveProperty("sponsored");
+    expect(JSON.stringify(body)).not.toMatch(/secret/);
   });
 
   it("should report address and seed mismatches on swap cancelled", async () => {

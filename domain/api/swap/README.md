@@ -72,6 +72,14 @@ sorting and error digestion of quotes stay with the caller.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
+Only the quotes request uses the authenticated RTK Query base. The currency
+requests are plain asynchronous functions. They use the `@ledgerhq/live-network`
+client directly, with no `Authorization` header and with the 10 second timeout.
+
+`postSwapAccepted` and `postSwapCancelled` send only the approved fields in the
+request body. They log an HTTP failure with `log` and resolve `null`. They do
+not call `console.error`, so one failure does not make a duplicate error event.
+
 The package reads no env: callers pass the base URL, the user IP and the mock
 flag in `SwapRequestContext`. Callers set `useMocks` for each endpoint group,
 because the groups do not use the same mock rule.
