@@ -60,7 +60,7 @@ describe("useFunnelQuitCore", () => {
 
     it("ignores a second quitMachine call before rerender and resets the guard on state change", () => {
       const send = jest
-        .fn<boolean, [{ type: "QUIT" }]>()
+        .fn<boolean, [{ type: "QUIT" | "RETRY" }]>()
         .mockReturnValueOnce(true)
         .mockReturnValueOnce(false);
       const input = makeInput({ state: "awaitingSession", send });
@@ -206,5 +206,34 @@ describe("useFunnelQuitCore", () => {
       expect(input.onFallbackLeave).toHaveBeenCalledTimes(1);
       expect(input.send).not.toHaveBeenCalled();
     });
+  });
+
+  describe("continueSetup", () => {
+    it("sends RETRY when continuing setup from checks.genuineFailed", () => {
+      const input = makeInput({ state: "checks.genuineFailed" });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      expect(result.current.quitConfirmationOpen).toBe(true);
+
+      act(() => result.current.continueSetup());
+
+      expect(result.current.quitConfirmationOpen).toBe(false);
+      expect(input.send).toHaveBeenCalledWith({ type: "RETRY" });
+    });
+
+    it.each(["checks.checksIdle", "checks.genuineCheck.running", "deviceSetup.waiting", null])(
+      "does not send RETRY when continuing setup from %s",
+      state => {
+        const input = makeInput({ state });
+        const { result } = renderHook(() => useFunnelQuitCore(input));
+
+        act(() => result.current.requestQuit());
+        act(() => result.current.continueSetup());
+
+        expect(result.current.quitConfirmationOpen).toBe(false);
+        expect(input.send).not.toHaveBeenCalled();
+      },
+    );
   });
 });

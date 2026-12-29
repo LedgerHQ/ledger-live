@@ -57,7 +57,7 @@ export function useFunnelLeave({
     onboarding.state === awaitingSessionAfterFirmwareUpdateState;
   const canSendQuit = onboarding.liveDevice !== null || isRebootingAfterFirmwareUpdate;
   const sendQuit = useCallback(
-    (event: { type: "QUIT" }) => canSendQuit && onboarding.send(event),
+    (event: { type: "QUIT" | "RETRY" }) => canSendQuit && onboarding.send(event),
     [canSendQuit, onboarding],
   );
 

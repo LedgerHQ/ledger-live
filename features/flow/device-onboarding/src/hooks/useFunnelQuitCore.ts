@@ -5,7 +5,7 @@ import { awaitingSessionAfterFirmwareUpdateState } from "../logic/sessionStates"
 export type FunnelQuitCoreInput = Readonly<{
   state: string | null;
   confirmsQuit: boolean;
-  send: (event: { type: "QUIT" }) => boolean;
+  send: (event: { type: "QUIT" | "RETRY" }) => boolean;
   leaveFirmwareReconnect: () => void;
   closeFirmwareHandover?: () => void;
   onLeaveFinished: () => void;
@@ -51,7 +51,10 @@ export function useFunnelQuitCore({
 
   const continueSetup = useCallback(() => {
     setQuitConfirmationOpen(false);
-  }, []);
+    if (state === "checks.genuineFailed") {
+      send({ type: "RETRY" });
+    }
+  }, [send, state]);
 
   const leaveWithoutSaving = useCallback(() => {
     if (quitSentRef.current) return;
