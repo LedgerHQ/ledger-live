@@ -30,7 +30,7 @@ import { openURL } from "~/renderer/linking";
 import { getAccountUrl } from "~/renderer/utils";
 import { usePolkadotExplorerLink } from "./usePolkadotExplorerLink";
 
-const STAKEKIT_CURRENCIES = ["polkadot", "assethub_polkadot"];
+const STAKEKIT_CURRENCIES = new Set(["polkadot", "assethub_polkadot"]);
 const NOMINATE = "nominate";
 const SET_CONTROLLER = "setController";
 
@@ -80,7 +80,7 @@ export const usePolkadotNominationsViewModel = (account: PolkadotAccount) => {
   }, [account, dispatch]);
 
   const earnRewards = useCallback(() => {
-    if (!STAKEKIT_CURRENCIES.includes(account.currency.id)) {
+    if (!STAKEKIT_CURRENCIES.has(account.currency.id)) {
       dispatch(openModal("MODAL_POLKADOT_REWARDS_INFO", { account }));
       return;
     }
