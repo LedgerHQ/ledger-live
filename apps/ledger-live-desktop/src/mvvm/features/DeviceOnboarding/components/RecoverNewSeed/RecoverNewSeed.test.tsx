@@ -182,6 +182,7 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=touchscreen-onboarding/),
         {
+          replace: true,
           state: {
             deviceOnboardingLocation: expect.any(Object),
             newSeedCompletion: expect.objectContaining({ wasReadOnlyAtEntry: true }),
@@ -208,7 +209,7 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=touchscreen-onboarding/),
-        { state: expect.objectContaining({ setupDevice: stax }) },
+        { replace: true, state: expect.objectContaining({ setupDevice: stax }) },
       );
     });
 
@@ -222,7 +223,7 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=recover-launch/),
-        { state: expect.objectContaining({ setupDevice: nanoX }) },
+        { replace: true, state: expect.objectContaining({ setupDevice: nanoX }) },
       );
     });
 

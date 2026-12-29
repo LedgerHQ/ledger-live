@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useSelector, useDispatch } from "LLD/hooks/redux";
 import { matchPath, useLocation, useNavigate, type Location } from "react-router";
 import type { RecoverState } from "~/renderer/screens/recover/Player";
+import { returnToDeviceSetup } from "~/renderer/screens/recover/returnToDeviceSetup";
 import { useFeature } from "@features/platform-feature-flags";
 
 import { accountsSelector } from "~/renderer/reducers/accounts";
@@ -151,13 +152,12 @@ export function useDeepLinkHandler() {
       dispatch(closeSendFlowDialog());
       setDrawer();
 
-      // Recover can close with a link to post-onboarding or home.
+      // During setup these links close Recover. Sync and success come before Home.
       if (
-        location.state?.deviceOnboardingLocation &&
         matchPath("/recover/:appId", location.pathname) &&
-        (route.type === "post-onboarding" || parsed.url === "portfolio" || !parsed.url)
+        (route.type === "post-onboarding" || parsed.url === "portfolio" || !parsed.url) &&
+        returnToDeviceSetup(routerNavigate, location.state)
       ) {
-        routerNavigate(-1);
         return;
       }
       executeHandler(route, context);

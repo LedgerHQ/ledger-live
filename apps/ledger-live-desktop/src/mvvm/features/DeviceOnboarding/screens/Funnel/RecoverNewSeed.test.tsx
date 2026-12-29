@@ -80,40 +80,42 @@ function renderSetup({ newSeed = true, offerLedgerSync = false } = {}) {
     abortFirmwareReconnect: jest.fn(),
   };
   const tree = (
-    <AppLockGate>
+    <>
       <CurrentRoute />
-      <RecoverNewSeedRoutes
-        player={
-          <RecoverRouteGuard>
-            <RecoverPlayer />
-          </RecoverRouteGuard>
-        }
-      >
-        <Route
-          path="/onboarding/*"
-          element={
-            <Routes>
-              <Route
-                path="device-onboarding"
-                element={
-                  <DeviceOnboardingFunnel
-                    run={run}
-                    status={run.status}
-                    error={null}
-                    wasReadOnlyAtEntry
-                    applyExits
-                    canContinue={false}
-                    onContinue={jest.fn()}
-                    onRetry={jest.fn()}
-                    onClose={jest.fn()}
-                  />
-                }
-              />
-            </Routes>
+      <AppLockGate>
+        <RecoverNewSeedRoutes
+          player={
+            <RecoverRouteGuard>
+              <RecoverPlayer />
+            </RecoverRouteGuard>
           }
-        />
-      </RecoverNewSeedRoutes>
-    </AppLockGate>
+        >
+          <Route
+            path="/onboarding/*"
+            element={
+              <Routes>
+                <Route
+                  path="device-onboarding"
+                  element={
+                    <DeviceOnboardingFunnel
+                      run={run}
+                      status={run.status}
+                      error={null}
+                      wasReadOnlyAtEntry
+                      applyExits
+                      canContinue={false}
+                      onContinue={jest.fn()}
+                      onRetry={jest.fn()}
+                      onClose={jest.fn()}
+                    />
+                  }
+                />
+              </Routes>
+            }
+          />
+        </RecoverNewSeedRoutes>
+      </AppLockGate>
+    </>
   );
   const upsell = FEATURE_FLAGS_DEFAULTS.largeScreenUpsell.params;
   if (!upsell) throw new Error("Missing large screen upsell settings");
@@ -200,6 +202,25 @@ describe("Recover during setup", () => {
         expect(store.getState().settings.lastOnboardedDevice?.deviceId).toBe("setup-id");
       },
     );
+
+    it.each([true, false])("keeps the return step when closed while locked: %s", async locked => {
+      const { store } = renderSetup({ offerLedgerSync: true });
+      for (let i = 0; i < 3; i++) act(() => void jest.advanceTimersByTime(2200));
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
+      if (locked) act(() => void store.dispatch(lock()));
+      fireEvent.click(screen.getByRole("button", { name: "Portfolio link" }));
+      expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
+      if (!locked) act(() => void store.dispatch(lock()));
+      expect(screen.getByTestId("lockscreen-container")).toBeVisible();
+      act(() => void store.dispatch(unlock()));
+      expect(await screen.findByTestId(syncOfferTestIds.screen)).toBeVisible();
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      act(() => void store.dispatch(lock()));
+      act(() => void store.dispatch(unlock()));
+      expect(await screen.findByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+    });
 
     it.each([
       { close: "Close Recover", offerLedgerSync: true },

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from "react";
+import { returnToDeviceSetup } from "./returnToDeviceSetup";
 import { useSelector } from "LLD/hooks/redux";
 import { useNavigate, useLocation, useParams, type Location } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
@@ -35,6 +36,7 @@ export type RecoverState = {
   fromOnboarding?: boolean;
   deviceOnboardingLocation?: Location;
   newSeedCompletion?: Readonly<{
+    syncClosed?: boolean;
     wasReadOnlyAtEntry: boolean;
     funnel: UnseededFunnel | null;
     firmwareKind: FirmwareCheck["kind"] | null;
@@ -85,7 +87,9 @@ export default function RecoverPlayer() {
   const remoteManifest = useRemoteLiveAppManifest(params.appId || "");
   const manifest = localManifest || remoteManifest;
   const theme = useTheme().theme;
-  const onClose = useCallback(() => navigate(-1), [navigate]);
+  const onClose = useCallback(() => {
+    if (!returnToDeviceSetup(navigate, state)) navigate(-1);
+  }, [navigate, state]);
   const recoverConfig = useFeature("protectServicesDesktop");
 
   const availableOnDesktop = recoverConfig?.enabled && recoverConfig?.params?.availableOnDesktop;

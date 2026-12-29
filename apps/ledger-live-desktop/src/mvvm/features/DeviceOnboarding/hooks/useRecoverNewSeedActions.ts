@@ -90,7 +90,7 @@ export function useRecoverNewSeedActions({
         setupDevice: device ?? undefined,
         deviceId: device?.deviceId,
       };
-      navigate(recoverPath, { state });
+      navigate(recoverPath, { state, replace: true });
     },
     [
       device,
