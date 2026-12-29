@@ -114,6 +114,22 @@ describe("ExclusiveLockService", () => {
     assert.deepEqual(queue, [OTHER_SPEC]);
   });
 
+  test("counts a failed lock-only attempt as a WDIO retry, so the final retry is known", () => {
+    fakeLauncher();
+    const service = new ExclusiveLockService();
+    startWorker(service);
+    endWorker({ service, exitCode: 1, report: discovered });
+
+    const retry = startWorker(service);
+
+    assert.deepEqual(retry, {
+      keys: KEYS,
+      canRequeue: true,
+      mayDefer: false,
+      testRuns: 1,
+    });
+  });
+
   test("never defers a WDIO retry of a spec whose tests ran", () => {
     fakeLauncher();
     const service = new ExclusiveLockService();
