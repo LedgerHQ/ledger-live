@@ -7170,7 +7170,8 @@
     "description": "Please check our support articles for possible solutions. If the problem persists, save the logs using the button below and provide them to Ledger Support.",
     "troubleshooting": "Click here for possible solutions",
     "logs": "Save logs",
-    "dataFolder": "View user data"
+    "dataFolder": "View user data",
+    "details": "Technical details"
   },
   "approve": {
     "title": "Approve token",
