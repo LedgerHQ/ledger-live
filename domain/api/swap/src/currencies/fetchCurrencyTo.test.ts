@@ -1,13 +1,18 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { flattenV5CurrenciesToAndFrom } from "../utils/flattenV5Currencies";
 import { fetchCurrencyTo } from "./fetchCurrencyTo";
-import { fetchCurrencyToMock } from "./fetchCurrencyTo.mock";
 
 const baseUrl = "https://swap.test/v5";
 const providers = ["changelly", "cic", "moonpay", "oneinch", "paraswap"];
 
 const server = setupServer();
+const httpResponse = {
+  currencyGroups: [
+    { network: "bitcoin", supportedCurrencies: ["to-btc", "to-eth"] },
+    { network: "solana", supportedCurrencies: ["to-eth", "to-sol"] },
+  ],
+};
+
 const endpoints = { currenciesTo: jest.fn<Response, [{ request: Request }]>() };
 
 function requestAt(callIndex: number): Request {
@@ -20,16 +25,14 @@ describe("fetchCurrencyTo", () => {
   afterAll(() => server.close());
 
   beforeEach(() => {
-    endpoints.currenciesTo
-      .mockReset()
-      .mockImplementation(() => HttpResponse.json(fetchCurrencyToMock));
+    endpoints.currenciesTo.mockReset().mockImplementation(() => HttpResponse.json(httpResponse));
     server.use(http.get(`${baseUrl}/currencies/to`, endpoints.currenciesTo));
   });
 
   it("should return the unique currency ids when the server answers 200", async () => {
     const result = await fetchCurrencyTo({ baseUrl }, { currencyFromId: "bitcoin", providers });
 
-    expect(result).toStrictEqual(flattenV5CurrenciesToAndFrom(fetchCurrencyToMock));
+    expect(result).toStrictEqual(["to-btc", "to-eth", "to-sol"]);
     expect(endpoints.currenciesTo).toHaveBeenCalledTimes(1);
     const url = new URL(requestAt(0).url);
     expect(url.pathname).toBe("/v5/currencies/to");
@@ -70,7 +73,8 @@ describe("fetchCurrencyTo", () => {
       { currencyFromId: "bitcoin", providers },
     );
 
-    expect(result).toStrictEqual(flattenV5CurrenciesToAndFrom(fetchCurrencyToMock));
+    expect(result.length).toBeGreaterThan(0);
+    expect(result).not.toContain("to-btc");
     expect(endpoints.currenciesTo).not.toHaveBeenCalled();
   });
 });

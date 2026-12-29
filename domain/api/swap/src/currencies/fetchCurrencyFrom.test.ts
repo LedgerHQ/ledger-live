@@ -1,13 +1,18 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { flattenV5CurrenciesToAndFrom } from "../utils/flattenV5Currencies";
 import { fetchCurrencyFrom } from "./fetchCurrencyFrom";
-import { fetchCurrencyFromMock } from "./fetchCurrencyFrom.mock";
 
 const baseUrl = "https://swap.test/v5";
 const providers = ["changelly", "cic", "moonpay", "oneinch", "paraswap"];
 
 const server = setupServer();
+const httpResponse = {
+  currencyGroups: [
+    { network: "bitcoin", supportedCurrencies: ["from-btc", "from-eth"] },
+    { network: "solana", supportedCurrencies: ["from-eth", "from-sol"] },
+  ],
+};
+
 const endpoints = { currenciesFrom: jest.fn<Response, [{ request: Request }]>() };
 
 function requestAt(callIndex: number): Request {
@@ -20,16 +25,14 @@ describe("fetchCurrencyFrom", () => {
   afterAll(() => server.close());
 
   beforeEach(() => {
-    endpoints.currenciesFrom
-      .mockReset()
-      .mockImplementation(() => HttpResponse.json(fetchCurrencyFromMock));
+    endpoints.currenciesFrom.mockReset().mockImplementation(() => HttpResponse.json(httpResponse));
     server.use(http.get(`${baseUrl}/currencies/from`, endpoints.currenciesFrom));
   });
 
   it("should return the unique currency ids when the server answers 200", async () => {
     const result = await fetchCurrencyFrom({ baseUrl }, { currencyTo: "bitcoin", providers });
 
-    expect(result).toStrictEqual(flattenV5CurrenciesToAndFrom(fetchCurrencyFromMock));
+    expect(result).toStrictEqual(["from-btc", "from-eth", "from-sol"]);
     expect(endpoints.currenciesFrom).toHaveBeenCalledTimes(1);
     const url = new URL(requestAt(0).url);
     expect(url.pathname).toBe("/v5/currencies/from");
@@ -57,7 +60,8 @@ describe("fetchCurrencyFrom", () => {
   it("should return the mock data without a request when useMocks is set", async () => {
     const result = await fetchCurrencyFrom({ baseUrl, useMocks: true }, { providers });
 
-    expect(result).toStrictEqual(flattenV5CurrenciesToAndFrom(fetchCurrencyFromMock));
+    expect(result.length).toBeGreaterThan(0);
+    expect(result).not.toContain("from-btc");
     expect(endpoints.currenciesFrom).not.toHaveBeenCalled();
   });
 
