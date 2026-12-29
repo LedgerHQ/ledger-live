@@ -21,7 +21,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
-    "expo-web-browser": "57.0.3"
+    "expo-web-browser": "58.1.0"
   },
   "peerDependencies": {
     "react": ">=19.0.0"
