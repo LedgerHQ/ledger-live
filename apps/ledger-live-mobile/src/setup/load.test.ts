@@ -34,12 +34,15 @@ describe("loadAppConfig", () => {
   it.each([
     ["prod", "https://global.api.prd.ledger.com/agent-intent"],
     ["staging", "https://global.api.stg.ledger-test.com/agent-intent"],
-  ] as const)("resolves the Agent Intent BFF of the %s profile", (profile, agentIntentBffUrl) => {
-    expect(loadAppConfig(noSelections, profile).config).toMatchObject({ agentIntentBffUrl });
-  });
+  ] as const)(
+    "should resolve the Agent Intent BFF when the profile is %s",
+    (profile, agentIntentBffUrl) => {
+      expect(loadAppConfig(noSelections, profile).config).toMatchObject({ agentIntentBffUrl });
+    },
+  );
 
   it.each(["prod", "staging"] as const)(
-    "pairs the Agent Intent BFF with the Keycloak of the %s profile",
+    "should pair the Agent Intent BFF with the Keycloak when the profile is %s",
     profile => {
       const { agentIntentBffUrl, keycloakBaseUrl } = loadAppConfig(noSelections, profile).config;
 
@@ -48,7 +51,7 @@ describe("loadAppConfig", () => {
   );
 
   it.each(["prod", "staging"] as const)(
-    "pairs the Agent Intent BFF with the Keycloak when both switches select %s",
+    "should pair the Agent Intent BFF with the Keycloak when both switches select %s",
     option => {
       const bothOnOption = storageOf({ ledgerKeyRing: option, agentIntent: option }, {});
 

@@ -127,7 +127,7 @@ describe("createApiServices", () => {
     });
   });
 
-  it("gives the Agent Intent service the BFF URL of the app config", () => {
+  it("should give the Agent Intent service the BFF URL when it comes from the app config", () => {
     const extra = createApiServices({ agentIntentBffUrl: AGENT_INTENT_BFF_URL }).createExtra({
       ledgerClientVersion: "1.0.0",
     });
