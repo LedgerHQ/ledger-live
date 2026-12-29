@@ -86,7 +86,10 @@ export function AgentHalftone({ avatar }: Readonly<{ avatar: AgentAvatar | undef
   );
 }
 
-function HeaderBackdrop({ height, isVisible }: Readonly<{ height: number; isVisible: boolean }>) {
+export function HeaderBackdrop({
+  height,
+  isVisible,
+}: Readonly<{ height: number; isVisible: boolean }>) {
   const fade = useAnimatedStyle(
     () => ({ opacity: withTiming(isVisible ? 1 : 0, HEADER_BACKDROP_FADE) }),
     [isVisible],

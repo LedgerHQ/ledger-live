@@ -130,6 +130,8 @@ describe("Agent Intent", () => {
       expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
       expect(screen.getByText("Treasury agent")).toBeVisible();
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
+      const [headerTitle] = screen.getAllByTestId("navigation-header-title");
+      expect(headerTitle).toHaveTextContent("Agents");
     });
 
     it("should present the prompt, examples and guide without add or copy buttons when the list is empty", async () => {
@@ -143,7 +145,7 @@ describe("Agent Intent", () => {
         new URL(urls.agentIntentApp).host,
         { exact: false },
       );
-      expect(screen.getByText("Claude Code")).toBeVisible();
+      expect(screen.queryByText("Agents")).toBeNull();
       expect(screen.getByText("Analyze my portfolio")).toBeVisible();
       expect(screen.getByText("How it works")).toBeVisible();
       expect(screen.queryByRole("button", { name: "Add an agent" })).toBeNull();

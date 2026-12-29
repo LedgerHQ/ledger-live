@@ -30,16 +30,14 @@ const RESOURCES = {
             title: "Use your agents in Ledger Wallet",
             description: "Ensure your agent never moves your funds without your approval.",
             intro:
-              "Let your agent analyze your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
+              "You can onboard any agent to analyse your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
             copy: "Copy prompt",
             copyHint: "Copy and paste this prompt to your agent chat.",
             howItWorks: "See how it works",
             showMore: "Show more",
             showLess: "Show less",
             examples: {
-              title: "What your agent can do in Ledger Wallet",
-              description:
-                "Once it’s connected, copy a prompt and paste it into your agent’s chat.",
+              title: "What it can do",
               copy: "Copy the {{title}} prompt",
               readOnly: "Read-only",
               needsApproval: "Needs approval",
@@ -76,7 +74,6 @@ const RESOURCES = {
             },
             guide: {
               title: "How it works",
-              description: "Your AI agent proposes. Your Ledger device protects.",
               approval: {
                 title: "Agent proposes. You decide",
                 description: "Nothing executes without your approval on your Ledger device.",

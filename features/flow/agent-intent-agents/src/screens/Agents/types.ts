@@ -7,8 +7,9 @@ export type AgentsProps = Readonly<{
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
   onHowItWorks: () => void;
-  onAddAgentAvailabilityChange: (isAvailable: boolean) => void;
+  onStatusChange: (status: AgentsViewProps["status"]) => void;
   onClose?: () => void;
+  headerHeight?: number;
 }>;
 
 export type AgentCardData = Readonly<{

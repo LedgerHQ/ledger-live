@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import type { AgentPubkey } from "@domain/entity-agent-intent";
 import { Banner, Box, RadialGradient, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
@@ -83,7 +83,7 @@ function AgentsList({
   );
 }
 
-export function AgentsView(props: AgentsViewProps) {
+function AgentsState(props: Exclude<AgentsViewProps, { status: "empty" }>) {
   const { t } = useTranslation();
   switch (props.status) {
     case "loading":
@@ -96,9 +96,16 @@ export function AgentsView(props: AgentsViewProps) {
           onClose={props.onClose}
         />
       );
-    case "empty":
-      return <AgentsEmptyView {...props} />;
     case "ready":
       return <AgentsList {...props} />;
   }
+}
+
+export function AgentsView(props: AgentsViewProps & Readonly<{ headerHeight: number }>) {
+  if (props.status === "empty") return <AgentsEmptyView {...props} />;
+  return (
+    <View style={{ flex: 1, marginTop: props.headerHeight }} testID="agent-intent-agents-page">
+      <AgentsState {...props} />
+    </View>
+  );
 }
