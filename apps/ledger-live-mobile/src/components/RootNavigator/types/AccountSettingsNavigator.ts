@@ -13,6 +13,8 @@ export type AccountSettingsNavigatorParamList = {
         accountId?: AnyAccountId;
         accountName?: string;
         onAccountNameChange?: (name: string, changedAccount: Account) => void;
+        draftName?: string;
+        onDraftNameChange?: (name: string) => void;
       }
     | undefined;
   [ScreenName.AdvancedLogs]?: {

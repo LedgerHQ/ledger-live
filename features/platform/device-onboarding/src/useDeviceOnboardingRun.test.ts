@@ -489,6 +489,43 @@ describe("useDeviceOnboardingRun", () => {
     expect(session.watched).toBe(false);
   });
 
+  type Harness = ReturnType<typeof createHarness>;
+
+  it.each([
+    ["unmount", ({ unmount }: Harness) => unmount()],
+    ["discard", ({ result }: Harness) => result.current.discard()],
+    ["reset", ({ result }: Harness) => result.current.reset()],
+  ])(
+    "keeps the session open on %s until the device answers the early check exit",
+    async (_name, leave) => {
+      const harness = createHarness();
+      const { result, connection, closeSession, fake } = harness;
+      act(() => result.current.adopt(connection));
+      await act(() => settle());
+      act(() => {
+        result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      let answerExit = (): void => undefined;
+      fake.sendCommand.mockReturnValueOnce(
+        new Promise(resolve => {
+          answerExit = () => resolve(CommandResultFactory({ data: undefined }));
+        }),
+      );
+      act(() => {
+        result.current.send({ type: "QUIT" });
+      });
+
+      act(() => leave(harness));
+      await act(() => settle());
+      expect(closeSession).not.toHaveBeenCalled();
+
+      answerExit();
+      await act(() => settle());
+      expect(closeSession).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("closes the session and goes back to idle when it is reset", async () => {
     const { result, connection, closeSession } = createHarness();
     act(() => result.current.adopt(connection));

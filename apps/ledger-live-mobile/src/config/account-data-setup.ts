@@ -85,12 +85,14 @@ export function addDiscoveredAccounts(
     prepareCurrency,
     blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
   };
+  const namesById = new Map<string, string>();
   return storeDiscoveredAccounts(accounts, {
-    sync: item => {
-      const account = alreadySynced.get(item);
-      return account
-        ? Promise.resolve(account)
-        : syncDetached(item.descriptor, syncOptions, undefined, item.context);
+    sync: async item => {
+      const account =
+        alreadySynced.get(item) ??
+        (await syncDetached(item.descriptor, syncOptions, undefined, item.context));
+      if (item.name) namesById.set(account.id, item.name);
+      return account;
     },
     isHeld: (account, descriptor) => {
       const state = getState();
@@ -100,12 +102,17 @@ export function addDiscoveredAccounts(
       );
     },
     add: scannedAccounts => {
+      const renamings: Record<string, string> = {};
+      for (const { id } of scannedAccounts) {
+        const name = namesById.get(id);
+        if (name) renamings[id] = name;
+      }
       dispatch(
         addAccountsAction({
           existingAccounts: accountsSelector(getState()),
           scannedAccounts: [...scannedAccounts],
           selectedIds: scannedAccounts.map(({ id }) => id),
-          renamings: {},
+          renamings,
         }),
       );
     },
