@@ -280,7 +280,14 @@ export const deviceOnboardingMachine = setup({
     checks: {
       entry: "finishReturningFromFirmwareUpdate",
       on: {
-        SESSION_CHANGED: { target: "#deviceOnboarding.readingState", actions: "startNewSession" },
+        SESSION_CHANGED: [
+          {
+            guard: "isReplacementSession",
+            target: "#deviceOnboarding.readingState",
+            actions: "startNewSession",
+          },
+          stopsHere,
+        ],
       },
       initial: "checksIdle",
       states: {
