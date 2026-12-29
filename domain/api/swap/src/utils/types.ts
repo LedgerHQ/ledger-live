@@ -1,5 +1,6 @@
 import type { DeviceModelId } from "@ledgerhq/devices";
 import type BigNumber from "bignumber.js";
+import type { $brand } from "zod";
 import type { TradeMethod } from "../quotes/types";
 
 export type TransactionStatusValue =
@@ -9,6 +10,14 @@ export type TransactionStatusValue =
   | "finished"
   | "refunded"
   | "unknown";
+
+type AccountBrandName = "AccountId" | "TokenAccountId" | "OperationId" | "Xpub" | "AccountKey";
+
+type NonAccountString = string & {
+  readonly [$brand]?: { readonly [Name in AccountBrandName]?: never } & {
+    readonly [name: string]: true | undefined;
+  };
+};
 
 export type SwapRequestContext = {
   baseUrl: string;
@@ -32,7 +41,7 @@ export type SwapStatusRequest = {
   provider: string;
   swapId: string;
   transactionId?: string;
-  operationId?: string;
+  operationId?: NonAccountString;
   network?: string;
 };
 
@@ -42,6 +51,7 @@ export type SwapStatus = {
   status: TransactionStatusValue;
   finalAmount?: string;
   txHash?: string;
+  payinTxHash?: string;
 };
 
 export type SwapFeatureFlags = {
