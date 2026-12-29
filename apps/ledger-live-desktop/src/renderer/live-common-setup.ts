@@ -1,5 +1,6 @@
 import "./live-common-setup-renderer";
 import "~/live-common-set-supported-currencies";
+import "./families";
 
 import { registerTransportModule } from "@ledgerhq/live-common/hw/index";
 import { getEnv } from "@shared/env";

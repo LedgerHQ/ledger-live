@@ -11,10 +11,11 @@ const register = async (getCardanoKeychainObservableRange?: () => number) => {
 
   registerAllCoins({ getCardanoKeychainObservableRange });
 
+  const loaders = jest.mocked(registerCoinModules).mock.calls[0][0];
   const registered = new Map<string, CoinModuleLoader>(
-    jest.mocked(registerCoinModules).mock.calls[0][0].map(loader => [loader.family, loader]),
+    loaders.map(loader => [loader.family, loader]),
   );
-  return { registerCoinModules, coinModuleLoaders, createSetup, registered };
+  return { registerCoinModules, coinModuleLoaders, createSetup, loaders, registered };
 };
 
 describe("registerAllCoins", () => {
@@ -23,11 +24,11 @@ describe("registerAllCoins", () => {
     jest.clearAllMocks();
   });
 
-  it("registers every family and its coins in one call", async () => {
-    const { registerCoinModules, coinModuleLoaders, registered } = await register();
+  it("registers one loader per family and its coins in one call", async () => {
+    const { registerCoinModules, coinModuleLoaders, loaders } = await register();
 
     expect(registerCoinModules).toHaveBeenCalledTimes(1);
-    expect([...registered.values()].map(l => [l.family, l.supportedCoins])).toEqual(
+    expect(loaders.map(l => [l.family, l.supportedCoins])).toEqual(
       coinModuleLoaders.map(l => [l.family, l.supportedCoins]),
     );
   });
