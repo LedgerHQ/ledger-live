@@ -2,7 +2,6 @@ import pages from "@e2e-mobile/pages/pages";
 import { swapSetup } from "@e2e-mobile/bridge/server";
 import { performSwapUntilQuoteSelectionStep } from "@e2e-mobile/flows/swap.flows";
 
-import { setEnv } from "@shared/env";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 
@@ -20,8 +19,9 @@ import BigNumber from "bignumber.js";
 
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
+import { disableAppBroadcast } from "@e2e-mobile/utils/ExclusiveLock";
 
-setEnv("DISABLE_TRANSACTION_BROADCAST", true);
+disableAppBroadcast();
 
 /**
  * Mirrors swap-live-app's remote-config decimal cap (currently defaults to 8), not a device
