@@ -926,7 +926,7 @@ jobs:
     name: "Test Mobile E2E (WDIO) > Slack Report"
     runs-on: ubuntu-22.04
     needs: [determine-builds, allure-report-android, allure-report-ios]
-    if: ${{ !cancelled() && (needs.allure-report-ios.outputs.finalStatus || needs.allure-report-android.outputs.finalStatus) }}
+    if: ${{ false }}
     env:
       SLACK_TOKEN: ${{ secrets.SLACK_BOT_USER_OAUTH_ACCESS_TOKEN }}
       REF: ${{ inputs.ref || github.ref_name }}
