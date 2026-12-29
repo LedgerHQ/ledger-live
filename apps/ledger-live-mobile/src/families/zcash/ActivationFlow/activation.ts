@@ -30,15 +30,14 @@ export function buildActivatedPrivateInfo(
     ufvk,
     birthday,
     shieldedAddress,
-    startSyncNow,
-  }: { ufvk: string; birthday: string; shieldedAddress: string | null; startSyncNow: boolean },
+  }: { ufvk: string; birthday: string; shieldedAddress: string | null },
 ): ZcashPrivateInfo {
   return {
     ...(existing ?? DEFAULT_ZCASH_PRIVATE_INFO),
     ufvk,
     birthday,
     shieldedAddress,
-    syncState: startSyncNow ? "ready" : "stopped",
+    syncState: "ready",
     lastSyncError: null,
   };
 }

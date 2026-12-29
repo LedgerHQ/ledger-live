@@ -38,7 +38,6 @@ export function useConfirmationViewModel({ navigation, route }: ConfirmationProp
               ufvk,
               birthday,
               shieldedAddress,
-              startSyncNow,
             }),
           }),
         }),

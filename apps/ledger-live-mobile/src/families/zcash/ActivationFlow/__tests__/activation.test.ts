@@ -53,7 +53,7 @@ describe("buildActivatedPrivateInfo", () => {
   const input = { ufvk: "uview1abc", birthday: "2026-12-21", shieldedAddress: "u1addr" };
 
   it("starts from the default private info when there is none", () => {
-    const info = buildActivatedPrivateInfo(undefined, { ...input, startSyncNow: true });
+    const info = buildActivatedPrivateInfo(undefined, input);
     expect(info).toEqual({
       ...DEFAULT_ZCASH_PRIVATE_INFO,
       ...input,
@@ -62,26 +62,17 @@ describe("buildActivatedPrivateInfo", () => {
     });
   });
 
-  it("writes ready when the sync starts now", () => {
-    expect(buildActivatedPrivateInfo(undefined, { ...input, startSyncNow: true }).syncState).toBe(
-      "ready",
-    );
-  });
-
-  it("writes stopped with no sync error for later", () => {
+  it("writes ready and clears a previous sync error, as desktop does", () => {
     const info = buildActivatedPrivateInfo(
       { ...DEFAULT_ZCASH_PRIVATE_INFO, lastSyncError: "boom" },
-      { ...input, startSyncNow: false },
+      input,
     );
-    expect(info.syncState).toBe("stopped");
+    expect(info.syncState).toBe("ready");
     expect(info.lastSyncError).toBeNull();
   });
 
   it("keeps the other fields of the existing info", () => {
-    const info = buildActivatedPrivateInfo(
-      { ...DEFAULT_ZCASH_PRIVATE_INFO, progress: 42 },
-      { ...input, startSyncNow: false },
-    );
+    const info = buildActivatedPrivateInfo({ ...DEFAULT_ZCASH_PRIVATE_INFO, progress: 42 }, input);
     expect(info.progress).toBe(42);
   });
 });

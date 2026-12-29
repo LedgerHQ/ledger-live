@@ -50,12 +50,12 @@ describe("useConfirmationViewModel", () => {
     });
   });
 
-  it("writes stopped with no sync error for later", () => {
+  it("writes ready for later too, so the next sync picks the account up", () => {
     const { result } = renderHook(() => useConfirmationViewModel(props));
 
     act(() => result.current.onLater());
 
-    expect(dispatchedPrivateInfo()).toMatchObject({ syncState: "stopped", lastSyncError: null });
+    expect(dispatchedPrivateInfo()).toMatchObject({ syncState: "ready", lastSyncError: null });
   });
 
   it("tracks the booleans only", () => {

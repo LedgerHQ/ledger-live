@@ -136,7 +136,7 @@ describe("Zcash activation flow on the real navigator", () => {
       expect(privateInfoOf(store)).toMatchObject({
         ufvk: UFVK,
         shieldedAddress: SHIELDED_ADDRESS,
-        syncState: "stopped",
+        syncState: "ready",
         lastSyncError: null,
       }),
     );

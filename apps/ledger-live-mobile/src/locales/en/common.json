@@ -13939,8 +13939,7 @@
   "zcash": {
     "activation": {
       "entry": {
-        "button": "Enable private balance",
-        "startSync": "Start private sync"
+        "button": "Enable private balance"
       },
       "steps": {
         "birthday": "Birthday",
