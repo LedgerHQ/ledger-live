@@ -2,6 +2,7 @@ import { getErrorName as resolveErrorName } from "@ledgerhq/live-common/exchange
 import { track } from "@shared/analytics";
 import { WalletCliDeviceError } from "../device/wallet-cli-device-error";
 import { getCliProcessExitCode } from "../cli-process-exit-error";
+import { splitArgv } from "../shared/invocation-argv";
 import { parseCommand } from "../shared/parse-command";
 
 const HELP = "Help";
@@ -37,9 +38,7 @@ function trackCommandInvoked(command: string, argv: string[]): void {
     page: command,
     command,
     dryRun: argv.includes("--dry-run"),
-    flagsUsed: argv
-      .filter(a => a.startsWith("--") && a !== "--")
-      .map(a => a.slice(2).split("=")[0]),
+    flagsUsed: argv.filter(a => a.startsWith("--")).map(a => a.slice(2).split("=")[0]),
     ...detachedListenerProps(),
   });
 }
@@ -67,14 +66,15 @@ export async function withCommandLifecycleAnalytics(
   argv: string[],
   run: () => Promise<number>,
 ): Promise<number> {
-  const command = parseCommand(argv);
+  const { own } = splitArgv(argv);
+  const command = parseCommand(own);
 
-  if (isHelpRequested(argv)) {
+  if (isHelpRequested(own)) {
     trackHelpViewed(command ? { command } : {});
   }
 
   const startedAt = Date.now();
-  if (command) trackCommandInvoked(command, argv);
+  if (command) trackCommandInvoked(command, own);
 
   let exitCode = 0;
   let failure: unknown;

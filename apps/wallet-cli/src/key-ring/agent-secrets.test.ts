@@ -1,9 +1,11 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { resetTestSeams } from "../shared/test-seam";
 import {
   AgentSecretsFixture,
+  apiKeyPayload,
   cloudSyncDocument,
+  loginPayload,
   PROFILE_ID,
   SECRET_VALUE,
   sectionPath,
@@ -11,7 +13,14 @@ import {
 import { redirectHttpTo } from "../testing/cli-runner";
 import { InMemoryKeychain } from "../testing/in-memory-keychain";
 import { pointStateHomeAt } from "../testing/state-home";
-import { discoverSections, listAgentSecrets, readSectionKey } from "./agent-secrets";
+import {
+  _setTestResolveAgentSecrets,
+  discoverSections,
+  listAgentSecrets,
+  readSectionKey,
+  resolveAgentSecrets,
+  type AgentSecretSelector,
+} from "./agent-secrets";
 import { _setTestKeychain } from "./keychain-entry";
 
 let fixture: AgentSecretsFixture;
@@ -151,5 +160,88 @@ describe("reading secrets", () => {
     expect(Bun.inspect(error)).toContain("could not be read");
     expect(Bun.inspect(error)).not.toContain(SECRET_VALUE);
     expect((error as Error).cause).toBeUndefined();
+  });
+
+  const failure = (selector: AgentSecretSelector, profileId = PROFILE_ID) =>
+    expect(resolveAgentSecrets(profileId, [selector])).rejects;
+
+  it("explains why a secret cannot be used", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    await fixture.grant("2", loginPayload("2", "GitHub"));
+    await fixture.grant("3", loginPayload("3", "Note", { type: "note" }));
+    await failure({ name: "github" }).toThrow(/named "github"\.$/);
+
+    await fixture.grant("4");
+    await fixture.grant("5", loginPayload("5", ""));
+
+    await failure({ name: "GitHub" }).toThrow(/ids: 1, 2/);
+    await failure({ name: "Note" }).toThrow(/type "note"/);
+    await failure({ name: "github" }).toThrow(/named "github".*ids: 4, 5/);
+    await failure({ id: "4" }).toThrow("Secret 4 is missing");
+    await failure({ id: "5" }).toThrow("Secret 5 is unreadable");
+    await failure({ name: "GitHub" }, "nobody").toThrow(/named "nobody"/);
+  });
+
+  it("strips control characters from an unsupported type", async () => {
+    await fixture.grant("1", loginPayload("1", "Card", { type: "ca\u001b[2Jrd" }));
+
+    await failure({ name: "Card" }).toThrow('type "ca[2Jrd"');
+  });
+
+  it("resolves the password or value bytes of each selected secret, in order, from one load", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    const expiringKey = { value: "v2", expiresOn: "2027-03-31" };
+    await fixture.grant("2", apiKeyPayload("2", "Stripe", { data: expiringKey }));
+
+    const values = await resolveAgentSecrets(PROFILE_ID, [{ name: "Stripe" }, { id: "1" }]);
+
+    expect(values).toEqual([
+      { value: new TextEncoder().encode("v2"), expiresOn: "2027-03-31" },
+      { value: new TextEncoder().encode(SECRET_VALUE) },
+    ]);
+    expect(fixture.requests.map(url => url.pathname)).toEqual([
+      "/v1/challenge",
+      "/v1/authenticate",
+      "/v1/trustchain/agent-root",
+      "/atomic/v1/agent-secrets",
+      "/atomic/v1/agent-secrets",
+    ]);
+  });
+
+  it("fetches only the secrets selected by id", async () => {
+    for (const id of ["1", "2", "3"]) await fixture.grant(id, loginPayload(id, `Login ${id}`));
+
+    await resolveAgentSecrets(PROFILE_ID, [{ id: "3" }, { id: "1" }]);
+
+    const paths = fixture.requests.flatMap(url => url.searchParams.get("path") ?? []);
+    expect(paths.toSorted()).toEqual([sectionPath("1"), sectionPath("3")]);
+  });
+
+  it("encodes no value when a later selector fails", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    const encode = spyOn(TextEncoder.prototype, "encode");
+    try {
+      await expect(
+        resolveAgentSecrets(PROFILE_ID, [{ name: "GitHub" }, { name: "missing" }]),
+      ).rejects.toThrow(/named "missing"/);
+      expect(encode).not.toHaveBeenCalledWith(SECRET_VALUE);
+    } finally {
+      encode.mockRestore();
+    }
+  });
+
+  it("lets a test replace the resolver", async () => {
+    _setTestResolveAgentSecrets(async (profileId, selectors) =>
+      selectors.map(selector => ({
+        value: new TextEncoder().encode(`${profileId}/${JSON.stringify(selector)}`),
+      })),
+    );
+    try {
+      expect(await resolveAgentSecrets("p", [{ name: "n" }])).toEqual([
+        { value: new TextEncoder().encode('p/{"name":"n"}') },
+      ]);
+    } finally {
+      _setTestResolveAgentSecrets(null);
+    }
   });
 });

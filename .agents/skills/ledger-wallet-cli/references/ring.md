@@ -2,9 +2,9 @@
 
 `ring` encrypts files and text with keys rooted in the human's Ledger. `ring init` provisions the ring once per machine through the Ledger Sync app on the device. After that, `encrypt` and `decrypt` run without the device: each `--key` name derives its own AES-256-GCM key (HKDF-SHA256 from the ring root), and every run calls the Ledger Key Ring backend to restore the ring, so the network is required. The ring is recoverable from the seed on any new machine.
 
-Exact flags: `pnpm --silent wallet-cli start ring <init|encrypt|decrypt|keys|destroy|secrets> --help`.
+Exact flags: `pnpm --silent wallet-cli start ring <init|encrypt|decrypt|keys|destroy|secrets|exec> --help`.
 
-`ring secrets` is separate from the rest: it lists what the human granted to an agent profile, with the agent's own key. It needs no `ring init` and no `WALLET_PASS`; see [Agent secrets](#agent-secrets).
+`ring secrets` and `ring exec` are separate from the rest: they read what the human granted to an agent profile, with the agent's own key. They need no `ring init` and no `WALLET_PASS`; see [Agent secrets](#agent-secrets).
 
 ## Password: WALLET_PASS from the OS keychain
 
@@ -66,14 +66,20 @@ The ring's keys derive from an encryption key that rotates whenever a member is 
 
 ## Agent secrets
 
-The human saves logins and API keys in the Agent Intent web app and grants each one to the agents they choose. An enrolled profile (agent-intent.md) lists what it was granted, without the device:
+The human saves logins and API keys in the Agent Intent web app and grants each one to the agents they choose. An enrolled profile (agent-intent.md) lists and uses what it was granted, without the device:
 
 ```bash
 pnpm --silent wallet-cli start ring secrets --profile <id> --output json
+pnpm --silent wallet-cli start ring exec --profile <id> --secret STRIPE_KEY=Stripe -- npm run deploy
 ```
 
 - `ring secrets` shows each secret's id, name, type and username or key name, never its value, and when an API key expires (`expires_on`) if the human set a date: tell them when it has passed. `missing` means that nothing is stored for the grant, `unreadable` that its data or key is damaged.
-- No command returns a value. If the human asks you to use a secret, say so; do not decrypt it another way.
+- **Use a secret only through `ring exec`**, with the command that needs it: nothing in wallet-cli prints a value or saves it to a file. `ring exec` puts the values in the environment of that one command, so they stay out of your transcript, the command line, shell history and files. `--secret NAME` sets the variable `NAME`; `--secret ENV_VAR=NAME` chooses another one; `--id ENV_VAR=ID` picks a secret by id when several share a name. Repeat both for more secrets. If one secret fails, the command does not start.
+- **`ring exec` only prevents accidental leaks.** The command can still read and print the values, and its output is not masked. Never run one that shows its environment (`env`, `printenv`, `set`, a debug mode) or puts the variable on another program's command line.
+- `ring exec` runs without a shell: for `$VAR`, a pipe or `&&`, pass a script. The installed `wallet-cli` exits with the command's own code, 127 when the command is not found and 126 when it cannot run; started through a package manager script, every failure becomes 1. A 1 with a wallet-cli error on stderr means that the command did not start. `WALLET_PASS` is not passed on.
+- To stop `ring exec`, send SIGTERM to its own process id. A signal to its whole process group reaches the command twice, and the second one can cut its cleanup short.
+- `ring exec` says on stderr when an API key has expired and still runs the command: tell the human.
+- When `ring exec` has to run outside the host sandbox, so does the command after `--`: say which command it is when you ask.
 - A secret that is not listed was not granted to this profile: ask the human to grant it in the web app.
 
 ## Errors
@@ -91,6 +97,8 @@ pnpm --silent wallet-cli start ring secrets --profile <id> --output json
 | `No input: provide --input FILE or pipe data to stdin` | no `-i` and nothing piped | pass `-i` or pipe the data |
 | `Remote teardown failed (network/backend). No local changes made` | destroy could not reach the backend | retry later |
 | `Agent secrets are not available yet` | the secret storage backend is not deployed | tell the human; retrying does not help |
-| status `missing` or `unreadable` in `ring secrets` | the secret was not saved completely, or its data is damaged | the human deletes it in the web app and adds it again |
+| `No granted secret is named` / `has the id` | wrong name, or the secret was not granted to this profile | compare with `ring secrets`, then ask the human to grant it |
+| `Several granted secrets match` | several secrets share the name | choose one with `--id` |
+| `is missing: it was granted but nothing is stored for it` / `is unreadable` | the secret was not saved completely, or its data is damaged | the human deletes it in the web app and adds it again |
 | `no longer has access to the Ledger Key Ring` | the human removed the agent | tell the human; enroll a new profile only when they ask |
 | `No confirmation received: stdin ended before "destroy" was typed` | `ring destroy` ran with no terminal to answer the prompt | hand the human the command to run in their own terminal |
