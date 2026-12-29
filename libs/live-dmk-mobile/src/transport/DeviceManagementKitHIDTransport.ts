@@ -1,4 +1,5 @@
 import {
+  type ConnectedDevice,
   DeviceDisconnectedBeforeSendingApdu,
   DeviceDisconnectedWhileSendingError,
   DeviceManagementKit,
@@ -25,6 +26,7 @@ export const tracer = new LocalTracer("live-dmk", { function: "DeviceManagementK
 export class DeviceManagementKitHIDTransport extends Transport {
   sessionId: string;
   dmk: DeviceManagementKit;
+  private connectedDevice: ConnectedDevice | undefined;
 
   constructor(dmk: DeviceManagementKit, sessionId: string) {
     super();
@@ -35,10 +37,10 @@ export class DeviceManagementKitHIDTransport extends Transport {
   }
 
   /**
-   * A DMK flow can open a session without publishing it in `activeDeviceSessionSubject`.
-   * `exchange` reads that subject, so a reused session that is not published yet is published
-   * there. Like the connection below, it falls back to the first USB device: a phone has one USB
-   * port.
+   * A DMK flow can open a session without publishing it in `activeDeviceSessionSubject`. A reused
+   * session that is not published yet is published there, so that `exchange` can adopt it after a
+   * reconnect. Like the connection below, it falls back to the first USB device: a phone has one
+   * USB port.
    */
   private static reuseConnectedSession(
     deviceId: string,
@@ -115,15 +117,45 @@ export class DeviceManagementKitHIDTransport extends Transport {
     }
   }
 
+  /**
+   * The session of this transport. When it is gone, the transport adopts the published USB session
+   * only if it has the same device id: being published does not prove it is the same Ledger.
+   * Otherwise the job ends, and the user connects again.
+   */
+  private resolveSessionId(): string | null {
+    const connectedDevices = this.dmk.listConnectedDevices();
+    const ownDevice = connectedDevices.find(device => device.sessionId === this.sessionId);
+    if (ownDevice) {
+      this.connectedDevice = ownDevice;
+      return this.sessionId;
+    }
+
+    const publishedSessionId = activeDeviceSessionSubject.value?.transport.sessionId;
+    const publishedDevice = connectedDevices.find(
+      device => device.sessionId === publishedSessionId,
+    );
+    if (!publishedDevice || publishedDevice.id !== this.connectedDevice?.id) {
+      return null;
+    }
+
+    tracer.trace("[exchange] adopting the new USB session of the same device", {
+      staleSessionId: this.sessionId,
+      sessionId: publishedDevice.sessionId,
+    });
+    this.sessionId = publishedDevice.sessionId;
+    this.connectedDevice = publishedDevice;
+    return this.sessionId;
+  }
+
   async exchange(apdu: Buffer, { abortTimeoutMs }: { abortTimeoutMs?: number } = {}) {
-    const activeSessionId = activeDeviceSessionSubject.value?.transport.sessionId;
-    if (!activeSessionId) {
+    const sessionId = this.resolveSessionId();
+    if (!sessionId) {
       throw new DisconnectedDevice();
     }
 
     return await this.dmk
       .sendApdu({
-        sessionId: activeSessionId,
+        sessionId,
         apdu: new Uint8Array(apdu),
         abortTimeout: abortTimeoutMs,
       })
@@ -156,7 +188,9 @@ export class DeviceManagementKitHIDTransport extends Transport {
           this.tracer.trace(
             "[DMKTransport] [listenToDisconnect] Device disconnected, closing transport",
           );
-          activeDeviceSessionSubject.next(null);
+          if (activeDeviceSessionSubject.value?.transport === this) {
+            activeDeviceSessionSubject.next(null);
+          }
           this.emit("disconnect");
         }
       },
