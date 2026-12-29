@@ -13,6 +13,8 @@ description: Trigger the on-demand production build workflows on LedgerHQ/ledger
 - The branch you want to build is passed as **inputs**, not `--ref`: `-f repo=LedgerHQ/ledger-live -f ref=<branch>`. The workflow checks out `inputs.ref` from `inputs.repo`. `--ref` (if given) would select the *ledger-live-build* ref and should be left at default (`main`).
 - `gh` must run **outside the sandbox** (`dangerouslyDisableSandbox: true`).
 
+The desktop build here is unsigned. To test a packaging or signing change, use [test-packaging-changes](../test-packaging-changes/SKILL.md).
+
 ## 1. Scope by context — only build what the diff impacts
 
 Builds are slow and expensive (especially desktop = macOS + Linux + Windows). Study the PR diff / branch changes and dispatch only the relevant surfaces:
