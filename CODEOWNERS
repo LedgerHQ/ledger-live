@@ -438,14 +438,14 @@ libs/exchange-module/                                                        @le
 /tests/dummy-ptx-app/                                                        @ledgerhq/trading
 libs/ledgerjs/packages/hw-app-exchange/                                      @ledgerhq/trading
 libs/ledger-services/cal/src/partners/                                       @ledgerhq/trading
-libs/types-live/src/swap.ts                                                  @ledgerhq/trading @ledgerhq/earn
+libs/types-live/src/swap.ts                                                  @ledgerhq/trading
 apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/buy.handler.ts @ledgerhq/trading
 apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/swap.handler.ts @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-mobile/src/mvvm/features/Card/                              @ledgerhq/trading
 apps/ledger-live-desktop/src/mvvm/features/Card/                             @ledgerhq/trading
 apps/ledger-live-mobile/src/mvvm/features/Predictions/                       @ledgerhq/trading
 apps/ledger-live-desktop/src/mvvm/features/Predictions/                      @ledgerhq/trading
-apps/ledger-live-mobile/src/mvvm/features/Swap/                              @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/Swap/                              @ledgerhq/trading
 apps/ledger-live-desktop/src/mvvm/features/PtxInfoDialog/                    @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/ActionConfirmationDialog/         @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/LiveAppModal/                     @ledgerhq/trading @ledgerhq/earn
@@ -498,7 +498,7 @@ apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/__tests__/useEar
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/components/SwapTransactionStatusView.tsx @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/components/SwapTransactionStatusView.tsx @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-mobile/src/screens/PTX/Earn/                                @ledgerhq/earn
-apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/swapTransactionStatusDialog.ts @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/swapTransactionStatusDialog.ts @ledgerhq/trading
 
 # wallet-cli
 apps/wallet-cli/                                                              @ledgerhq/agentic-core
