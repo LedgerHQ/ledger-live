@@ -49,7 +49,8 @@ export function saveSwapToHistory(accounts: AccountLike[], dispatch: Dispatch) {
     const fromAccount = accounts.find(acc => acc.id === fromId);
     const toAccount = accounts.find(acc => acc.id === toId);
     if (!fromAccount || !toAccount) {
-      return Promise.reject(new Error(`accountId ${fromId} unknown`));
+      const unknownAccountId = fromAccount ? swap.toAccountId : swap.fromAccountId;
+      throw new Error(`accountId ${unknownAccountId} unknown`);
     }
     const accountId =
       fromAccount.type === "TokenAccount" ? getParentAccount(fromAccount, accounts).id : fromId;
