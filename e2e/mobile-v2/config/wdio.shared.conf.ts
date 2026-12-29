@@ -15,6 +15,7 @@ import {
 } from "@e2e-mobile/utils/AppiumDrivers";
 
 import { AllureReportingService } from "@e2e-mobile/services/AllureReportingService";
+import { keepSystemLog, reportSplashReveal } from "@e2e-mobile/utils/SplashDiagnostics";
 
 import type { ActiveAppInfo } from "webdriverio";
 
@@ -253,6 +254,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {object}         browser      instance of created browser/device session
    */
   before: async function (capabilities, specs, browser) {
+    if (driver.isAndroid) await keepSystemLog();
     driver.addCommand(
       "getAppIdentifier",
       async function (this: WebdriverIO.Browser): Promise<string> {
@@ -332,6 +334,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<String>} specs List of spec file paths that ran
    */
   after: async function (result, capabilities, specs) {
+    if (driver.isAndroid) await reportSplashReveal();
     await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
   },
   /**
