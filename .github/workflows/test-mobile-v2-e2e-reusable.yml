@@ -161,7 +161,7 @@ on:
         description: "Android E2E runner label"
         required: false
         type: string
-        default: "ledger-wallet-8cpu-github-public-cached"
+        default: ""
       disable_nx_cache:
         description: "Skip Nx cache for build steps"
         required: false
