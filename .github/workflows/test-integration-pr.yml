@@ -3,9 +3,6 @@ name: "[Common] - Integration - PR"
 on:
   pull_request:
 
-concurrency:
-  group: ci-integration-${{ github.ref }}
-
 permissions:
   contents: read
 
@@ -15,12 +12,31 @@ jobs:
       is-affected: ${{ steps.affected.outputs.is-affected }}
       paths: ${{ steps.affected.outputs.paths }}
       coins: ${{ steps.affected.outputs.coins }}
+      chains: ${{ steps.chains.outputs.chains }}
     runs-on: ubuntu-22.04
     permissions:
+      contents: read
       pull-requests: read
     steps:
       - uses: LedgerHQ/ledger-live/tools/actions/composites/live-common-affected@develop
         id: affected
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: libs/coin-tester-modules
+      - name: List the affected coin testers
+        id: chains
+        env:
+          AFFECTED_PATHS: ${{ steps.affected.outputs.paths }}
+        run: |
+          testers=$(ls libs/coin-tester-modules | sed -n 's/^coin-tester-//p')
+          if grep -qE "(^|/| )coin-tester(/| |$)" <<<"$AFFECTED_PATHS"; then
+            affected=$testers
+          else
+            affected=$(for tester in $testers; do
+              if grep -qw "$tester" <<<"$AFFECTED_PATHS"; then echo "$tester"; fi
+            done)
+          fi
+          echo "chains=$(jq -Rnc '[inputs | select(. != "")]' <<<"$affected")" | tee -a "$GITHUB_OUTPUT"
 
   integration-tests:
     name: "Integration Tests"
@@ -29,6 +45,8 @@ jobs:
       contents: read
     needs: is-affected
     if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
+    concurrency:
+      group: ci-integration-${{ github.ref }}
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
       FORCE_COLOR: 3
@@ -89,3 +107,42 @@ jobs:
         with:
           name: logs.txt
           path: logs.txt
+
+  coin-modules:
+    name: "Coin modules"
+    needs: is-affected
+    if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/test-coin-modules-integ.yml
+    with:
+      coins: ${{ needs.is-affected.outputs.coins }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+
+  coin-tester:
+    name: "Coin Tester"
+    needs: is-affected
+    if: ${{ needs.is-affected.outputs.chains != '[]' }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    uses: ./.github/workflows/test-coin-tester.yml
+    with:
+      chains: ${{ needs.is-affected.outputs.chains }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      COIN_SANDBOX_DEPLOY_KEY: ${{ secrets.COIN_SANDBOX_DEPLOY_KEY }}
+      NX_KEY: ${{ secrets.NX_KEY }}
