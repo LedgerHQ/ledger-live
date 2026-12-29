@@ -1,4 +1,4 @@
-name: "[Common] - Integration - PR"
+name: "[Coin] - Integration - PR"
 
 on:
   pull_request:
