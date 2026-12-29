@@ -35,21 +35,18 @@ export function useSetupViewModel({
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
   const productName = deviceModel.productName || device.modelId;
-  const closeSheet = () => checks?.onCloseSheet();
-  const quitAfterClosingError = () => {
-    closeSheet();
-    onQuit?.();
-  };
+  // Closing a check error must not pause the checks: a paused check does not restart by itself.
+  const askToLeave = () => onQuit?.();
   const { allowSheet: _allowSheet, ...errorDrawers } = useChecksErrorDrawers({
     device,
     state: checks?.state ?? null,
     error: checks?.error ?? null,
     onRetry: () => checks?.onRetry(),
-    onCloseSheet: closeSheet,
-    onErrorCancel: quitAfterClosingError,
+    onCloseSheet: () => {},
+    onErrorCancel: askToLeave,
     onSkipFirmwareCheck: checks?.onSkipFirmwareCheck,
-    onAllowDismiss: () => onQuit?.(),
-    onNotGenuineClose: closeSheet,
+    onAllowDismiss: askToLeave,
+    onNotGenuineClose: askToLeave,
     onOpenExperimentalSettings,
     funnelProps,
     suspendSheets,
@@ -96,23 +93,6 @@ export function useSetupViewModel({
     },
     closeLabel: copy.closeLabel,
     onAskLeave: onQuit,
-    ...(checksIdle && !pausedNotGenuine
-      ? {
-          startLabel: copy.startLabel,
-          onStart: () => {
-            if (funnelProps) {
-              trackOnboardingClick(onboardingButtons.initiateGenuineCheck, funnelProps);
-            }
-            checks.onStart();
-          },
-        }
-      : {}),
-    ...(pausedNotGenuine
-      ? {
-          supportLabel: copy.supportLabel,
-          onContactSupport: errorDrawers.notGenuineDrawer.onContactSupport,
-        }
-      : {}),
     ...errorDrawers,
     unsupportedUpdate,
   };

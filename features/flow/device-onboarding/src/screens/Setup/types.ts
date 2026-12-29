@@ -65,8 +65,4 @@ export type SetupViewProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpd
     stepper: SetupStepperProps;
     closeLabel: string;
     onAskLeave?: () => void;
-    startLabel?: string;
-    onStart?: () => void;
-    supportLabel?: string;
-    onContactSupport?: () => void;
   }>;

@@ -8,8 +8,6 @@ export function useSetupCopy() {
     () => ({
       title: t("deviceOnboarding.setup.title"),
       closeLabel: t("deviceOnboarding.checks.close"),
-      startLabel: t("deviceOnboarding.checks.idle.cta"),
-      supportLabel: t("earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta"),
     }),
     [t],
   );

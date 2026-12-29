@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
+import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@shared/ui-glow/native";
@@ -22,10 +22,6 @@ export function SetupView({
   stepper,
   closeLabel,
   onAskLeave,
-  startLabel,
-  onStart,
-  supportLabel,
-  onContactSupport,
   unsupportedUpdate,
   errorDrawer,
   notGenuineDrawer,
@@ -70,22 +66,6 @@ export function SetupView({
         lx={{ gap: "s16", paddingHorizontal: "s16", paddingTop: "s16" }}
         style={{ paddingBottom: bottomInset + 24 }}
       >
-        {startLabel && onStart ? (
-          <Button appearance="base" size="lg" isFull testID={setupTestIds.start} onPress={onStart}>
-            {startLabel}
-          </Button>
-        ) : null}
-        {supportLabel && onContactSupport ? (
-          <Button
-            appearance="base"
-            size="lg"
-            isFull
-            testID={setupTestIds.contactSupport}
-            onPress={onContactSupport}
-          >
-            {supportLabel}
-          </Button>
-        ) : null}
         <SetupInfo
           card={infoCard}
           suspendSheets={suspendInfoSheet}
