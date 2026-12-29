@@ -4,6 +4,7 @@ import { navigationRef } from "~/rootnavigation";
 import { paramsTrackingPredicate, viewTrackingPredicate } from "~/datadog";
 import { logStartupEvent, type StartupEvent, startupEvents } from "./logStartupTime";
 import { getStartupTimeBase, resolveStartupEvents, STARTUP_EVENTS } from "./resolveStartupEvents";
+import { tagApplicationLaunchView } from "./tagApplicationLaunchView";
 import { writeStartupToDeviceLog } from "./writeStartupToDeviceLog";
 import mmkvStorageWrapper, { type MMKVMonitoredRead } from "../storage/mmkvStorageWrapper";
 
@@ -33,6 +34,7 @@ export async function logLastStartupEvents(eventName: LastStartupEvent): Promise
   if (!alreadyLogged.has(eventName) && otherStartupEvents.every(e => alreadyLogged.has(e))) {
     try {
       writeStartupToDeviceLog(eventName);
+      tagApplicationLaunchView();
       DdRumReactNavigationTracking.startTrackingViews(navigationRef.current, {
         paramsTrackingPredicate,
         viewTrackingPredicate,

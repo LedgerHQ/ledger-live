@@ -9,9 +9,10 @@ autolinking: the package ships a podspec (`SharedNativePerformance`) and an Andr
 
 ## Exports
 
-| Export                | Description                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `getProcessStartTime` | `() => number \| null` — Unix time in ms when the app process started, read once per process (sync) |
+| Export                | Description                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `getProcessStartTime` | `() => number \| null` — Unix time in ms when the app process started, read once per process (sync)            |
+| `getLaunchVisibility` | `() => LaunchVisibility \| null` — when the app was on screen since the launch, read once per process (sync)    |
 
 `getProcessStartTime` returns `null` when:
 
@@ -19,6 +20,17 @@ autolinking: the package ships a podspec (`SharedNativePerformance`) and an Andr
   started for a push or a broadcast),
 - the value was already read in this process (a JS-only restart, for example `RNRestart`),
 - the native module is not linked (for example in tests).
+
+`getLaunchVisibility` is Android only. It measures from the same launch request as the process
+start time, until the first read, and returns:
+
+| Field          | Description                                                                         |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `shownAfterMs` | ms from the launch request to the first screen of the app, `null` if none was shown |
+| `backgroundMs` | ms spent in the background after the first screen was shown                         |
+| `isVisible`    | whether a screen of the app is shown now                                            |
+
+It returns `null` in the same cases as `getProcessStartTime`, and on iOS.
 
 A native failure is thrown to the caller.
 
@@ -37,7 +49,7 @@ AppStartupModule.recordLaunch(application)
 // MainApplication.kt, first line of onCreate
 import com.ledger.nativeperformance.AppStartupModule
 
-AppStartupModule.recordLaunch()
+AppStartupModule.recordLaunch(this)
 ```
 
 | Platform | Source of the process start time                                                                         |
@@ -55,5 +67,5 @@ const processStartTime = getProcessStartTime();
 
 ## Testing
 
-Without the native module, `getProcessStartTime()` returns `null`. Tests that need a value should
-`jest.mock("@shared/native-performance")`.
+Without the native module, `getProcessStartTime()` and `getLaunchVisibility()` return `null`. Tests
+that need a value should `jest.mock("@shared/native-performance")`.
