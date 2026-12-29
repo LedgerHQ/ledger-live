@@ -16,6 +16,7 @@ import {
   getRent,
   getRentHold,
   holdRent,
+  markRentSubmitted,
   persistRents,
   resetRentsForTests,
   setSignedTransfer,
@@ -1914,6 +1915,28 @@ describe("after the payment was sent", () => {
       }
     },
   );
+
+  it("doesn't judge this payment by a newer rent on the same account", async () => {
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN),
+      readRentSettlement,
+    });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    const held = getRentHold(MAIN_ACCOUNT_ID);
+    if (!held) throw new Error("no hold");
+    settleRent("txA");
+    await holdRent({ ...held, rent: { ...held.rent, paymentTxId: "txB" } });
+    markRentSubmitted("txB");
+
+    readRentSettlement.mockResolvedValue("paymentFailed");
+    await retry({ result, ...hook });
+
+    expect(result.current.state.failureKind).not.toBe(SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED);
+    expect(result.current.state.failureKind).not.toBe(SPONSORED_FAILURE_KIND.PAYMENT_FAILED);
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txB");
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+  });
 
   it("gives up sooner on a payment whose upload failed, and says why", async () => {
     const uploadError = new Error("upload boom");

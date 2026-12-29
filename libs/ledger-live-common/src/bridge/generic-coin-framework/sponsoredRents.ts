@@ -348,9 +348,11 @@ export async function refreshRentHold(
   seam: SponsoredCoinApi,
   mainAccountId: AccountId,
   onPaymentFailed?: (paymentTxId: string) => void,
+  onlyPaymentTxId?: string,
 ): Promise<RentHoldRefresh | null> {
   const held = getRentHold(mainAccountId);
   if (!held || held.submitting) return null;
+  if (onlyPaymentTxId !== undefined && held.rent.paymentTxId !== onlyPaymentTxId) return null;
   const { paymentTxId } = held.rent;
   const payment = await readRent(seam, paymentTxId).then(
     state => state.payment,

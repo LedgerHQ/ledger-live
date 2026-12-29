@@ -793,13 +793,16 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
           if (!seam || !paymentTxId || !mainAccountId || isStale()) return;
           const seenPaid = failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED;
           // Releases on the same answers as the idle check, and frees the balance as it does.
-          // An unreadable order leaves the delivery to answer.
-          const refresh = await refreshRentHold(seam, mainAccountId, releasePendingOperation).catch(
-            error => {
-              log(LOG_TYPE, "rent hold check failed", { error });
-              return null;
-            },
-          );
+          // Another rent on the account, or an unreadable order, leaves the delivery to answer.
+          const refresh = await refreshRentHold(
+            seam,
+            mainAccountId,
+            releasePendingOperation,
+            paymentTxId,
+          ).catch(error => {
+            log(LOG_TYPE, "rent hold check failed", { error });
+            return null;
+          });
           if (isStale()) return;
           const settlement = refresh?.settlement ?? null;
           if (settlement === "paymentFailed") {
