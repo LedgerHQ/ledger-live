@@ -15,7 +15,7 @@ Paths are relative to `apps/ledger-live-mobile/`. A change counts when it **excl
 | --- | --- | --- |
 | Android | `minSdkVersion` raised | `android/build.gradle` |
 | Android | ABI removed from `reactNativeArchitectures` | `android/gradle.properties` |
-| Android | `uses-feature` with `required="true"` added | `android/app/src/main/AndroidManifest.xml` |
+| Android | `uses-feature` becomes required: added without `required="false"`, or changed to `true` | `android/app/src/main/AndroidManifest.xml` |
 | iOS | deployment target raised | `ios/Podfile`, `ios/ledgerlivemobile.xcodeproj/project.pbxproj` |
 | iOS | `UIRequiredDeviceCapabilities` entry added | `ios/ledgerlivemobile/Info.plist` |
 | iOS | device removed from `TARGETED_DEVICE_FAMILY` | `ios/ledgerlivemobile.xcodeproj/project.pbxproj` |
