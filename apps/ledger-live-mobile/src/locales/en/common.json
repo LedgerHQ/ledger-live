@@ -9821,6 +9821,10 @@
       "notEnoughBonded": "Not enough bonded"
     },
     "nomination": {
+      "viewAddress": "View address",
+      "nominateUnavailable": "You cannot nominate with this account yet.",
+      "externalControllerText": "This stash account is controlled by {{address}}. Set it as its own controller to stake with Ledger Wallet.",
+      "externalStashText": "This account controls the stash account {{address}}. Set that account as its own controller to stake.",
       "emptyState": {
         "title": "Earn rewards",
         "description": "You can earn rewards by bonding assets and then nominating your validator(s).",
@@ -9860,6 +9864,7 @@
       "hideAllUnlockings": "Hide unbonding amounts"
     },
     "unlockings": {
+      "withdrawPending": "A withdrawal is still pending confirmation.",
       "header": "Unbonding",
       "withdrawUnbonded": "Withdraw Unbonded",
       "rebond": "Rebond"
@@ -10613,6 +10618,8 @@
     }
   },
   "delegation": {
+    "amount": "Amount",
+    "completionDate": "Completion date",
     "overdelegated": "Overdelegated",
     "delegationSendWarnDesc": "The amount to be sent will be deducted from your delegated account.",
     "delegationReceiveWarnDesc": "The amount received in a delegated account will be added to the total staked amount. Choose another account if you want to avoid this.",
