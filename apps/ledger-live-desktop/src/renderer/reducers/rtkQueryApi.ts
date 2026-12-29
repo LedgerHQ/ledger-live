@@ -61,7 +61,9 @@ export const createApiServices = ({ agentIntentBffUrl }: ApiServicesConfig) =>
     swapService(() => ({ getSwapApiBaseUrl: () => getEnv("SWAP_API_BASE") })),
   ]);
 
-const apiServices = createApiServices({ agentIntentBffUrl: "" });
+const { reducers: apiServicesReducers, middlewares: apiServicesMiddlewares } = createApiServices({
+  agentIntentBffUrl: "",
+});
 
 const APIs = {
   [aleoApi.reducerPath]: aleoApi,
@@ -84,18 +86,19 @@ type ExtractAPIReducers<T> = {
   [K in keyof T]: T[K] extends RTKApi ? T[K]["reducer"] : never;
 };
 
-export type LLDRTKApiState = ExtractAPIState<typeof APIs> & ApiServicesState<typeof apiServices>;
+export type LLDRTKApiState = ExtractAPIState<typeof APIs> &
+  ApiServicesState<ReturnType<typeof createApiServices>>;
 
 export const lldRTKApiReducers = {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   ...(Object.fromEntries(
     lldRTKApis.map(api => [api.reducerPath, api.reducer]),
   ) as ExtractAPIReducers<typeof APIs>),
-  ...apiServices.reducers,
+  ...apiServicesReducers,
 };
 
 export function applyLldRTKApiMiddlewares<M extends Tuple<Middleware[]>>(middleware: M) {
   return lldRTKApis
     .reduce<Tuple<Middleware[]>>((applied, api) => applied.concat(api.middleware), middleware)
-    .concat(apiServices.middlewares);
+    .concat(apiServicesMiddlewares);
 }
