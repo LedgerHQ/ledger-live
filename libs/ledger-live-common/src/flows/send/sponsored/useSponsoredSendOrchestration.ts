@@ -773,9 +773,72 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
     dispatch({ type: "RESET" });
   }, []);
 
+  /** Asks whether the rent's order closed, then checks its delivery again from what was seen. */
+  const checkRentAgain = useCallback(
+    async (
+      seam: SponsoredCoinApi,
+      paymentTxId: string,
+      mainAccountId: AccountId,
+      isStale: () => boolean,
+      before: Readonly<{
+        failureKind: SponsoredFailureKind;
+        transferBlock: SponsoredTransferBlock | null;
+      }>,
+    ) => {
+      // Releases on the same answers as the idle check, and frees the balance as it does.
+      // Another rent on the account leaves the delivery to answer.
+      const refresh = await refreshRentHold(
+        seam,
+        mainAccountId,
+        releasePendingOperation,
+        paymentTxId,
+      );
+      if (isStale()) return;
+      const seenPaid =
+        before.failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED ||
+        refresh?.payment?.status === "paid";
+      const settlement = refresh?.settlement ?? null;
+      if (settlement === "paymentFailed") {
+        // Only a payment no read ever found was surely not charged: a failed one may cost a fee.
+        const neverLanded = !seenPaid && refresh?.payment?.status === "unknown";
+        const failure = neverLanded
+          ? {
+              kind: SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED,
+              error: new SponsoredPaymentNeverLandedError(),
+            }
+          : {
+              kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+              error: new SponsoredPaymentFailedError(),
+            };
+        dispatch({ type: "POLLING_FAILURE", failure });
+        return;
+      }
+      // A settled rent was paid: its energy may still be usable, else the refund is owed.
+      const earlier = {
+        paid: seenPaid || settlement === "settled",
+        block:
+          before.failureKind === SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED
+            ? before.transferBlock
+            : null,
+      };
+      const wait = await pollDelivery(seam, paymentTxId, null, isStale, earlier);
+      // Only an undelivered paid rent ends with its order: a delivered one keeps its energy.
+      if (settlement === "settled" && wait?.status === "undelivered" && !isStale()) {
+        dispatch({ type: "RENT_CLOSED" });
+      }
+    },
+    [pollDelivery, releasePendingOperation],
+  );
+
   const retry = useCallback(() => {
-    const { failureKind, paymentTxId, rentOrderRejection, transferBlock, rentClosed } =
-      stateRef.current;
+    const {
+      failureKind,
+      failureError,
+      paymentTxId,
+      rentOrderRejection,
+      transferBlock,
+      rentClosed,
+    } = stateRef.current;
     if (rentClosed && failureKind === SPONSORED_FAILURE_KIND.DELIVERY_FAILED) {
       reset();
       return;
@@ -791,44 +854,25 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         runExclusively(async isStale => {
           const seam = await getSeam();
           if (!seam || !paymentTxId || !mainAccountId || isStale()) return;
-          const seenPaid = failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED;
-          // Releases on the same answers as the idle check, and frees the balance as it does.
-          // Another rent on the account, or an unreadable order, leaves the delivery to answer.
-          const refresh = await refreshRentHold(
-            seam,
-            mainAccountId,
-            releasePendingOperation,
-            paymentTxId,
-          ).catch(error => {
-            log(LOG_TYPE, "rent hold check failed", { error });
-            return null;
-          });
-          if (isStale()) return;
-          const settlement = refresh?.settlement ?? null;
-          if (settlement === "paymentFailed") {
-            // Only a payment no read ever found was surely not charged: a failed one may cost a fee.
-            const neverLanded = !seenPaid && refresh?.payment?.status === "unknown";
-            const failure = neverLanded
-              ? {
-                  kind: SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED,
-                  error: new SponsoredPaymentNeverLandedError(),
-                }
-              : {
-                  kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
-                  error: new SponsoredPaymentFailedError(),
-                };
-            dispatch({ type: "POLLING_FAILURE", failure });
-            return;
-          }
-          // A settled rent was paid: its energy may still be usable, else the refund is owed.
-          const earlier = {
-            paid: seenPaid || settlement === "settled",
-            block: failureKind === SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED ? transferBlock : null,
-          };
-          const wait = await pollDelivery(seam, paymentTxId, null, isStale, earlier);
-          // Only an undelivered paid rent ends with its order: a delivered one keeps its energy.
-          if (settlement === "settled" && wait?.status === "undelivered" && !isStale()) {
-            dispatch({ type: "RENT_CLOSED" });
+          // Shows the check running: the order's state can take long to read on a slow node.
+          dispatch({ type: "POLLING_START" });
+          try {
+            await checkRentAgain(seam, paymentTxId, mainAccountId, isStale, {
+              failureKind,
+              transferBlock,
+            });
+          } catch (error) {
+            log(LOG_TYPE, "rent check failed", { error });
+            if (!isStale()) {
+              dispatch({
+                type: "POLLING_FAILURE",
+                failure: {
+                  kind: failureKind,
+                  error: failureError ?? new SponsoredPaymentUnconfirmedError(),
+                  block: transferBlock ?? undefined,
+                },
+              });
+            }
           }
         }).catch(error => log(LOG_TYPE, "rent check not started", { error }));
         return;
@@ -841,7 +885,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       dispatch({ type: "BIND", offer });
     }
     dispatch({ type: "RETRY" });
-  }, [getSeam, runExclusively, pollDelivery, reset, mainAccountId, releasePendingOperation]);
+  }, [getSeam, runExclusively, checkRentAgain, reset, mainAccountId]);
 
   // Unmount skips reset(): invalidate so an in-flight submit is dropped.
   useEffect(() => {

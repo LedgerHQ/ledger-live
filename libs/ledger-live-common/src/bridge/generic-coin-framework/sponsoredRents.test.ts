@@ -422,7 +422,10 @@ describe("refreshRentHold", () => {
     payRent();
     readRentSettlement.mockRejectedValue(new Error("node down"));
 
-    await expect(refreshRentHold(seam, "acc-1")).rejects.toThrow("node down");
+    await expect(refreshRentHold(seam, "acc-1")).resolves.toMatchObject({
+      settlement: null,
+      payment: { status: "paid" },
+    });
     expect(getRentHold("acc-1")).not.toBeNull();
   });
 });
