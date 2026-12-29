@@ -564,6 +564,7 @@ export function useDeviceOnboardingFlowHostViewModel(
         suspendSheets: screenSuspendSheets,
         connection,
         firmwareDeclined: run.snapshot?.context.firmware?.kind === "declined",
+        firmwareUpToDate: run.snapshot?.context.firmware?.kind === "upToDate",
         funnelProps,
         onQuit: activeOnQuit,
       },
