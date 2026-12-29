@@ -72,6 +72,7 @@ export type MessageData<P extends BridgePayloads = BridgePayloads> =
   | { type: "waitRemoteFlags"; id: string }
   | { type: "getEnvs"; id: string }
   | { type: "getPtxHandoff"; id: string }
+  | { type: "advanceClock"; id: string; payload: number }
   | { type: "navigate"; id: string; payload: string }
   | { type: "importSettings"; id: string; payload: P["settings"] }
   | {
