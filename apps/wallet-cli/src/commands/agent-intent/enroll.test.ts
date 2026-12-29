@@ -13,6 +13,7 @@ import { createCLI, defineCommand, defineGroup } from "@bunli/core";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CliProcessExitError } from "../../cli-process-exit-error";
 import { installOutputCapture } from "../../shared/ui";
 import { KeychainUnavailableError } from "../../key-ring/keychain-unavailable-error";
 import { failingKeychainProbe, overridePlatform } from "../../testing/os-keychain";
@@ -919,12 +920,77 @@ describe("agent-intent enroll", () => {
       authenticateOverride = () => Promise.reject(new Error("not a trustchain member"));
 
       await expect(runEnroll()).rejects.toThrow(
-        /did not complete \(Enrollment completion timed out\.\).*stays pending.*fresh enrollment/s,
+        /did not complete \(Enrollment completion timed out\. The approval arrived but could not be verified: not a trustchain member\).*stays pending.*fresh enrollment/s,
       );
+      expect(stderr.join("")).toMatch(
+        /arrived, but it failed verification and was not saved \(not a trustchain member\)\. Still waiting until/,
+      );
+      expect(stderr.join("")).not.toContain("allowlist");
       expect(storedProfile).toMatchObject({ profileId: "test-agent" });
       expect(storedProfile?.trustchainId).toBeUndefined();
       expect(storedProfile?.accountAccess).toBeUndefined();
       expect(hostClosed).toBe(true);
+    });
+
+    describe("when a blocked host stops the check of an approval", () => {
+      const blockedHost = Object.assign(
+        new Error("keycloak-challenge authentication request failed with HTTP 403: blocked"),
+        { url: "https://global.api.prd.ledger.com/keycloak/realms/x", status: 403 },
+      );
+      const hint =
+        "The request to global.api.prd.ledger.com was refused (HTTP 403). If wallet-cli runs in a " +
+        "sandbox, allow global.api.prd.ledger.com in its network allowlist.";
+
+      beforeEach(() => {
+        authenticateOverride = () => Promise.reject(blockedHost);
+      });
+
+      it("names the host and the next step on stderr while it keeps waiting", async () => {
+        let stderrWhileWaiting = "";
+        hostWait = async input => {
+          await input.authenticate(makeCompletion()).catch(() => {});
+          stderrWhileWaiting = stderr.join("");
+          authenticateOverride = () => Promise.resolve();
+          return relayDelivers(input);
+        };
+
+        await runEnroll();
+
+        expect(stderrWhileWaiting).toContain(`HTTP 403: blocked). ${hint} Once that is fixed`);
+        expect(stderrWhileWaiting).toContain("retry the delivery on the enrollment page before");
+        expect(storedProfile).toMatchObject({ trustchainId: "app18-root" });
+      });
+
+      it("reports it in json mode as an event, then in the final error", async () => {
+        await expect(runEnroll({ output: "json" })).rejects.toBeInstanceOf(CliProcessExitError);
+
+        const [pending, unverified, failure, ...rest] = stdout
+          .join("")
+          .trim()
+          .split("\n")
+          .map(line => JSON.parse(line));
+        expect(rest).toEqual([]);
+        expect(pending).toMatchObject({ type: "enrollment-pending" });
+        expect(unverified).toEqual({
+          type: "enrollment-unverified",
+          command: "agent-intent enroll",
+          network: "all",
+          profileId: "test-agent",
+          expiresAt: pending.expiresAt,
+          message: blockedHost.message,
+          host: "global.api.prd.ledger.com",
+          hint,
+        });
+        expect(failure).toMatchObject({
+          ok: false,
+          error: {
+            message: expect.stringContaining(blockedHost.message),
+            host: "global.api.prd.ledger.com",
+            hint,
+          },
+        });
+        expect(stderr.join("")).toContain(hint);
+      });
     });
 
     it("rejects a completion for another environment through the real completion check", async () => {

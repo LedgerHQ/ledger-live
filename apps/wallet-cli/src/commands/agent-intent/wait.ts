@@ -17,9 +17,15 @@ import {
   LISTENER_STARTING_MAX_MS,
   PendingLineSchema,
   readLogJsonLines,
+  UnverifiedLineSchema,
 } from "../../agent-intent/detach";
 import { readLiveLockHolderPid } from "../../shared/file-lock";
-import { CodedCommandError, createCommandOutput, type CommandOutput } from "../../output";
+import {
+  CodedCommandError,
+  createCommandOutput,
+  type CommandOutput,
+  type UnverifiedApproval,
+} from "../../output";
 
 const POLL_INTERVAL_MS = 2_000;
 /** The SDK fails the relay at the link's expiry, so a pid still in the lock this long after it is
@@ -46,21 +52,26 @@ function lastErrorAfter(lines: Record<string, unknown>[], start: number) {
   return undefined;
 }
 
-/** The message of the last error envelope the listener logged after the current enrollment's
- * pending line, if any. */
-function lastLoggedError(logPath: string, profile: AgentIntentProfileMeta): string | undefined {
-  const lines = readLogJsonLines(logPath);
-  const start = lines.findIndex(line => currentPendingLine(line, profile));
-  return start === -1 ? undefined : lastErrorAfter(lines, start)?.message;
+function lastUnverifiedApproval(lines: Record<string, unknown>[]): UnverifiedApproval | undefined {
+  const last = lines.map(line => UnverifiedLineSchema.safeParse(line).data).findLast(Boolean);
+  return last && { message: last.message, host: last.host, hint: last.hint };
 }
 
-/** The enrollment link from the listener's log, while the log still has its pending line. */
-function loggedEnrollmentUrl(logPath: string, profile: AgentIntentProfileMeta): string | undefined {
-  for (const line of readLogJsonLines(logPath)) {
-    const pending = currentPendingLine(line, profile);
-    if (pending) return pending.enrollmentUrl;
-  }
-  return undefined;
+type LoggedEnrollment = {
+  enrollmentUrl?: string;
+  unverified?: UnverifiedApproval;
+  lastError?: { message: string; hint?: string };
+};
+
+function readLoggedEnrollment(logPath: string, profile: AgentIntentProfileMeta): LoggedEnrollment {
+  const lines = readLogJsonLines(logPath);
+  const start = lines.findIndex(line => currentPendingLine(line, profile));
+  if (start === -1) return {};
+  return {
+    enrollmentUrl: currentPendingLine(lines[start], profile)?.enrollmentUrl,
+    unverified: lastUnverifiedApproval(lines.slice(start)),
+    lastError: lastErrorAfter(lines, start),
+  };
 }
 
 /** How long ago the lock was taken: its token is written once, on acquire. A lock released
@@ -117,6 +128,10 @@ function checkMissingProfile(
   return undefined;
 }
 
+function hintSuffix({ hint }: { hint?: string }): string {
+  return hint === undefined ? "" : ` ${hint}`;
+}
+
 /** Fails when no listener can receive the approval any more. An expired link with a live listener
  * passes: a `persist` that started before expiry may still be finishing. */
 function assertListenerAlive(
@@ -124,6 +139,7 @@ function assertListenerAlive(
   status: ReturnType<typeof agentIntentProfileStatus>,
   listenerPid: number | undefined,
   logPath: string,
+  { unverified, lastError }: LoggedEnrollment,
 ): asserts listenerPid is number {
   if (listenerPid !== undefined) return;
   const { profileId } = profile;
@@ -131,16 +147,18 @@ function assertListenerAlive(
     throw new CodedCommandError(
       "enrollment_expired",
       `The enrollment link of profile "${profileId}" expired at ` +
-        `${profile.enrollmentExpiresAt} without an approval. Start a fresh enrollment with a ` +
-        "new --profile id.",
+        `${profile.enrollmentExpiresAt} ` +
+        (unverified
+          ? `before its approval could be verified (${unverified.message}).${hintSuffix(unverified)}`
+          : "without an approval.") +
+        " Start a fresh enrollment with a new --profile id.",
     );
   }
-  const lastError = lastLoggedError(logPath, profile);
   throw new CodedCommandError(
     "listener_exited",
     `The enrollment listener of profile "${profileId}" is no longer running, so the ` +
       "approval can no longer be received" +
-      (lastError === undefined ? "." : ` (last error: ${lastError}).`) +
+      (lastError ? ` (last error: ${lastError.message}).${hintSuffix(lastError)}` : ".") +
       ` Start a fresh enrollment with a new --profile id. Log: ${logPath}.`,
   );
 }
@@ -152,7 +170,7 @@ function checkProfile(
   listenerPid: number | undefined,
   deadline: number,
   logPath: string,
-  enrollmentUrl: string | undefined,
+  logged: LoggedEnrollment,
 ): number | undefined {
   const { profileId } = profile;
   const status = agentIntentProfileStatus(profile);
@@ -168,7 +186,8 @@ function checkProfile(
   }
   const pastGrace = Date.now() > Date.parse(profile.enrollmentExpiresAt) + LISTENER_EXPIRY_GRACE_MS;
   const livePid = pastGrace ? undefined : listenerPid;
-  assertListenerAlive(profile, status, livePid, logPath);
+  assertListenerAlive(profile, status, livePid, logPath, logged);
+  const { enrollmentUrl, unverified } = logged;
 
   // Capped at the expiry only while it is ahead; past it, --timeout applies as is.
   const end =
@@ -182,6 +201,7 @@ function checkProfile(
     keyStore: profile.keyStore,
     listenerPid: livePid,
     ...(enrollmentUrl === undefined ? {} : { enrollmentUrl }),
+    ...(unverified && { unverified }),
   });
   return undefined;
 }
@@ -204,12 +224,13 @@ export async function pollEnrollment(
     // once the lock reads dead, the session read below already shows anything it saved.
     const listenerPid = readLiveLockHolderPid(lockPath);
     const profile = (await Session.read()).getAgentIntentProfile(profileId);
-    const enrollmentUrl = profile && loggedEnrollmentUrl(logPath, profile);
+    const logged = profile ? readLoggedEnrollment(logPath, profile) : {};
+    const { enrollmentUrl } = logged;
     // A call that started before the listener logged its link hands the link over once it appears.
     startedWithLink ??= enrollmentUrl !== undefined;
     const linkDeadline = startedWithLink || enrollmentUrl === undefined ? deadline : Date.now();
     const waitMs = profile
-      ? checkProfile(out, profile, listenerPid, linkDeadline, logPath, enrollmentUrl)
+      ? checkProfile(out, profile, listenerPid, linkDeadline, logPath, logged)
       : checkMissingProfile(out, profileId, listenerPid, deadline);
     if (waitMs === undefined) return;
     await sleep(Math.min(intervalMs, waitMs));

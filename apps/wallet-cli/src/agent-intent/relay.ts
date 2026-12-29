@@ -8,7 +8,9 @@ import {
   type AgentKeycloakConfig,
 } from "@ledgerhq/agent-intent-sdk";
 import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
+import { errMessage } from "../shared/error-message";
 import { hasUrlCredentials } from "./profile-format";
+import { redactServiceText } from "./service-errors";
 
 const DURATION_RE = /^([1-9]\d*)([smhd])$/;
 const DURATION_UNITS_MS = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
@@ -102,6 +104,14 @@ export function keycloakOverride(
     : { keycloak: { ...AGENT_KEYCLOAK_ENVIRONMENTS[environment], baseUrl: keycloakBaseUrl } };
 }
 
+function withUnverifiedApproval(relayError: unknown, checkError: unknown): Error {
+  return new Error(
+    `${errMessage(relayError)} The approval arrived but could not be verified: ` +
+      redactServiceText(errMessage(checkError)),
+    { cause: checkError },
+  );
+}
+
 /**
  * Waits for the relayed completion; SIGINT/SIGTERM close the relay socket and abort the wait.
  * Resolves with the completion once `persist` succeeded, even if only the acknowledgement back to
@@ -113,11 +123,13 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
     request: Request;
     authenticate: (completion: AgentEnrollmentChannelCompletion<Request>) => Promise<void>;
     persist: (completion: AgentEnrollmentChannelCompletion<Request>) => Promise<void>;
+    onUnverified: (error: unknown) => void;
   },
   interruptedMessage: string,
 ): Promise<AgentEnrollmentChannelCompletion<Request>> {
   let persisted: AgentEnrollmentChannelCompletion<Request> | undefined;
   let persisting: Promise<void> | undefined;
+  let unverified: { error: unknown } | undefined;
   let rejectInterrupted!: (reason: Error) => void;
   const interrupted = new Promise<never>((_, reject) => {
     rejectInterrupted = reject;
@@ -130,7 +142,15 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
   process.once("SIGTERM", onSignal);
   const completion = Promise.resolve().then(() =>
     host.waitForCompletion({
-      ...input,
+      request: input.request,
+      authenticate: candidate => {
+        unverified = undefined;
+        return input.authenticate(candidate).catch(error => {
+          unverified = { error };
+          input.onUnverified(error);
+          throw error;
+        });
+      },
       persist: candidate => {
         persisting = input.persist(candidate).then(() => {
           persisted = candidate;
@@ -143,7 +163,7 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
     .catch(e =>
       Promise.resolve(persisting?.catch(() => undefined)).then(() => {
         if (persisted) return persisted;
-        throw e;
+        throw unverified ? withUnverifiedApproval(e, unverified.error) : e;
       }),
     )
     .finally(() => {

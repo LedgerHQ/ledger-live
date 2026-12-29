@@ -45,6 +45,8 @@ import {
 import type { Balance, Operation, DiscoveredAccount, SendEvent, TokenInfo } from "./wallet/models";
 import { APP_NAME } from "./session/session-store";
 import type { SessionEntry, AgentIntentProfileMeta } from "./session/session-store";
+import { redactServiceText } from "./agent-intent/service-errors";
+import { errMessage } from "./shared/error-message";
 import { redactUrlCredentials, agentIntentProfileStatus } from "./agent-intent/profile-format";
 import { NETWORK_LABELS, type SendIntentSummary } from "./agent-intent/send-intent";
 import { isTerminalIntentStatus, type IntentListEntry } from "./agent-intent/intent-list";
@@ -269,6 +271,7 @@ export interface CommandOutput {
    * approval, or `enroll --detach` handed a listener still starting over to `wait` (json:
    * `enrollment-waiting` event). */
   agentIntentEnrollmentWaiting(result: AgentIntentEnrollmentWaiting): void;
+  agentIntentApprovalUnverified(result: AgentIntentApprovalUnverified): void;
   /** First `agent-intent recover` event, before blocking on the relay (json: NDJSON
    * `recovery-pending` event). Never includes the secret key. */
   agentIntentRecoveryPending(result: AgentIntentRecoveryPending): void;
@@ -345,6 +348,15 @@ export type AgentIntentEnrollmentPending = {
   logPath?: string;
 };
 
+export type UnverifiedApproval = { message: string; host?: string; hint?: string };
+
+export type AgentIntentApprovalUnverified = {
+  flow: "enrollment" | "recovery";
+  profileId: string;
+  expiresAt: string;
+  error: unknown;
+};
+
 export type AgentIntentEnrollmentWaiting = {
   profileId: string;
   /** Absent while the listener is starting and has not saved the profile yet. */
@@ -358,7 +370,31 @@ export type AgentIntentEnrollmentWaiting = {
   enrollmentUrl?: string;
   /** Set by `enroll --detach` when it hands a listener still starting over to `wait`. */
   logPath?: string;
+  unverified?: UnverifiedApproval;
 };
+
+function failedRequestFields(error: unknown): { host: string; hint: string } | undefined {
+  const failedRequest = findFailedRequest(error);
+  return failedRequest && { host: failedRequest.host, hint: failedRequestHint(failedRequest) };
+}
+
+function unverifiedApproval(error: unknown): UnverifiedApproval {
+  return { message: redactServiceText(errMessage(error)), ...failedRequestFields(error) };
+}
+
+function writeUnverifiedApproval(
+  { flow, profileId, expiresAt }: Omit<AgentIntentApprovalUnverified, "error">,
+  { message, hint }: UnverifiedApproval,
+): void {
+  const received = `⚠ The ${flow} approval of profile "${profileId}" arrived, but `;
+  writeStderr(
+    hint === undefined
+      ? `${received}it failed verification and was not saved (${message}). Still waiting until ` +
+          `${expiresAt}.\n`
+      : `${received}wallet-cli could not verify it (${message}). ${hint} Once that is fixed, retry ` +
+          `the delivery on the ${flow} page before ${expiresAt}.\n`,
+  );
+}
 
 export type AgentIntentRecoveryPending = {
   profileId: string;
@@ -937,6 +973,7 @@ class HumanCommandOutput implements CommandOutput {
     enrollmentUrl,
     fingerprint,
     logPath,
+    unverified,
   }: AgentIntentEnrollmentWaiting): void {
     writeStdout(
       expiresAt === undefined
@@ -950,6 +987,13 @@ class HumanCommandOutput implements CommandOutput {
     // Only `enroll --detach` sets logPath: its caller has not run `wait` yet.
     const next = logPath === undefined ? "again to keep waiting" : "to check on it";
     writeStdout(colors.dim(`Run \`wallet-cli agent-intent wait --profile ${profileId}\` ${next}.`));
+    if (unverified && expiresAt !== undefined) {
+      writeUnverifiedApproval({ flow: "enrollment", profileId, expiresAt }, unverified);
+    }
+  }
+
+  agentIntentApprovalUnverified({ error, ...result }: AgentIntentApprovalUnverified): void {
+    writeUnverifiedApproval(result, unverifiedApproval(error));
   }
 
   agentIntentRecoveryPending({
@@ -1246,10 +1290,7 @@ class JsonCommandOutput implements CommandOutput {
   }
 
   private _errorEnvelope(e: unknown): Record<string, unknown> {
-    const failedRequest = findFailedRequest(e);
-    const failedRequestFields = failedRequest
-      ? { host: failedRequest.host, hint: failedRequestHint(failedRequest) }
-      : {};
+    const requestFields = failedRequestFields(e);
     if (e instanceof WalletCliDeviceError) {
       const { message } = renderDeviceState(e.state);
       return {
@@ -1260,7 +1301,7 @@ class JsonCommandOutput implements CommandOutput {
           message,
           ...(e.state.code === "unknown" && e.state.usbAccess
             ? usbAccessFields(e.state.usbAccess)
-            : failedRequestFields),
+            : requestFields),
         },
       };
     }
@@ -1280,7 +1321,7 @@ class JsonCommandOutput implements CommandOutput {
         ...(e instanceof CodedCommandError ? { code: e.code } : {}),
         message: HumanFormatter.formatError(e),
         ...(typeof httpStatus === "number" ? { http_status: httpStatus } : {}),
-        ...failedRequestFields,
+        ...requestFields,
       },
     };
   }
@@ -1636,6 +1677,20 @@ class JsonCommandOutput implements CommandOutput {
       command: this._ctx.command,
       network: this._ctx.network,
       ...result,
+    });
+  }
+
+  agentIntentApprovalUnverified({ error, ...result }: AgentIntentApprovalUnverified): void {
+    const { flow, profileId, expiresAt } = result;
+    const approval = unverifiedApproval(error);
+    writeUnverifiedApproval(result, approval);
+    this._writeNdjson({
+      type: `${flow}-unverified`,
+      command: this._ctx.command,
+      network: this._ctx.network,
+      profileId,
+      expiresAt,
+      ...approval,
     });
   }
 
