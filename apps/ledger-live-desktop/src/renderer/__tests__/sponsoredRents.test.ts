@@ -1,12 +1,14 @@
 import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import logger from "~/renderer/logger";
 import { restoreSponsoredRents } from "~/renderer/sponsoredRents";
-import { getKey, saveKeyNow } from "~/renderer/storage";
+import { getKey, saveKeyNowUntilReset } from "~/renderer/storage";
 
 jest.mock("@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents", () => ({
   persistRents: jest.fn(),
 }));
-jest.mock("~/renderer/storage", () => ({ getKey: jest.fn(), saveKeyNow: jest.fn() }));
+jest.mock("~/renderer/storage", () => ({ getKey: jest.fn(), saveKeyNowUntilReset: jest.fn() }));
+
+const saveKeyNow = jest.fn();
 jest.mock("~/renderer/logger", () => ({ critical: jest.fn() }));
 
 const UNREADABLE = "ciphertext";
@@ -15,7 +17,8 @@ const UNREADABLE = "ciphertext";
 function givenAppData(initial: Record<string, unknown>) {
   const data = { ...initial };
   jest.mocked(getKey).mockImplementation(async (_ns, keyPath) => data[keyPath]);
-  jest.mocked(saveKeyNow).mockImplementation(async (_ns, keyPath, value) => {
+  jest.mocked(saveKeyNowUntilReset).mockReturnValue(saveKeyNow);
+  saveKeyNow.mockImplementation(async (_ns: string, keyPath: string, value: unknown) => {
     // Ciphertext that can't be decrypted is kept and refuses writes.
     if (data[keyPath] === UNREADABLE) throw new Error("its ciphertext is unreadable and kept");
     data[keyPath] = value;
@@ -34,6 +37,18 @@ describe("restoreSponsoredRents", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(persistRents).mockResolvedValue(undefined);
+  });
+
+  it("binds every rent write to the database the rents were restored from", async () => {
+    givenAppData({ sponsoredRents: UNREADABLE, sponsoredRentsApart: [] });
+    const storage = launch();
+    expect(saveKeyNowUntilReset).toHaveBeenCalledTimes(1);
+
+    await storage.read();
+    await storage.write([]);
+
+    expect(saveKeyNowUntilReset).toHaveBeenCalledTimes(1);
+    expect(saveKeyNow).toHaveBeenCalledTimes(3);
   });
 
   it("keeps the rents in the app data, under the sponsoredRents key", async () => {

@@ -270,15 +270,28 @@ export async function persistAgentIntentIdentity(
   assertNotReset();
 }
 
-/** Written straight to main and saved on disk when it resolves; rejects when it can't be. */
-export async function saveKeyNow<K extends keyof DatabaseValues>(
-  ns: "app",
-  keyPath: K,
-  value: DatabaseValues[K],
-): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-  await db.setKey(ns, keyPath, value as Serializable);
-  await db.saveNow(ns);
+/**
+ * Makes a writer that sends a key straight to main and resolves once it is saved on disk. After a
+ * reset it rejects instead: a write queued before the reset must not bring the old data back.
+ */
+export function saveKeyNowUntilReset() {
+  const generation = writeGeneration;
+  const assertNotReset = () => {
+    if (generation !== writeGeneration) {
+      throw new Error("The database was reset since this writer was made");
+    }
+  };
+  return async <K extends keyof DatabaseValues>(
+    ns: "app",
+    keyPath: K,
+    value: DatabaseValues[K],
+  ): Promise<void> => {
+    assertNotReset();
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    await db.setKey(ns, keyPath, value as Serializable);
+    await db.saveNow(ns);
+    assertNotReset();
+  };
 }
 
 export const resetAll = () => {

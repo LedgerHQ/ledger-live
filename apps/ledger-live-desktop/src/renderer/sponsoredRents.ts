@@ -1,5 +1,5 @@
 import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
-import { getKey, saveKeyNow } from "~/renderer/storage";
+import { getKey, saveKeyNowUntilReset } from "~/renderer/storage";
 import logger from "~/renderer/logger";
 
 type RentsKey = "sponsoredRents" | "sponsoredRentsApart";
@@ -16,6 +16,8 @@ const OTHER_KEY: Readonly<Record<RentsKey, RentsKey>> = {
  * names the key in use: it holds no rent, so it stays unencrypted and readable. */
 export function restoreSponsoredRents(): void {
   let key: RentsKey = "sponsoredRents";
+  // The rents read now belong to this database: after a reset none of them may be written back.
+  const saveKeyNow = saveKeyNowUntilReset();
   persistRents({
     read: async () => {
       const inUse: unknown = await getKey("app", "sponsoredRentsInUse");
