@@ -258,7 +258,7 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.8.7
+  "@ledgerhq/coin-evm": 19.8.8
   "@ledgerhq/coin-hypercore": 4.2.10
   "@ledgerhq/coin-module-framework": 13.10.2
   "@ledgerhq/coin-solana": 6.0.0
