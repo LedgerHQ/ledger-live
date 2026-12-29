@@ -13,10 +13,10 @@ import ErrorDisplay from "~/renderer/components/ErrorDisplay";
 import RetryButton from "~/renderer/components/RetryButton";
 import SuccessDisplay from "~/renderer/components/SuccessDisplay";
 import { multiline } from "~/renderer/styles/helpers";
-import { CLAIM_CATEGORIES, CLAIM_PROPERTIES } from "../../claimAnalytics";
+import { CLAIM_CATEGORIES, CLAIM_PROPERTIES, CLAIM_SCREEN_PROPERTIES } from "../../claimAnalytics";
 import { GOVERNANCE_PROPERTIES } from "../../governanceAnalytics";
 import { COPY } from "../copy";
-import type { FlowKind, StepProps, UndelegateVariant } from "../types";
+import type { StepProps, UndelegateVariant } from "../types";
 
 const Container = styled(Box).attrs(() => ({
   alignItems: "center",
@@ -33,14 +33,6 @@ const TRACKING_CATEGORIES = {
   execute: "Undelegation Cardano",
 } as const satisfies Record<UndelegateVariant, string>;
 
-const getTracking = (variant: UndelegateVariant, kind: FlowKind) =>
-  kind === "claimRewards"
-    ? { category: CLAIM_CATEGORIES[variant], ...CLAIM_PROPERTIES }
-    : {
-        category: TRACKING_CATEGORIES[variant],
-        ...(kind !== "undelegate" && GOVERNANCE_PROPERTIES),
-      };
-
 function StepConfirmation({
   t,
   optimisticOperation,
@@ -49,13 +41,18 @@ function StepConfirmation({
   variant,
   kind,
   onPrepareUndelegation,
-  claimSync,
+  account,
 }: Readonly<StepProps>) {
   const { prepareKey } = COPY[kind];
   const successKey =
     variant === "prepare" ? (`${prepareKey}.success` as const) : COPY[kind].successKey;
-  const tracking = getTracking(variant, kind);
-  const canPrepare = !!onPrepareUndelegation && (!claimSync || claimSync.status === "succeeded");
+  const tracking =
+    kind === "claimRewards"
+      ? { category: CLAIM_CATEGORIES[variant], ...CLAIM_SCREEN_PROPERTIES }
+      : {
+          category: TRACKING_CATEGORIES[variant],
+          ...(kind !== "undelegate" && GOVERNANCE_PROPERTIES),
+        };
   const isClaimSent = !!optimisticOperation && kind === "claimRewards" && variant === "execute";
   useEffect(() => {
     if (isClaimSent) track("claim_rewards_completed", CLAIM_PROPERTIES);
@@ -82,14 +79,16 @@ function StepConfirmation({
           />
         ) : null}
         <ErrorDisplay error={error} withExportLogs />
-        {signed && isTransactionRejected(error) && canPrepare ? (
+        {signed &&
+        isTransactionRejected(error) &&
+        kind === "claimRewards" &&
+        variant === "execute" &&
+        account ? (
+          <SyncOneAccountOnMount priority={100} accountId={account.id} />
+        ) : null}
+        {signed && isTransactionRejected(error) && onPrepareUndelegation ? (
           <Alert type="primary" mt={4}>
             <Trans i18nKey={`${prepareKey}.rejected`} />
-          </Alert>
-        ) : null}
-        {claimSync?.status === "failed" ? (
-          <Alert type="warning" mt={4}>
-            <Trans i18nKey="cardano.claimRewards.syncFailed" />
           </Alert>
         ) : null}
       </Container>
@@ -105,27 +104,18 @@ export function StepConfirmationFooter({
   signed,
   kind,
   onPrepareUndelegation,
-  claimSync,
 }: Readonly<StepProps>) {
-  const canPrepare = !claimSync || claimSync.status === "succeeded";
   return (
     <Box horizontal alignItems="right">
       <Button data-testid="modal-close-button" ml={2} onClick={onClose}>
         <Trans i18nKey="common.close" />
       </Button>
-      {error && signed && isTransactionRejected(error) && canPrepare && onPrepareUndelegation ? (
+      {error && signed && isTransactionRejected(error) && onPrepareUndelegation ? (
         <Button ml={2} onClick={onPrepareUndelegation}>
           <Trans i18nKey={`${COPY[kind].prepareKey}.title`} />
         </Button>
       ) : null}
-      {error ? (
-        <RetryButton
-          primary
-          ml={2}
-          isLoading={claimSync?.status === "syncing"}
-          onClick={claimSync?.status === "failed" ? claimSync.retry : onRetry}
-        />
-      ) : null}
+      {error ? <RetryButton primary ml={2} onClick={onRetry} /> : null}
     </Box>
   );
 }

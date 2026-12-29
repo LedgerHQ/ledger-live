@@ -18,16 +18,11 @@ const NotEnoughFundsToUnstake = ({
   account,
   onClose,
   page = "UndelegateFlowModal",
-  messageKey = "errors.NotEnoughBalanceForUnstaking.message",
 }: {
   account: Account;
   onClose: () => void;
   /** Flow the banner is shown in, reported as the source page of its Buy/Swap/Deposit clicks. */
   page?: string;
-  /** Takes `currentBalance` and `assetName`. */
-  messageKey?:
-    | "errors.NotEnoughBalanceForUnstaking.message"
-    | "cardano.claimRewards.notEnoughFunds";
 }) => {
   const currency = account.currency;
   const { t } = useTranslation();
@@ -152,7 +147,7 @@ const NotEnoughFundsToUnstake = ({
             color="neutral.c100"
             fontSize={13}
           >
-            {t(messageKey, {
+            {t("errors.NotEnoughBalanceForUnstaking.message", {
               currentBalance: accountCurrentBalance,
               assetName: accountUnit?.code,
             })}

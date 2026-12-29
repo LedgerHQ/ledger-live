@@ -6,7 +6,6 @@ import type {
   DeregistrationKind,
   UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
-import type { ClaimRejectionSyncStatus } from "@ledgerhq/live-common/families/cardano/react";
 import {
   CardanoAccount,
   Transaction,
@@ -42,8 +41,6 @@ export type StepProps = {
   kind: FlowKind;
   preparation: UndelegationPreparation;
   onPrepareUndelegation?: () => void;
-  /** Set once the network rejected a claim. */
-  claimSync?: { status: ClaimRejectionSyncStatus; retry: () => void };
 };
 
 export type St = Step<StepId, StepProps>;

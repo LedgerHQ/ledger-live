@@ -147,6 +147,37 @@ const scenarios: Scenario[] = [
       outputs: [{ address: ADDRESS, value: "3800000", paymentKey: PAYMENT_HASH, tokens: [] }],
     },
   ],
+  ...(
+    [
+      ["a reward claim", "WITHDRAW_UNBONDED", "5800000", undefined, "1000000"],
+      ["a failed reward claim", "FEES", "5800000", false, "1000000"],
+      ["a withdrawal that also sends ADA", "OUT", "3800000", undefined, "1000000"],
+      ["a withdrawal of zero rewards", "FEES", "4800000", undefined, "0"],
+    ] as const
+  ).map(([name, type, output, status, amount]): Scenario => [
+    name,
+    {},
+    false,
+    type,
+    {
+      status,
+      withdrawals: [
+        {
+          stakeCredential: { type: HashType.ADDRESS, key: STAKE_HASH },
+          stakeHex: rewardHex(STAKE_HASH),
+          amount,
+        },
+      ],
+      outputs: [{ address: ADDRESS, value: output, paymentKey: PAYMENT_HASH, tokens: [] }],
+    },
+  ]),
+  [
+    "a plain fee",
+    {},
+    false,
+    "FEES",
+    { outputs: [{ address: ADDRESS, value: "4800000", paymentKey: PAYMENT_HASH, tokens: [] }] },
+  ],
   ["a pool delegation", { stakeDelegations: [ownDelegation] }, false, "DELEGATE"],
   [
     "a de-registration",

@@ -8,7 +8,7 @@ import ErrorBanner from "~/renderer/components/ErrorBanner";
 import NotEnoughFundsToUnstake from "~/renderer/components/NotEnoughFundsToUnstake";
 import { useMaybeAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { localeSelector } from "~/renderer/reducers/settings";
-import { CLAIM_CATEGORIES, CLAIM_PAGE, CLAIM_PROPERTIES } from "../../claimAnalytics";
+import { CLAIM_CATEGORIES, CLAIM_SCREEN_PROPERTIES } from "../../claimAnalytics";
 import { COPY } from "../copy";
 import type { StepProps } from "../types";
 
@@ -31,7 +31,8 @@ function StepPrepareSummary({
   const blockingError = error ?? statusError;
   const isFeeKnown = !bridgePending && !blockingError;
   const isPending = preparation === "pending";
-  const isMissingFunds = blockingError?.name === "CardanoNotEnoughFunds";
+  // The low-balance block speaks about unstaking.
+  const isMissingFunds = kind !== "claimRewards" && blockingError?.name === "CardanoNotEnoughFunds";
 
   return (
     <div className="mx-40 flex flex-col gap-16" data-testid="cardano-prepare-undelegation">
@@ -39,7 +40,7 @@ function StepPrepareSummary({
         <TrackScreen
           category={CLAIM_CATEGORIES.prepare}
           name="Step Summary"
-          {...CLAIM_PROPERTIES}
+          {...CLAIM_SCREEN_PROPERTIES}
         />
       )}
       <span className="body-2 text-base">{t(`${prepareKey}.reason`)}</span>
@@ -63,16 +64,7 @@ function StepPrepareSummary({
           description={t("cardano.unDelegation.prepare.voteNotSynced")}
         />
       )}
-      {isMissingFunds && (
-        <NotEnoughFundsToUnstake
-          account={account}
-          onClose={onClose}
-          {...(kind === "claimRewards" && {
-            page: CLAIM_PAGE,
-            messageKey: "cardano.claimRewards.notEnoughFunds",
-          })}
-        />
-      )}
+      {isMissingFunds && <NotEnoughFundsToUnstake account={account} onClose={onClose} />}
       {blockingError && !isMissingFunds && !isPending && <ErrorBanner error={blockingError} />}
     </div>
   );

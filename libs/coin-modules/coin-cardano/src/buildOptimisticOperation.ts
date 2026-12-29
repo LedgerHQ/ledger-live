@@ -48,6 +48,7 @@ function getOptimisticOperationType(
   hasWalletVoteDelegation: boolean,
   valueChange: BigNumber,
   fees: BigNumber,
+  withdrawsRewards: boolean,
 ): OperationType {
   if (certificates.some(c => c.type === TyphonTypes.CertificateType.STAKE_DELEGATION)) {
     return "DELEGATE";
@@ -56,7 +57,7 @@ function getOptimisticOperationType(
     return "UNDELEGATE";
   }
   if (hasWalletVoteDelegation) return "DELEGATE_VOTE";
-  return getOperationType({ valueChange, fees });
+  return getOperationType({ valueChange, fees, withdrawsRewards });
 }
 
 export const buildOptimisticOperation = (
@@ -241,6 +242,7 @@ export const buildOptimisticOperation = (
     !!walletVoteDelegation,
     operationValue,
     unsignedTransaction.getFee(),
+    extra.rewards !== undefined,
   );
 
   if (opType === "DELEGATE_VOTE" && walletVoteDelegation) {

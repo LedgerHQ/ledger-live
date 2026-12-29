@@ -4,7 +4,8 @@ export const CLAIM_PROPERTIES = {
   currency: "ADA",
 } as const;
 
-export const CLAIM_PAGE = "ClaimRewardsFlowModal";
+/** Screens report the currency id, events the ticker. */
+export const CLAIM_SCREEN_PROPERTIES = { ...CLAIM_PROPERTIES, currency: "cardano" } as const;
 
 export const CLAIM_CATEGORIES = {
   prepare: "Cardano prepare claim rewards",

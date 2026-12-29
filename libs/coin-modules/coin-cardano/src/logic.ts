@@ -340,13 +340,17 @@ export function isUtxoModelCurrent(resources: CardanoResources | undefined): boo
 export function getOperationType({
   valueChange,
   fees,
+  withdrawsRewards,
 }: {
   valueChange: BigNumber;
   fees: BigNumber;
+  withdrawsRewards?: boolean;
 }): OperationType {
   return valueChange.isNegative()
     ? valueChange.absoluteValue().eq(fees)
-      ? "FEES"
+      ? withdrawsRewards
+        ? "WITHDRAW_UNBONDED"
+        : "FEES"
       : "OUT"
     : valueChange.isPositive()
       ? "IN"

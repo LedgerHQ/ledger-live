@@ -150,13 +150,15 @@ function determineOperationType(
   return getOperationType({
     valueChange: new BigNumber(operationValue.toString()),
     fees: new BigNumber(fees.toString()),
+    withdrawsRewards:
+      !!stakeKey && Number(findWithdrawal(tx, stakeKey)) > 0 && !isFailedTransaction(tx),
   });
 }
 
 // Native operation types the generic-coin-framework adapter re-adds tx.fees to, which would
 // double-count the fee in Operation.value
 // (libs/ledger-live-common/src/bridge/generic-coin-framework/utils.ts).
-// IN/NONE are passed through as-is by the adapter.
+// IN/NONE/WITHDRAW_UNBONDED are passed through as-is by the adapter.
 const FEE_READDED_TYPES: ReadonlySet<OperationType> = new Set<OperationType>([
   "OUT",
   "FEES",

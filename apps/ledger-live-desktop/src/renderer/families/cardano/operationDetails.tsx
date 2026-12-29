@@ -1,6 +1,4 @@
 import React from "react";
-import omit from "lodash/omit";
-import { getClaimedRewards } from "@ledgerhq/live-common/families/cardano/drep";
 import { Trans } from "react-i18next";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { AccountLike } from "@ledgerhq/types-live";
@@ -10,8 +8,6 @@ import type {
 } from "@ledgerhq/live-common/families/cardano/types";
 import { useDRepName } from "@ledgerhq/live-common/families/cardano/react";
 import CopyWithFeedback from "~/renderer/components/CopyWithFeedback";
-import Discreet from "~/renderer/components/Discreet";
-import Ellipsis from "~/renderer/components/Ellipsis";
 import { SplitAddress } from "~/renderer/components/OperationsList/AddressCell";
 import { OperationDetailsExtra as DefaultOperationDetailsExtra } from "~/renderer/drawers/OperationDetails";
 import {
@@ -71,12 +67,6 @@ const OperationDetailsExtra = (
     mainCurrencyOf(props.account),
     voteTarget?.type === "drep" ? voteTarget.dRepId : undefined,
   );
-  const claimed = getClaimedRewards(props.operation);
-  // The claim has its own row, so the generic "rewards" one is left out.
-  const operation =
-    claimed === undefined
-      ? props.operation
-      : { ...props.operation, extra: omit(props.operation.extra, "rewards") };
   return (
     <>
       {voteTarget && (
@@ -87,31 +77,11 @@ const OperationDetailsExtra = (
           <VoteTargetValue voteTarget={voteTarget} dRepName={dRepName} />
         </OpDetailsSection>
       )}
-      {claimed !== undefined && (
-        <OpDetailsSection>
-          <OpDetailsTitle>
-            <Trans i18nKey="cardano.claimRewards.operationType" />
-          </OpDetailsTitle>
-          <OpDetailsData data-testid="operation-claimed-rewards">
-            <Discreet>
-              <Ellipsis>{claimed}</Ellipsis>
-            </Discreet>
-          </OpDetailsData>
-        </OpDetailsSection>
-      )}
-      <DefaultOperationDetailsExtra {...props} operation={operation} />
+      <DefaultOperationDetailsExtra {...props} />
     </>
   );
 };
 
-const getTypeOverride = (operation: CardanoOperation) => {
-  const amount = getClaimedRewards(operation);
-  return amount === undefined
-    ? undefined
-    : { i18nKey: "cardano.claimRewards.operationType", amount };
-};
-
 export default {
   OperationDetailsExtra,
-  getTypeOverride,
 };

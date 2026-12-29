@@ -3699,13 +3699,13 @@
     }
   },
   "cardano": {
+    "operationTypes": {
+      "WITHDRAW_UNBONDED": "Rewards claimed"
+    },
     "claimRewards": {
       "title": "Claim rewards",
-      "operationType": "Rewards claimed",
       "noRewards": "There are no rewards to claim.",
       "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, you can claim your rewards.",
-      "notEnoughFunds": "Your available balance is {{currentBalance}}, which is not enough {{assetName}} to pay the network fee.",
-      "syncFailed": "Your account could not be synced. Retry to sync it again.",
       "success": {
         "title": "Reward claim sent",
         "text": "Your account will be updated when the network confirms the transaction."

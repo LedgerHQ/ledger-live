@@ -7,7 +7,6 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { Trans, withTranslation } from "react-i18next";
 import { createStructuredSelector } from "reselect";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
-import { useClaimRejectionSync } from "@ledgerhq/live-common/families/cardano/react";
 import { Track } from "@shared/analytics-react";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
@@ -23,7 +22,6 @@ import logger from "~/renderer/logger";
 import Stepper from "~/renderer/components/Stepper";
 import StepSummary, { StepSummaryFooter } from "./steps/StepSummary";
 import StepPrepareSummary from "./steps/StepPrepareSummary";
-import StepClaimSummary from "./steps/StepClaimSummary";
 import GenericStepConnectDevice from "~/renderer/modals/Send/steps/GenericStepConnectDevice";
 import StepConfirmation, { StepConfirmationFooter } from "./steps/StepConfirmation";
 import {
@@ -34,7 +32,6 @@ import {
   canPrepareUndelegation,
   getUndelegationPreparation,
   getVoteDelegationEffect,
-  isTransactionRejected,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import { TFunction } from "i18next";
@@ -93,20 +90,11 @@ const FLOWS = {
     steps: makeSteps(StepPrepareSummary),
     transaction: { mode: "voteDelegate", voteTarget: { type: "abstain" } },
   },
-  undelegate: {
+  execute: {
     steps: makeSteps(StepSummary),
     transaction: { mode: "undelegate" },
   },
-  claimReward: {
-    steps: makeSteps(StepClaimSummary),
-    transaction: { mode: "claimReward" },
-  },
-} as const;
-
-const getFlow = (variant: UndelegateVariant, kind: FlowKind) => {
-  if (variant === "prepare") return FLOWS.prepare;
-  return kind === "claimRewards" ? FLOWS.claimReward : FLOWS.undelegate;
-};
+} as const satisfies Record<UndelegateVariant, unknown>;
 
 const canSign = (variant: UndelegateVariant, preparation: UndelegationPreparation): boolean =>
   variant === "execute" ? preparation === "notNeeded" : canPrepareUndelegation(preparation);
@@ -158,10 +146,12 @@ const FlowBody = ({
   onPrepareUndelegation,
   name,
 }: Props) => {
-  const flow = getFlow(variant, kind);
+  const flow = FLOWS[variant];
+  const isClaim = kind === "claimRewards";
   const { titleKey, prepareKey } = COPY[kind];
   const [optimisticOperation, setOptimisticOperation] = useState<Operation | null>(null);
   const [transactionError, setTransactionError] = useState<Error | null>(null);
+  const [errorTime, setErrorTime] = useState(0);
   const [signed, setSigned] = useState(false);
   const dispatch = useDispatch();
   const bridge = useAccountBridge<CardanoTransaction>(liveAccount, undefined);
@@ -179,7 +169,10 @@ const FlowBody = ({
     const transaction = bridge.createTransaction(liveAccount);
     return {
       account: liveAccount,
-      transaction: bridge.updateTransaction(transaction, flow.transaction),
+      transaction: bridge.updateTransaction(
+        transaction,
+        isClaim && variant === "execute" ? { mode: "claimReward" } : flow.transaction,
+      ),
     };
   });
 
@@ -189,12 +182,9 @@ const FlowBody = ({
     updateTransaction(transaction => ({ ...transaction, protocolParams: undefined }));
   }, [stepId, account, liveAccount, updateAccount, updateTransaction]);
 
-  const isClaim = variant === "execute" && kind === "claimRewards";
+  const isReviewOutdated = variant === "execute" && needsNewReview(kind, account, liveAccount);
   const isOutdated =
-    stepId === "connectDevice" &&
-    !signed &&
-    (!canSign(variant, preparation) ||
-      (variant === "execute" && needsNewReview(kind, account, liveAccount)));
+    stepId === "connectDevice" && !signed && (isReviewOutdated || !canSign(variant, preparation));
   const shownStepId = isOutdated ? "summary" : stepId;
   const isWaitingForSync =
     shownStepId === "summary" &&
@@ -207,29 +197,17 @@ const FlowBody = ({
     closeModal(name);
   }, [closeModal, name]);
   const handleStepChange = useCallback((e: St) => onChangeStepId(e.id), [onChangeStepId]);
-  const rejectedClaim =
-    isClaim && signed && transactionError && isTransactionRejected(transactionError)
-      ? transactionError
-      : undefined;
-  const claimSync = useClaimRejectionSync({
-    accountId: liveAccount.id,
-    lastSyncDate: liveAccount.lastSyncDate,
-    rejection: rejectedClaim,
-  });
   const handleRetry = useCallback(() => {
-    if (rejectedClaim) {
-      updateAccount(liveAccount);
-      updateTransaction(transaction => ({ ...transaction, protocolParams: undefined }));
-    }
     setTransactionError(null);
     setSigned(false);
     onChangeStepId("summary");
-  }, [rejectedClaim, liveAccount, updateAccount, updateTransaction, onChangeStepId]);
+  }, [onChangeStepId]);
   const handleTransactionError = useCallback((error: Error) => {
     if (error?.name !== "UserRefusedOnDevice") {
       logger.critical(error);
     }
     setTransactionError(error);
+    setErrorTime(Date.now());
   }, []);
   const handleOperationBroadcasted = useCallback(
     (optimisticOperation: Operation) => {
@@ -251,6 +229,8 @@ const FlowBody = ({
   } else if (bridgeError) {
     errorSteps.push(0);
   }
+  // A rejected claim offers to replace the vote delegation only after a sync.
+  const isAwaitingClaimSync = isClaim && liveAccount.lastSyncDate.getTime() <= errorTime;
   const stepperProps = {
     title: t(variant === "prepare" ? `${prepareKey}.title` : titleKey),
     device,
@@ -279,8 +259,7 @@ const FlowBody = ({
     variant,
     kind,
     preparation,
-    onPrepareUndelegation,
-    claimSync: rejectedClaim ? claimSync : undefined,
+    onPrepareUndelegation: isAwaitingClaimSync ? undefined : onPrepareUndelegation,
   };
   return (
     <Stepper {...stepperProps}>

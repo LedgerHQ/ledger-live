@@ -190,10 +190,13 @@ describe("Cardano OperationDetails drawer", () => {
   });
 });
 
-const makeFeeOperationAccount = (extra: CardanoOperationExtra): CardanoAccount => {
+const makeFeeOperationAccount = (
+  extra: CardanoOperationExtra,
+  type: CardanoOperation["type"] = "FEES",
+): CardanoAccount => {
   const account = makeAccount(extra);
   const [operation] = account.operations;
-  account.operations = [{ ...operation, type: "FEES", value: operation.fee } as CardanoOperation];
+  account.operations = [{ ...operation, type, value: operation.fee } as CardanoOperation];
   return account;
 };
 
@@ -235,18 +238,14 @@ const HistoryRow = ({ account }: { account: CardanoAccount }) => {
 };
 
 describe("Cardano reward claim in the history", () => {
-  const claim = () => makeFeeOperationAccount({ rewards: "5 ADA" });
+  const claim = () => makeFeeOperationAccount({ rewards: "5 ADA" }, "WITHDRAW_UNBONDED");
   const views = {
     "history row": (account: CardanoAccount) => <HistoryRow account={account} />,
     "legacy list": (account: CardanoAccount) => <LegacyList account={account} />,
   };
-  const renderView = (view: keyof typeof views, account: CardanoAccount, discreetMode = false) =>
+  const renderView = (view: keyof typeof views, account: CardanoAccount) =>
     render(views[view](account), {
-      initialState: {
-        accounts: [account],
-        settings: AFTER_ONBOARDING_STATE,
-        settingsSecurity: { hideBalance: discreetMode },
-      },
+      initialState: { accounts: [account], settings: AFTER_ONBOARDING_STATE },
     });
 
   beforeAll(async () => {
@@ -255,19 +254,11 @@ describe("Cardano reward claim in the history", () => {
   });
 
   describe.each(["history row", "legacy list"] as const)("in the %s", view => {
-    it("should show the claimed amount under the label and the fee as the amount", async () => {
+    it("should show the claim label and the fee as the amount", async () => {
       renderView(view, claim());
 
       expect(await screen.findByText("Rewards claimed")).toBeVisible();
-      expect(screen.getByText("5 ADA")).toBeVisible();
       expect(screen.getByText(/^-\s?0\.17\d*\sADA$/)).toBeVisible();
-    });
-
-    it("should hide the claimed amount in discreet mode", async () => {
-      renderView(view, claim(), true);
-
-      expect(await screen.findByText("Rewards claimed")).toBeVisible();
-      expect(screen.queryByText("5 ADA")).toBeNull();
     });
 
     it("should keep the label of a fee without a withdrawal", async () => {
@@ -283,22 +274,9 @@ describe("Cardano reward claim in the history", () => {
 
     expect(await screen.findByTestId("transaction-type")).toHaveTextContent("Rewards claimed");
     expect(screen.getByTestId("operation-type")).toHaveTextContent("Rewards claimed");
-    expect(screen.getByTestId("operation-claimed-rewards")).toHaveTextContent("5 ADA");
+    expect(screen.getByText("Earned rewards")).toBeVisible();
+    expect(screen.getByText("5 ADA")).toBeVisible();
     expect(screen.getByText("Fee")).toBeVisible();
     expect(screen.getByText(/^0\.174521\sADA$/)).toBeVisible();
-    expect(screen.queryByText("Earned rewards")).toBeNull();
-  });
-
-  it("should hide the claimed amount of the details in discreet mode", async () => {
-    const account = claim();
-    render(<OperationDetails operationId={account.operations[0].id} accountId={account.id} />, {
-      initialState: {
-        accounts: [account],
-        settings: AFTER_ONBOARDING_STATE,
-        settingsSecurity: { hideBalance: true },
-      },
-    });
-
-    expect(await screen.findByTestId("operation-claimed-rewards")).toHaveTextContent("***");
   });
 });

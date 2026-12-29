@@ -2,18 +2,15 @@
  * @jest-environment jsdom
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { fetchPoolList } from "@ledgerhq/coin-cardano/api/getPools";
 import type { APIGetPoolList, StakePool } from "@ledgerhq/coin-cardano/api/api-types";
 import { cardanoDefaults } from "@ledgerhq/coin-cardano/config";
 import { CardanoDRepListError } from "@ledgerhq/coin-cardano/errors";
-import { BridgeSyncContext, BridgeSyncStateContext } from "../../bridge/react/context";
-import type { BridgeSyncState, SyncState } from "../../bridge/react/types";
 import { cardanoConfig } from "./config";
 import { getDRep, listDReps, type DRepPage } from "./drep";
-import { useCardanoFamilyPools, useClaimRejectionSync, useDRepList, useDRepName } from "./react";
+import { useCardanoFamilyPools, useDRepList, useDRepName } from "./react";
 
 jest.mock("./drep");
 
@@ -315,137 +312,5 @@ describe("useDRepList", () => {
 
     expect(idsOf(result)).toEqual([]);
     await waitFor(() => expect(idsOf(result)).toEqual(["testnet"]));
-  });
-});
-
-describe("useClaimRejectionSync", () => {
-  const accountId = "js:2:cardano:xpub:cardano";
-  const rejection = new Error("rejected");
-  const sync = jest.fn();
-  let syncState: BridgeSyncState;
-
-  const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(
-      BridgeSyncContext.Provider,
-      { value: sync },
-      createElement(BridgeSyncStateContext.Provider, { value: syncState }, children),
-    );
-
-  const setup = (initialRejection: Error | undefined = rejection, initialState?: SyncState) => {
-    syncState = initialState ? { [accountId]: initialState } : {};
-    const props = { rejection: initialRejection, lastSyncDate: new Date(0) };
-    const rendered = renderHook(current => useClaimRejectionSync({ accountId, ...current }), {
-      wrapper,
-      initialProps: props,
-    });
-    const emit = (state: SyncState, lastSyncDate = props.lastSyncDate) => {
-      syncState = { [accountId]: state };
-      props.lastSyncDate = lastSyncDate;
-      rendered.rerender({ ...props });
-    };
-    const start = () => emit({ pending: true, error: null });
-    const finish = (lastSyncDate?: Date, error: Error | null = null) =>
-      emit({ pending: false, error }, lastSyncDate);
-    return { ...rendered, start, finish };
-  };
-  // The clock is frozen, so every sync has the same time.
-  const later = () => new Date();
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-    sync.mockReset();
-    syncState = {};
-  });
-
-  afterEach(() => jest.useRealTimers());
-
-  it("should not sync without a rejection", () => {
-    renderHook(
-      () => useClaimRejectionSync({ accountId, lastSyncDate: new Date(), rejection: undefined }),
-      { wrapper },
-    );
-
-    expect(sync).not.toHaveBeenCalled();
-  });
-
-  it("should succeed after two syncs, one after the other", () => {
-    const { result, start, finish } = setup();
-    expect(sync).toHaveBeenCalledTimes(1);
-    expect(sync).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "SYNC_ONE_ACCOUNT", accountId, priority: 100 }),
-    );
-
-    start();
-    finish(later());
-
-    expect(sync).toHaveBeenCalledTimes(2);
-    expect(result.current.status).toBe("syncing");
-
-    start();
-    finish(later());
-
-    expect(result.current.status).toBe("succeeded");
-    expect(sync).toHaveBeenCalledTimes(2);
-  });
-
-  it("should count a sync that is too short to be seen as pending", () => {
-    const { result, finish } = setup();
-
-    finish(later());
-    finish(later());
-
-    expect(result.current.status).toBe("succeeded");
-  });
-
-  it("should send no request while the account is syncing", () => {
-    const { finish } = setup(rejection, { pending: true, error: null });
-    expect(sync).not.toHaveBeenCalled();
-
-    finish(later());
-
-    expect(sync).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([1, 2])("should fail when sync %i ends with an error", pass => {
-    const { result, finish } = setup();
-    if (pass === 2) finish(later());
-
-    finish(later(), new Error("sync failed"));
-
-    expect(result.current.status).toBe("failed");
-    expect(sync).toHaveBeenCalledTimes(pass);
-  });
-
-  it("should fail when the second sync leaves the account as it was", () => {
-    const { result, finish } = setup();
-    finish(new Date());
-
-    finish();
-
-    expect(result.current.status).toBe("failed");
-  });
-
-  it("should fail after 60 seconds without an answer", () => {
-    const { result } = setup();
-
-    act(() => jest.advanceTimersByTime(59_999));
-    expect(result.current.status).toBe("syncing");
-    act(() => jest.advanceTimersByTime(1));
-
-    expect(result.current.status).toBe("failed");
-  });
-
-  it("should start again from the first sync on retry", () => {
-    const { result, finish } = setup();
-    finish(later());
-    finish(later(), new Error("sync failed"));
-
-    act(() => result.current.retry());
-
-    expect(result.current.status).toBe("syncing");
-    expect(sync).toHaveBeenCalledTimes(3);
-    finish(later());
-    finish(later());
-    expect(result.current.status).toBe("succeeded");
   });
 });
