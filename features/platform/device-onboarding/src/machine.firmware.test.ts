@@ -456,6 +456,30 @@ describe("the firmware check", () => {
     expect(stateOf(actor)).toBe("firmwareUpdateOffered");
     actor.stop();
   });
+
+  it("restarts the device state read when a second SESSION_CHANGED arrives while reading", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await Promise.resolve();
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-3" });
+    await settle();
+
+    expect(actor.getSnapshot().context.sessionId).toBe("session-3");
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.dismissedFirmwareVersion).toBeNull();
+    actor.stop();
+  });
 });
 
 describe("the firmware handover", () => {

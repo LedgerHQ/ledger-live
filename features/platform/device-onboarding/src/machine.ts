@@ -210,6 +210,7 @@ export const deviceOnboardingMachine = setup({
         input: ({ context }) => ({ dmk: context.dmk, sessionId: context.sessionId }),
       },
       on: {
+        SESSION_CHANGED: { target: "readingState", actions: "startNewSession", reenter: true },
         DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
         DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
         DEVICE_STATE_FAILED: "legacyFallback",
