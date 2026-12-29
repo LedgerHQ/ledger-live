@@ -11,6 +11,7 @@ export type MyWalletDeviceListProps = {
 export type MyWalletDeviceListViewProps = {
   isAdding: boolean;
   topInset: number;
+  bottomInset: number;
   isPaused: boolean;
   onConnected: (result: DeviceConnectionResult) => void;
   onAddModeChange: (isAdding: boolean) => void;

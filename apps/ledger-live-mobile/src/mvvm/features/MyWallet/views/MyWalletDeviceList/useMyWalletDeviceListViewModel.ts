@@ -43,7 +43,7 @@ export function useMyWalletDeviceListViewModel({
   const { params } =
     useRoute<RouteProp<MyWalletNavigatorStackParamList, typeof ScreenName.MyWallet>>();
   const isFocused = useIsFocused();
-  const { top: topInset } = useSafeAreaInsets();
+  const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
   const action = useManagerDeviceAction({ resolveOsUpdates: true });
   const onAddDevice = useUnifiedAddDevice();
   const exploreDevicesUrl = useLocalizedUrl(urls.exploreLedgerDevices);
@@ -141,6 +141,7 @@ export function useMyWalletDeviceListViewModel({
   return {
     isAdding,
     topInset,
+    bottomInset,
     isPaused: deviceToCheck !== null || device !== undefined,
     onConnected,
     onAddModeChange: handleAddModeChange,
