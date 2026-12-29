@@ -67,10 +67,18 @@ const cantonAccount = (isOnboarded: boolean) =>
 function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabled = false) {
   const parentGoBack = jest.fn();
   const parentReplace = jest.fn();
+  const parentDispatch = jest.fn();
   const navigation = {
     navigate: jest.fn(),
     goBack: jest.fn(),
-    getParent: () => ({ goBack: parentGoBack, replace: parentReplace }),
+    isFocused: jest.fn(() => true),
+    getState: jest.fn(() => ({ key: "add-accounts-stack" })),
+    getParent: () => ({
+      goBack: parentGoBack,
+      replace: parentReplace,
+      dispatch: parentDispatch,
+      getState: () => ({ routes: [] }),
+    }),
   };
   const route = { params: { currency: bitcoin, ...params } };
   const rendered = render(
@@ -272,6 +280,17 @@ describe("AddAccountOnExecutor", () => {
 
     unmount();
     onCancel();
+
+    expect(onCloseNavigation).toHaveBeenCalledTimes(1);
+    expect(navigation.goBack).not.toHaveBeenCalled();
+  });
+
+  it("does not go back when the flow cancels after another screen took focus", () => {
+    const onCloseNavigation = jest.fn();
+    const { navigation } = setup({ onCloseNavigation });
+    navigation.isFocused.mockReturnValue(false);
+
+    act(() => flowProps().onCancel());
 
     expect(onCloseNavigation).toHaveBeenCalledTimes(1);
     expect(navigation.goBack).not.toHaveBeenCalled();
