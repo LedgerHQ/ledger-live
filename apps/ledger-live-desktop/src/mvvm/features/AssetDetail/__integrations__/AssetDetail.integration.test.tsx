@@ -749,7 +749,9 @@ describe("AssetDetail integration", () => {
       });
 
       expect(await screen.findByTestId(TEST_ID.GEO_RESTRICTION_BANNER)).toBeVisible();
-      expect(screen.getByTestId(TEST_ID.ACTION_SEND)).toBeEnabled();
+      await waitFor(() => {
+        expect(screen.getByTestId(TEST_ID.ACTION_SEND)).toBeEnabled();
+      });
     });
 
     it("does not show the geo restriction banner when the asset accounts are ready", async () => {
