@@ -145,10 +145,10 @@ export const usePolkadotNominationsViewModel = (account: PolkadotAccount) => {
 
   const emptyDisabledReason = () => {
     if (electionOpen) return electionReason;
-    if (!earnsFirst && !nominateEnabled && hasPendingBond) {
-      return t("polkadot.nomination.hasPendingBondOperation");
-    }
-    return undefined;
+    if (earnsFirst || nominateEnabled) return undefined;
+    return hasPendingBond
+      ? t("polkadot.nomination.hasPendingBondOperation")
+      : nominateBlockedReason();
   };
   const emptyDescription = [
     t("polkadot.nomination.emptyState.description", { name: account.currency.name }),

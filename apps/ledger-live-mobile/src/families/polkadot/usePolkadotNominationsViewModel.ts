@@ -180,6 +180,8 @@ export const usePolkadotNominationsViewModel = (account: PolkadotAccount) => {
       ? t("polkadot.nomination.hasPendingBondOperation")
       : undefined;
 
+  const isNominateBlocked = !electionOpen && !earnsFirst && !nominateEnabled;
+
   const props: AccountDelegationsProps = {
     ...base,
     columns: [
@@ -220,6 +222,7 @@ export const usePolkadotNominationsViewModel = (account: PolkadotAccount) => {
         t("polkadot.nomination.emptyState.description", { name: account.currency.name }),
         electionReason,
         pendingBondNotice,
+        isNominateBlocked && !pendingBondNotice ? nominateBlockedReason() : undefined,
       ]
         .filter(Boolean)
         .join(" "),

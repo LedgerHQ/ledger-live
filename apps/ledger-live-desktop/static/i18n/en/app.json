@@ -4468,6 +4468,7 @@
       "hideAllUnlockings": "Hide unbonding amounts"
     },
     "unlockings": {
+      "withdrawPending": "A withdrawal is still pending confirmation.",
       "header": "Unbonding",
       "headerTooltip": "Available after the 28-day unbonding period",
       "withdrawUnbonded": "Withdraw ({{amount}})",

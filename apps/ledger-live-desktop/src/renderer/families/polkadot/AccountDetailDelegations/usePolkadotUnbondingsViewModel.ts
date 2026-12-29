@@ -47,8 +47,12 @@ export const usePolkadotUnbondingsViewModel = (
   const electionOpen = staking?.electionClosed === false;
   const electionReason = electionOpen ? t("polkadot.nomination.electionOpenTooltip") : undefined;
   const hasUnlocked = unlockedBalance.gt(0);
-  const canWithdraw =
-    !electionOpen && hasUnlocked && !hasPendingOperationType(account, "WITHDRAW_UNBONDED");
+  const isWithdrawPending = hasPendingOperationType(account, "WITHDRAW_UNBONDED");
+  const withdrawDisabledReason = () => {
+    if (electionOpen) return electionReason;
+    if (!hasUnlocked) return t("polkadot.unlockings.noUnlockedWarning");
+    return isWithdrawPending ? t("polkadot.unlockings.withdrawPending") : undefined;
+  };
 
   const now = new Date();
   const unbonded = hasUnlocked ? [{ amount: unlockedBalance, completionDate: undefined }] : [];
@@ -61,8 +65,8 @@ export const usePolkadotUnbondingsViewModel = (
       { id: "amount", label: t("delegation.amount") },
       { id: "completionDate", label: t("delegation.completionDate") },
     ],
-    rows: [...unbonded, ...pending].map(({ amount, completionDate }, index) => ({
-      id: `unbonding-${index}`,
+    rows: [...unbonded, ...pending].map(({ amount, completionDate }) => ({
+      id: completionDate ? `unbonding-${completionDate.getTime()}` : "unbonded",
       validator: {
         name: t(completionDate ? "polkadot.unlockingBalance" : "polkadot.unlockedBalance"),
       },
@@ -83,9 +87,7 @@ export const usePolkadotUnbondingsViewModel = (
             locale,
           }),
         }),
-        disabledReason: canWithdraw
-          ? undefined
-          : (electionReason ?? t("polkadot.unlockings.noUnlockedWarning")),
+        disabledReason: withdrawDisabledReason(),
       },
     ],
     footer: {

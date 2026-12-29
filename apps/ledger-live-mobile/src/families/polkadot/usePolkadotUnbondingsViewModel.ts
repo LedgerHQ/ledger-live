@@ -61,8 +61,8 @@ export const usePolkadotUnbondingsViewModel = (
       { id: "amount", label: t("delegation.amount") },
       { id: "completionDate", label: t("delegation.completionDate") },
     ],
-    rows: [...unbonded, ...pending].map(({ amount, completionDate }, index) => ({
-      id: `unbonding-${index}`,
+    rows: [...unbonded, ...pending].map(({ amount, completionDate }) => ({
+      id: completionDate ? `unbonding-${completionDate.getTime()}` : "unbonded",
       validator: {
         name: t(completionDate ? "polkadot.unlockingBalance" : "polkadot.unlockedBalance"),
         description: completionDate ? formatDateFromNow(t, completionDate.valueOf()) : undefined,

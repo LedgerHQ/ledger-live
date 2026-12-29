@@ -66,6 +66,13 @@ describe("usePolkadotNominationsViewModel", () => {
     expect(props.footer?.title).toBe("There are no active nominations.");
   });
 
+  it("says why a bonded account without nominations cannot nominate", () => {
+    const { props } = getNominations(polkadotAccount());
+
+    expect(props.emptyState?.actionDisabled).toBe(true);
+    expect(props.emptyState?.description).toContain("You cannot nominate");
+  });
+
   it("disables nominating during the election", () => {
     mockElectionClosed.mockReturnValue(false);
 
@@ -108,6 +115,16 @@ describe("usePolkadotNominationsViewModel", () => {
 describe("usePolkadotUnbondingsViewModel", () => {
   beforeEach(() => mockElectionClosed.mockReturnValue(true));
 
+  it("keeps the id of an unbonding chunk once an earlier one is gone", () => {
+    const later = { amount: DOT(3), completionDate: new Date(Date.now() + 172_800_000) };
+    const earlier = { amount: DOT(2), completionDate: new Date(Date.now() + 86_400_000) };
+
+    const before = getUnbondings(polkadotAccount({ unlockings: [earlier, later] }));
+    const after = getUnbondings(polkadotAccount({ unlockings: [later] }));
+
+    expect(after?.rows[0].id).toBe(before?.rows[1].id);
+  });
+
   it("exposes nothing when nothing is unbonding", () => {
     expect(getUnbondings()).toBeUndefined();
   });
@@ -117,7 +134,7 @@ describe("usePolkadotUnbondingsViewModel", () => {
 
     expect(props?.rows.map(({ actions }) => actions.length)).toEqual([1, 0]);
 
-    act(() => props?.onSelectRowAction("unbonding-0", "withdraw"));
+    act(() => props?.onSelectRowAction("unbonded", "withdraw"));
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.PolkadotSimpleOperationFlow, {
       screen: ScreenName.PolkadotSimpleOperationStarted,
