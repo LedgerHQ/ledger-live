@@ -6,6 +6,7 @@
 // — its node_modules, its jest/ folder — deliberately keep `<rootDir>`.
 
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import type { Config } from "@jest/types";
 import { presetFactory } from "../core/index.ts";
 import { deepFreeze } from "../internals/freeze.ts";
@@ -13,11 +14,13 @@ import { joinPresetPath } from "../internals/join-preset-path.ts";
 
 const here = (relative: string) => joinPresetPath(import.meta.dirname, relative);
 
-const requireFromHere = createRequire(import.meta.url);
+const reactNativeJestPreset = fileURLToPath(
+  import.meta.resolve("@react-native/jest-preset/jest-preset.js"),
+);
 
-const reactNativeJestPreset = requireFromHere.resolve("@react-native/jest-preset/jest-preset.js");
-
-const reanimatedJestResolver = requireFromHere.resolve("react-native-reanimated/jest/resolver");
+const reanimatedJestResolver = createRequire(import.meta.url).resolve(
+  "react-native-reanimated/jest/resolver",
+);
 
 const swcJsc = { target: "esnext", transform: { react: { runtime: "automatic" } } };
 
