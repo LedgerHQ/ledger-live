@@ -139,4 +139,23 @@ describe("retrieveSwapPayload", () => {
       amountFromInSmallestDenomination: "1000000000000000000000",
     });
   });
+
+  it("should omit the rate id when there is no quote id", async () => {
+    await retrieveSwapPayload(context, payloadData);
+
+    const body = await swapRequest().json();
+    expect(body.rateId).toBeUndefined();
+    expect(body.to).toBe("ethereum");
+  });
+
+  it("should reject without a partial payload when the server answers an HTTP error", async () => {
+    endpoints.swap.mockImplementation(() =>
+      HttpResponse.json({ message: "bad request" }, { status: 422 }),
+    );
+
+    await expect(retrieveSwapPayload(context, payloadData)).rejects.toMatchObject({
+      response: { status: 422 },
+    });
+    expect(endpoints.swap).toHaveBeenCalledTimes(1);
+  });
 });
