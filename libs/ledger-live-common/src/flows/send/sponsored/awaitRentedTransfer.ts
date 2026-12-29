@@ -20,6 +20,11 @@ export type RentedTransferWait =
   | Readonly<{ status: "ready" | "paymentFailed" | "paymentUnconfirmed" | "undelivered" }>
   | Readonly<{ status: "blocked"; reason: SponsoredTransferBlock }>;
 
+/** What an earlier check of the same rent already saw, so a check that reads nothing keeps it. */
+export type RentSeenEarlier = Readonly<{ paid: boolean; block: SponsoredTransferBlock | null }>;
+
+export const NOTHING_SEEN: RentSeenEarlier = { paid: false, block: null };
+
 /** Waits until this rent's own energy arrived and its transfer can be sent. Null once `isStale`. */
 export async function awaitRentedTransfer({
   seam,
@@ -27,15 +32,17 @@ export async function awaitRentedTransfer({
   getAccount,
   uploadFailed,
   isStale,
+  earlier = NOTHING_SEEN,
 }: Readonly<{
   seam: SponsoredCoinApi;
   paymentTxId: string;
   getAccount: () => Account | null;
   uploadFailed: boolean;
   isStale: () => boolean;
+  earlier?: RentSeenEarlier;
 }>): Promise<RentedTransferWait | null> {
   const startedAt = Date.now();
-  let paid = false;
+  let paid = earlier.paid;
   let deliveredAt: number | null = null;
   let block: SponsoredTransferBlock = "unreadable";
 
@@ -69,6 +76,7 @@ export async function awaitRentedTransfer({
     if (outcome) return outcome;
     if (Date.now() >= deadline()) {
       if (deliveredAt !== null) return { status: "blocked", reason: block };
+      if (earlier.block) return { status: "blocked", reason: earlier.block };
       return { status: paid ? "undelivered" : "paymentUnconfirmed" };
     }
     await delay(RENT_POLL_INTERVAL_MS);

@@ -3118,6 +3118,7 @@
       "rentPayment": "Fee payment failed — your funds were not moved.",
       "paymentUnconfirmed": "We couldn't confirm your payment to {{provider}} yet{{txidSuffix}}. It may still go through — checking again won't charge you.",
       "paymentFailed": "Your payment to {{provider}} failed on the network{{txidSuffix}}. You didn't pay for the rental, but the network may have charged a fee for the failed payment.",
+      "paymentExpired": "Your payment to {{provider}} never reached the network, so you weren't charged. You can start again.",
       "priceIncreased": "The energy rental price went up to {{fee}}. Your funds were not moved.",
       "deliveryFailed": "We couldn't confirm that the energy arrived. Your rental fee payment was sent — contact {{provider}} support for a refund{{paymentTxidSuffix}}. Refunds follow {{provider}}'s policy.",
       "blockedFee": "Your transfer wasn't sent because its network fee is now higher than the one you approved. You can check again, or close and start a new send with the Regular fee before the rental ends. Your rental fee payment was sent — contact {{provider}} support for a refund{{paymentTxidSuffix}}. Refunds follow {{provider}}'s policy.",

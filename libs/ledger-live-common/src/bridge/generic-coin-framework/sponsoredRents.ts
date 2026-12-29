@@ -2,6 +2,7 @@ import { log } from "@ledgerhq/logs";
 import type { AccountId, Operation, SignedOperation } from "@ledgerhq/types-live";
 import type {
   RentDeliveryState,
+  RentSettlement,
   RentToDeliver,
   SponsoredCoinApi,
   SponsoredTransferApproval,
@@ -340,18 +341,19 @@ export async function refreshRentHold(
   seam: SponsoredCoinApi,
   mainAccountId: AccountId,
   onPaymentFailed?: (paymentTxId: string) => void,
-): Promise<void> {
+): Promise<RentSettlement | null> {
   const held = getRentHold(mainAccountId);
-  if (!held || held.submitting) return;
+  if (!held || held.submitting) return null;
   const { paymentTxId } = held.rent;
   await readRent(seam, paymentTxId).catch(error => {
     log("sponsored-send", "rent delivery check failed", { error });
   });
   const proofIds = getRent(paymentTxId)?.proofIds ?? [];
   const settlement = await seam.readRentSettlement(held.rent, proofIds);
-  if (settlement === "open") return;
+  if (settlement === "open") return settlement;
   settleRent(paymentTxId);
   if (settlement === "paymentFailed") onPaymentFailed?.(paymentTxId);
+  return settlement;
 }
 
 export function resetRentsForTests(): void {

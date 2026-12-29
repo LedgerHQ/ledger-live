@@ -21,13 +21,19 @@ import {
   dropRent,
   holdRent,
   markRentSubmitted,
+  refreshRentHold,
   settleRent,
   type RentedTransfer,
   type SignedTransfer,
 } from "../../../bridge/generic-coin-framework/sponsoredRents";
 import { SponsoredTransferBlockedError } from "../../../bridge/generic-coin-framework/sponsoredTransfer";
 import { sameAsset, sameTransfer, sponsoredTransferOf } from "./approvedOffer";
-import { awaitRentedTransfer, type RentedTransferWait } from "./awaitRentedTransfer";
+import {
+  awaitRentedTransfer,
+  NOTHING_SEEN,
+  type RentSeenEarlier,
+  type RentedTransferWait,
+} from "./awaitRentedTransfer";
 import {
   SponsoredAmountShortfallError,
   SponsoredDeliveryTimeoutError,
@@ -35,6 +41,7 @@ import {
   SponsoredPayAssetMismatchError,
   SponsoredPaymentExpiredError,
   SponsoredPaymentFailedError,
+  SponsoredPaymentNeverLandedError,
   SponsoredPaymentUnconfirmedError,
   SponsoredRentNotReservedError,
   SponsoredRentPendingError,
@@ -122,6 +129,7 @@ const initialState: SponsoredState = {
   failureKind: null,
   failureError: null,
   rentOrderRejection: null,
+  rentClosed: false,
   transferBlock: null,
   unresolvedTransfer: null,
   reviewedOffer: null,
@@ -153,6 +161,7 @@ type Action =
       signedPaymentTxId: string | null;
       unresolvedTransfer: SignedTransfer | null;
     }
+  | { type: "RENT_CLOSED" }
   | { type: "RETRY" }
   | { type: "RESET" };
 
@@ -305,6 +314,8 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         transferBlock: block ?? null,
       };
     }
+    case "RENT_CLOSED":
+      return { ...state, rentClosed: true };
     case "TRANSFER_SUCCESS":
       if (state.phase !== SPONSORED_PHASE.TRANSFER) return state;
       if (!isCurrentCycle(state, action.signedPaymentTxId)) return state;
@@ -572,6 +583,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       paymentTxId: string,
       uploadError: Error | null,
       isStale: () => boolean,
+      earlier: RentSeenEarlier = NOTHING_SEEN,
     ) => {
       dispatch({ type: "POLLING_START" });
       const wait = await awaitRentedTransfer({
@@ -580,6 +592,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         getAccount: getMainAccount,
         uploadFailed: uploadError !== null,
         isStale,
+        earlier,
       });
       if (!wait || isStale()) return;
       if (wait.status === "ready") {
@@ -759,9 +772,15 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   }, []);
 
   const retry = useCallback(() => {
-    const { failureKind, paymentTxId, rentOrderRejection } = stateRef.current;
+    const { failureKind, paymentTxId, rentOrderRejection, transferBlock, rentClosed } =
+      stateRef.current;
+    if (rentClosed) {
+      reset();
+      return;
+    }
     switch (failureKind) {
       case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+      case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
         reset();
         return;
       case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
@@ -769,9 +788,31 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
         runExclusively(async isStale => {
           const seam = await getSeam();
-          if (seam && paymentTxId && !isStale()) {
-            await pollDelivery(seam, paymentTxId, null, isStale);
+          if (!seam || !paymentTxId || !mainAccountId || isStale()) return;
+          const seenPaid = failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED;
+          // Releases on the same answers as the idle check, and frees the balance as it does.
+          const settlement = await refreshRentHold(seam, mainAccountId, releasePendingOperation);
+          if (isStale()) return;
+          if (settlement === "paymentFailed") {
+            const failure = seenPaid
+              ? {
+                  kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+                  error: new SponsoredPaymentFailedError(),
+                }
+              : {
+                  kind: SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED,
+                  error: new SponsoredPaymentNeverLandedError(),
+                };
+            dispatch({ type: "POLLING_FAILURE", failure });
+            return;
           }
+          // A settled order was paid: its energy may still be usable, else the refund is owed.
+          const earlier = {
+            paid: seenPaid || settlement === "settled",
+            block: failureKind === SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED ? transferBlock : null,
+          };
+          await pollDelivery(seam, paymentTxId, null, isStale, earlier);
+          if (settlement === "settled" && !isStale()) dispatch({ type: "RENT_CLOSED" });
         }).catch(error => log(LOG_TYPE, "rent check not started", { error }));
         return;
     }
@@ -783,7 +824,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       dispatch({ type: "BIND", offer });
     }
     dispatch({ type: "RETRY" });
-  }, [getSeam, runExclusively, pollDelivery, reset]);
+  }, [getSeam, runExclusively, pollDelivery, reset, mainAccountId, releasePendingOperation]);
 
   // Unmount skips reset(): invalidate so an in-flight submit is dropped.
   useEffect(() => {
