@@ -34,6 +34,7 @@ const ROWS: ResultRow[] = [
 const GREEN: RunReport = {
   event: "schedule",
   schedule: NIGHTLY_CRON,
+  branch: "develop",
   preset: "prod-vs-develop",
   thresholdMs: "100",
   pairs: "20",
@@ -56,24 +57,34 @@ const withJobs = (jobs: Partial<RunReport["jobs"]>, rows = ROWS): RunReport => (
   rows,
 });
 
+const linesOf = (report: RunReport, platform: "iOS" | "Android"): string[] =>
+  messageOf(report).sections.find(section => section.title.includes(`*${platform}*`))?.lines ?? [];
+
 describe("messageOf", () => {
-  it("reports a green nightly in the E2E reports' layout", () => {
-    const { outcome, header, lines, footer } = messageOf(GREEN);
-    assert.equal(outcome, "passed");
-    assert.equal(
-      header,
-      ":ledger-logo: Ledger Live Mobile startup performance nightly results on develop (1111111111) - vs live-mobile@4.27.1 (4444444444) · 20 pairs",
-    );
-    assert.deepEqual(lines, [
-      "🤖 Android · no-accounts : ✅ PASS · B − A -12 ms [-40, +18]",
-      "🤖 Android · accounts : ✅ PASS · B − A +4 ms [-20, +30]",
-      "🍏 iOS · no-accounts : ✅ PASS · B − A -22 ms [-36, +7]",
-      "🍏 iOS · accounts : ✅ PASS · B − A -16 ms [-39, +14]",
-    ]);
-    assert.equal(
-      footer,
-      "prod-vs-develop · fails when B is slower by more than 100 ms · Debug screen B − A [95% interval]   ·   <https://github.com/LedgerHQ/ledger-live/actions/runs/1|⚙️ Workflow run>",
-    );
+  it("reports a green nightly in the E2E reports' layout, iOS first", () => {
+    assert.deepEqual(messageOf(GREEN), {
+      outcome: "passed",
+      header: ":ledger-logo: Ledger Live Mobile Startup Perf (Nightly)",
+      context: "Branch: `develop`  ·  `develop` (B) vs `live-mobile@4.27.1` (A)  ·  20 pairs",
+      sections: [
+        {
+          title: "🍏 *iOS*",
+          lines: [
+            "✅ no-accounts: `-22 ms`  ·  _[-36, +7]_",
+            "✅ accounts: `-16 ms`  ·  _[-39, +14]_",
+          ],
+        },
+        {
+          title: "🤖 *Android*",
+          lines: [
+            "✅ no-accounts: `-12 ms`  ·  _[-40, +18]_",
+            "✅ accounts: `+4 ms`  ·  _[-20, +30]_",
+          ],
+        },
+      ],
+      footer:
+        "prod-vs-develop  ·  fails when B is slower by more than 100 ms\nApp startup time B − A [95% interval]   ·   <https://github.com/LedgerHQ/ledger-live/actions/runs/1|View workflow run>",
+    });
   });
 
   const inconclusive = (verdict: string, [low, high]: [number, number]) =>
@@ -85,17 +96,25 @@ describe("messageOf", () => {
     const rows = [
       row("android", "no-accounts", "Debug screen", [181, 40, 478], fail([40, 478])),
     ].map(r => ({ ...r, pairs: 6 }));
-    const report = withJobs(
-      {
-        android: { build: "success", measure: "failure" },
-        ios: { build: "skipped", measure: "skipped" },
-      },
-      rows,
-    );
-    const { outcome, lines } = messageOf({ ...report, scenarios: ["no-accounts"] });
+    const report = {
+      ...withJobs(
+        {
+          android: { build: "success", measure: "failure" },
+          ios: { build: "skipped", measure: "skipped" },
+        },
+        rows,
+      ),
+      scenarios: ["no-accounts"],
+    };
+    const { outcome, sections } = messageOf(report);
     assert.equal(outcome, "inconclusive");
-    assert.deepEqual(lines, [
-      "🤖 Android · no-accounts : ⚠️ Probably slower by more than 100 ms · B − A +181 ms [+40, +478], 6 pairs",
+    assert.deepEqual(sections, [
+      {
+        title: "🤖 *Android*",
+        lines: [
+          "⚠️ no-accounts: `+181 ms`  ·  _[+40, +478]_  ·  6 pairs  ·  Probably slower by more than 100 ms",
+        ],
+      },
     ]);
   });
 
@@ -109,11 +128,11 @@ describe("messageOf", () => {
           }
         : r,
     );
-    const { outcome, lines } = messageOf(withJobs({}, rows));
-    assert.equal(outcome, "inconclusive");
+    const report = withJobs({}, rows);
+    assert.equal(outcomeOf(report), "inconclusive");
     assert.equal(
-      lines[1],
-      "🤖 Android · accounts : ⚠️ Probably within 100 ms · B − A +41 ms [-29, +109]",
+      linesOf(report, "Android")[1],
+      "⚠️ accounts: `+41 ms`  ·  _[-29, +109]_  ·  Probably within 100 ms",
     );
   });
 
@@ -133,10 +152,11 @@ describe("messageOf", () => {
       { android: { build: "failure", measure: "skipped" } },
       ROWS.filter(r => r.platform === "ios"),
     );
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
-    assert.equal(lines[0], "🤖 Android : ❌ the build did not finish, so nothing was measured");
-    assert.equal(lines.length, 3);
+    assert.equal(outcomeOf(report), "failed");
+    assert.deepEqual(linesOf(report, "Android"), [
+      "❌ the build did not finish, so nothing was measured",
+    ]);
+    assert.equal(linesOf(report, "iOS").length, 2);
   });
 
   it("says the accounts snapshot failed instead of listing the scenarios it held back", () => {
@@ -144,12 +164,10 @@ describe("messageOf", () => {
       { ios: { build: "success", snapshot: "failure", measure: "skipped" } },
       ROWS.filter(r => r.platform === "android"),
     );
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
-    assert.equal(
-      lines.at(-1),
-      "🍏 iOS : ❌ the accounts snapshot could not be made, so nothing was measured",
-    );
+    assert.equal(outcomeOf(report), "failed");
+    assert.deepEqual(linesOf(report, "iOS"), [
+      "❌ the accounts snapshot could not be made, so nothing was measured",
+    ]);
   });
 
   it("says which scenario has no result when a measure job timed out", () => {
@@ -157,32 +175,34 @@ describe("messageOf", () => {
       { android: { build: "success", measure: "cancelled" } },
       ROWS.filter(r => !(r.platform === "android" && r.scenario === "accounts")),
     );
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
-    assert.match(lines[0], /^🤖 Android · no-accounts : ✅ PASS/);
-    assert.equal(
-      lines[1],
-      "🤖 Android · accounts : ❌ no result, the measurement timed out or was cancelled",
-    );
+    const lines = linesOf(report, "Android");
+    assert.equal(outcomeOf(report), "failed");
+    assert.match(lines[0], /^✅ no-accounts: `/);
+    assert.equal(lines[1], "❌ accounts: no result, the measurement timed out or was cancelled");
   });
 
   it("leaves out a platform a dispatch did not select, and the nightly from its header", () => {
-    const report = withJobs(
-      { android: { build: "skipped", measure: "skipped" } },
-      ROWS.filter(r => r.platform === "ios"),
-    );
-    const { outcome, header, lines } = messageOf({ ...report, event: "workflow_dispatch" });
+    const report = {
+      ...withJobs(
+        { android: { build: "skipped", measure: "skipped" } },
+        ROWS.filter(r => r.platform === "ios"),
+      ),
+      event: "workflow_dispatch",
+    };
+    const { outcome, header, sections } = messageOf(report);
     assert.equal(outcome, "passed");
-    assert.match(header, /^:ledger-logo: Ledger Live Mobile startup performance results on /);
-    assert.equal(lines.length, 2);
-    assert.ok(lines.every(line => line.includes("iOS")));
+    assert.equal(header, ":ledger-logo: Ledger Live Mobile Startup Perf");
+    assert.deepEqual(
+      sections.map(section => section.title),
+      ["🍏 *iOS*"],
+    );
   });
 
   it("calls a scheduled run of an unknown cron, whose plan fails, neither nightly nor anchor", () => {
     const unknown = { ...GREEN, schedule: "48 3 * * 1-5", preset: "" };
     assert.equal(
       messageOf({ ...unknown, jobs: { ...GREEN.jobs, plan: "failure" } }).header,
-      ":ledger-logo: Ledger Live Mobile startup performance scheduled results",
+      ":ledger-logo: Ledger Live Mobile Startup Perf (Scheduled)",
     );
   });
 
@@ -193,19 +213,16 @@ describe("messageOf", () => {
       preset: "anchor",
       labelA: "live-mobile@4.29.0 (6464646464)",
     };
+    const { header, context, footer } = messageOf(anchor);
+    assert.equal(header, ":ledger-logo: Ledger Live Mobile Startup Perf (Anchor)");
     assert.equal(
-      messageOf(anchor).header,
-      ":ledger-logo: Ledger Live Mobile startup performance anchor results on develop (1111111111) - vs live-mobile@4.29.0 (6464646464) · 20 pairs",
+      context,
+      "Branch: `develop`  ·  `develop` (B) vs `live-mobile@4.29.0` (A)  ·  20 pairs",
     );
-    assert.ok(
-      messageOf(anchor).footer.startsWith("anchor · fails when B is slower by more than 100 ms"),
-    );
+    assert.ok(footer.startsWith("anchor  ·  fails when B is slower by more than 100 ms\n"));
     // A failed plan writes no preset: the run's cron still names it.
     const failedPlan = { ...anchor, preset: "", jobs: { ...anchor.jobs, plan: "failure" } };
-    assert.equal(
-      messageOf(failedPlan).header,
-      ":ledger-logo: Ledger Live Mobile startup performance anchor results",
-    );
+    assert.equal(messageOf(failedPlan).header, header);
   });
 
   it("reports a plan failure on its own", () => {
@@ -219,9 +236,10 @@ describe("messageOf", () => {
     );
     assert.deepEqual(messageOf(report), {
       outcome: "failed",
-      header: ":ledger-logo: Ledger Live Mobile startup performance nightly results",
-      lines: ["❌ The plan job could not resolve the builds"],
-      footer: "<https://github.com/LedgerHQ/ledger-live/actions/runs/1|⚙️ Workflow run>",
+      header: ":ledger-logo: Ledger Live Mobile Startup Perf (Nightly)",
+      context: "Branch: `develop`",
+      sections: [{ title: "", lines: ["❌ The plan job could not resolve the builds"] }],
+      footer: "<https://github.com/LedgerHQ/ledger-live/actions/runs/1|View workflow run>",
     });
   });
 
@@ -237,27 +255,33 @@ describe("messageOf", () => {
       },
       rows,
     );
-    const { lines } = messageOf({ ...report, scenarios: ["no-accounts"] });
-    assert.equal(lines[0], `🍏 iOS · no-accounts : ❌ ${thin} · B − A +12 ms, 6 pairs`);
+    assert.deepEqual(linesOf({ ...report, scenarios: ["no-accounts"] }, "iOS"), [
+      `❌ no-accounts: \`+12 ms\`  ·  6 pairs  ·  ${thin}`,
+    ]);
   });
 
-  it("gives the planned pairs in the header, and a line's own when it has fewer", () => {
+  it("gives the planned pairs in the context line, and a line's own when it has fewer", () => {
     const rows = ROWS.map(r =>
       r.platform === "ios" && r.scenario === "accounts" ? { ...r, pairs: 14 } : r,
     );
-    const { header, lines } = messageOf(withJobs({}, rows));
-    assert.ok(header.endsWith(" · 20 pairs"));
-    assert.ok(lines.slice(0, 3).every(line => !line.includes("pairs")));
-    assert.equal(lines[3], "🍏 iOS · accounts : ✅ PASS · B − A -16 ms [-39, +14], 14 pairs");
+    const report = withJobs({}, rows);
+    assert.ok(messageOf(report).context.endsWith("  ·  20 pairs"));
+    assert.deepEqual(linesOf(report, "iOS"), [
+      "✅ no-accounts: `-22 ms`  ·  _[-36, +7]_",
+      "✅ accounts: `-16 ms`  ·  _[-39, +14]_  ·  14 pairs",
+    ]);
+    assert.ok(linesOf(report, "Android").every(line => !line.includes("pairs")));
   });
 
   it("counts a single pair as one", () => {
     const rows = ROWS.map(r => (r.platform === "android" ? { ...r, pairs: 1 } : r));
-    const { lines } = messageOf(withJobs({}, rows));
-    assert.ok(lines[0].endsWith(" · B − A -12 ms [-40, +18], 1 pair"));
+    assert.equal(
+      linesOf(withJobs({}, rows), "Android")[0],
+      "✅ no-accounts: `-12 ms`  ·  _[-40, +18]_  ·  1 pair",
+    );
   });
 
-  it("states known-regression's gate and greens a detected regression", () => {
+  it("states known-regression's gate and greens a detected regression, with its verdict", () => {
     const notDetected = "Not detected: B − A is 20 ms [0, 40], not above 100 ms";
     const rows = [
       row("ios", "no-accounts", "Debug screen", [300, 260, 340], "Detected: B is 300 ms slower"),
@@ -271,51 +295,63 @@ describe("messageOf", () => {
       rows,
     );
     const dispatch = { ...report, event: "workflow_dispatch", preset: "known-regression" };
-    const { outcome, lines, footer } = messageOf(dispatch);
-    assert.equal(outcome, "failed");
-    assert.match(lines[0], /^🍏 iOS · no-accounts : ✅ Detected: B is 300 ms slower · /);
-    assert.match(lines[1], /^🍏 iOS · accounts : ❌ Not detected: /);
-    assert.match(footer, /^known-regression · fails when B is not slower by more than 100 ms · /);
+    const lines = linesOf(dispatch, "iOS");
+    assert.equal(outcomeOf(dispatch), "failed");
+    assert.match(
+      lines[0],
+      /^✅ no-accounts: `\+300 ms` {2}· {2}_\[\+260, \+340\]_ {2}· {2}Detected: B is 300 ms slower$/,
+    );
+    assert.match(lines[1], /^❌ accounts: `\+20 ms` .* {2}· {2}Not detected: /);
+    assert.match(
+      messageOf(dispatch).footer,
+      /^known-regression {2}· {2}fails when B is not slower by more than 100 ms\n/,
+    );
   });
 
-  it("states aa-noise's gate and keeps a biased setup green", () => {
+  it("states aa-noise's gate, keeps a biased setup green and names its one build", () => {
     const rows = [
       row("ios", "no-accounts", "Debug screen", [3, -12, 18], "OK: resolves about ±15 ms"),
       row("ios", "accounts", "Debug screen", [25, 10, 40], "Biased: resolves about ±15 ms"),
     ];
     const report = withJobs({ android: { build: "skipped", measure: "skipped" } }, rows);
-    const dispatch = { ...report, event: "workflow_dispatch", preset: "aa-noise" };
-    const { outcome, lines, footer } = messageOf(dispatch);
+    const dispatch = {
+      ...report,
+      event: "workflow_dispatch",
+      preset: "aa-noise",
+      labelA: "ci/foo (abcdef0123)",
+      labelB: "the same binary",
+    };
+    const { outcome, context, footer } = messageOf(dispatch);
     assert.equal(outcome, "passed");
-    assert.ok(lines.every(line => line.includes(" : ✅ ")));
-    assert.match(footer, /^aa-noise · fails on too few pairs · /);
+    assert.deepEqual(linesOf(dispatch, "iOS"), [
+      "✅ no-accounts: `+3 ms`  ·  _[-12, +18]_  ·  OK: resolves about ±15 ms",
+      "✅ accounts: `+25 ms`  ·  _[+10, +40]_  ·  Biased: resolves about ±15 ms",
+    ]);
+    assert.equal(context, "Branch: `develop`  ·  A/A on `ci/foo`  ·  20 pairs");
+    assert.match(footer, /^aa-noise {2}· {2}fails on too few pairs\n/);
   });
 
-  it("keeps the plain-text header verbatim and escapes the mrkdwn lines", () => {
-    const label = "feat/a<b>&c (1111111111)";
-    const { header, lines } = messageOf({
+  it("strips the commit the plan adds at the end of a label only", () => {
+    const report = {
       ...GREEN,
-      labelB: label,
-      scenarios: ["a<b"],
-      rows: [{ ...ROWS[0], scenario: "a<b" }],
-    });
-    assert.ok(header.includes(label));
-    assert.match(lines[0], /^🤖 Android · a&lt;b : /);
-  });
-
-  it("names the one build of an A/A run in its header", () => {
-    const report = { ...GREEN, event: "workflow_dispatch", preset: "aa-noise" };
-    const { header } = messageOf({ ...report, labelA: "ci/foo (abc)", labelB: "the same binary" });
-    assert.equal(
-      header,
-      ":ledger-logo: Ledger Live Mobile startup performance A/A results on ci/foo (abc) · 20 pairs",
+      preset: "known-regression",
+      labelB: "develop (1111111111) with LIVE-36190 re-added (2222222222)",
+    };
+    assert.match(
+      messageOf(report).context,
+      / {2}`develop \(1111111111\) with LIVE-36190 re-added` \(B\) vs /,
     );
   });
 
-  it("keeps the header within Slack's 150 characters", () => {
-    const { header } = messageOf({ ...GREEN, labelB: "x".repeat(200) });
-    assert.equal(header.length, 150);
-    assert.ok(header.endsWith("…"));
+  it("escapes the mrkdwn context and lines", () => {
+    const report = {
+      ...GREEN,
+      labelB: "feat/a<b>&c (1111111111)",
+      scenarios: ["a<b"],
+      rows: [{ ...ROWS[0], scenario: "a<b" }],
+    };
+    assert.match(messageOf(report).context, / {2}`feat\/a&lt;b&gt;&amp;c` \(B\) vs /);
+    assert.match(linesOf(report, "Android")[0], /^✅ a&lt;b: `/);
   });
 });
 
@@ -330,16 +366,13 @@ describe("outcomeOf", () => {
       android: { build: "success", measure: "failure" },
       ios: { build: "success", measure: "cancelled" },
     });
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
-    assert.deepEqual(
-      lines.filter(line => line.includes("❌")),
-      [
-        "🤖 Android : ❌ the measurement job failed after enough pairs, see its log",
-        "🍏 iOS : ❌ the measurement timed out or was cancelled after enough pairs",
-      ],
-    );
-    assert.equal(lines.length, 6);
+    assert.equal(outcomeOf(report), "failed");
+    assert.deepEqual(linesOf(report, "iOS").slice(2), [
+      "❌ the measurement timed out or was cancelled after enough pairs",
+    ]);
+    assert.deepEqual(linesOf(report, "Android").slice(2), [
+      "❌ the measurement job failed after enough pairs, see its log",
+    ]);
   });
 
   const android = (scenario: string, outcome: string) => ({
@@ -357,14 +390,17 @@ describe("outcomeOf", () => {
       ...withJobs({ android: { build: "success", measure: "failure" } }, rows),
       measurements: [android("no-accounts", "success"), android("accounts", "failure")],
     };
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
-    assert.match(lines[0], /^🤖 Android · no-accounts : ❌ FAIL: /);
+    const lines = linesOf(report, "Android");
+    assert.equal(outcomeOf(report), "failed");
+    assert.match(
+      lines[0],
+      /^❌ no-accounts: `-12 ms` {2}· {2}_\[-40, \+18\]_ {2}· {2}Slower by more than 100 ms$/,
+    );
     assert.equal(
       lines[1],
-      "🤖 Android · accounts : ✅ PASS · B − A +4 ms [-20, +30] · ❌ the measurement failed before the end, see the job log",
+      "✅ accounts: `+4 ms`  ·  _[-20, +30]_  ·  ❌ the measurement failed before the end, see the job log",
     );
-    assert.equal(lines.length, 4);
+    assert.equal(lines.length, 2);
   });
 
   it("puts a stopped iOS job on its last scenario, or on the scenario it never finished", () => {
@@ -373,23 +409,29 @@ describe("outcomeOf", () => {
       scenarios: ["no-accounts", "accounts"],
       outcome,
     });
-    const both = messageOf({
-      ...withJobs({ ios: { build: "success", measure: "cancelled" } }),
-      measurements: [ios("cancelled")],
-    });
-    assert.match(both.lines[2], /^🍏 iOS · no-accounts : ✅ PASS · B − A -22 ms \[-36, \+7\]$/);
-    assert.match(both.lines[3], / · ❌ the measurement timed out or was cancelled before the end$/);
-    const firstOnly = messageOf({
-      ...withJobs(
-        { ios: { build: "success", measure: "failure" } },
-        ROWS.filter(r => !(r.platform === "ios" && r.scenario === "accounts")),
-      ),
-      measurements: [ios("failure")],
-    });
-    assert.match(firstOnly.lines[2], /\[-36, \+7\]$/);
+    const both = linesOf(
+      {
+        ...withJobs({ ios: { build: "success", measure: "cancelled" } }),
+        measurements: [ios("cancelled")],
+      },
+      "iOS",
+    );
+    assert.equal(both[0], "✅ no-accounts: `-22 ms`  ·  _[-36, +7]_");
+    assert.match(both[1], / {2}· {2}❌ the measurement timed out or was cancelled before the end$/);
+    const firstOnly = linesOf(
+      {
+        ...withJobs(
+          { ios: { build: "success", measure: "failure" } },
+          ROWS.filter(r => !(r.platform === "ios" && r.scenario === "accounts")),
+        ),
+        measurements: [ios("failure")],
+      },
+      "iOS",
+    );
+    assert.equal(firstOnly[0], "✅ no-accounts: `-22 ms`  ·  _[-36, +7]_");
     assert.equal(
-      firstOnly.lines[3],
-      "🍏 iOS · accounts : ❌ no result, the measurement stopped before this scenario finished, see the job log",
+      firstOnly[1],
+      "❌ accounts: no result, the measurement stopped before this scenario finished, see the job log",
     );
   });
 
@@ -404,8 +446,8 @@ describe("outcomeOf", () => {
       measurements: [android("no-accounts", "success"), android("accounts", "success")],
     };
     assert.equal(
-      messageOf(report).lines[1],
-      "🤖 Android · accounts : ❌ no result, its summary.json could not be downloaded or read, see the Slack report job log",
+      linesOf(report, "Android")[1],
+      "❌ accounts: no result, its summary.json could not be downloaded or read, see the Slack report job log",
     );
   });
 
@@ -414,11 +456,10 @@ describe("outcomeOf", () => {
       {},
       ROWS.filter(r => !(r.platform === "android" && r.scenario === "accounts")),
     );
-    const { outcome, lines } = messageOf(report);
-    assert.equal(outcome, "failed");
+    assert.equal(outcomeOf(report), "failed");
     assert.equal(
-      lines[1],
-      "🤖 Android · accounts : ❌ no result, its summary.json could not be downloaded or read, see the Slack report job log",
+      linesOf(report, "Android")[1],
+      "❌ accounts: no result, its summary.json could not be downloaded or read, see the Slack report job log",
     );
   });
 });
@@ -431,28 +472,52 @@ describe("payloadOf", () => {
     attachments: Array<{ color: string; fallback: string; blocks: Block[] }>;
   };
 
-  it("posts a colored attachment like the E2E reports, with the whole report as its fallback", () => {
+  it("posts the E2E reports' blocks, a section per platform, with the whole report as its fallback", () => {
     const payload = payloadOf(GREEN, "C123") as Payload;
-    const { header, lines, footer } = messageOf(GREEN);
+    const { header, context, footer } = messageOf(GREEN);
     const [attachment] = payload.attachments;
     assert.equal(payload.channel, "C123");
     assert.equal(payload.text, " ");
     assert.equal(attachment.color, "#33FF39");
     assert.deepEqual(
       attachment.blocks.map(block => block.type),
-      ["header", "divider", "section", "section", "section", "section", "divider", "context"],
+      ["header", "context", "divider", "section", "section", "divider", "context"],
     );
     assert.equal(attachment.blocks[0].text?.text, header);
+    assert.equal(attachment.blocks[1].elements?.[0].text, context);
     assert.deepEqual(
       attachment.blocks.filter(block => block.type === "section").map(block => block.text?.text),
-      lines,
+      [
+        "🍏 *iOS*\n✅ no-accounts: `-22 ms`  ·  _[-36, +7]_\n✅ accounts: `-16 ms`  ·  _[-39, +14]_",
+        "🤖 *Android*\n✅ no-accounts: `-12 ms`  ·  _[-40, +18]_\n✅ accounts: `+4 ms`  ·  _[-20, +30]_",
+      ],
     );
     assert.equal(attachment.blocks.at(-1)?.elements?.[0].text, footer);
     assert.equal(
       attachment.fallback,
       [
-        "Ledger Live Mobile startup performance nightly results on develop (1111111111) - vs live-mobile@4.27.1 (4444444444) · 20 pairs: passed",
-        ...lines,
+        "Ledger Live Mobile Startup Perf (Nightly): passed",
+        "Branch: develop  ·  develop (B) vs live-mobile@4.27.1 (A)  ·  20 pairs",
+        "🍏 iOS\n✅ no-accounts: -22 ms  ·  [-36, +7]\n✅ accounts: -16 ms  ·  [-39, +14]",
+        "🤖 Android\n✅ no-accounts: -12 ms  ·  [-40, +18]\n✅ accounts: +4 ms  ·  [-20, +30]",
+        "https://github.com/LedgerHQ/ledger-live/actions/runs/1",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves out an empty context line, as when a failed plan's branch is unknown", () => {
+    const report = { ...withJobs({ plan: "failure" }, []), branch: "" };
+    const [attachment] = (payloadOf(report, "C123") as Payload).attachments;
+    assert.deepEqual(
+      attachment.blocks.map(block => block.type),
+      ["header", "divider", "section", "divider", "context"],
+    );
+    assert.equal(attachment.blocks[2].text?.text, "❌ The plan job could not resolve the builds");
+    assert.equal(
+      attachment.fallback,
+      [
+        "Ledger Live Mobile Startup Perf (Nightly): failed",
+        "❌ The plan job could not resolve the builds",
         "https://github.com/LedgerHQ/ledger-live/actions/runs/1",
       ].join("\n"),
     );
@@ -577,6 +642,7 @@ describe("reportOf", () => {
     const report = reportOf(
       {
         GITHUB_EVENT_NAME: "schedule",
+        BRANCH: "develop",
         PRESET: "prod-vs-develop",
         THRESHOLD: "100",
         PAIRS: "20",
@@ -596,6 +662,7 @@ describe("reportOf", () => {
     );
     assert.deepEqual(report.scenarios, ["no-accounts", "accounts"]);
     assert.equal(report.pairs, "20");
+    assert.equal(report.branch, "develop");
     assert.deepEqual(report.jobs, {
       plan: "success",
       android: { build: "success", snapshot: "success", measure: "cancelled" },
