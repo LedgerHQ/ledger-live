@@ -705,12 +705,16 @@ export class NewSendModal extends Modal {
     await expect(this.sponsoredFailure).toContainText(message);
   }
 
-  // The app waits two minutes for the energy before it gives up.
+  @step("Fast-forward the app past its energy delivery deadline")
+  async skipEnergyDeliveryWait() {
+    await this.page.clock.install();
+    await this.page.clock.fastForward(TIMEOUT.xxxlarge);
+  }
+
   @step("Verify the paid rent's energy did not arrive in time")
   async expectEnergyNotDelivered() {
     await expect(this.sponsoredFailure).toContainText(
       "We couldn't confirm that the energy arrived.",
-      { timeout: TIMEOUT.xxxxlarge },
     );
   }
 

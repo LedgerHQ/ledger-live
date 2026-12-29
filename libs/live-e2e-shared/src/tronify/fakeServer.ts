@@ -62,10 +62,11 @@ export function upstreamTronGrid(): string {
   return process.env.API_TRONGRID_PROXY || "https://tron.coin.ledger.com";
 }
 
-/** The Tronify endpoints that quote a rent, place its order and report its payment, as the fake logs them. */
+/** The Tronify endpoints that quote a rent, place its order, report its payment and read it back, as the fake logs them. */
 export const RENT_QUOTE_PATH = "/api/tronRent/queryPreorderInfo";
 export const RENT_ORDER_PATH = "/api/tronRent/addTronRentRecord";
 export const RENT_PAYMENT_UPLOAD_PATH = "/api/tronRent/uploadHash";
+export const RENT_ORDER_READ_PATH = "/api/tronRent/tradeInfo";
 const FAKE_POLL_MS = 250;
 
 type PollUntilOptions = { done: () => boolean; timeoutMs: number; failure: string };
