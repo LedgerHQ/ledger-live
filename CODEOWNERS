@@ -433,7 +433,7 @@ apps/ledger-live-mobile/src/components/WebPTXPlayer/                         @le
 apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts          @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-mobile/src/screens/PTX/                                     @ledgerhq/trading
 apps/ledger-live-mobile/src/screens/Swap/                                    @ledgerhq/trading @ledgerhq/earn
-libs/ledger-live-common/src/exchange/                                        @ledgerhq/trading @ledgerhq/earn
+libs/ledger-live-common/src/exchange/                                        @ledgerhq/trading
 libs/exchange-module/                                                        @ledgerhq/trading @ledgerhq/earn
 /tests/dummy-ptx-app/                                                        @ledgerhq/trading
 libs/ledgerjs/packages/hw-app-exchange/                                      @ledgerhq/trading
