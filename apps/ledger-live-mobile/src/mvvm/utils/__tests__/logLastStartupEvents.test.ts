@@ -14,9 +14,11 @@ import {
   type StoreStorageData,
 } from "../logLastStartupEvents";
 import { resetStartupOriginForTests, STARTUP_EVENTS } from "../resolveStartupEvents";
+import { tagApplicationLaunchView } from "../tagApplicationLaunchView";
 import { writeStartupToDeviceLog } from "../writeStartupToDeviceLog";
 
 jest.mock("@shared/native-performance", () => ({ getProcessStartTime: jest.fn() }));
+jest.mock("../tagApplicationLaunchView", () => ({ tagApplicationLaunchView: jest.fn() }));
 
 const mockGetProcessStartTime = jest.mocked(getProcessStartTime);
 
@@ -95,6 +97,19 @@ describe("logLastStartupEvents", () => {
         appStartupTime: appStartedEvent.time - startupFirstImportTime + 1000,
       }),
     );
+  });
+
+  it("tags Datadog's launch view before view tracking starts", async () => {
+    await logLastStartupEvents(STARTUP_EVENTS.NAV_READY);
+    expect(tagApplicationLaunchView).not.toHaveBeenCalled();
+
+    const appStartedEventPromise = logLastStartupEvents(STARTUP_EVENTS.APP_STARTED);
+    expect(jest.mocked(tagApplicationLaunchView).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(DdRumReactNavigationTracking.startTrackingViews).mock.invocationCallOrder[0],
+    );
+
+    jest.advanceTimersByTime(LAST_EVENTS_BUFFER);
+    await appStartedEventPromise;
   });
 
   it("writes the startup to the device log as soon as it is over", async () => {
