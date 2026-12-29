@@ -10858,6 +10858,9 @@ importers:
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
+      tsx:
+        specifier: 4.20.6
+        version: 4.20.6
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
