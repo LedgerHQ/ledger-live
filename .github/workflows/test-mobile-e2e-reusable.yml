@@ -1511,7 +1511,7 @@ jobs:
           channel: CTMQ0S5SB
           # Second channel only on scheduled runs / opt-in.
           secondary_channel: ${{ (inputs.slack_notif || env.NIGHTLY_RUN == 'true') && 'C05FKJ7DFAP' || '' }}
-          product: "Ledger Live Mobile E2E"
+          product: "Ledger Wallet Mobile E2E"
           ref: ${{ env.REF }}
           smoke_tests: ${{ inputs.smoke_tests }}
           run_url: ${{ env.RUN_URL }}

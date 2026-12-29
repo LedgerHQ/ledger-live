@@ -1010,7 +1010,7 @@ jobs:
           token: ${{ env.SLACK_TOKEN }}
           channel: CTMQ0S5SB
           secondary_channel: ${{ inputs.slack_notif && 'C05FKJ7DFAP' || '' }}
-          product: ":wdio-logo: Ledger Live Mobile E2E (WDIO)"
+          product: ":wdio-logo: Ledger Wallet Mobile E2E (WDIO)"
           ref: ${{ env.REF }}
           run_url: ${{ env.RUN_URL }}
           row1_emoji: ":green_apple:"
