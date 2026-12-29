@@ -95,15 +95,16 @@ describe("useDeviceViewModel", () => {
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
-  it("tracks a device connection failure", () => {
+  it("tracks a device connection failure and leaves its recovery to the device modal", () => {
     const { result } = render();
 
-    act(() => result.current.onDeviceActionError(named("DisconnectedDevice")));
+    act(() => result.current.onDeviceActionError(named("LatestFirmwareVersionRequired")));
 
     expect(track).toHaveBeenCalledWith(
       "zcash_private_balance_enable_failed",
-      expect.objectContaining({ reason: "device_error" }),
+      expect.objectContaining({ reason: "unknown" }),
     );
+    expect(result.current.error).toBeNull();
   });
 
   it("refuses a Nano S without calling the bridge", async () => {

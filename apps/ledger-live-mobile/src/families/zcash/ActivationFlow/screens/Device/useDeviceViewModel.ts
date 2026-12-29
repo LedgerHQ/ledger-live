@@ -44,15 +44,22 @@ export function useDeviceViewModel({ navigation, route }: DeviceProps) {
 
   const request = useMemo(() => ({ account: mainAccount ?? undefined }), [mainAccount]);
 
-  const fail = useCallback((failure: Error) => {
+  const trackFailure = useCallback((failure: Error) => {
     track(ZCASH_PRIVATE_BALANCE_ENABLE_FAILED, {
       flow: "exportUfvk",
       currency: "zcash",
       reason: getEnableFailureReason(failure),
     });
-    setExporting(false);
-    setError(failure);
   }, []);
+
+  const fail = useCallback(
+    (failure: Error) => {
+      trackFailure(failure);
+      setExporting(false);
+      setError(failure);
+    },
+    [trackFailure],
+  );
 
   const onAppResult = useCallback(
     async ({ device: connected }: AppResult) => {
@@ -117,7 +124,8 @@ export function useDeviceViewModel({ navigation, route }: DeviceProps) {
     error,
     onSelectDevice: setDevice,
     onAppResult,
-    onDeviceActionError: fail,
+    // The device modal shows its own error and recovery actions, such as a firmware update.
+    onDeviceActionError: trackFailure,
     onDeviceActionClose: useCallback(() => setDevice(undefined), []),
     onRetry,
     onClose,

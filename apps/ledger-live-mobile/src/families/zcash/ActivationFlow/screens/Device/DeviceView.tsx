@@ -31,7 +31,7 @@ export function DeviceView({
   if (error) {
     return (
       <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
-        <TrackScreen {...trackScreen} />
+        <TrackScreen key={trackScreen.name} {...trackScreen} />
         <Box lx={{ flex: 1, padding: "s16" }}>
           <GenericErrorView error={error} />
         </Box>
@@ -49,7 +49,7 @@ export function DeviceView({
 
   return (
     <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
-      <TrackScreen {...trackScreen} />
+      <TrackScreen key={trackScreen.name} {...trackScreen} />
       {exporting && exportDevice ? (
         <Box lx={{ flex: 1, alignItems: "center", justifyContent: "center", padding: "s24" }}>
           <Animation
