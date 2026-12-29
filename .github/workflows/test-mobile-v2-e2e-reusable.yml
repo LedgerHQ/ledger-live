@@ -419,6 +419,11 @@ jobs:
     runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     timeout-minutes: 60
     steps:
+      - name: Start resource usage sampler
+        id: start-sampler
+        continue-on-error: true
+        uses: LedgerHQ/ledger-live/tools/actions/composites/start-usage-sampler@develop
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -537,6 +542,10 @@ jobs:
           EMULATOR_COUNT: ${{ inputs.wdio_instances }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/check-android-emulators@develop
 
+      - name: Start per-process CPU sampler
+        continue-on-error: true
+        run: bash tools/scripts/sample-process-cpu.sh start "${RUNNER_TEMP}/process-cpu"
+
       - name: Run WDIO Android tests
         id: run-android
         env:
@@ -555,6 +564,23 @@ jobs:
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
+
+      - name: Report CPU per process
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          out="${MOBILE_ARTIFACTS_ROOT}/process-cpu"
+          bash tools/scripts/sample-process-cpu.sh report "${RUNNER_TEMP}/process-cpu" "$out"
+          cat "${out}/process-cpu-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop resource usage sampler
+        if: always()
+        continue-on-error: true
+        uses: LedgerHQ/ledger-live/tools/actions/composites/stop-usage-sampler@develop
+        with:
+          sampler_pid: ${{ steps.start-sampler.outputs.sampler_pid }}
+          csv_path: ${{ steps.start-sampler.outputs.csv_path }}
+          artifact_name: usage-metrics-android-${{ matrix.shard }}
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
