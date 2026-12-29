@@ -35,7 +35,7 @@ export const WALLET_API_FAMILIES = [
   ...Object.keys(LL_ONLY_FAMILIES_MAPPING_TO_WAPI),
 ];
 
-export const WALLET_API_VERSION = "2.0.0";
+export { WALLET_API_VERSION } from "./apiVersion";
 
 /**
  * Device apps a live app may name in `bitcoin.signPsbt` `options.hwAppId`, per account currency.
