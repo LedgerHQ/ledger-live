@@ -6,6 +6,16 @@ import { callbackRegistry } from "LLM/features/ModularDrawer/hooks/useCallbackRe
 import { navigationRef } from "~/rootnavigation";
 import { NavigatorName, ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
+import type { AccountCallback } from "LLM/features/ModularDrawer/hooks/useCallbackRegistry/types";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { makeEmptyTokenAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
+import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
+import {
+  LegacyAccountEntrySchema,
+  accountsSlice,
+  legacyAccountsSynced,
+} from "@domain/entity-account";
+import { mockAccountEntry } from "@domain/entity-account/schema.mock";
 
 jest.mock("~/reducers/modularDrawer", () => ({
   ...jest.requireActual("~/reducers/modularDrawer"),
@@ -50,6 +60,11 @@ const mockFindCryptoCurrencyByKeyword = jest.mocked(findCryptoCurrencyByKeyword)
 const mockOpenModularDrawer = jest.mocked(openModularDrawer);
 const mockCallbackRegistry = jest.mocked(callbackRegistry);
 
+const receiveConfirmation = (params: object) => [
+  NavigatorName.ReceiveFunds,
+  { screen: ScreenName.ReceiveConfirmation, params },
+];
+
 describe("handleModularDrawerDeeplink", () => {
   const mockDispatch = jest.fn();
   const mockConfig = {} as Parameters<typeof getStateFromPath>[1];
@@ -61,6 +76,32 @@ describe("handleModularDrawerDeeplink", () => {
 
   const mockBitcoin = getCryptoCurrencyById("bitcoin");
   const mockEthereum = getCryptoCurrencyById("ethereum");
+
+  const entry = LegacyAccountEntrySchema.parse(mockAccountEntry());
+  const token = mockTokenCurrency();
+  const parentAccount = {
+    ...genAccount("eth", { currency: mockEthereum }),
+    id: entry.legacyId,
+  };
+  const tokenAccount = makeEmptyTokenAccount(parentAccount, token);
+  const newReceiveFlowState = () =>
+    ({
+      featureFlags: { resolved: { newReceiveFlow: { enabled: true } } },
+      accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
+      accounts: { active: [{ ...parentAccount, subAccounts: [tokenAccount] }] },
+    }) as unknown as State;
+
+  const selectOnReceiveDrawer = (
+    selection: Parameters<AccountCallback>,
+    {
+      searchParams = new URLSearchParams(),
+      getState = mockGetState,
+    }: { searchParams?: URLSearchParams; getState?: () => State } = {},
+  ) => {
+    handleModularDrawerDeeplink("receive", searchParams, mockDispatch, mockConfig, getState);
+    const onAccountSelected = mockCallbackRegistry.register.mock.calls[0][1] as AccountCallback;
+    onAccountSelected(...selection);
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -90,22 +131,53 @@ describe("handleModularDrawerDeeplink", () => {
     });
 
     it("should route the selected account through the receive routing", () => {
-      handleModularDrawerDeeplink(
-        "receive",
-        new URLSearchParams(),
-        mockDispatch,
-        mockConfig,
-        mockGetState,
+      selectOnReceiveDrawer([parentAccount]);
+
+      expect(navigationRef.current?.navigate).toHaveBeenCalledWith(
+        ...receiveConfirmation({
+          accountId: parentAccount.id,
+          parentId: undefined,
+          currency: mockEthereum,
+          hideBackButton: true,
+        }),
       );
-      const onAccountSelected = mockCallbackRegistry.register.mock.calls[0][1] as (
-        account: unknown,
-      ) => void;
+    });
 
-      onAccountSelected({ type: "Account", id: "btc-account", currency: mockBitcoin });
+    it("should receive a selected token on its parent account", () => {
+      selectOnReceiveDrawer([tokenAccount, parentAccount]);
 
-      expect(navigationRef.current?.navigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
-        screen: ScreenName.ReceiveConfirmation,
-        params: { accountId: "btc-account", currency: mockBitcoin, hideBackButton: true },
+      expect(navigationRef.current?.navigate).toHaveBeenCalledWith(
+        ...receiveConfirmation({
+          accountId: parentAccount.id,
+          parentId: parentAccount.id,
+          currency: token,
+          hideBackButton: true,
+        }),
+      );
+    });
+
+    it("should receive a token selected without its parent account on the token parent id", () => {
+      selectOnReceiveDrawer([tokenAccount]);
+
+      expect(navigationRef.current?.navigate).toHaveBeenCalledWith(
+        ...receiveConfirmation({
+          accountId: parentAccount.id,
+          parentId: undefined,
+          currency: token,
+          hideBackButton: true,
+        }),
+      );
+    });
+
+    it("should open the new receive flow on the selected token with the deeplink source", () => {
+      selectOnReceiveDrawer([tokenAccount, parentAccount], {
+        searchParams: new URLSearchParams({ deeplinkSource: "custom-source" }),
+        getState: newReceiveFlowState,
+      });
+
+      expect(navigationRef.current?.navigate).toHaveBeenCalledWith(NavigatorName.Receive, {
+        screen: ScreenName.ReceiveAddress,
+        params: { accountUUID: entry.accountUUID, assetId: token.id, source: "custom-source" },
       });
     });
 

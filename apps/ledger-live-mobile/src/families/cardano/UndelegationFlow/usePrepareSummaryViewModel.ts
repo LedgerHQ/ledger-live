@@ -5,18 +5,15 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   canPrepareUndelegation,
-  getPreparationStatus,
+  type DeregistrationKind,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
-import type {
-  CardanoAccount,
-  Transaction,
-  TransactionStatus,
-} from "@ledgerhq/live-common/families/cardano/types";
+import type { CardanoAccount, Transaction } from "@ledgerhq/live-common/families/cardano/types";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
 import { useLocale } from "~/context/Locale";
+import { getDeviceTrackingParams } from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 
 type Props = StackNavigatorProps<
@@ -27,6 +24,7 @@ type Props = StackNavigatorProps<
 export function usePrepareSummaryViewModel(
   account: CardanoAccount,
   preparation: UndelegationPreparation,
+  kind: DeregistrationKind,
 ) {
   const { locale } = useLocale();
   const navigation = useNavigation<Props["navigation"]>();
@@ -35,17 +33,21 @@ export function usePrepareSummaryViewModel(
   const unit = useAccountUnit(account);
   const bridge = useAccountBridge<Transaction>(account);
 
-  const bridgeTransaction = useBridgeTransaction<Transaction>(bridge, () => ({
+  const {
+    transaction,
+    status,
+    account: reviewedAccount,
+    bridgeError,
+    bridgePending,
+    updateAccount,
+    updateTransaction,
+  } = useBridgeTransaction<Transaction>(bridge, () => ({
     account,
     transaction: bridge.updateTransaction(bridge.createTransaction(account), {
       mode: "voteDelegate",
       voteTarget: { type: "abstain" },
     }),
   }));
-  const { transaction, bridgeError, bridgePending, updateAccount, updateTransaction } =
-    bridgeTransaction;
-  const status = getPreparationStatus(account, bridgeTransaction.status as TransactionStatus);
-  const reviewedAccount = bridgeTransaction.account;
 
   const [wasLeft, setWasLeft] = useState(false);
 
@@ -72,11 +74,13 @@ export function usePrepareSummaryViewModel(
     if (!canContinue || !transaction) return;
     navigation.navigate(ScreenName.CardanoUndelegationSelectDevice, {
       accountId: account.id,
+      kind,
       replaceUnknownVote,
       transaction,
       status,
+      ...getDeviceTrackingParams(kind),
     });
-  }, [account.id, canContinue, navigation, replaceUnknownVote, status, transaction]);
+  }, [account.id, canContinue, kind, navigation, replaceUnknownVote, status, transaction]);
 
   return {
     fee:
