@@ -1,3 +1,4 @@
+import { DeviceModelId } from "@ledgerhq/devices";
 import * as logs from "@ledgerhq/logs";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { http, HttpResponse } from "msw";
@@ -304,7 +305,7 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
       payoutAddress: "bc1payout-secret",
       sourceCurrencyId: "ethereum",
       targetCurrencyId: "bitcoin",
-      hardwareWalletType: "nanoX",
+      hardwareWalletType: DeviceModelId.nanoX,
       swapType: "fixed",
       ...swapAddresses,
     });
