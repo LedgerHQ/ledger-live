@@ -157,69 +157,92 @@ for (const currency of addAccountVariants) {
   });
 }
 
-test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }), () => {
-  test.use({
-    speculosApp: Currency.ALEO.speculosApp,
-    featureFlags: {
-      // TODO: this can be removed once Aleo is released on production
-      currencyAleo: {
-        enabled: true,
+const aleoVariants = [
+  {
+    titleSuffix: "",
+    xrayTicket: "B2CQA-4450, B2CQA-4451, B2CQA-4452",
+    onDeviceIntent: false,
+    deviceIntentFlag: FF_ADD_ACCOUNT_DEVICE_INTENT_DISABLED,
+  },
+  {
+    titleSuffix: " - Device Intent",
+    xrayTicket: "B2CQA-7683, B2CQA-7688",
+    onDeviceIntent: true,
+    deviceIntentFlag: FF_ADD_ACCOUNT_DEVICE_INTENT_ENABLED,
+  },
+];
+
+for (const variant of aleoVariants) {
+  const owner = ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS });
+  test.describe(`Add account${variant.titleSuffix}`, owner, () => {
+    test.use({
+      speculosApp: Currency.ALEO.speculosApp,
+      featureFlags: {
+        // TODO: this can be removed once Aleo is released on production
+        currencyAleo: {
+          enabled: true,
+        },
+        ...variant.deviceIntentFlag,
       },
-      ...FF_ADD_ACCOUNT_DEVICE_INTENT_DISABLED,
-    },
+    });
+
+    test(
+      `[${Currency.ALEO.testLabel}] - Add account${variant.titleSuffix}`,
+      {
+        tag: buildTags({ currencyId: Currency.ALEO.id, skipLNS: true }),
+        annotation: {
+          type: "TMS",
+          description: variant.xrayTicket,
+        },
+      },
+      async ({ app, userdataFile }) => {
+        const firstAccountName = `${Currency.ALEO.name} 1`;
+
+        await app.portfolio.expectPortfolioEmptyState();
+        await app.portfolio.clickAddAccountButton();
+
+        const selector = await getModularSelector(app, "ASSET");
+        if (!selector) {
+          throw new Error("Expected modular selector for Aleo add-account flow");
+        }
+
+        await selector.validateItems();
+        await selector.selectAssetByTicker(Currency.ALEO);
+        await selector.selectNetwork(Currency.ALEO);
+        await app.scanAccountsDrawer.expectViewKeyWarningVisibility();
+        await app.scanAccountsDrawer.clickAllowButton();
+        if (variant.onDeviceIntent) {
+          await app.addAccountFlow.selectOnlyFirstAccount();
+          await app.addAccountFlow.confirmSelection();
+        } else {
+          await app.scanAccountsDrawer.selectFirstAccountAndGoToViewKeyConfirmation();
+        }
+        await app.speculos.shareViewKey();
+        await app.scanAccountsDrawer.expectSuccessStepVisibility();
+        await app.scanAccountsDrawer.clickCloseButton();
+
+        await app.portfolio.checkOperationHistory();
+        await app.portfolio.expectBalanceVisibility();
+        await app.portfolio.expectAccountsPersistedInAppJson({
+          userdataFile,
+          minCount: 1,
+          timeout: TIMEOUT.small,
+        });
+
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
+        await app.accounts.navigateToAccountByName(firstAccountName);
+        const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
+        await app.operationDrawer.expectDrawerInfos({
+          accountName: firstAccountName,
+          status: operationStatus,
+        });
+        await app.operationDrawer.closeDrawer();
+        await app.account.expectAddressIndex(0);
+        await app.account.expectShowMoreButton();
+      },
+    );
   });
-
-  test(
-    `[${Currency.ALEO.testLabel}] - Add account`,
-    {
-      tag: buildTags({ currencyId: Currency.ALEO.id, skipLNS: true }),
-      annotation: {
-        type: "TMS",
-        description: "B2CQA-4450, B2CQA-4451, B2CQA-4452",
-      },
-    },
-    async ({ app, userdataFile }) => {
-      const firstAccountName = `${Currency.ALEO.name} 1`;
-
-      await app.portfolio.expectPortfolioEmptyState();
-      await app.portfolio.clickAddAccountButton();
-
-      const selector = await getModularSelector(app, "ASSET");
-      if (!selector) {
-        throw new Error("Expected modular selector for Aleo add-account flow");
-      }
-
-      await selector.validateItems();
-      await selector.selectAssetByTicker(Currency.ALEO);
-      await selector.selectNetwork(Currency.ALEO);
-      await app.scanAccountsDrawer.expectViewKeyWarningVisibility();
-      await app.scanAccountsDrawer.clickAllowButton();
-      await app.scanAccountsDrawer.selectFirstAccountAndGoToViewKeyConfirmation();
-      await app.speculos.shareViewKey();
-      await app.scanAccountsDrawer.expectSuccessStepVisibility();
-      await app.scanAccountsDrawer.clickCloseButton();
-
-      await app.portfolio.checkOperationHistory();
-      await app.portfolio.expectBalanceVisibility();
-      await app.portfolio.expectAccountsPersistedInAppJson({
-        userdataFile,
-        minCount: 1,
-        timeout: TIMEOUT.small,
-      });
-
-      await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.navigateToAccountByName(firstAccountName);
-      const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-      await app.operationDrawer.expectDrawerInfos({
-        accountName: firstAccountName,
-        status: operationStatus,
-      });
-      await app.operationDrawer.closeDrawer();
-      await app.account.expectAddressIndex(0);
-      await app.account.expectShowMoreButton();
-    },
-  );
-});
+}
 
 test.describe(
   "Add account - Device Intent",
