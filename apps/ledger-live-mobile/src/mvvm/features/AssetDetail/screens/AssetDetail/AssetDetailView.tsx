@@ -43,6 +43,7 @@ type Props = Readonly<{
   showFallbackBanner: boolean;
   showStockDisclaimerBanner: boolean;
   showGeoRestrictionBanner: boolean;
+  onOpenGeoRestrictionLink: (link: string) => void;
   isAssetNewsEnabled: boolean;
   hasPositiveBalance: boolean;
   coinOptions: AssetCoinOptionsViewModel;
@@ -68,6 +69,7 @@ export function AssetDetailView({
   showFallbackBanner,
   showStockDisclaimerBanner,
   showGeoRestrictionBanner,
+  onOpenGeoRestrictionLink,
   isAssetNewsEnabled,
   hasPositiveBalance,
   coinOptions,
@@ -119,7 +121,10 @@ export function AssetDetailView({
           />
           <AssetDetailBorrowCta distributionItem={distributionItem} trackingPage="Asset Detail" />
           <AssetDetailPerpsCta currencyId={header.ledgerId} trackingPage="Asset" />
-          <GeoRestrictionBanner show={showGeoRestrictionBanner} />
+          <GeoRestrictionBanner
+            show={showGeoRestrictionBanner}
+            onOpenLink={onOpenGeoRestrictionLink}
+          />
           <StockDisclaimerBanner show={showStockDisclaimerBanner} />
           <Addresses
             currency={currency}
