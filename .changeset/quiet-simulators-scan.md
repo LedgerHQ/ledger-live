@@ -3,4 +3,4 @@
 "live-mobile": minor
 ---
 
-Skip Bluetooth discovery on iOS simulators and Android emulators when connecting a device
+Skip Bluetooth discovery on iOS simulators and development Android emulators when connecting a device
