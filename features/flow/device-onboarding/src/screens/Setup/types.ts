@@ -41,6 +41,7 @@ export type SetupScreenProps = {
   reportsRecoveryKey?: boolean;
   connection?: SessionReconnect | null;
   firmwareDeclined?: boolean;
+  firmwareUpToDate?: boolean;
   /** Set for a tracked funnel: the checks and update sheets send their events with these. */
   funnelProps?: FunnelProps | null;
   /** The app's experimental header already takes the top inset. */
