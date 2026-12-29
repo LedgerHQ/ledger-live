@@ -1,5 +1,5 @@
 import { AccountDataRouterMissingError } from "./errors";
-import { addAccountDataSource, getAccountDataRuntime } from "./extra";
+import { addAccountDataSource, getAccountDataRuntime, subscribeToAccountData } from "./extra";
 import { fetchAccountData } from "./fetchAccountData";
 import { accountUUID, descriptor, makeStore, sourceIdOf } from "./testing";
 
@@ -28,5 +28,30 @@ describe("addAccountDataSource", () => {
     expect(() => addAccountDataSource(late)(undefined, undefined, {})).toThrow(
       AccountDataRouterMissingError,
     );
+  });
+});
+
+describe("subscribeToAccountData", () => {
+  it("listens for changes from eligible sources, including a fallback, until unsubscribed", () => {
+    const unsubscribe = jest.fn();
+    const subscribe = jest.fn(() => unsubscribe);
+    const unrelated = jest.fn(() => jest.fn());
+    const store = makeStore([
+      late,
+      { ...late, id: sourceIdOf("fallback"), subscribe: { counter: subscribe } },
+      {
+        ...late,
+        id: sourceIdOf("ineligible"),
+        supports: () => false,
+        subscribe: { counter: unrelated },
+      },
+      { ...late, id: sourceIdOf("mock"), purposes: ["mock"], subscribe: { counter: unrelated } },
+    ]);
+    const onChange = jest.fn();
+    const stop = store.dispatch(subscribeToAccountData("counter", descriptor, onChange));
+    expect(subscribe).toHaveBeenCalledWith({ descriptor, accountUUID }, onChange);
+    expect(unrelated).not.toHaveBeenCalled();
+    stop();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

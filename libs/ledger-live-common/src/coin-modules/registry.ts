@@ -146,6 +146,10 @@ export const loadDeviceTxConfigForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadDeviceTxConfig?.(),
 );
 
+export const loadAccountReceiveNoticesForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAccountReceiveNotices?.(),
+);
+
 export const loadAccountReceiveForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadAccountReceive?.(),
 );

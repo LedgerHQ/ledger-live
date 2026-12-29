@@ -1,3 +1,4 @@
+import type { AccountReceiveNotices } from "@domain/entity-account-receive";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { bakers } from "@ledgerhq/coin-tezos/network";
 import type { TezosCoinConfig } from "@ledgerhq/coin-tezos/config";
@@ -31,6 +32,12 @@ export function getAccountDelegationSync(account: AccountLike): Delegation | nul
     sendShouldWarnDelegation,
     receiveShouldWarnDelegation,
   };
+}
+
+export function toAccountReceiveNotices(account: AccountLike): AccountReceiveNotices {
+  return getAccountDelegationSync(account)?.receiveShouldWarnDelegation
+    ? { delegatedFunds: true }
+    : {};
 }
 
 export function isAccountDelegating(account: AccountLike): boolean {

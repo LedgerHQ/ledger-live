@@ -6,6 +6,9 @@ import {
   type AddAccountDataSourceOptions,
 } from "./router";
 import type { AccountDataSource } from "./source";
+import type { AccountDataKind } from "@domain/entity-account-data";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
 
 /** The router, and the reads in flight by request id, so a dispatch can wait for one it did not start. */
 export type AccountDataRuntime = {
@@ -59,3 +62,15 @@ export const addAccountDataSource =
   (source: AccountDataSource, options?: AddAccountDataSourceOptions) =>
   (_dispatch: unknown, _getState: unknown, extra: unknown): (() => void) =>
     getAccountDataRuntime(extra).router.addSource(source, options);
+
+export const subscribeToAccountData =
+  (kind: AccountDataKind, descriptor: AccountDescriptor, onChange: () => void) =>
+  (_dispatch: unknown, _getState: unknown, extra: unknown) => {
+    const target = { descriptor, accountUUID: computeAccountUUID(descriptor) };
+    const sources = getAccountDataRuntime(extra).router.sourcesFor(descriptor);
+    const subscriptions = sources.flatMap(source => {
+      const subscribe = source.subscribe?.[kind];
+      return subscribe && source.supports(descriptor, kind) ? [subscribe(target, onChange)] : [];
+    });
+    return () => subscriptions.forEach(unsubscribe => unsubscribe());
+  };

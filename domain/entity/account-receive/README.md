@@ -7,11 +7,23 @@ The `receive` kind: the address an account receives on, and how the device confi
 
 ## Data
 
+The Receive screen reads `receive` to display the address. On Tezos, the coin-module source can
+answer from the descriptor alone. The same screen reads `receiveNotices` for the optional
+delegation warning. FullSync computes it from locally stored pending and confirmed operations.
+An incoming transfer can clear the warning while the screen is open, so the screen watches
+the notice and refreshes it independently. The address stays available if that read is slow
+or fails. Closing the screen releases the subscription.
+
+Hedera's automatic token association flag travels in `receive` because FullSync reads it from
+the same account snapshot as the address.
+
 ```ts
 // AccountDataRegistry
 receive: { query: undefined; result: AccountReceive };
+receiveNotices: { query: undefined; result: AccountReceiveNotices };
 
 type AccountReceive = ReceiveAddress & {
+  isAutoTokenAssociationEnabled?: boolean; // Hedera
   shielded?: ReceiveAddress; // a private second address (Zcash)
 };
 
@@ -74,4 +86,4 @@ sequenceDiagram
 
 The receive screen reads this kind with the gates: see [`useReceiveScreenData`](../../../features/flow/receive/src/screens/ReceiveAddress/useReceiveScreenData.ts).
 
-Mounted at `accountReceives`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).
+The two kinds are mounted at `accountReceives` and `accountReceiveNotices`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).

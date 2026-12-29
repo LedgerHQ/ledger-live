@@ -44,6 +44,7 @@ export type ReceiveAddress = z.infer<typeof ReceiveAddressSchema>;
 
 /** Where the account receives, any of its assets, and how the device confirms it. */
 export const AccountReceiveSchema = ReceiveAddressSchema.extend({
+  isAutoTokenAssociationEnabled: z.boolean().optional(),
   /** A second address whose received funds stay private (Zcash). */
   shielded: ReceiveAddressSchema.optional(),
 });
@@ -67,8 +68,23 @@ export type AccountReceivesState = z.infer<typeof AccountReceivesStateSchema>;
 
 export const initialAccountReceivesState: AccountReceivesState = {};
 
+export const AccountReceiveNoticesSchema = z.object({
+  delegatedFunds: z.literal(true).optional(),
+});
+
+export type AccountReceiveNotices = z.infer<typeof AccountReceiveNoticesSchema>;
+
+export const AccountReceiveNoticesStateSchema = z.partialRecord(
+  AccountUUIDSchema,
+  z.object({ revision: z.number(), notices: AccountReceiveNoticesSchema }),
+);
+
+export type AccountReceiveNoticesState = z.infer<typeof AccountReceiveNoticesStateSchema>;
+export const initialAccountReceiveNoticesState: AccountReceiveNoticesState = {};
+
 declare module "@domain/entity-account-data" {
   interface AccountDataRegistry {
     receive: { query: undefined; result: AccountReceive };
+    receiveNotices: { query: undefined; result: AccountReceiveNotices };
   }
 }
