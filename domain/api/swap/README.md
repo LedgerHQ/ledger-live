@@ -67,7 +67,9 @@ sorting and error digestion of quotes stay with the caller.
 - `getMultipleStatus` — the `POST /swap/status` request, in `src/status/`. It
   takes a `SwapRequestContext` and a list of `SwapStatusRequest`, and returns
   the status of each swap (`provider`, `swapId`, `status`, optional
-  `finalAmount` and `txHash`). When `useMocks` is set, it calls
+  `finalAmount`, `txHash` and `payinTxHash`). `txHash` is the payout hash.
+  `payinTxHash` is the payin hash, which a pending `swapkit_hyperliquid`
+  withdrawal returns before it has a payout hash. When `useMocks` is set, it calls
   `mockGetStatus` and makes no request. It rejects when the request fails.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.

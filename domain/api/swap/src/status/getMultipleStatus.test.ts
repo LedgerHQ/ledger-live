@@ -57,6 +57,34 @@ describe("getMultipleStatus", () => {
     expect(result).toEqual(statusResponse);
   });
 
+  it("should keep the payin hash of a pending withdrawal and the payout hash of a finished swap", async () => {
+    const pendingWithdrawal: SwapStatus = {
+      provider: "swapkit_hyperliquid",
+      swapId: "swap-3",
+      status: "pending",
+      payinTxHash: "0xpayin",
+    };
+    const finishedSwap: SwapStatus = {
+      provider: "changelly",
+      swapId: "swap-4",
+      status: "finished",
+      finalAmount: "2",
+      txHash: "0xpayout",
+    };
+    endpoints.status.mockImplementation(() => HttpResponse.json([pendingWithdrawal, finishedSwap]));
+
+    const result = await getMultipleStatus({ baseUrl }, [
+      { provider: "swapkit_hyperliquid", swapId: "swap-3" },
+      { provider: "changelly", swapId: "swap-4" },
+    ]);
+
+    expect(endpoints.status).toHaveBeenCalledTimes(1);
+    expect(result).toEqual([pendingWithdrawal, finishedSwap]);
+    expect(result[0].payinTxHash).toBe("0xpayin");
+    expect(result[0].txHash).toBeUndefined();
+    expect(result[1].txHash).toBe("0xpayout");
+  });
+
   it("should send the X-Forwarded-For header when the user IP is set", async () => {
     await getMultipleStatus({ baseUrl, userIP: "1.2.3.4" }, statusList);
 
