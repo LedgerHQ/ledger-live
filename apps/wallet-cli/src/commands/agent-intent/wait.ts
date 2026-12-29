@@ -128,6 +128,14 @@ function checkMissingProfile(
   return undefined;
 }
 
+function exitReason({ lastError, unverified }: LoggedEnrollment): string {
+  if (lastError) return ` (last error: ${lastError.message}).${hintSuffix(lastError)}`;
+  if (unverified) {
+    return ` (the approval could not be verified: ${unverified.message}).${hintSuffix(unverified)}`;
+  }
+  return ".";
+}
+
 function hintSuffix({ hint }: { hint?: string }): string {
   return hint === undefined ? "" : ` ${hint}`;
 }
@@ -139,11 +147,12 @@ function assertListenerAlive(
   status: ReturnType<typeof agentIntentProfileStatus>,
   listenerPid: number | undefined,
   logPath: string,
-  { unverified, lastError }: LoggedEnrollment,
+  logged: LoggedEnrollment,
 ): asserts listenerPid is number {
   if (listenerPid !== undefined) return;
   const { profileId } = profile;
   if (status === "expired") {
+    const { unverified } = logged;
     throw new CodedCommandError(
       "enrollment_expired",
       `The enrollment link of profile "${profileId}" expired at ` +
@@ -158,7 +167,7 @@ function assertListenerAlive(
     "listener_exited",
     `The enrollment listener of profile "${profileId}" is no longer running, so the ` +
       "approval can no longer be received" +
-      (lastError ? ` (last error: ${lastError.message}).${hintSuffix(lastError)}` : ".") +
+      exitReason(logged) +
       ` Start a fresh enrollment with a new --profile id. Log: ${logPath}.`,
   );
 }

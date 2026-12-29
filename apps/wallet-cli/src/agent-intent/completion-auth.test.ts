@@ -13,6 +13,7 @@ import {
   authenticateRecoveryCompletion,
   type CompletionAuthDependencies,
 } from "./completion-auth";
+import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
 import { refuseAgentDevice } from "../key-ring/lkrp-sdk";
 import { failedRequestHint, findFailedRequest } from "../shared/failed-request";
 
@@ -247,6 +248,46 @@ describe("authenticateEnrollmentCompletion when Ledger Sync access can't be read
 
     expect(findFailedRequest(error)?.host).toBe("trustchain.api.live.ledger.com");
   });
+
+  it("names the host when a proxy asks for credentials", async () => {
+    restoreError = Object.assign(new Error("Proxy Authentication Required"), {
+      name: "LedgerAPI4xx",
+      url: LEDGER_SYNC_URL,
+      status: 407,
+    });
+
+    const error = await authenticate().catch((e: unknown) => e);
+
+    expect(findFailedRequest(error)).toEqual({
+      host: "trustchain.api.live.ledger.com",
+      status: 407,
+    });
+  });
+
+  it.each(["restoreTrustchain", "withAuth"] as const)(
+    "names the host when %s never answers, before the SDK host gives up on the check",
+    async stalledCall => {
+      const dependencies = makeDependencies();
+      const error = await authenticateEnrollmentCompletion(
+        { completion: makeCompletion(), identity, environment: "staging" },
+        {
+          ...dependencies,
+          verificationTimeoutMs: 10,
+          createLedgerSyncSdk: environment => ({
+            ...dependencies.createLedgerSyncSdk!(environment),
+            [stalledCall]: () => new Promise<never>(() => {}),
+          }),
+        },
+      ).catch((e: unknown) => e);
+
+      expect(findFailedRequest(error)).toEqual({
+        host: new URL(AGENT_INTENT_TRUSTCHAIN_URLS.staging).hostname,
+        status: undefined,
+        noAnswerCause: { kind: "timeout", code: "TimeoutError" },
+      });
+    },
+    1_000,
+  );
 });
 
 describe("authenticateEnrollmentCompletion over the SDK's own sign-in", () => {
@@ -265,14 +306,14 @@ describe("authenticateEnrollmentCompletion over the SDK's own sign-in", () => {
       answer(new URL(input), init)) as typeof fetch;
   }
 
-  function signIn(signInTimeoutMs?: number): Promise<unknown> {
+  function signIn(verificationTimeoutMs?: number): Promise<unknown> {
     return authenticateEnrollmentCompletion(
       {
         completion: { version: 1, agentPubkey: identity.publicKey, trustchainId: "app18-root" },
         identity,
         environment: "production",
       },
-      { signInTimeoutMs },
+      { verificationTimeoutMs },
     ).catch((e: unknown) => e);
   }
 
@@ -332,6 +373,20 @@ describe("authenticateEnrollmentCompletion over the SDK's own sign-in", () => {
         message: `oidc-authenticate authentication request failed with HTTP ${status}: not a member`,
       });
       expect(findFailedRequest(error)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    [403, "Proxy refused to open a tunnel: 403 Forbidden"],
+    [407, "Proxy Authentication Required"],
+  ])(
+    "names the host when a proxy answers the approval check with HTTP %p",
+    async (status, body) => {
+      answerWith((_url, init) =>
+        init?.method === "POST" ? new Response(body, { status }) : Response.json(CHALLENGE),
+      );
+
+      expect(findFailedRequest(await signIn())).toEqual({ host: TRUSTCHAIN_HOST, status });
     },
   );
 

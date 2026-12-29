@@ -12,6 +12,7 @@ import {
   type SoftwareAgentIdentity,
 } from "@ledgerhq/agent-intent-sdk";
 import type { JWT, Trustchain, TrustchainSDK } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
 import { createAgentLedgerSyncSdk } from "../key-ring/lkrp-sdk";
 import { errMessage } from "../shared/error-message";
 import { findFailedRequest } from "../shared/failed-request";
@@ -20,7 +21,7 @@ import { findFailedRequest } from "../shared/failed-request";
 export const APP_16_CONTROLLED_TEST_PERMISSION = 0xfffffffb;
 
 const SDK_HOST_CHECK_LIMIT_MS = AGENT_ENROLLMENT_CHANNEL_DEFAULT_TIMEOUTS.persistTimeoutMs;
-const SIGN_IN_TIMEOUT_MS = SDK_HOST_CHECK_LIMIT_MS - 5_000;
+const VERIFICATION_TIMEOUT_MS = SDK_HOST_CHECK_LIMIT_MS - 5_000;
 
 export const APP_16_PATH_RE = /^m\/0'\/16'\/\d+'$/;
 
@@ -29,15 +30,22 @@ type LedgerSyncSdk = Pick<TrustchainSDK, "restoreTrustchain" | "withAuth">;
 export type CompletionAuthDependencies = {
   createTokenProvider?: typeof createAgentTokenProvider;
   createLedgerSyncSdk?: (environment: AgentIntentEnvironment) => LedgerSyncSdk;
-  signInTimeoutMs?: number;
+  verificationTimeoutMs?: number;
 };
 
 type SignInDependencies = Pick<
   CompletionAuthDependencies,
-  "createTokenProvider" | "signInTimeoutMs"
+  "createTokenProvider" | "verificationTimeoutMs"
 >;
 
-type SignInRequest = { url: string; carriesApproval: boolean; status?: number };
+type SignInRequest = {
+  url: string;
+  carriesApproval: boolean;
+  status?: number;
+  isJsonAnswer?: boolean;
+};
+
+const PROXY_AUTHENTICATION_REQUIRED = 407;
 
 export type CompletionAuthInput = {
   completion: AgentEnrollmentCompletion;
@@ -56,9 +64,10 @@ export async function authenticateEnrollmentCompletion(
   dependencies: CompletionAuthDependencies = {},
 ): Promise<void> {
   const { completion } = input;
+  const deadline = verificationDeadline(dependencies);
   const receivedVersion: unknown = completion.version;
   if (completion.version === AGENT_ENROLLMENT_COMPLETION_VERSION) {
-    return authenticateApp18Membership(input, dependencies);
+    return authenticateApp18Membership(input, dependencies, deadline);
   }
   if (completion.version !== AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION) {
     throw new Error(`Unsupported enrollment completion version ${String(receivedVersion)}.`);
@@ -70,12 +79,13 @@ export async function authenticateEnrollmentCompletion(
         `enrolled against ${input.environment}.`,
     );
   }
-  await authenticateApp18Membership(input, dependencies);
-  await verifyLedgerSyncAccess(completion, input.identity, dependencies.createLedgerSyncSdk).catch(
-    e => {
-      throw withoutHostOfRefusal(e);
-    },
-  );
+  await authenticateApp18Membership(input, dependencies, deadline);
+  await Promise.race([
+    verifyLedgerSyncAccess(completion, input.identity, dependencies.createLedgerSyncSdk),
+    failAtDeadline(deadline, AGENT_INTENT_TRUSTCHAIN_URLS[accountAccess.environment]),
+  ]).catch(e => {
+    throw withoutHostOfRefusal(e);
+  });
 }
 
 /**
@@ -86,28 +96,49 @@ export function authenticateRecoveryCompletion(
   input: Omit<CompletionAuthInput, "completion"> & { completion: AgentRecoveryCompletion },
   dependencies: SignInDependencies = {},
 ): Promise<void> {
-  return authenticateApp18Membership(input, dependencies);
+  return authenticateApp18Membership(input, dependencies, verificationDeadline(dependencies));
 }
 
-function isClientError(status: number | undefined): boolean {
-  return status !== undefined && status >= 400 && status < 500;
+function verificationDeadline({ verificationTimeoutMs }: SignInDependencies): AbortSignal {
+  return AbortSignal.timeout(verificationTimeoutMs ?? VERIFICATION_TIMEOUT_MS);
+}
+
+function failAtDeadline(deadline: AbortSignal, url: string): Promise<never> {
+  return new Promise((_, reject) => {
+    const fail = () => reject(withRequest(deadline.reason, { url }));
+    if (deadline.aborted) fail();
+    else deadline.addEventListener("abort", fail, { once: true });
+  });
+}
+
+function isRefusal(status: number | undefined): boolean {
+  return (
+    status !== undefined &&
+    status >= 400 &&
+    status < 500 &&
+    status !== PROXY_AUTHENTICATION_REQUIRED
+  );
 }
 
 function withoutHostOfRefusal(error: unknown): unknown {
-  return isClientError(findFailedRequest(error)?.status) ? new Error(errMessage(error)) : error;
+  return isRefusal(findFailedRequest(error)?.status) ? new Error(errMessage(error)) : error;
 }
 
 function withHostOfNetworkFailure(error: unknown, request: SignInRequest | undefined): unknown {
   if (!request) return error;
-  const { url, status, carriesApproval } = request;
+  const { url, status, carriesApproval, isJsonAnswer } = request;
   const hostAnswered = status !== undefined && status < 400;
-  const approvalRefused = carriesApproval && isClientError(status);
+  const isProxyDenial = status === 403 && !isJsonAnswer;
+  const approvalRefused = carriesApproval && isRefusal(status) && !isProxyDenial;
   if (hostAnswered || approvalRefused) return error;
-  return Object.assign(new Error(errMessage(error), { cause: error }), { url, status });
+  return withRequest(error, { url, status });
 }
 
-function trackSignInRequests(timeoutMs: number) {
-  const signal = AbortSignal.timeout(timeoutMs);
+function withRequest(error: unknown, request: { url: string; status?: number }): Error {
+  return Object.assign(new Error(errMessage(error), { cause: error }), request);
+}
+
+function trackSignInRequests(signal: AbortSignal) {
   let last: SignInRequest | undefined;
   const trackedFetch = async (input: string | URL, init?: RequestInit) => {
     const request: SignInRequest = {
@@ -117,6 +148,7 @@ function trackSignInRequests(timeoutMs: number) {
     last = request;
     const response = await fetch(input, { ...init, signal });
     request.status = response.status;
+    request.isJsonAnswer = response.headers.get("content-type")?.includes("json");
     return response;
   };
   return { fetch: trackedFetch as typeof fetch, lastRequest: () => last };
@@ -129,12 +161,10 @@ async function authenticateApp18Membership(
     environment,
     keycloak,
   }: Omit<CompletionAuthInput, "completion"> & { completion: { trustchainId: string } },
-  {
-    createTokenProvider = createAgentTokenProvider,
-    signInTimeoutMs = SIGN_IN_TIMEOUT_MS,
-  }: SignInDependencies,
+  { createTokenProvider = createAgentTokenProvider }: SignInDependencies,
+  deadline: AbortSignal,
 ): Promise<void> {
-  const signIn = trackSignInRequests(signInTimeoutMs);
+  const signIn = trackSignInRequests(deadline);
   try {
     await createTokenProvider({
       identity,

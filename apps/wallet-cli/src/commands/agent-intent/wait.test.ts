@@ -301,6 +301,23 @@ describe("agent-intent wait", () => {
       });
     });
 
+    it("says why the approval could not be verified when the listener was killed before logging a last error", async () => {
+      const profile = pendingProfile();
+      profileReads = [profile];
+      writeLog([pendingLogLine(profile.enrollmentExpiresAt), unverifiedLogLine]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "listener_exited",
+          message: expect.stringContaining(
+            `(the approval could not be verified: ${unverified.message}). ${unverified.hint} Start`,
+          ),
+        },
+      });
+    });
+
     it("adds the hint of the listener's last error once it exited", async () => {
       const profile = pendingProfile();
       profileReads = [profile];
