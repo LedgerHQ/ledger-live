@@ -1,9 +1,12 @@
 package com.ledger.live
 
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import androidx.core.view.ViewCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -32,9 +35,27 @@ class MainActivity : ReactActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         SplashScreenManager.registerOnActivity(this)
         super.onCreate(null)
+        drawBehindStatusBarBeforeAndroid15()
 
         val sharedI18nUtilInstance = I18nUtil.getInstance()
         sharedI18nUtilInstance.allowRTL(applicationContext, true)
+    }
+
+    // RN 0.88 dropped StatusBar translucent; same window setup as its WindowUtil.setStatusBarTranslucency(true)
+    @Suppress("DEPRECATION")
+    private fun drawBehindStatusBarBeforeAndroid15() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        window.statusBarColor = Color.TRANSPARENT
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            val defaultInsets = view.onApplyWindowInsets(insets)
+            defaultInsets.replaceSystemWindowInsets(
+                    defaultInsets.systemWindowInsetLeft,
+                    0,
+                    defaultInsets.systemWindowInsetRight,
+                    defaultInsets.systemWindowInsetBottom
+            )
+        }
+        ViewCompat.requestApplyInsets(window.decorView)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

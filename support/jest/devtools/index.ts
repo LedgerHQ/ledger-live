@@ -6,6 +6,7 @@
 // — its node_modules, its jest/ folder — deliberately keep `<rootDir>`.
 
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import type { Config } from "@jest/types";
 import { presetFactory } from "../core/index.ts";
 import { deepFreeze } from "../internals/freeze.ts";
@@ -13,8 +14,12 @@ import { joinPresetPath } from "../internals/join-preset-path.ts";
 
 const here = (relative: string) => joinPresetPath(import.meta.dirname, relative);
 
-const reactNativeJestPreset = createRequire(import.meta.url).resolve(
-  "@react-native/jest-preset/jest-preset.js",
+const reactNativeJestPreset = fileURLToPath(
+  import.meta.resolve("@react-native/jest-preset/jest-preset.js"),
+);
+
+const reanimatedJestResolver = createRequire(import.meta.url).resolve(
+  "react-native-reanimated/jest/resolver",
 );
 
 const swcJsc = { target: "esnext", transform: { react: { runtime: "automatic" } } };
@@ -132,6 +137,7 @@ function nativeJestConfig(overrides: Config.InitialOptions = {}): Config.Initial
       "^.+\\.jsx?$": "babel-jest",
     },
     transformIgnorePatterns: [`node_modules/(?!(${NATIVE_TRANSFORM_ALLOWLIST.join("|")})/.)`],
+    resolver: reanimatedJestResolver,
     modulePaths: ["<rootDir>"],
     moduleNameMapper: { ...nativeModuleNameMapper },
     setupFilesAfterEnv: [...nativeSetupFilesAfterEnv],

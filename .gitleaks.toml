@@ -81,6 +81,13 @@ paths = [
   '''libs/coin-tester-modules/coin-tester-aleo/src/fixtures\.ts''',
 ]
 
+[[rules.allowlists]]
+condition = "AND"
+description = "Ignore CocoaPods SPEC CHECKSUMS entries in the mobile Podfile.lock -- SHA-1 integrity hashes of pod specs, not secrets; matched by the exact 'Name: <40 lowercase hex>' checksum-line shape, so a real secret in any other shape in this file would still be caught."
+regexTarget = "match"
+regexes = ['''^[A-Za-z][A-Za-z0-9_-]*: [0-9a-f]{40}$''']
+paths = ['''apps/ledger-live-mobile/ios/Podfile\.lock''']
+
 [[rules]]
 id = "datadog-access-token"
 

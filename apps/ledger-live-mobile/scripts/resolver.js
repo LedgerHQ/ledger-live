@@ -1,4 +1,6 @@
-module.exports = (path, options) => {
+const reanimatedResolver = require("react-native-reanimated/jest/resolver");
+
+const appResolver = (path, options) => {
   // Call the defaultResolver, so we leverage its cache, error handling, etc.
   //
   // @features/flow-* packages rely on package.json conditional exports
@@ -30,3 +32,10 @@ module.exports = (path, options) => {
     },
   });
 };
+
+module.exports = (path, options) =>
+  reanimatedResolver(path, {
+    ...options,
+    defaultResolver: (request, nextOptions) =>
+      appResolver(request, { ...nextOptions, defaultResolver: options.defaultResolver }),
+  });
