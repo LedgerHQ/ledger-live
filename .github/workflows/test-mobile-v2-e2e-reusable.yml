@@ -626,7 +626,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["qaa","macOS","ARM64","performance-pool"]') }}
+    runs-on: ledger-wallet-8cpu-github-public-cached
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -651,7 +651,6 @@ jobs:
       - name: Download iOS App
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
         with:
-          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
           key: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_native_key }}
           accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
           secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
@@ -663,7 +662,6 @@ jobs:
         if: ${{ needs.determine-builds.outputs.build_mode == 'split' && fromJSON(needs.determine-builds.outputs.plan).ios_js_exists != 'true' }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
         with:
-          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
           key: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_js_key }}
           accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
           secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
@@ -675,7 +673,6 @@ jobs:
         if: ${{ needs.determine-builds.outputs.build_mode == 'split' && fromJSON(needs.determine-builds.outputs.plan).ios_js_exists == 'true' }}
         env:
           NX_CACHE_KEY_PREFIX: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_js_prefix }}
-          ENDPOINT: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
           REGION: ${{ secrets.AWS_CACHE_REGION }}
           CACHE_BUCKET: ${{ env.cache-bucket }}
           HASH: ${{ fromJSON(needs.determine-builds.outputs.plan).js_bundle_hash_ios }}
@@ -694,56 +691,43 @@ jobs:
         timeout-minutes: 10
         run: pnpm i --filter="lwm-e2e-tests..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
-      - name: Boot iOS Simulator in Background
-        uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
-        with:
-          worker_count: ${{ inputs.wdio_instances }}
-          artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
+      - name: Pack the tests
+        env:
+          SHARD_TEST_FILES: ${{ matrix.files }}
+        run: |
+          read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
+          pnpm nx run lwm-e2e-tests:run:ios-staging --output-style=static -- --help
+          node e2e/mobile-v2/scripts/device-farm-ios/pack.cjs "$RUNNER_TEMP/ios-tests" "${SPEC_FILES[@]}"
+          ls -l "$RUNNER_TEMP/ios-tests"
 
-      - name: Check iOS simulators are ready
-        timeout-minutes: 16
-        uses: LedgerHQ/ledger-live/tools/actions/composites/check-ios-simulators@develop
-
-      - name: Compute userdata cache key date
-        if: ${{ env.USERDATA_CACHE_ENABLED == 'true' }}
-        id: userdata-meta
-        shell: bash
-        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore pre-generated userdata (app.json) from S3 cache
-        if: ${{ env.USERDATA_CACHE_ENABLED == 'true' }}
-        continue-on-error: true
-        uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
-        with:
-          path: e2e/userdata/generated
-          key: develop/e2e-userdata-${{ steps.userdata-meta.outputs.date }}
-          restore-keys: |
-            develop/e2e-userdata-
-          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
-          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
-          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
-          bucket: ${{ env.cache-bucket }}
-          region: ${{ secrets.AWS_CACHE_REGION }}
-          use-fallback: false
+      - name: Sign in to the Device Farm account
+        env:
+          KEY_ID: ${{ secrets.QAA_1927_AWS_ACCESS_KEY_ID }}
+          SECRET_KEY: ${{ secrets.QAA_1927_AWS_SECRET_ACCESS_KEY }}
+          TOKEN: ${{ secrets.QAA_1927_AWS_SESSION_TOKEN }}
+        run: |
+          [ -n "$KEY_ID" ] || { echo "::error::The temporary AWS keys are not set"; exit 1; }
+          aws configure set aws_access_key_id "$KEY_ID" --profile device-farm
+          aws configure set aws_secret_access_key "$SECRET_KEY" --profile device-farm
+          aws configure set aws_session_token "$TOKEN" --profile device-farm
+          aws configure set region us-west-2 --profile device-farm
+          identity="$(aws sts get-caller-identity --profile device-farm --query '[Account,Arn]' --output text)"
+          read -r account arn <<< "$identity"
+          echo "::add-mask::$account"
+          echo "::add-mask::${arn##*/}"
+          role="${arn%/*}"
+          echo "::add-mask::${role##*/}"
 
       - name: Run WDIO iOS tests
         id: run-ios
         env:
-          CI: "true"
-          DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
-          E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
-          E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_IOS }}-${{ matrix.shard }}.json
-          SHARD_INDEX: ${{ matrix.shard }}
-          SHARD_TEST_FILES: ${{ matrix.files }}
-          SEED: ${{ secrets.SEED_QAA_B2C }}
-          SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
-          REMOTE_SPECULOS: "true"
-          E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
-          E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
-          INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
-        run: |
-          read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:ios-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
+          AWS_PROFILE: device-farm
+          DEVICE_FARM_PROJECT: qaa-1927-poc
+        run: e2e/mobile-v2/scripts/run-ios-on-device-farm.sh "$IOS_NATIVE_PATH/ledgerlivemobile.app" "$RUNNER_TEMP/ios-tests/tests.zip"
+
+      - name: Name the timing file after the shard
+        if: ${{ !cancelled() && hashFiles('e2e/mobile-v2/artifacts/e2e-spec-timings.json') != '' }}
+        run: mv "$MOBILE_ARTIFACTS_ROOT/e2e-spec-timings.json" "$MOBILE_ARTIFACTS_ROOT/$E2E_TIMING_PREFIX_IOS-${{ matrix.shard }}.json"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-ios.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''

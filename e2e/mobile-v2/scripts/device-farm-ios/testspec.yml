@@ -1,0 +1,47 @@
+version: 0.1
+ios_test_host: macos_tahoe
+phases:
+  install:
+    commands:
+      - devicefarm-cli use node 24
+      - devicefarm-cli use appium 3
+      - node --version && appium --version
+  pre_test:
+    commands:
+      - |-
+        APPIUM_DRIVER_VERSION=$(appium driver list --installed --json | jq -r ".xcuitest.version" | cut -d "." -f 1);
+        WDA_VARIABLE="DEVICEFARM_APPIUM_WDA_DERIVED_DATA_PATH_V${APPIUM_DRIVER_VERSION}"
+        WDA_PATH="$(printenv "$WDA_VARIABLE" || env | grep "^DEVICEFARM_APPIUM_WDA_DERIVED_DATA_PATH_V" | sort -V -r | head -n 1 | cut -d "=" -f2)"
+        echo "xcuitest driver $APPIUM_DRIVER_VERSION, WDA path $WDA_PATH"
+        appium --log-timestamp --log-no-colors --relaxed-security --default-capabilities \
+          "{\"appium:deviceName\": \"$DEVICEFARM_DEVICE_NAME\", \
+          \"platformName\": \"$DEVICEFARM_DEVICE_PLATFORM_NAME\", \
+          \"appium:app\": \"$DEVICEFARM_APP_PATH\", \
+          \"appium:udid\": \"$DEVICEFARM_DEVICE_UDID\", \
+          \"appium:platformVersion\": \"$DEVICEFARM_DEVICE_OS_VERSION\", \
+          \"appium:derivedDataPath\": \"$WDA_PATH\", \
+          \"appium:usePrebuiltWDA\": true, \
+          \"appium:isHeadless\": true, \
+          \"appium:automationName\": \"XCUITest\"}" \
+          >> $DEVICEFARM_LOG_DIR/appium.log 2>&1 &
+      - |-
+        for attempt in $(seq 60); do
+          curl --silent --fail http://127.0.0.1:4723/status && break
+          sleep 1
+        done
+  test:
+    commands:
+      - |-
+        cd "$DEVICEFARM_TEST_PACKAGE_PATH"
+        for archive in $(find . -maxdepth 2 -name "*.tgz"); do tar -xzf "$archive"; done
+        cd "$(find . -type d -path "*/e2e/mobile-v2" -not -path "*/node_modules/*" | head -n 1)"
+        export CI=true
+        node node_modules/@wdio/cli/bin/wdio.js run ./dist/wdio.conf.js 2>&1 | tee "$DEVICEFARM_LOG_DIR/wdio.log"
+        code="${PIPESTATUS[0]}"
+        cp -R artifacts "$DEVICEFARM_LOG_DIR/e2e-artifacts"
+        exit "$code"
+  post_test:
+    commands:
+      - tail -n 40 "$DEVICEFARM_LOG_DIR/appium.log" || true
+artifacts:
+  - $DEVICEFARM_LOG_DIR
