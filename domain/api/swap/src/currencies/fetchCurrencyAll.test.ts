@@ -1,6 +1,5 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { flattenV5CurrenciesAll } from "../utils/flattenV5Currencies";
 import { fetchCurrencyAll } from "./fetchCurrencyAll";
 import { fetchCurrencyAllMock } from "./fetchCurrencyAll.mock";
 
@@ -8,6 +7,12 @@ const baseUrl = "https://swap.test/v5";
 const providers = ["changelly", "cic", "moonpay", "oneinch", "paraswap"];
 
 const server = setupServer();
+const httpResponse = {
+  from: [{ network: "bitcoin", supportedCurrencies: ["btc", "eth"] }],
+  to: [{ network: "solana", supportedCurrencies: ["eth", "sol"] }],
+};
+const mockModeResponse = ["bitcoin", "dogecoin"];
+
 const endpoints = { currenciesAll: jest.fn<Response, [{ request: Request }]>() };
 
 function requestAt(callIndex: number): Request {
@@ -20,16 +25,14 @@ describe("fetchCurrencyAll", () => {
   afterAll(() => server.close());
 
   beforeEach(() => {
-    endpoints.currenciesAll
-      .mockReset()
-      .mockImplementation(() => HttpResponse.json(fetchCurrencyAllMock));
+    endpoints.currenciesAll.mockReset().mockImplementation(() => HttpResponse.json(httpResponse));
     server.use(http.get(`${baseUrl}/currencies/all`, endpoints.currenciesAll));
   });
 
   it("should return the unique currency ids when the server answers 200", async () => {
     const result = await fetchCurrencyAll({ baseUrl }, { providers });
 
-    expect(result).toStrictEqual(flattenV5CurrenciesAll(fetchCurrencyAllMock));
+    expect(result).toStrictEqual(["btc", "eth", "sol"]);
     expect(endpoints.currenciesAll).toHaveBeenCalledTimes(1);
     const url = new URL(requestAt(0).url);
     expect(url.pathname).toBe("/v5/currencies/all");
@@ -55,7 +58,8 @@ describe("fetchCurrencyAll", () => {
   it("should return the mock data without a request when useMocks is set", async () => {
     const result = await fetchCurrencyAll({ baseUrl, useMocks: true }, { providers });
 
-    expect(result).toStrictEqual(flattenV5CurrenciesAll(fetchCurrencyAllMock));
+    expect(result).toStrictEqual(expect.arrayContaining(mockModeResponse));
+    expect(result).not.toContain("btc");
     expect(endpoints.currenciesAll).not.toHaveBeenCalled();
   });
 

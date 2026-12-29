@@ -29,7 +29,7 @@ export async function retrieveSwapPayload(
   if (data.correlationId) headers["x-correlation-id"] = data.correlationId;
   if (data.flags?.wallet40Ux) headers["x-ledger-client-v4-ux"] = "true";
   const requestConfig = Object.keys(headers).length > 0 ? { headers } : undefined;
-  const res = await swapAxiosClient.post(`${context.baseUrl}/swap`, request, requestConfig);
+  const res = await swapAxiosClient.post("/swap", request, requestConfig);
 
   return {
     binaryPayload: res.data?.binaryPayload,
