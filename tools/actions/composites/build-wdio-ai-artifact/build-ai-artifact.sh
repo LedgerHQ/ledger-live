@@ -27,6 +27,11 @@ physical_dir() {
   CDPATH="" cd -P -- "$dir" && printf '%s/' "${PWD%/}"
 }
 
+if [[ -e "$OUT" || -L "$OUT" ]] && [[ ! -d "$OUT" ]]; then
+  echo "Error: OUT='$OUT' exists and is not a directory, refusing to delete it. Aborting." >&2
+  exit 1
+fi
+
 if [[ -d "$OUT" ]]; then
   results_abs="$(physical_dir "$RESULTS")"
   out_abs="$(physical_dir "$OUT")"

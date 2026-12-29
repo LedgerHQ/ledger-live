@@ -34,6 +34,8 @@ type StallReport = WatchdogState & {
 
 type PendingStall = { report: StallReport; retried: boolean };
 
+type TestInfo = { title: string; fullTitle?: unknown; file?: string };
+
 type AllureLabel = { name: string; value: string };
 
 type AllureResult = {
@@ -290,15 +292,21 @@ export class StallWatchdogService {
     });
   }
 
-  beforeHook(test: { title?: string }): void {
-    this.setState({ phase: test?.title || "hook", testTitle: undefined, testFullName: undefined });
+  beforeHook(hook: { title?: string }, context?: { currentTest?: TestInfo }): void {
+    const isPerTestHook = /^"(before|after) each" hook/.test(hook?.title ?? "");
+    const test = isPerTestHook ? context?.currentTest : undefined;
+    this.setState({
+      phase: hook?.title || "hook",
+      testTitle: test?.title,
+      testFullName: test ? this.fullNameOf(test) : undefined,
+    });
   }
 
-  beforeTest(test: { title: string; fullTitle?: string; file?: string }): void {
+  beforeTest(test: TestInfo): void {
     this.setState({
       phase: `test: ${test.title}`,
       testTitle: test.title,
-      testFullName: `${relativeSpec(test.file ?? this.state.spec)}#${test.fullTitle ?? test.title}`,
+      testFullName: this.fullNameOf(test),
     });
   }
 
@@ -312,6 +320,11 @@ export class StallWatchdogService {
 
   afterSession(): void {
     this.setState({ phase: "session teardown" });
+  }
+
+  private fullNameOf(test: TestInfo): string {
+    const title = typeof test.fullTitle === "string" ? test.fullTitle : test.title;
+    return `${relativeSpec(test.file ?? this.state.spec)}#${title}`;
   }
 
   private setState(next: Partial<WatchdogState>): void {
