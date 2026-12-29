@@ -837,6 +837,10 @@ overrides:
   '@hiero-ledger/cryptography>expo-crypto': '-'
   '@hiero-ledger/sdk>expo-crypto': '-'
   '@ledgerhq/lumen-ui-react>@tanstack/react-table': 8.21.3
+  '@ledgerhq/lumen-ui-rnative@0.1.82>react-native': 0.88.2
+  '@ledgerhq/lumen-ui-rnative@0.1.82>react-native-worklets': 0.10.1
+  '@ledgerhq/lumen-ui-rnative@0.1.82>expo-haptics': 58.0.8
+  '@ledgerhq/lumen-ui-rnative@0.1.82>expo-clipboard': 58.0.4
   '@mysten/ledgerjs-hw-app-sui>@ledgerhq/hw-bolos': workspace:^
   '@mysten/ledgerjs-hw-app-sui>@ledgerhq/ledger-cal-service': workspace:^
   react: 19.3.0
@@ -3716,7 +3720,7 @@ importers:
         version: 13.10.2
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(2367eb2c20c7ee9da92e749a0dec9e1e)
+        version: 2.0.8(0e8b75b4eac2f496d1b8894042b0b980)
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
@@ -4612,7 +4616,7 @@ importers:
     devDependencies:
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(2367eb2c20c7ee9da92e749a0dec9e1e)
+        version: 2.0.8(0e8b75b4eac2f496d1b8894042b0b980)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.40(tailwindcss@4.2.2)
@@ -17935,7 +17939,7 @@ importers:
         version: link:../market-countervalues
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
-        version: 2.0.8(2367eb2c20c7ee9da92e749a0dec9e1e)
+        version: 2.0.8(0e8b75b4eac2f496d1b8894042b0b980)
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.40(tailwindcss@4.2.2)
@@ -34346,16 +34350,16 @@ packages:
       '@sbaiahmed1/react-native-blur': ^4.5.5
       '@types/react': 19.2.17
       expo: '>=54.0.0'
-      expo-clipboard: ~8.0.8 || ^55.0.0 || ^56.0.0 || ^57.0.0
-      expo-haptics: ~15.0.8 || ^55.0.0 || ^56.0.0 || ^57.0.0
+      expo-clipboard: 58.0.4
+      expo-haptics: 58.0.8
       lottie-react-native: ^7.0.0
       react: 19.3.0
-      react-native: '>=0.81.6 <0.87'
+      react-native: 0.88.2
       react-native-gesture-handler: '>=2.0.0'
       react-native-reanimated: ^4.3.0
       react-native-safe-area-context: ^4.0.0 || ^5.0.0
       react-native-svg: ^15.0.0
-      react-native-worklets: '>=0.8.0 <0.11'
+      react-native-worklets: 0.10.1
     peerDependenciesMeta:
       lottie-react-native:
         optional: true
@@ -68505,7 +68509,7 @@ snapshots:
   pretty-format@30.5.1:
     dependencies:
       '@jest/react-is-18': react-is@18.3.1
-      '@jest/react-is-19': react-is@19.2.8
+      '@jest/react-is-19': react-is@19.3.1
       '@jest/schemas': 30.5.0
       ansi-styles: 5.2.0
 

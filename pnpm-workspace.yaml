@@ -298,6 +298,11 @@ overrides:
   "@hiero-ledger/sdk>expo-crypto": "-"
   # lumen-ui-react peers on react-table 8.21, align it on the version the apps ship
   "@ledgerhq/lumen-ui-react>@tanstack/react-table": "catalog:"
+  # lumen-ui-rnative 0.1.82 peers stop below RN 0.88 / SDK 58; remove with a Lumen release that accepts them (LIVE-43634)
+  "@ledgerhq/lumen-ui-rnative@0.1.82>react-native": "catalog:"
+  "@ledgerhq/lumen-ui-rnative@0.1.82>react-native-worklets": "catalog:"
+  "@ledgerhq/lumen-ui-rnative@0.1.82>expo-haptics": "catalog:"
+  "@ledgerhq/lumen-ui-rnative@0.1.82>expo-clipboard": "catalog:"
   # Older npm-only releases of our own libs: JFrog does not list them, so CI re-resolution fails
   "@mysten/ledgerjs-hw-app-sui>@ledgerhq/hw-bolos": "workspace:^"
   "@mysten/ledgerjs-hw-app-sui>@ledgerhq/ledger-cal-service": "workspace:^"
