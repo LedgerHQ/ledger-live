@@ -109,6 +109,18 @@ describe("getSponsoredRetry", () => {
       expected,
     );
   });
+
+  it.each<[SponsoredFailureKind, SponsoredRetry]>([
+    [SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED, SPONSORED_RETRY.START_AGAIN],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, SPONSORED_RETRY.START_AGAIN],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, SPONSORED_RETRY.CHECK_AGAIN],
+    [SPONSORED_FAILURE_KIND.TRANSFER, SPONSORED_RETRY.RETRY],
+    [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, SPONSORED_RETRY.CHECK_AGAIN],
+  ])("offers after %s once the rent's order closed: %s", (failureKind, expected) => {
+    expect(getSponsoredRetry({ failureKind, rentOrderRejection: null, rentClosed: true })).toBe(
+      expected,
+    );
+  });
 });
 
 describe("getSponsoredFailureTxId", () => {

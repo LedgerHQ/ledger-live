@@ -99,13 +99,13 @@ export function getSponsoredFailureMessage(
 export function getSponsoredRetry(
   state: Pick<SponsoredState, "failureKind" | "rentOrderRejection" | "rentClosed">,
 ): SponsoredRetry {
-  if (state.rentClosed) return SPONSORED_RETRY.START_AGAIN;
   switch (state.failureKind) {
     case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
     case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
       return SPONSORED_RETRY.START_AGAIN;
-    case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
+      return state.rentClosed ? SPONSORED_RETRY.START_AGAIN : SPONSORED_RETRY.CHECK_AGAIN;
+    case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
     case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
     case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
       return SPONSORED_RETRY.CHECK_AGAIN;
