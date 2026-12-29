@@ -137,11 +137,13 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         const payee = await tronify.expectRentOrdered();
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
+        await tronify.expectRentDeliveryChecked();
+        const quotesBefore = await tronify.rentQuoteCount();
+        await app.newSendFlow.skipEnergyDeliveryWait();
 
         await app.newSendFlow.expectEnergyNotDelivered();
         await app.newSendFlow.expectRetryOffered("Check again");
         await app.newSendFlow.cancelSponsoredFailure();
-        const quotesBefore = await tronify.rentQuoteCount();
 
         // The paid rent may still land: a reopened Send must not rent again meanwhile.
         await reachAmountStepFromCurrentAccount(app, tx);
@@ -154,6 +156,8 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
 
         await tronify.landPaidRents();
         await app.newSendFlow.expectFeeDroppedOnRentDelivery(feeBefore);
+        await tronify.expectRentPaidOnce();
+        await tronify.expectNothingBroadcast();
       },
     );
   });
