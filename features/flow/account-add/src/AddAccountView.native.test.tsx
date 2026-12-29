@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { AccountUUID } from "@domain/entity-account";
+import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AddAccountView } from "./AddAccountView";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
@@ -93,6 +94,26 @@ describe("the add account selection view", () => {
     expect(onToggle).toHaveBeenCalledWith("other");
   });
 
+  it("should offer to edit the name of a row behind a swipe", () => {
+    const onEditName = jest.fn();
+    const onToggle = jest.fn();
+    render(<AddAccountView {...viewProps({ onEditName, onToggle })} />, { wrapper: I18nWrapper });
+
+    expect(screen.getAllByTestId("add-account-swipe-hint")).toHaveLength(1);
+    fireEvent.press(screen.getByTestId("add-account-edit-name-other"));
+
+    expect(onEditName).toHaveBeenCalledWith("other");
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("add-account-swipe-hint")).toBeNull();
+  });
+
+  it("should not offer to edit a name when the app has no editor", () => {
+    render(<AddAccountView {...viewProps()} />);
+
+    expect(screen.queryByTestId("add-account-edit-name-other")).toBeNull();
+    expect(screen.queryByTestId("add-account-swipe-hint")).toBeNull();
+  });
+
   it("should keep the continue button disabled when nothing can be continued", () => {
     render(<AddAccountView {...viewProps({ canContinue: false })} />);
 
@@ -130,9 +151,23 @@ describe("the add account selection view", () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
-  it("should draw the host background behind the selection", () => {
-    render(<AddAccountView {...viewProps({ pageBackground: <View testID="backdrop" /> })} />);
+  it("should draw the scanning background behind the scan page", () => {
+    render(
+      <AddAccountView
+        {...viewProps({
+          visible: false,
+          scanning: scanningProps(),
+          scanningBackground: <View testID="backdrop" />,
+        })}
+      />,
+    );
 
     expect(screen.getByTestId("backdrop")).toBeTruthy();
+  });
+
+  it("should not draw the scanning background behind the selection", () => {
+    render(<AddAccountView {...viewProps({ scanningBackground: <View testID="backdrop" /> })} />);
+
+    expect(screen.queryByTestId("backdrop")).toBeNull();
   });
 });

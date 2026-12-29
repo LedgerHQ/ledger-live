@@ -15,6 +15,7 @@ import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
 import { AddAccountDrawer } from "@e2e-mobile/pages/accounts/add-account.drawer";
 import { AssetAccountsPage } from "@e2e-mobile/pages/accounts/asset-accounts.page";
 import { ReceivePage } from "@e2e-mobile/pages/receive.page";
+import { SendPage } from "@e2e-mobile/pages/send.page";
 import { NewSendFlowPage } from "@e2e-mobile/pages/new-send-flow.page";
 import { OperationDetailsPage } from "@e2e-mobile/pages/operation-details.page";
 
@@ -44,6 +45,7 @@ class Pages {
   private readonly addAccountInstance = Pages.LAZY_INIT(AddAccountDrawer);
   private readonly assetAccountsInstance = Pages.LAZY_INIT(AssetAccountsPage);
   private readonly receiveInstance = Pages.LAZY_INIT(ReceivePage);
+  private readonly sendInstance = Pages.LAZY_INIT(SendPage);
   private readonly newSendInstance = Pages.LAZY_INIT(NewSendFlowPage);
   private readonly operationDetailsInstance = Pages.LAZY_INIT(OperationDetailsPage);
 
@@ -113,6 +115,10 @@ class Pages {
 
   public get receive() {
     return this.receiveInstance();
+  }
+
+  public get send() {
+    return this.sendInstance();
   }
 
   public get newSend() {

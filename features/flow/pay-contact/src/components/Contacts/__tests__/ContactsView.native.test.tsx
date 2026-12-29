@@ -16,6 +16,7 @@ const render = (ui: React.ReactElement) => renderWithoutI18n(ui, { wrapper: I18n
 function makeProps(overrides: Partial<ContactsViewNativeProps> = {}): ContactsViewNativeProps {
   return {
     title: "Pay contact",
+    meAvatarUrl: "https://cdn.test/me.png",
     payLabel: "Pay",
     contacts: [],
     hasMore: false,

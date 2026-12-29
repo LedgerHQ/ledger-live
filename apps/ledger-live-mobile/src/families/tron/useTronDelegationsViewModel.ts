@@ -16,6 +16,7 @@ import { useRemoteLiveAppManifest } from "@ledgerhq/live-common/platform/provide
 import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
 import { ACCOUNT_DETAIL_PAGES } from "@features/flow-account-detail";
 import type { AccountDelegationsProps } from "@features/flow-account-detail-delegations";
+import { formatDateFromNow } from "LLM/features/AccountDetail/utils/formatDateFromNow";
 import { useOpenStakeDrawer } from "LLM/features/Stake";
 import { useStake } from "LLM/hooks/useStake/useStake";
 import { ScreenName } from "~/const";
@@ -25,31 +26,11 @@ import { discreetModeSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
 
 const YIELD_ID = "tron-trx-native-staking";
-const SECONDS_PER_STEP = 60;
-const HOURS_PER_DAY = 24;
-const TIME_UNITS = ["seconds", "minutes", "hours", "days"] as const;
 
 type PendingAction = "CLAIM_REWARDS" | "REVOTE";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 type HeaderAction = NonNullable<AccountDelegationsProps["headerActions"]>[number];
-
-const formatDateFromNow = (t: Translate, date: number) => {
-  const now = Date.now();
-  const diff = Math.abs((date - now) / 1000);
-  let unitIndex = Math.floor(Math.log(diff) / Math.log(SECONDS_PER_STEP));
-  let time = Number.parseFloat((diff / SECONDS_PER_STEP ** Math.min(2, unitIndex)).toFixed(0));
-
-  if (unitIndex > 1 && time >= HOURS_PER_DAY) {
-    unitIndex = 3;
-    time = Number.parseFloat((time / HOURS_PER_DAY).toFixed(0));
-  }
-
-  return t(`common.${date < now ? "timeAgo" : "fromNow"}.${TIME_UNITS[unitIndex]}`, {
-    count: time,
-    time,
-  });
-};
 
 type TitleInput = { showVotes: boolean; tronPower: number; votesCount: number };
 

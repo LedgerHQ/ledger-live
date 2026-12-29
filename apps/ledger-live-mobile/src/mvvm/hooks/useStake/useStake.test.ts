@@ -5,6 +5,7 @@ import {
   withFlagOverrides,
 } from "@tests/test-renderer";
 import { accountRawToAccountUserData } from "@ledgerhq/live-common/account/index";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import type { WalletState } from "~/reducers/wallet";
 
 import { AccountRaw, TokenAccount } from "@ledgerhq/types-live";
@@ -271,7 +272,7 @@ describe("useStake()", () => {
       balance: new BigNumber(100),
     };
 
-    const URIEncodedParentAccountId = encodeURIComponent(mockEthereumAccount.id);
+    const parentWalletApiAccountId = getWalletApiIdFromAccountId(mockEthereumAccount.id);
 
     expect(
       result.current.getRouteParamsForPlatformApp(
@@ -283,9 +284,8 @@ describe("useStake()", () => {
       expect.objectContaining({
         screen: "PlatformApp",
         params: {
-          accountId: "js:2:ethereum:0x01:",
-          customDappURL: `https://mockdapp.com/?embed=true&chainId=1&accountId=${URIEncodedParentAccountId}`,
-          ledgerAccountId: "js:2:ethereum:0x01:usdt:",
+          accountId: parentWalletApiAccountId,
+          customDappURL: `https://mockdapp.com/?embed=true&chainId=1&accountId=${parentWalletApiAccountId}`,
           name: "Mock Dapp v3",
           platform: "mock-dapp-v3",
           walletAccountId: "1a536838-dd18-5e39-b13f-0ba422fb395c",
@@ -313,7 +313,6 @@ describe("useStake()", () => {
           accountId: "6760dd02-ab43-5c5a-9c7e-c75731580a08",
           customDappURL:
             "https://mockapp.com/?chainId=1&accountId=6760dd02-ab43-5c5a-9c7e-c75731580a08",
-          ledgerAccountId: "js:2:ethereum:0x01:usdc:",
           name: "Mock dapp browser v1 app",
           platform: "mock-dapp-v1",
           walletAccountId: "6760dd02-ab43-5c5a-9c7e-c75731580a08",
@@ -334,7 +333,6 @@ describe("useStake()", () => {
         accountId: "0eda416c-9669-57a2-84f6-741df8c11267",
         customDappURL:
           "https://mock-live-app.com/?yieldId=native-staking&accountId=0eda416c-9669-57a2-84f6-741df8c11267",
-        ledgerAccountId: "js:2:tron:T:",
         name: "Mock Live App",
         platform: "mock-live-app",
         walletAccountId: "0eda416c-9669-57a2-84f6-741df8c11267",
@@ -436,6 +434,42 @@ describe("useStake()", () => {
     } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
   };
 
+  it.each<[string, Record<string, unknown>]>([
+    ["no redirect", {}],
+    ["a partner redirect", { solana: { platform: "stakekit", name: "StakeKit" } }],
+    [
+      "an Earn redirect whose manifest is missing",
+      { solana: { platform: "earn-stg-eks", name: "Earn" } },
+    ],
+  ])(
+    "answers the Earn deposit of a Solana account with %s while ptxEarnSolStaking is enabled",
+    (_config, redirects) => {
+      const { result } = renderHook(() => useStake(), {
+        overrideInitialState: withFlagOverrides({
+          stakePrograms: {
+            enabled: true,
+            params: { list: ["solana"], redirects },
+          } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
+          ptxEarnSolStaking: { enabled: true },
+        }),
+      });
+
+      expect(
+        result.current.getRouteParamsForPlatformApp(mockSolanaAccount, walletState),
+      ).toMatchObject({
+        screen: "EarnNavigator",
+        params: {
+          platform: "earn",
+          params: {
+            intent: "deposit",
+            cryptoAssetId: "solana",
+            ledgerAccountId: mockSolanaAccount.id,
+          },
+        },
+      });
+    },
+  );
+
   describe.each([
     ["disabled", withFlagOverrides({ ...solanaOnEarn, ptxEarnSolStaking: { enabled: false } })],
     ["not set", withFlagOverrides(solanaOnEarn)],
@@ -499,6 +533,25 @@ describe("useStake()", () => {
               accountId: expect.any(String),
               walletAccountId: expect.any(String),
             }),
+          }),
+        }),
+      );
+    });
+
+    it("keeps the asset the caller asks to deposit", () => {
+      const { result } = renderHook(() => useStake(), { overrideInitialState: withSolanaRedirect });
+
+      const route = result.current.getRouteParamsForPlatformApp(
+        mockSolanaAccount,
+        walletState,
+        undefined,
+        "ethereum/erc20/usd__coin",
+      );
+
+      expect(route).toEqual(
+        expect.objectContaining({
+          params: expect.objectContaining({
+            params: expect.objectContaining({ cryptoAssetId: "ethereum/erc20/usd__coin" }),
           }),
         }),
       );

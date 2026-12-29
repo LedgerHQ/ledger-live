@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import BigNumber from "bignumber.js";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import {
   act,
   render,
@@ -10,6 +10,7 @@ import {
   within,
   withFlagOverrides,
 } from "tests/testSetup";
+import CustomLiveAppProvider from "tests/CustomLiveAppProvider";
 import { HttpResponse, http, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CounterValuesStateRaw } from "@domain/entity-market-countervalues";
@@ -326,6 +327,11 @@ function solanaAccount({
 
 const sync = jest.fn();
 
+function EarnScreen() {
+  const { state } = useLocation();
+  return <p data-testid="earn-screen">{JSON.stringify(state)}</p>;
+}
+
 // The app mounts its dialogs under the lock screen, which unmounts them while the wallet is locked.
 function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
   return (
@@ -333,7 +339,7 @@ function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
       <BridgeSyncStateContext.Provider value={syncState}>
         <AppLockGate>
           <Routes>
-            <Route path="/earn" element={<p>Earn dashboard</p>} />
+            <Route path="/earn" element={<EarnScreen />} />
             <Route path="/manager" element={<p>Manager</p>} />
           </Routes>
           <Suspense fallback={null}>
@@ -370,7 +376,12 @@ function setup({
   isNativeStakePositionEnabled = true,
 }: SetupOptions = {}) {
   liveAppAccounts.forEach(({ id }) => setWalletApiIdForAccountId(id));
-  const view = render(<Harness syncState={syncState} />, {
+  const harness = (state: BridgeSyncState) => (
+    <CustomLiveAppProvider>
+      <Harness syncState={state} />
+    </CustomLiveAppProvider>
+  );
+  const view = render(harness(syncState), {
     initialRoute: "/earn",
     initialCountervalues: hasSolRate ? SOL_AT_150_USD : undefined,
     initialState: {
@@ -426,7 +437,7 @@ function setup({
     open,
     openFromAccount,
     updateAccount,
-    setSyncState: (state: BridgeSyncState) => view.rerender(<Harness syncState={state} />),
+    setSyncState: (state: BridgeSyncState) => view.rerender(harness(state)),
     closeLiveApp: liveApp.unmount,
   };
 }
@@ -1241,10 +1252,9 @@ describe("Stake position dialog", () => {
       await user.click(screen.getByRole("button", { name: "Earn more" }));
 
       await dialogIsClosed();
-      expect(store.getState().modals.MODAL_START_STAKE).toMatchObject({
-        isOpened: true,
-        data: { source: "stake_position" },
-      });
+      expect(screen.getByTestId("earn-screen")).toHaveTextContent('"intent":"deposit"');
+      expect(screen.getByTestId("earn-screen")).toHaveTextContent('"cryptoAssetId":"solana"');
+      expect(store.getState().modals.MODAL_START_STAKE?.isOpened).not.toBe(true);
     });
   });
 

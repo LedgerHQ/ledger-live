@@ -296,6 +296,12 @@ export class EarnV2Page extends EarnBasePage {
     await expect(webview).toHaveURL(/\/v2\/[^/]+\/deposit/);
   }
 
+  @step("Verify deposit v2 funds from $0.accountName")
+  async verifyV2DepositAccount(account: AccountType) {
+    const webview = await this.getWebView();
+    await expect(webview.getByTestId(this.accountSelectorInput)).toContainText(account.accountName);
+  }
+
   @step("Verify navigated to withdrawal flow")
   async verifyWithdrawalFlowVisible() {
     const webview = await this.getWebView();

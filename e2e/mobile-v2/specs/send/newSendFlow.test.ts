@@ -1,10 +1,8 @@
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
+import { declareBroadcastAccounts } from "@e2e-mobile/utils/ExclusiveLock";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
-import {
-  getAccountAddress,
-  liveDataWithAddressCommand,
-} from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
+import { liveDataWithRecipientAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import type { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
@@ -20,19 +18,14 @@ type NewSendFlowTokenTestOptions = {
 export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
   const { transaction, tmsLinks, tags, featureFlags } = options;
   const { accountToDebit, accountToCredit } = transaction;
+  declareBroadcastAccounts(accountToDebit);
 
   describe("New Send Flow - Token Send", () => {
     before(async () => {
       await InitializationManager.initialize({
         speculosApp: accountToDebit.currency.speculosApp,
         featureFlags,
-        cliCommands: [
-          async userdataPath => {
-            await liveDataWithAddressCommand(accountToDebit)(userdataPath);
-            accountToCredit.address = await getAccountAddress(accountToCredit);
-            transaction.recipientAddress = accountToCredit.address;
-          },
-        ],
+        cliCommands: [liveDataWithRecipientAddressCommand(transaction)],
       });
 
       await pages.mainNavigation.waitForWallet40Ready();
@@ -46,11 +39,10 @@ export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
 
-      const { parentAccount } = accountToDebit;
-      if (!parentAccount) {
+      if (!accountToDebit.parentAccount) {
         throw new Error(`${accountToDebit.accountName} has no parent account`);
       }
-      await pages.newSend.navigateToTokenSendScreen(parentAccount.accountName, accountToDebit);
+      await pages.account.navigateToSendScreen(accountToDebit);
       await pages.newSend.setRecipientAndContinueNewFlow({
         address: accountToCredit.address,
         memoTag: transaction.memoTag,

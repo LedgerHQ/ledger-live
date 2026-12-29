@@ -39,6 +39,7 @@ async function initPasswordTest(featureFlags?: PartialFeatures) {
   await InitializationManager.initialize({
     speculosApp: AppInfos.ETHEREUM,
     cliCommands: [liveDataCommand(Account.ETH_1)],
+    speculosForSetupOnly: true,
     featureFlags,
   });
   await pages.mainNavigation.waitForWallet40Ready();

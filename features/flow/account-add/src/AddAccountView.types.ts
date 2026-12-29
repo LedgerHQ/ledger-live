@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { AccountUUID } from "@domain/entity-account";
+import type { ScanGateComponent } from "./sessions/scanGate";
 
 export type AddAccountFoundRow = {
   readonly accountUUID: AccountUUID;
@@ -32,10 +33,17 @@ export type AddAccountScanning = {
   readonly onStop: () => void;
 };
 
+export type AddAccountIntro = {
+  readonly Component: ScanGateComponent;
+  readonly onAllow: () => void;
+  readonly onCancel: () => void;
+};
+
 export type AddAccountViewProps = {
+  readonly intro?: AddAccountIntro | null;
   readonly visible: boolean;
   readonly scanning: AddAccountScanning | null;
-  readonly pageBackground?: ReactNode;
+  readonly scanningBackground?: ReactNode;
   readonly title: string;
   readonly sections: readonly AddAccountSection<AddAccountRow>[];
   readonly networkIcon: AddAccountNetworkIcon;
@@ -44,5 +52,6 @@ export type AddAccountViewProps = {
   readonly canContinue: boolean;
   readonly busy: boolean;
   readonly onToggle: (accountUUID: AccountUUID) => void;
+  readonly onEditName?: (accountUUID: AccountUUID) => void;
   readonly onContinue: () => void;
 };

@@ -9,10 +9,14 @@ type ReceivePageHeaderOptions = {
 
 export class ReceivePage {
   private readonly addressScreen = byId("receive-address");
+  private readonly addressCloseButton = byId("receive-address-close");
   private readonly addressSummary = byId("receive-address-summary");
   private readonly addressQrCode = byId("receive-address-qr-code");
   private readonly verifyTile = byId("receive-address-verify");
   private readonly verifyAddressButton = byId("button-verify-my-address");
+  private readonly dontVerifyAddressButton = byId("button-DontVerify-my-address");
+  private readonly confirmDontVerifyButton = byId("button-confirm-dont-verify");
+  private readonly closeButton = byId("NavigationHeaderCloseButton");
   private readonly addressValue = byId("receive-address-value");
   private readonly freshAddress = byId("receive-verifyAddress-freshAdress");
   private readonly addressDisplayed = byId("receive-address-displayed");
@@ -68,6 +72,16 @@ export class ReceivePage {
     });
   }
 
+  async doNotVerifyAddress(options?: { onlyIfVisible: boolean }): Promise<void> {
+    await step("Refuse to verify address", async () => {
+      if (options?.onlyIfVisible && !(await this.dontVerifyAddressButton.isVisible())) {
+        return;
+      }
+      await this.dontVerifyAddressButton.tap();
+      await this.confirmDontVerifyButton.tap();
+    });
+  }
+
   async getAddressDisplayed(): Promise<string> {
     return await step("Get the address displayed on the new receive screen", async () => {
       return (await this.addressValue.getText()).replaceAll(/\s+/g, "");
@@ -101,7 +115,7 @@ export class ReceivePage {
     await step(
       `Expect the address displayed on the new receive screen to be ${address}`,
       async () => {
-        expect(await this.getAddressDisplayed()).toBe(address);
+        await this.addressValue.expectText(address, { ignoreWhitespace: true });
       },
     );
   }
@@ -134,6 +148,25 @@ export class ReceivePage {
   async expectAddressIsCorrect(address: string): Promise<void> {
     await step(`Expect given address is displayed on receive page ${address}`, async () => {
       await this.accountAddress.expectText(address);
+    });
+  }
+
+  async closePage(options?: { onlyIfVisible: boolean }): Promise<void> {
+    await step("Close the receive page", async () => {
+      if (options?.onlyIfVisible && !(await this.closeButton.isVisible())) {
+        return;
+      }
+      await this.closeButton.tap();
+    });
+  }
+
+  async closeAddressScreen(options?: { onlyIfVisible: boolean }): Promise<void> {
+    await step("Close the new receive screen", async () => {
+      if (options?.onlyIfVisible && !(await this.addressCloseButton.isVisible())) {
+        return;
+      }
+      await this.addressCloseButton.tap();
+      await this.addressScreen.waitNotExist();
     });
   }
 }

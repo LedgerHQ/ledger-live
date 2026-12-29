@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { AddAccountActions } from "./AddAccountActions";
@@ -11,7 +11,7 @@ import type { AddAccountViewProps } from "./AddAccountView.types";
 export function AddAccountView({
   visible,
   scanning,
-  pageBackground,
+  scanningBackground,
   title,
   sections,
   networkIcon,
@@ -20,13 +20,16 @@ export function AddAccountView({
   canContinue,
   busy,
   onToggle,
+  onEditName,
   onContinue,
 }: AddAccountViewProps) {
+  const [hintDismissed, setHintDismissed] = useState(false);
+
   if (!scanning && !visible) return null;
   return (
     <>
       <Box lx={{ backgroundColor: "canvas" }} style={StyleSheet.absoluteFill} />
-      {pageBackground}
+      {scanning ? scanningBackground : null}
       {scanning ? (
         <AddAccountScanning {...scanning} />
       ) : (
@@ -34,15 +37,18 @@ export function AddAccountView({
           <AddAccountHeader title={title} notice={notice} />
           <ScrollView style={{ flex: 1 }} testID="add-account-rows">
             <Box lx={{ paddingHorizontal: "s16", paddingTop: "s8", gap: "s12" }}>
-              {sections.map(section => (
+              {sections.map((section, sectionIndex) => (
                 <React.Fragment key={section.id}>
                   <AddAccountSectionTitle title={section.title} />
-                  {section.rows.map(row => (
+                  {section.rows.map((row, rowIndex) => (
                     <AddAccountItem
                       key={row.accountUUID}
                       row={row}
                       networkIcon={networkIcon}
                       onToggle={onToggle}
+                      onEditName={onEditName}
+                      showSwipeHint={!hintDismissed && sectionIndex === 0 && rowIndex === 0}
+                      onSwipeStart={() => setHintDismissed(true)}
                     />
                   ))}
                 </React.Fragment>

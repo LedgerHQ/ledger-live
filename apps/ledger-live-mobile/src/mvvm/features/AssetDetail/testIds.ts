@@ -27,6 +27,7 @@ export const ASSET_DETAIL_TEST_IDS = {
   allAddressesDrawer: "asset-detail-all-addresses-drawer",
   marketStats: "asset-detail-market-stats",
   pricePerformance: "asset-detail-price-performance",
+  marketDataSource: "asset-detail-market-data-source",
   transactions: "asset-detail-transactions",
   transactionsHeader: "asset-detail-transactions-header",
   ctas: "asset-detail-ctas",

@@ -103,3 +103,4 @@ For more information on specific topics refer to the following files in the `doc
 - [`context-handling.md`](docs/context-handling.md) for context switching and webview handling.
 - [`troubleshooting.md`](docs/troubleshooting.md) for common errors and their fixes.
 - [`stall-watchdog.md`](docs/stall-watchdog.md) for how a frozen worker is killed, retried and reported.
+- [`e2e-mobile-conventions.md`](docs/e2e-mobile-conventions.md) for the rules every spec MUST follow, such as declaring what it broadcasts from.

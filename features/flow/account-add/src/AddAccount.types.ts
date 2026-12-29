@@ -68,11 +68,13 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
     signal: AbortSignal,
   ) => Promise<AddAccountReading>;
   readonly formatAccount?: (reading: AddAccountReading) => AddAccountFigures;
+  /** Opens the app's name editor for a found account; rows offer an edit action when provided. */
+  readonly editAccountName?: (name: string, onRename: (name: string) => void) => void;
   readonly device?: AddAccountDevice;
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;
-  readonly pageBackground?: ReactNode;
+  readonly scanningBackground?: ReactNode;
   readonly onPageVisibleChange?: (visible: boolean) => void;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   /** Screen shown once the device is connected and before the scan starts; allowing it starts the scan. */

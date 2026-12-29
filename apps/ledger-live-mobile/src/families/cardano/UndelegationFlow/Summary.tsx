@@ -10,6 +10,7 @@ import type { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import UndelegationSummary from "./01-Summary";
 import PrepareSummary from "./PrepareSummary";
+import { COPY } from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 
 type Props = StackNavigatorProps<
@@ -25,7 +26,7 @@ export default function Summary(props: Props) {
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "a Cardano account is required");
 
-  const { replaceUnknownVote } = route.params;
+  const { kind = "undelegate", replaceUnknownVote } = route.params;
   const currentPreparation = getUndelegationPreparation(account as CardanoAccount, {
     replaceUnknownVote,
   });
@@ -34,10 +35,8 @@ export default function Summary(props: Props) {
   const [preparation, setPreparation] = useState(currentPreparation);
   if (isFocused && preparation !== currentPreparation) setPreparation(currentPreparation);
 
-  const title =
-    preparation === "notNeeded"
-      ? t("cardano.undelegation.undelegate")
-      : t("cardano.undelegation.prepare.title");
+  const { titleKey, prepareKey } = COPY[kind];
+  const title = t(preparation === "notNeeded" ? titleKey : `${prepareKey}.title`);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerTitle: renderHeaderTitle(title) });
@@ -46,6 +45,6 @@ export default function Summary(props: Props) {
   return preparation === "notNeeded" ? (
     <UndelegationSummary {...props} />
   ) : (
-    <PrepareSummary account={account as CardanoAccount} preparation={preparation} />
+    <PrepareSummary account={account as CardanoAccount} preparation={preparation} kind={kind} />
   );
 }

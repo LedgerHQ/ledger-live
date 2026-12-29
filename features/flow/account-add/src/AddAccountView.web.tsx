@@ -12,18 +12,21 @@ import {
   ListItemTrailing,
   Tag,
 } from "@ledgerhq/lumen-ui-react";
+import { useTranslation } from "@shared/i18n";
 import type {
   AddAccountFoundRow,
   AddAccountNetworkIcon,
   AddAccountViewProps,
 } from "./AddAccountView.types";
 
-const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
+const ACCOUNT_CARD =
+  "h-72 shrink-0 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
 
 export function AddAccountView({
+  intro,
   visible,
   scanning,
-  pageBackground,
+  scanningBackground,
   title,
   sections,
   networkIcon,
@@ -32,12 +35,14 @@ export function AddAccountView({
   canContinue,
   busy,
   onToggle,
+  onEditName,
   onContinue,
 }: AddAccountViewProps) {
+  if (intro) return <intro.Component onAllow={intro.onAllow} onCancel={intro.onCancel} />;
   if (scanning) {
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-scanning">
-        {pageBackground}
+        {scanningBackground}
         <header className="flex flex-col gap-8">
           <h2 className="heading-4-semi-bold text-base">{scanning.title}</h2>
         </header>
@@ -78,7 +83,6 @@ export function AddAccountView({
   if (!visible) return null;
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-selection">
-      {pageBackground}
       <header className="flex flex-col gap-8">
         <h2 className="heading-4-semi-bold text-base">{title}</h2>
         {notice ? <p className="body-2 text-muted">{notice}</p> : null}
@@ -98,6 +102,12 @@ export function AddAccountView({
                 <AccountSummary row={row} networkIcon={networkIcon} />
                 <ListItemTrailing className="gap-12">
                   <AccountAmounts row={row} />
+                  {onEditName ? (
+                    <EditNameButton
+                      testID={`add-account-edit-name-${row.accountUUID}`}
+                      onEditName={() => onEditName(row.accountUUID)}
+                    />
+                  ) : null}
                   <Checkbox
                     className="pointer-events-none"
                     checked={row.selected}
@@ -162,5 +172,25 @@ function AccountAmounts({ row }: Readonly<{ row: AddAccountFoundRow }>) {
       {row.countervalue ? <ListItemTitle>{row.countervalue}</ListItemTitle> : null}
       <ListItemDescription>{row.amount}</ListItemDescription>
     </ListItemContent>
+  );
+}
+
+function EditNameButton({
+  testID,
+  onEditName,
+}: Readonly<{ testID: string; onEditName: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      appearance="transparent"
+      size="sm"
+      data-testid={testID}
+      onClick={event => {
+        event.stopPropagation();
+        onEditName();
+      }}
+    >
+      {t("addAccount.flow.editName")}
+    </Button>
   );
 }

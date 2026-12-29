@@ -13,7 +13,7 @@ import { shareViewKeyCommand } from "@ledgerhq/live-e2e-shared/families/aleo";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { test } from "tests/fixtures/common";
 import { FF_NEW_SEND_FLOW_DISABLED } from "tests/utils/featureFlagUtils";
-import { buildTags, shouldSkipLNSTag } from "tests/utils/tagsUtils";
+import { buildTags } from "tests/utils/tagsUtils";
 import { skipSharedAccountOnSecondaryLeg } from "tests/utils/sharedAccountUtils";
 import { exclusiveLockFor } from "tests/utils/exclusiveLock";
 
@@ -23,6 +23,7 @@ const legacySendTransactions: Array<{
   postSeedHook?: (userdataPath?: string) => Promise<void>;
   sharedAccountAcrossLegs?: boolean;
   extraTags?: string[];
+  skipLNS?: boolean;
 }> = [
   {
     transaction: new Transaction({
@@ -49,6 +50,7 @@ const legacySendTransactions: Array<{
       amount: "0.2",
     }),
     xrayTicket: "B2CQA-3840",
+    skipLNS: true,
   },
   {
     transaction: new Transaction({
@@ -119,7 +121,7 @@ for (const entry of legacySendTransactions) {
       {
         tag: buildTags({
           currencyId: tx.accountToDebit.currency.id,
-          skipLNS: shouldSkipLNSTag(tx.accountToDebit.currency.id),
+          skipLNS: entry.skipLNS,
           extraTags: entry.extraTags,
         }),
         annotation: { type: "TMS", description: entry.xrayTicket },

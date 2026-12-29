@@ -21,6 +21,7 @@ const onAddAddress = () => undefined;
 
 const defaultProps = {
   onAddAddress,
+  meAvatarUrl: "https://cdn.test/me.png",
 };
 
 describe("ContactDetailView", () => {

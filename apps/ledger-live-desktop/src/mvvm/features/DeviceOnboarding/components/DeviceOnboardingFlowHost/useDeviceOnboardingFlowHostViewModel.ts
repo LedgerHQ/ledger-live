@@ -49,6 +49,7 @@ import {
   type FunnelSheets,
 } from "LLD/features/DeviceOnboarding/screens/Funnel/useDeviceOnboardingFunnelSheets";
 import { useFunnelQuit } from "LLD/features/DeviceOnboarding/screens/Funnel/useFunnelQuit";
+import { deviceOnboardingDeviceModel } from "LLD/features/DeviceOnboarding/utils/deviceOnboardingDeviceModel";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -481,11 +482,23 @@ export function useDeviceOnboardingFlowHostViewModel(
   const recoveringDrop = powerOnOpen || reconnect !== null || connection !== null;
 
   const { introModelId, languageStep } = useUnseededIntro(run, onboardingDevice, isUnseeded);
+  const initialRead =
+    run.context?.onboardedOnEntry == null &&
+    (run.state === null || run.state === "readingState" || run.state === "routing");
+  const continueOnDevice =
+    run.state === "deviceBusy" && dmkModelId && !screenSuspendSheets && !run.error
+      ? {
+          isOpen: true,
+          deviceModel: deviceOnboardingDeviceModel(dmkModelId),
+          deviceName,
+          onClose,
+        }
+      : null;
   const connectingModel: FlowModel = {
     status: "connecting",
-    title: t("deviceOnboarding.connection.connecting"),
+    title: initialRead || continueOnDevice ? null : t("deviceOnboarding.connection.connecting"),
     closeLabel,
-    onQuit: activeOnQuit,
+    onQuit: continueOnDevice ? undefined : activeOnQuit,
     unlockSheet,
     powerOnSheet,
     reconnectSheet,
@@ -589,5 +602,11 @@ export function useDeviceOnboardingFlowHostViewModel(
     model = connectingModel;
   }
 
-  return { model, syncOffer, updateDialogs: updateHost ?? null, languageOffer: languageStep.offer };
+  return {
+    model,
+    continueOnDevice,
+    syncOffer,
+    updateDialogs: updateHost ?? null,
+    languageOffer: languageStep.offer,
+  };
 }
