@@ -19,6 +19,7 @@ export const SPONSORED_FAILURE_MESSAGE = {
   RENT_PAYMENT: "rentPayment",
   PAYMENT_UNCONFIRMED: "paymentUnconfirmed",
   PAYMENT_FAILED: "paymentFailed",
+  PAYMENT_EXPIRED: "paymentExpired",
   DELIVERY_FAILED: "deliveryFailed",
   BLOCKED_ENERGY: "blockedEnergy",
   BLOCKED_FEE: "blockedFee",
@@ -80,6 +81,8 @@ export function getSponsoredFailureMessage(
       return SPONSORED_FAILURE_MESSAGE.PAYMENT_UNCONFIRMED;
     case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
       return SPONSORED_FAILURE_MESSAGE.PAYMENT_FAILED;
+    case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
+      return SPONSORED_FAILURE_MESSAGE.PAYMENT_EXPIRED;
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
       return SPONSORED_FAILURE_MESSAGE.DELIVERY_FAILED;
     case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
@@ -94,10 +97,12 @@ export function getSponsoredFailureMessage(
 }
 
 export function getSponsoredRetry(
-  state: Pick<SponsoredState, "failureKind" | "rentOrderRejection">,
+  state: Pick<SponsoredState, "failureKind" | "rentOrderRejection" | "rentClosed">,
 ): SponsoredRetry {
+  if (state.rentClosed) return SPONSORED_RETRY.START_AGAIN;
   switch (state.failureKind) {
     case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+    case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
       return SPONSORED_RETRY.START_AGAIN;
     case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
@@ -118,6 +123,8 @@ export function getSponsoredFailureTxId(
   switch (state.failureKind) {
     case null:
     case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
+    // Never on-chain, so there is nothing to look up.
+    case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
       return null;
     case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
       return state.unresolvedTransfer?.txId ?? null;

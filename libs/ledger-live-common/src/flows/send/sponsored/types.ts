@@ -40,6 +40,8 @@ export const SPONSORED_FAILURE_KIND = {
   PAYMENT_UNCONFIRMED: "PAYMENT_UNCONFIRMED",
   // Final on-chain, so the approval is spent: the user starts again.
   PAYMENT_FAILED: "PAYMENT_FAILED",
+  // Never seen paid, and its order closed: nothing was taken, so the user starts again.
+  PAYMENT_EXPIRED: "PAYMENT_EXPIRED",
   // Paid, but this order's energy wasn't seen arriving.
   DELIVERY_FAILED: "DELIVERY_FAILED",
   // Delivered, but the transfer can't go through as approved. Nothing was signed.
@@ -116,6 +118,8 @@ export type SponsoredState = Readonly<{
   failureError: Error | null;
   /** Why the rent order failed, when the flow can tell the user. */
   rentOrderRejection: RentOrderRejection | null;
+  /** The rent's order is closed, so checking it again can't change the outcome. */
+  rentClosed: boolean;
   /** Why the transfer wasn't given to the device. */
   transferBlock: SponsoredTransferBlock | null;
   /** A transfer handed to the network, until its outcome is known: TRANSFER settles it first. */

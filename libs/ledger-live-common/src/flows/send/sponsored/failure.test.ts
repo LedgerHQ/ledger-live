@@ -105,7 +105,9 @@ describe("getSponsoredRetry", () => {
     [SPONSORED_FAILURE_KIND.TRANSFER, null, SPONSORED_RETRY.RETRY],
     [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, null, SPONSORED_RETRY.CHECK_AGAIN],
   ])("offers after %s (%o): %s", (failureKind, rentOrderRejection, expected) => {
-    expect(getSponsoredRetry({ failureKind, rentOrderRejection })).toBe(expected);
+    expect(getSponsoredRetry({ failureKind, rentOrderRejection, rentClosed: false })).toBe(
+      expected,
+    );
   });
 });
 

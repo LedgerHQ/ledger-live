@@ -25,6 +25,14 @@ import {
   SponsoredTransferBlockedError,
   SponsoredTransferUnresolvedError,
 } from "../../../bridge/generic-coin-framework/sponsoredTransfer";
+import {
+  SPONSORED_FAILURE_MESSAGE,
+  SPONSORED_RETRY,
+  getSponsoredFailureMessage,
+  getSponsoredFailureTxId,
+  getSponsoredRentPaymentTxId,
+  getSponsoredRetry,
+} from "./failure";
 import { genAccount } from "../../../mock/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
@@ -1740,6 +1748,105 @@ describe("after the payment was sent", () => {
     expect(releasePendingOperation).not.toHaveBeenCalled();
   });
 
+  it("keeps the support message when a later check can't read the rent", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+    const { result, ...hook } = await pay({ readRentDelivery });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
+
+    readRentDelivery.mockRejectedValue(new Error("network down"));
+    await retry({ result, ...hook });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state).toMatchObject({
+      phase: SPONSORED_PHASE.FAILED,
+      failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
+      paymentTxId: "txA",
+    });
+  });
+
+  it("keeps a blocked transfer blocked when a later check can't read the rent", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_DELIVERED);
+    const checkSponsoredTransfer = jest
+      .fn()
+      .mockResolvedValue({ status: "blocked", reason: "trx" });
+    const { result, ...hook } = await pay({ readRentDelivery, checkSponsoredTransfer });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED);
+
+    readRentDelivery.mockRejectedValue(new Error("network down"));
+    await retry({ result, ...hook });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state).toMatchObject({
+      failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      transferBlock: "trx",
+      energyDelivered: true,
+    });
+  });
+
+  it("still reports a payment that a later check finds failed", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+    const { result, ...hook } = await pay({ readRentDelivery });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    readRentDelivery.mockResolvedValue(RENT_PAYMENT_FAILED);
+    await retry({ result, ...hook });
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_FAILED);
+  });
+
+  it("says a payment that never landed wasn't charged, once its order closed", async () => {
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result, ...hook } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN),
+      readRentSettlement,
+    });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED);
+
+    readRentSettlement.mockResolvedValue("paymentFailed");
+    await retry({ result, ...hook });
+
+    const { state } = result.current;
+    expect(state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED);
+    expect(getSponsoredFailureMessage(state)).toBe(SPONSORED_FAILURE_MESSAGE.PAYMENT_EXPIRED);
+    expect(getSponsoredRetry(state)).toBe(SPONSORED_RETRY.START_AGAIN);
+    expect(getSponsoredFailureTxId(state)).toBeNull();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+
+    await retry({ result, ...hook });
+    expect(result.current.state).toMatchObject({ phase: SPONSORED_PHASE.IDLE, order: null });
+  });
+
+  it.each([
+    ["an unconfirmed payment", RENT_PAYMENT_UNKNOWN],
+    ["a missing delivery", RENT_PAID_ONLY],
+  ])(
+    "keeps the refund message for %s whose paid order closed, and offers to start again",
+    async (_case, delivery) => {
+      const readRentSettlement = jest.fn().mockResolvedValue("open");
+      const { result, ...hook } = await pay({
+        readRentDelivery: jest.fn().mockResolvedValue(delivery),
+        readRentSettlement,
+      });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      readRentSettlement.mockResolvedValue("settled");
+      await retry({ result, ...hook });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      const { state } = result.current;
+      expect(state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
+      expect(getSponsoredFailureMessage(state)).toBe(SPONSORED_FAILURE_MESSAGE.DELIVERY_FAILED);
+      expect(getSponsoredRentPaymentTxId(state)).toBe("txA");
+      expect(getSponsoredRetry(state)).toBe(SPONSORED_RETRY.START_AGAIN);
+      expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+      expect(releasePendingOperation).not.toHaveBeenCalled();
+    },
+  );
+
   it("gives up sooner on a payment whose upload failed, and says why", async () => {
     const uploadError = new Error("upload boom");
     const { result } = await pay({
@@ -1835,10 +1942,13 @@ describe("after the payment was sent", () => {
   );
 
   it("checks once at a time when Retry is pressed twice", async () => {
-    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
-    const { result } = await pay({ readRentDelivery });
+    const readRentSettlement = jest.fn().mockResolvedValue("open");
+    const { result } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAID_ONLY),
+      readRentSettlement,
+    });
     await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
-    readRentDelivery.mockClear();
+    readRentSettlement.mockClear();
 
     act(() => {
       result.current.actions.retry();
@@ -1846,7 +1956,7 @@ describe("after the payment was sent", () => {
     });
     await advance(0);
 
-    expect(readRentDelivery).toHaveBeenCalledTimes(1);
+    expect(readRentSettlement).toHaveBeenCalledTimes(1);
   });
 
   it.each(["reset", "unmount"])("stops reading after a %s, and keeps the hold", async how => {
