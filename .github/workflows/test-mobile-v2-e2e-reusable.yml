@@ -497,6 +497,9 @@ jobs:
           chmod +x "$HOME/.local/bin/devicefarm-connect"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Build what the tests need
+        run: pnpm nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} --output-style=static -- --help
+
       - name: Sign in to the Device Farm account
         env:
           KEY_ID: ${{ secrets.QAA_1927_AWS_ACCESS_KEY_ID }}
@@ -512,6 +515,8 @@ jobs:
           read -r account arn <<< "$identity"
           echo "::add-mask::$account"
           echo "::add-mask::${arn##*/}"
+          role="${arn%/*}"
+          echo "::add-mask::${role##*/}"
 
       - name: Compute userdata cache key date
         if: ${{ env.USERDATA_CACHE_ENABLED == 'true' }}

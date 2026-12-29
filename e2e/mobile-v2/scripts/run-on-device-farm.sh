@@ -265,6 +265,7 @@ hide_secrets() {
 run_wdio() {
   (
     cd "$repo_dir"
+    unset AWS_PROFILE # Nx would read its S3 cache with it
     NX_TUI=false E2E_DEVICE_PROVIDER=aws E2E_WDIO_INSTANCES=$devices \
       pnpm nx run "lwm-e2e-tests:run:android-$mode" --output-style=static -- "$@"
   ) 2>&1
