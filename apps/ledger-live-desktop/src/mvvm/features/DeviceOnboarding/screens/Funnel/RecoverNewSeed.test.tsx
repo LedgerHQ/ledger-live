@@ -7,7 +7,7 @@ import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-o
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { AppLockGate } from "LLD/features/AppLock";
 import { lock, unlock } from "~/renderer/actions/application";
-import { resetDevices } from "~/renderer/actions/devices";
+import { addDevice, resetDevices } from "~/renderer/actions/devices";
 import { RecoverRouteGuard } from "LLD/features/LargeScreenUpsell/RecoverTriggerModal/RecoverRouteGuard";
 import { act, fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
@@ -202,6 +202,39 @@ describe("Recover during setup", () => {
         expect(store.getState().settings.lastOnboardedDevice?.deviceId).toBe("setup-id");
       },
     );
+
+    it("keeps Sync and success across locks after closing the offer directly", async () => {
+      const { store } = renderSetup({ offerLedgerSync: true });
+      for (let i = 0; i < 3; i++) act(() => void jest.advanceTimersByTime(2200));
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      act(() => void store.dispatch(lock()));
+      act(() => void store.dispatch(unlock()));
+      expect(await screen.findByTestId(syncOfferTestIds.screen)).toBeVisible();
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      act(() => void store.dispatch(lock()));
+      act(() => void store.dispatch(unlock()));
+      expect(await screen.findByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+    });
+
+    it("skips Sync when a different Nano X is connected at unlock", async () => {
+      const { store } = renderSetup({ offerLedgerSync: true });
+      for (let i = 0; i < 3; i++) act(() => void jest.advanceTimersByTime(2200));
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
+      act(() => void store.dispatch(lock()));
+      act(() => {
+        store.dispatch(resetDevices());
+        store.dispatch(
+          addDevice({ deviceId: "other-id", modelId: LedgerModelId.nanoX, wired: true }),
+        );
+      });
+      act(() => void store.dispatch(unlock()));
+      expect(await screen.findByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      expect(store.getState().settings.lastOnboardedDevice?.deviceId).toBe("setup-id");
+    });
 
     it.each([true, false])("keeps the return step when closed while locked: %s", async locked => {
       const { store } = renderSetup({ offerLedgerSync: true });

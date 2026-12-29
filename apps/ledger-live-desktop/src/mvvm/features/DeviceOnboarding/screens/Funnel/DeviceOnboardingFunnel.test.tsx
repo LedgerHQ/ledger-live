@@ -467,7 +467,17 @@ describe("DeviceOnboardingFunnel", () => {
         hasBeenUpsoldRecover: true,
       });
       expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
-      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.objectContaining({ pathname: expect.any(String) }),
+        {
+          replace: true,
+          state: expect.objectContaining({
+            setupDevice: nanoX,
+            newSeedCompletion: expect.objectContaining({ wasReadOnlyAtEntry: false }),
+          }),
+        },
+      );
+      mockNavigate.mockClear();
       expect(doneEvents()).toHaveLength(0);
 
       fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
@@ -492,7 +502,7 @@ describe("DeviceOnboardingFunnel", () => {
       fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
 
       expect(screen.getByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
-      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalledWith("/");
       advancePhrase();
       fireEvent.click(explore());
       act(() => void jest.advanceTimersByTime(0));

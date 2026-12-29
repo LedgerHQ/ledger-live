@@ -76,18 +76,22 @@ export function useRecoverNewSeedActions({
         setsOnboardingUseCase: false,
       });
       dispatch(setHasBeenUpsoldRecover(true));
+      const completion = {
+        newSeedCompletion: { wasReadOnlyAtEntry, funnel, firmwareKind },
+        setupDevice: device ?? undefined,
+      };
       if (exit === "close" || !recoverPath) {
         if (exit === "close" && wasReadOnlyAtEntry) {
           dispatch(setHasRedirectedToPostOnboarding(true));
         }
+        navigate(location, { replace: true, state: { ...location.state, ...completion } });
         onContinue();
         return;
       }
       awaitingReturn.current = true;
       const state: RecoverState = {
+        ...completion,
         deviceOnboardingLocation: location,
-        newSeedCompletion: { wasReadOnlyAtEntry, funnel, firmwareKind },
-        setupDevice: device ?? undefined,
         deviceId: device?.deviceId,
       };
       navigate(recoverPath, { state, replace: true });

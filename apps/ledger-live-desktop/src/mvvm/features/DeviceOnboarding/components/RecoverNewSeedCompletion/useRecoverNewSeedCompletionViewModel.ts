@@ -21,10 +21,7 @@ export function useRecoverNewSeedCompletionViewModel({
   const isDeviceConnected = useSelector(
     state =>
       setupDevice != null &&
-      state.devices.devices.some(
-        device =>
-          device.deviceId === setupDevice.deviceId || device.modelId === setupDevice.modelId,
-      ),
+      state.devices.devices.some(device => device.deviceId === setupDevice.deviceId),
   );
   const { offered } = useUnseededLedgerSyncEligibility({ isSetupDone: true, isDeviceConnected });
   const activation = useLedgerSyncActivation();
