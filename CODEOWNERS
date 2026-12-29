@@ -427,12 +427,12 @@ apps/ledger-live-desktop/src/renderer/components/ProviderIcon/               @le
 apps/ledger-live-desktop/src/renderer/components/WebPTXPlayer/               @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-desktop/src/renderer/modals/Platform/                       @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-desktop/src/renderer/reducers/actionDialog.ts               @ledgerhq/trading @ledgerhq/earn
-apps/ledger-live-desktop/src/renderer/screens/exchange/                      @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/screens/exchange/                      @ledgerhq/trading
 apps/ledger-live-desktop/src/renderer/screens/swapWeb/                       @ledgerhq/trading
 apps/ledger-live-mobile/src/components/WebPTXPlayer/                         @ledgerhq/trading @ledgerhq/earn
-apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts          @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts          @ledgerhq/trading
 apps/ledger-live-mobile/src/screens/PTX/                                     @ledgerhq/trading
-apps/ledger-live-mobile/src/screens/Swap/                                    @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/screens/Swap/                                    @ledgerhq/trading
 libs/ledger-live-common/src/exchange/                                        @ledgerhq/trading
 libs/exchange-module/                                                        @ledgerhq/trading
 /tests/dummy-ptx-app/                                                        @ledgerhq/trading
