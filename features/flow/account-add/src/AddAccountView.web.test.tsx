@@ -148,6 +148,19 @@ describe("the add account selection view", () => {
     expect(screen.getByTestId("add-account-continue")).toBeTruthy();
   });
 
+  it.each([
+    ["selection", viewProps(), "add-account-row-selected"],
+    [
+      "scanning",
+      viewProps({ visible: false, scanning: scanningProps() }),
+      "add-account-found-found",
+    ],
+  ])("should keep the %s rows at full height so the list scrolls", (_, props, rowTestId) => {
+    render(<AddAccountView {...props} />);
+
+    expect(screen.getByTestId(rowTestId).classList).toContain("shrink-0");
+  });
+
   it("should not show the selection while scanning", () => {
     render(<AddAccountView {...viewProps({ scanning: scanningProps() })} />);
 
