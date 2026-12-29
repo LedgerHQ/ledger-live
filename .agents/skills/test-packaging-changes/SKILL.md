@@ -20,7 +20,7 @@ All run in `LedgerHQ/ledger-live-build`. Dispatch every row that matches.
 |---|---|---|
 | Desktop dependencies, bundling, `files` / `asarUnpack` | `build-desktop.yml` | **unsigned** macOS, Windows and Linux builds |
 | Desktop signing, notarization, entitlements, `electron-builder{,-pre,-mas}.yml`, `afterPack`, an Electron or electron-builder bump | `pre-desktop.yml` with `skip-publish=true` | signed and notarized macOS, signed Windows, MAS `.pkg` |
-| `tools/dist` `pack` / `sign`, `scripts/sign-mac.js`, `electron-builder-nightly.yml`, `build-nightly/` | `nightly-desktop.yml` | the split pack then sign path; needs an Agora approval |
+| `apps/ledger-live-desktop/tools/dist` `pack` / `sign`, `apps/ledger-live-desktop/scripts/sign-mac.js`, `electron-builder-nightly.yml`, `build-nightly/` | `nightly-desktop.yml` | the split pack then sign path; needs an Agora approval |
 | Android Gradle, manifest, ProGuard, native module | `build-apk.yml` | signed `stagingRelease` APK |
 | iOS project, Podfile, entitlements, Fastlane, native module | `build-ios.yml` | signed ad hoc IPA |
 
