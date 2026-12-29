@@ -872,6 +872,26 @@ describe("ring destroy — confirmation prompt", () => {
     expect(await Bun.file(sessionPath).text()).toBe(sessionBefore);
   });
 
+  it("warns that agents lose their secrets before asking to confirm", async () => {
+    await seedInitializedRing(dir);
+
+    const r = await runCliAtTerminal(["ring", "destroy", "--output", "json"], env, stdin =>
+      stdin.write("nope\n"),
+    );
+    expect(r.transcript).toMatch(/secret granted to your agents[^]*Type "destroy" to confirm/);
+    expect(JSON.parse(r.stdout)).toMatchObject({ cancelled: true });
+  });
+
+  it("does not mention agent secrets when only a stray local key is left", async () => {
+    await saveMemberKeyIn(dir);
+
+    const r = await runCliAtTerminal(["ring", "destroy", "--output", "json"], env, stdin =>
+      stdin.write("nope\n"),
+    );
+    expect(r.transcript).toContain('Type "destroy" to confirm');
+    expect(r.transcript).not.toContain("granted to your agents");
+  });
+
   it("fails without wiping a stray local key when stdin is empty", async () => {
     await saveMemberKeyIn(dir);
 
