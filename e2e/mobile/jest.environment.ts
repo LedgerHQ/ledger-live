@@ -175,11 +175,6 @@ async function captureFailureDiagnostics(
     label: "attachSpeculinhoLogsToAllure",
   });
   await withTimeout({
-    operation: takeAppScreenshot("Test Failure"),
-    timeoutMs: FAST_DIAGNOSTIC_TIMEOUT_MS,
-    label: "takeAppScreenshot",
-  });
-  await withTimeout({
     operation: attachTestExecutionConsoleToAllure(),
     timeoutMs: FAST_DIAGNOSTIC_TIMEOUT_MS,
     label: "attachTestExecutionConsoleToAllure",
@@ -222,6 +217,12 @@ async function captureFailureDiagnostics(
       label: "captureNativeViewHierarchy",
     });
   }
+  // Last: a timed-out screenshot leaves its Allure step open, which drops later attachments.
+  await withTimeout({
+    operation: takeAppScreenshot("Test Failure"),
+    timeoutMs: FAST_DIAGNOSTIC_TIMEOUT_MS,
+    label: "takeAppScreenshot",
+  });
   console.info("Failure diagnostics capture completed");
 }
 
