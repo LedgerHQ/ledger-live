@@ -24,11 +24,11 @@ export const DmkBleDevicePairing = ({
   onOpenHelp,
 }: DmkBleDevicePairingProps) => {
   const getMultiSessionInput = useMultiSessionInput();
-  const [{ keepOtherSessions }] = useState(getMultiSessionInput);
+  const [{ multiSession }] = useState(getMultiSessionInput);
   const { isPaired, pairingError } = useBleDevicePairing({
     enabled: !areRealBleAndUsbDisabled(),
     device,
-    keepOtherSessions,
+    multiSession,
   });
 
   const productName = getDeviceModel(device.modelId).productName || device.modelId;

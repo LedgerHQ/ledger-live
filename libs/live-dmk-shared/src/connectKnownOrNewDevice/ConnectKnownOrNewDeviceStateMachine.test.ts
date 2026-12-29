@@ -22,6 +22,7 @@ import {
   type SelectableDeviceListItem,
 } from "./types";
 import type { KnownDevice } from "../connectDevice/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 import { ConnectNewDeviceUIStateTypes, type SelectableDevice } from "../connectNewDevice/types";
 import { createFakeDeviceDiscoveryService } from "../deviceConnectivity/discoveryService/__test-utils__/createFakeDeviceDiscoveryService";
 import {
@@ -119,7 +120,7 @@ type SetupTestOptions = {
   readonly onAddNewDevice?: jest.Mock;
   readonly isPaused?: boolean;
   readonly delays?: ConnectKnownOrNewDeviceDelays;
-  readonly keepOtherSessions?: boolean;
+  readonly multiSession?: MultiSession;
 };
 
 const startedMachines: Array<DefaultConnectKnownOrNewDeviceStateMachine> = [];
@@ -133,7 +134,7 @@ const setupTest = ({
   onAddNewDevice,
   isPaused,
   delays,
-  keepOtherSessions,
+  multiSession,
 }: SetupTestOptions = {}) => {
   const knownDevices$ = new BehaviorSubject(knownDevices);
   const connectedDevices$ = new BehaviorSubject<Array<ConnectedDevice>>([]);
@@ -180,7 +181,7 @@ const setupTest = ({
     getDiscoveredDeviceKey: ({ transport, id }) => `${transport}:${id}`,
     ...(isPaused === undefined ? {} : { isPaused }),
     delays: { connectNewDevice: { successDelay: 0 }, ...delays },
-    ...(keepOtherSessions === undefined ? {} : { keepOtherSessions }),
+    ...(multiSession === undefined ? {} : { multiSession }),
   });
   startedMachines.push(machine);
 
@@ -755,11 +756,45 @@ describe("ConnectKnownOrNewDeviceStateMachine", () => {
       );
     });
 
-    it("GIVEN another connected session and keepOtherSessions, WHEN an available device is tapped, THEN it should keep the other sessions", async () => {
+    it("GIVEN multiSession, WHEN an available device is tapped, THEN it should connect with the refresher on", async () => {
+      // GIVEN
+      const connect = jest.fn().mockResolvedValue("nano-x-session");
+      const setup = setupTest({ connect, multiSession: { pollingInterval: 5000 } });
+      startWithNanoXAvailable(setup);
+
+      // WHEN
+      setup.row(NANO_X_KEY).connect();
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionRefresherOptions: { isRefresherDisabled: false, pollingInterval: 5000 },
+        }),
+      );
+    });
+
+    it("GIVEN no multiSession, WHEN an available device is tapped, THEN it should connect with the refresher off", async () => {
+      // GIVEN
+      const connect = jest.fn().mockResolvedValue("nano-x-session");
+      const setup = setupTest({ connect });
+      startWithNanoXAvailable(setup);
+
+      // WHEN
+      setup.row(NANO_X_KEY).connect();
+      await flushPromises();
+
+      // THEN
+      expect(connect).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionRefresherOptions: { isRefresherDisabled: true } }),
+      );
+    });
+
+    it("GIVEN another connected session and multiSession, WHEN an available device is tapped, THEN it should keep the other sessions", async () => {
       // GIVEN
       const disconnect = jest.fn().mockResolvedValue(undefined);
       const connect = jest.fn().mockResolvedValue("nano-x-session");
-      const setup = setupTest({ connect, disconnect, keepOtherSessions: true });
+      const setup = setupTest({ connect, disconnect, multiSession: { pollingInterval: 5000 } });
       startWithNanoXAvailable(setup);
       setup.setConnectedDevices([connectedFlex]);
 

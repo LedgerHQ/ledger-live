@@ -95,12 +95,13 @@ stateDiagram-v2
 - The discovery error state has a `close` action for when the user closes its
   sheet. In standalone mode, it moves to `Terminated`, also while a retry runs:
   the retry result is then dropped. In embedded mode, it does the same as ignore.
-- `Connecting` stops discovery and starts the disconnection of the other
-  devices' sessions without waiting for it (`disconnectOtherSessions`, skipped
-  with `keepOtherSessions`). If the
-  selected device already has an open DMK session (same id and transport), the
-  machine uses that session. Otherwise, it calls `dmk.connect` with the selected
-  discovered device and the DMK session refresher disabled.
+- `Connecting` stops discovery. If the selected device already has an open DMK
+  session (same id and transport), the machine uses that session. Otherwise, it
+  connects the selected discovered device with `connectSession`: without
+  `multiSession`, it starts the disconnection of the other devices' sessions
+  without waiting for it and keeps the DMK session refresher off. With it, the
+  other sessions stay open and the new one is polled every
+  `multiSession.pollingInterval` ms.
 - A connection failure is mapped with `mapConnectionError` (for example BLE
   pairing refused, or pairing removed on the device) and emitted with `retry`
   and `ignore`. Retry connects again to the same device. Ignore goes back to

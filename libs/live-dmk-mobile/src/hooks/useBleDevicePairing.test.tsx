@@ -6,11 +6,13 @@ import { Device } from "@ledgerhq/types-devices";
 import { act, render } from "@testing-library/react";
 import { Observable } from "rxjs";
 
-const TestComponent: React.FC<{ device: Device; keepOtherSessions?: boolean }> = ({
+const MULTI_SESSION = { pollingInterval: 5000 };
+
+const TestComponent: React.FC<{ device: Device; multiSession?: typeof MULTI_SESSION }> = ({
   device,
-  keepOtherSessions,
+  multiSession,
 }) => {
-  const { isPaired, pairingError } = useBleDevicePairing({ device, keepOtherSessions });
+  const { isPaired, pairingError } = useBleDevicePairing({ device, multiSession });
   return (
     <div>
       <span data-testid="is-paired">{String(isPaired)}</span>
@@ -26,6 +28,7 @@ jest.mock("./useDeviceManagementKit", () => ({
 
 const dmk = {
   close: jest.fn(),
+  listConnectedDevices: jest.fn(() => []),
   getDeviceSessionState: jest.fn(),
   connect: jest.fn(),
 };
@@ -100,7 +103,7 @@ describe("useBleDevicePairing", () => {
     const device = { deviceId: "id", deviceName: "name", modelId: "model" };
 
     await act(async () => {
-      render(<TestComponent device={device} keepOtherSessions />);
+      render(<TestComponent device={device} multiSession={MULTI_SESSION} />);
     });
 
     expect(dmk.close).not.toHaveBeenCalled();

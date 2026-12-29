@@ -35,6 +35,7 @@ import { getDeviceManagementKit } from "../hooks/useDeviceManagementKit";
 import { BlePlxManager } from "./BlePlxManager";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { findMatchingDiscoveredDevice, matchDeviceByName } from "../utils/matchDevicesByNameOrId";
+import { LegacyJobRefresherPause } from "./legacyJobRefresherPause";
 
 export const tracer = new LocalTracer("live-dmk-tracer", {
   function: "DeviceManagementKitBLETransport",
@@ -44,11 +45,13 @@ export class DeviceManagementKitBLETransport extends Transport {
   sessionId: string;
   dmk: DeviceManagementKit;
   private connectedDevice: ConnectedDevice | undefined;
+  private readonly refresherPause: LegacyJobRefresherPause;
 
   constructor(dmk: DeviceManagementKit, sessionId: string) {
     super();
     this.sessionId = sessionId;
     this.dmk = dmk;
+    this.refresherPause = new LegacyJobRefresherPause(dmk);
     this.listenToDisconnect();
     this.tracer = tracer;
   }
@@ -166,7 +169,24 @@ export class DeviceManagementKitBLETransport extends Transport {
     return transport;
   }
 
+  /** Opens a transport for a legacy job, which pauses the session refresher until `close()`. */
   static async open(
+    deviceOrId: DiscoveredDevice | string,
+    timeoutMs?: number,
+    context?: TraceContext,
+    options?: { matchDeviceByName?: string },
+  ): Promise<DeviceManagementKitBLETransport> {
+    const transport = await DeviceManagementKitBLETransport.openTransport(
+      deviceOrId,
+      timeoutMs,
+      context,
+      options,
+    );
+    transport.refresherPause.start(transport.sessionId);
+    return transport;
+  }
+
+  private static async openTransport(
     deviceOrId: DiscoveredDevice | string,
     _timeoutMs?: number,
     _context?: TraceContext,
@@ -349,6 +369,7 @@ export class DeviceManagementKitBLETransport extends Transport {
   };
 
   close() {
+    this.refresherPause.end();
     return Promise.resolve();
   }
 
@@ -384,6 +405,7 @@ export class DeviceManagementKitBLETransport extends Transport {
     });
     this.sessionId = publishedDevice.sessionId;
     this.connectedDevice = publishedDevice;
+    this.refresherPause.moveTo(this.sessionId);
     return this.sessionId;
   }
 

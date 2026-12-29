@@ -16,6 +16,7 @@ import {
   type DiscoveryErrorUIState,
   type UnknownErrorUIState,
 } from "../deviceConnectivity/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 
 /**
  * A device the user has already connected to, as saved in the app's known devices.
@@ -64,8 +65,8 @@ export type ConnectDeviceStateMachineInput<
   buildCompatDeviceId?: (device: ConnectedDevice) => string;
   matchDiscoveredDevices: ConnectDeviceMatchDiscoveredDevices;
   mapConnectionError: ConnectDeviceMapConnectionError<TConnectionError>;
-  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
-  keepOtherSessions?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 export type ConnectDeviceStateMachineContext<

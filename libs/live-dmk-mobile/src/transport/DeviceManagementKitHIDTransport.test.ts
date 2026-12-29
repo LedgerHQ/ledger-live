@@ -28,6 +28,7 @@ function createMockDMK(): DeviceManagementKit {
     listConnectedDevices: jest.fn(() => []),
     listenToConnectedDevice: jest.fn(),
     sendApdu: jest.fn(),
+    disableDeviceSessionRefresher: jest.fn(() => jest.fn()),
   };
   return mock as unknown as DeviceManagementKit;
 }
@@ -222,6 +223,37 @@ describe("DeviceManagementKitHIDTransport", () => {
       jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
       const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
       await transport.close();
+    });
+
+    it("GIVEN an opened transport, WHEN it closes, THEN it should resume the session refresher it paused on open", async () => {
+      // GIVEN
+      const mockDMK = createMockDMK();
+      const releaseRefresher = jest.fn();
+      jest.mocked(mockDMK.disableDeviceSessionRefresher).mockReturnValue(releaseRefresher);
+      jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
+      jest
+        .mocked(mockDMK.listConnectedDevices)
+        .mockReturnValue([
+          { id: "usbId", sessionId: "session", transport: rnHidTransportIdentifier },
+        ] as ConnectedDevice[]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
+      const transport = await DeviceManagementKitHIDTransport.open(
+        "usbId",
+        undefined,
+        undefined,
+        mockDMK,
+      );
+      expect(mockDMK.disableDeviceSessionRefresher).toHaveBeenCalledWith({
+        sessionId: "session",
+        blockerId: "legacy-job",
+      });
+      expect(releaseRefresher).not.toHaveBeenCalled();
+
+      // WHEN
+      await transport.close();
+
+      // THEN
+      expect(releaseRefresher).toHaveBeenCalledTimes(1);
     });
   });
 

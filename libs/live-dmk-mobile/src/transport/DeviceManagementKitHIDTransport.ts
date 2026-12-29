@@ -14,6 +14,7 @@ import { BehaviorSubject, Subscription, firstValueFrom } from "rxjs";
 import { first, tap, timeout } from "rxjs/operators";
 import { getDeviceManagementKit } from "../hooks/useDeviceManagementKit";
 import { buildUsbCompatDeviceId } from "./usbCompatDeviceId";
+import { LegacyJobRefresherPause } from "./legacyJobRefresherPause";
 
 export const activeDeviceSessionSubject = new BehaviorSubject<{
   transport: DeviceManagementKitHIDTransport;
@@ -27,11 +28,13 @@ export class DeviceManagementKitHIDTransport extends Transport {
   sessionId: string;
   dmk: DeviceManagementKit;
   private connectedDevice: ConnectedDevice | undefined;
+  private readonly refresherPause: LegacyJobRefresherPause;
 
   constructor(dmk: DeviceManagementKit, sessionId: string) {
     super();
     this.sessionId = sessionId;
     this.dmk = dmk;
+    this.refresherPause = new LegacyJobRefresherPause(dmk);
     this.tracer = tracer;
     this.listenToDisconnect();
   }
@@ -73,12 +76,29 @@ export class DeviceManagementKitHIDTransport extends Transport {
     return transport;
   }
 
+  /** Opens a transport for a legacy job, which pauses the session refresher until `close()`. */
   static async open(
     deviceId: string,
     timeoutMs?: number,
-    _context?: TraceContext,
+    context?: TraceContext,
     dmk: DeviceManagementKit = getDeviceManagementKit(),
-  ) {
+  ): Promise<DeviceManagementKitHIDTransport> {
+    const transport = await DeviceManagementKitHIDTransport.openTransport(
+      deviceId,
+      timeoutMs,
+      context,
+      dmk,
+    );
+    transport.refresherPause.start(transport.sessionId);
+    return transport;
+  }
+
+  private static async openTransport(
+    deviceId: string,
+    timeoutMs: number | undefined,
+    _context: TraceContext | undefined,
+    dmk: DeviceManagementKit,
+  ): Promise<DeviceManagementKitHIDTransport> {
     tracer.trace(`[open] called with deviceId: ${deviceId} and timeoutMs: ${timeoutMs}`);
 
     try {
@@ -144,6 +164,7 @@ export class DeviceManagementKitHIDTransport extends Transport {
     });
     this.sessionId = publishedDevice.sessionId;
     this.connectedDevice = publishedDevice;
+    this.refresherPause.moveTo(this.sessionId);
     return this.sessionId;
   }
 
@@ -176,6 +197,7 @@ export class DeviceManagementKitHIDTransport extends Transport {
   }
 
   close() {
+    this.refresherPause.end();
     return Promise.resolve();
   }
 

@@ -26,7 +26,7 @@ import {
   useCheckIsNewDevice,
   useSaveConnectedDevice,
 } from "LLM/components/DeviceConnection";
-import { useActiveDeviceState, useActiveDeviceStore } from "LLM/components/ActiveDevice";
+import { useActiveDeviceState, useMultiSessionInput } from "LLM/components/ActiveDevice";
 import { useDeviceIntentTracking } from "LLM/components/DeviceIntentExecutor/utils/DeviceIntentTrackingContext";
 import {
   getConnectedDeviceTrackingProperties,
@@ -159,7 +159,7 @@ export function useConnectKnownOrNewDeviceViewModel({
   const knownDevices = useSelector(knownDevicesSelector);
   const lastConnectedDevice = useSelector(lastConnectedDeviceSelector);
   const saveConnectedDevice = useSaveConnectedDevice();
-  const keepOtherSessions = useActiveDeviceStore() !== null;
+  const getMultiSessionInput = useMultiSessionInput();
   const { activeDevice } = useActiveDeviceState();
   const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const checkIsNewDevice = useCheckIsNewDevice();
@@ -256,7 +256,7 @@ export function useConnectKnownOrNewDeviceViewModel({
       getMockServerDevices: () => latestRef.current.mockServerDevices,
       isPaused: latestRef.current.shouldPause,
       delays: toLibraryDelays(initialDelaysRef.current),
-      keepOtherSessions,
+      multiSession: getMultiSessionInput().multiSession,
     });
     flowRef.current = flow;
     const subscription = flow.uiStates.subscribe({
@@ -273,9 +273,9 @@ export function useConnectKnownOrNewDeviceViewModel({
   }, [
     dispatch,
     dmk,
+    getMultiSessionInput,
     hasOnAddDevice,
     isMockServerEnabled,
-    keepOtherSessions,
     knownDevices$,
     removeDevice,
     restartCount,

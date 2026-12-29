@@ -4,6 +4,7 @@ import {
   INITIAL_ACTIVE_DEVICE_STATE,
   onActiveDeviceSelected,
   onConnectedDevicesChanged,
+  onSessionStatusChanged,
 } from "./activeDeviceState";
 
 const aDevice = (name: string) =>
@@ -94,5 +95,26 @@ describe("onActiveDeviceSelected", () => {
     const state = connect(atom);
 
     expect(onActiveDeviceSelected(state, "atom")).toBe(state);
+  });
+});
+
+describe("onSessionStatusChanged", () => {
+  it("merges a change into the status of a connected session", () => {
+    const locked = onSessionStatusChanged(connect(nanoX), "nano-x", { isLocked: true });
+    const state = onSessionStatusChanged(locked, "nano-x", { batteryPercent: 40 });
+
+    expect(state.sessionStatuses["nano-x"]).toEqual({ isLocked: true, batteryPercent: 40 });
+  });
+
+  it("ignores a session that is not connected", () => {
+    const state = connect(nanoX);
+
+    expect(onSessionStatusChanged(state, "stax", { isLocked: true })).toBe(state);
+  });
+
+  it("drops the status of a session once it closes", () => {
+    const state = onSessionStatusChanged(connect(atom, nanoX), "nano-x", { isLocked: true });
+
+    expect(onConnectedDevicesChanged(state, [atom], NOW).sessionStatuses).toEqual({});
   });
 });

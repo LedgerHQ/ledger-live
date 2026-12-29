@@ -18,9 +18,10 @@ export type DeviceStatusActiveDevice = Readonly<{
   isConnected: boolean;
   /** When this app session last saw it connected (PRD D22). Missing while it is connected. */
   disconnectedAt?: number;
-  /** Missing until the app can read them outside a flow (PRD Q1). */
+  /** Missing while unknown: the app reads lock and battery while the device is connected. */
   isLocked?: boolean;
   batteryPercent?: number;
+  /** Missing until the rule of which app needs which OS exists (PRD Q12). */
   isOsTooOld?: boolean;
 }>;
 

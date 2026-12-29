@@ -5,6 +5,7 @@ import {
   type ConnectKnownOrNewDeviceDelays,
   type ConnectKnownOrNewDeviceOnConnected,
   type KnownDevice,
+  type MultiSession,
 } from "@ledgerhq/live-dmk-shared";
 import { Platform } from "react-native";
 import type { Observable } from "rxjs";
@@ -30,8 +31,8 @@ export type ConnectKnownOrNewDeviceInput = {
   getMockServerDevices?: GetMockServerDevices;
   isPaused?: boolean;
   delays?: ConnectKnownOrNewDeviceDelays;
-  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
-  keepOtherSessions?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 /**

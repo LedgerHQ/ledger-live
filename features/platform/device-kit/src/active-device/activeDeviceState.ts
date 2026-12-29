@@ -1,5 +1,12 @@
 import type { ConnectedDevice } from "@ledgerhq/device-management-kit";
 
+export type SessionStatus = Readonly<{
+  /** From the DMK session state, which the session refresher keeps fresh. */
+  isLocked: boolean;
+  /** The last battery read, kept when a read fails. `undefined` until a read succeeds. */
+  batteryPercent?: number;
+}>;
+
 export type ActiveDeviceState = Readonly<{
   /** In the DMK order: the oldest session first. */
   connectedDevices: ReadonlyArray<ConnectedDevice>;
@@ -9,6 +16,8 @@ export type ActiveDeviceState = Readonly<{
   activeDevice: ConnectedDevice | null;
   /** When the active device was last seen connected, `null` while it is. In memory only (PRD D22). */
   disconnectedAt: number | null;
+  /** By session id, for the connected devices only. */
+  sessionStatuses: Readonly<Record<string, SessionStatus>>;
 }>;
 
 export const INITIAL_ACTIVE_DEVICE_STATE: ActiveDeviceState = {
@@ -16,6 +25,7 @@ export const INITIAL_ACTIVE_DEVICE_STATE: ActiveDeviceState = {
   activeSessionId: null,
   activeDevice: null,
   disconnectedAt: null,
+  sessionStatuses: {},
 };
 
 const isSameDevice = (a: ConnectedDevice, b: ConnectedDevice) =>
@@ -40,6 +50,10 @@ export function onConnectedDevicesChanged(
   const activeSession =
     connectedDevices.find(({ sessionId }) => sessionId === state.activeSessionId) ??
     newestPromotableSession;
+  const openSessionIds = new Set(connectedDevices.map(({ sessionId }) => sessionId));
+  const sessionStatuses = Object.fromEntries(
+    Object.entries(state.sessionStatuses).filter(([sessionId]) => openSessionIds.has(sessionId)),
+  );
 
   if (activeSession) {
     return {
@@ -47,6 +61,7 @@ export function onConnectedDevicesChanged(
       activeSessionId: activeSession.sessionId,
       activeDevice: activeSession,
       disconnectedAt: null,
+      sessionStatuses,
     };
   }
   const hasActiveSessionClosed = state.activeSessionId !== null;
@@ -55,7 +70,24 @@ export function onConnectedDevicesChanged(
     connectedDevices,
     activeSessionId: null,
     disconnectedAt: hasActiveSessionClosed ? now : state.disconnectedAt,
+    sessionStatuses,
   };
+}
+
+/** Ignored once the session is closed. */
+export function onSessionStatusChanged(
+  state: ActiveDeviceState,
+  sessionId: string,
+  change: Partial<SessionStatus>,
+): ActiveDeviceState {
+  if (!state.connectedDevices.some(device => device.sessionId === sessionId)) {
+    return state;
+  }
+  const status: SessionStatus = {
+    ...(state.sessionStatuses[sessionId] ?? { isLocked: false }),
+    ...change,
+  };
+  return { ...state, sessionStatuses: { ...state.sessionStatuses, [sessionId]: status } };
 }
 
 /** Only a connected device can become active. */

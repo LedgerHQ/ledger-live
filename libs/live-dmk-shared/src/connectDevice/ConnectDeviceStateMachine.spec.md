@@ -79,10 +79,11 @@ stateDiagram-v2
   discovery error.
 - Connection errors expose retry/ignore actions without losing the selected
   matched device.
-- `Connecting` stops discovery and, unless `keepOtherSessions` is set, starts
-  the disconnection of the other devices' sessions without waiting for it.
-  Then it calls `dmk.connect` with the selected matched discovered device and
-  disables the DMK session refresher.
+- `Connecting` stops discovery and connects the selected matched discovered
+  device with `connectSession`: without `multiSession`, it starts the
+  disconnection of the other devices' sessions without waiting for it and keeps
+  the DMK session refresher off. With it, the other sessions stay open and the
+  new one is polled every `multiSession.pollingInterval` ms.
 - `Connected` emits the success UI state and calls `onConnected` with the DMK
   session, connected device, and legacy compatibility fields used by existing
   device flows.

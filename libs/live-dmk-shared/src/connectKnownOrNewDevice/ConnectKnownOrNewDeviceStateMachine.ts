@@ -14,6 +14,7 @@ import {
   setup,
   type AnyEventObject,
 } from "xstate";
+import { connectSession, type MultiSession } from "../deviceConnectivity/connectSession";
 
 import { buildDeviceList } from "./buildDeviceList";
 import { DEFAULT_DEVICE_NOT_FOUND_DELAY } from "./constants";
@@ -36,7 +37,6 @@ import {
   type ConnectNewDeviceUIState,
   type EmbeddedConnectNewDeviceUIState,
 } from "../connectNewDevice/types";
-import { disconnectOtherSessions } from "../deviceConnectivity/disconnectOtherSessions";
 import {
   BaseDiscoveryErrorTypes,
   type BaseConnectionError,
@@ -169,17 +169,10 @@ const createConnectKnownOrNewDeviceStateMachine = <
           input: {
             dmk: DeviceManagementKit;
             discoveredDevice: DiscoveredDevice;
-            keepOtherSessions?: boolean;
+            multiSession?: MultiSession;
           };
-        }): Promise<string> => {
-          if (!input.keepOtherSessions) {
-            disconnectOtherSessions(input.dmk, input.discoveredDevice);
-          }
-          return await input.dmk.connect({
-            device: input.discoveredDevice,
-            sessionRefresherOptions: { isRefresherDisabled: true },
-          });
-        },
+        }): Promise<string> =>
+          await connectSession(input.dmk, input.discoveredDevice, input.multiSession),
       ),
       retryDiscovery: fromPromise<true | BaseDiscoveryError, BaseDiscoveryError>(
         async ({ input }) => {
@@ -591,7 +584,7 @@ const createConnectKnownOrNewDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             discoveredDevice: context.selectedEntry!.discoveredDevice!,
-            keepOtherSessions: context.keepOtherSessions,
+            multiSession: context.multiSession,
           }),
           onDone: {
             target: "Discovering",
@@ -707,7 +700,7 @@ const createConnectKnownOrNewDeviceStateMachine = <
           src: "connectNewDevice",
           input: ({ context }) => ({
             dmk: context.dmk,
-            keepOtherSessions: context.keepOtherSessions,
+            multiSession: context.multiSession,
             deviceDiscoveryService: context.deviceDiscoveryService,
             mapConnectionError: context.mapConnectionError,
             getDiscoveredDeviceKey: context.getDiscoveredDeviceKey,

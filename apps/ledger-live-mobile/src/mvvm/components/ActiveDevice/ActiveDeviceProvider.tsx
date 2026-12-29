@@ -1,11 +1,23 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { createActiveDeviceStore, type ActiveDeviceStore } from "@features/platform-device-kit";
+import { AppState } from "react-native";
+import {
+  createActiveDeviceStore,
+  restoreSingleSession,
+  type ActiveDeviceStore,
+} from "@features/platform-device-kit";
 import { useFeature } from "@features/platform-feature-flags";
-import { activeHidDeviceSessionSubject, useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
+import {
+  activeHidDeviceSessionSubject,
+  isLegacyJobRunning,
+  useDeviceManagementKit,
+} from "@ledgerhq/live-dmk-mobile";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
 import { useSaveConnectedDevice } from "LLM/components/DeviceConnection";
 
 const ActiveDeviceStoreContext = createContext<ActiveDeviceStore | null>(null);
+
+/** The battery changes slowly, and the DMK advises against reading it often. */
+const BATTERY_POLLING_INTERVAL_MS = 60_000;
 
 /** Holds the active-device store of the app's DMK, behind `lwmDeviceStatus`. */
 export function ActiveDeviceProvider({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -15,11 +27,22 @@ export function ActiveDeviceProvider({ children }: Readonly<{ children: React.Re
 
   useEffect(() => {
     if (!dmk || !isEnabled) return;
-    const activeDeviceStore = createActiveDeviceStore(dmk);
+    const activeDeviceStore = createActiveDeviceStore(dmk, {
+      batteryPollingInterval: BATTERY_POLLING_INTERVAL_MS,
+      canSendCommand: sessionId => !isLegacyJobRunning(sessionId),
+    });
+    activeDeviceStore.setPaused(AppState.currentState !== "active");
+    const appStateSubscription = AppState.addEventListener("change", appState =>
+      activeDeviceStore.setPaused(appState !== "active"),
+    );
     setStore(activeDeviceStore);
     return () => {
+      appStateSubscription.remove();
+      const { activeSessionId } = activeDeviceStore.getState();
       activeDeviceStore.stop();
       setStore(null);
+      // With the flag off, the connection flows expect one session with the refresher off.
+      restoreSingleSession(dmk, { keptSessionId: activeSessionId, isBusy: isLegacyJobRunning });
     };
   }, [dmk, isEnabled]);
 

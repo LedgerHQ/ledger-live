@@ -1,5 +1,6 @@
 export * from "./active-device/activeDeviceState";
 export * from "./active-device/createActiveDeviceStore";
+export * from "./active-device/restoreSingleSession";
 export * from "./device-action/createDeviceActionStateMachine";
 export * from "./utils/session/findLastConnectedDevice";
 export * from "./utils/errors/isDeviceDisconnectedError";

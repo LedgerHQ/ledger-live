@@ -23,7 +23,7 @@ import {
   type DeviceDiscoveryService,
   type UnknownDiscoveryError,
 } from "../deviceConnectivity/types";
-import { disconnectOtherSessions } from "../deviceConnectivity/disconnectOtherSessions";
+import { connectSession, type MultiSession } from "../deviceConnectivity/connectSession";
 
 const WAITING_FOR_SELECTED_DEVICE_TIMEOUT = 30000;
 
@@ -58,17 +58,15 @@ const createConnectDeviceStateMachine = <
           input: {
             dmk: DeviceManagementKit;
             matchedDevice: MatchedDevice;
-            keepOtherSessions?: boolean;
+            multiSession?: MultiSession;
           };
           signal: AbortSignal;
         }): Promise<string> => {
-          if (!input.keepOtherSessions) {
-            disconnectOtherSessions(input.dmk, input.matchedDevice.discoveredDevice);
-          }
-          const sessionId = await input.dmk.connect({
-            device: input.matchedDevice.discoveredDevice,
-            sessionRefresherOptions: { isRefresherDisabled: true },
-          });
+          const sessionId = await connectSession(
+            input.dmk,
+            input.matchedDevice.discoveredDevice,
+            input.multiSession,
+          );
           if (signal.aborted) {
             await input.dmk.disconnect({ sessionId }).catch(() => undefined);
             throw new Error("Connect aborted");
@@ -401,7 +399,7 @@ const createConnectDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             matchedDevice: context.selectedMatchedDevice!,
-            keepOtherSessions: context.keepOtherSessions,
+            multiSession: context.multiSession,
           }),
           onDone: {
             target: "Connected",

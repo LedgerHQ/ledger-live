@@ -10,6 +10,7 @@ import {
   type DeviceDiscoverySource,
   type DeviceConnectionResult,
   type KnownDevice,
+  type MultiSession,
 } from "@ledgerhq/live-dmk-shared";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import type { Observable } from "rxjs";
@@ -28,8 +29,8 @@ export type ConnectDeviceInput = {
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;
-  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
-  keepOtherSessions?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
   /** Decides whether a connected session can be taken without discovery. Defaults to reusing it. */
   canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
 };

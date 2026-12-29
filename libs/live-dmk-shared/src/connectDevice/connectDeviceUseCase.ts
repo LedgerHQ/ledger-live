@@ -20,6 +20,7 @@ import {
   type DeviceDiscoveryService,
   type UnknownDiscoveryError,
 } from "../deviceConnectivity/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 
 const LOG_TYPE = "connectDeviceUseCase";
 
@@ -42,7 +43,8 @@ export type ConnectDeviceUseCaseInput<
    * session of an accepted model passes.
    */
   canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
-  keepOtherSessions?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 export function connectDeviceUseCase<

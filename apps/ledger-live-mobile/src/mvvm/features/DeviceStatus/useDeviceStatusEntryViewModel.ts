@@ -34,7 +34,9 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
   const navigation =
     useNavigation<NativeStackNavigationProp<{ [key: string]: object | undefined }>>();
   const store = useActiveDeviceStore();
-  const { activeSessionId, activeDevice, disconnectedAt } = useActiveDeviceState();
+  const { activeSessionId, activeDevice, disconnectedAt, sessionStatuses } = useActiveDeviceState();
+  const activeSessionStatus =
+    activeSessionId === null ? undefined : sessionStatuses[activeSessionId];
   const [isOpen, setIsOpen] = useState(false);
   const [retryKey, setRetryKey] = useState<string | null>(null);
 
@@ -132,6 +134,8 @@ export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
       transport: activeDevice.type === "USB" ? "usb" : "bluetooth",
       isConnected: activeSessionId !== null,
       disconnectedAt: disconnectedAt ?? undefined,
+      isLocked: activeSessionStatus?.isLocked,
+      batteryPercent: activeSessionStatus?.batteryPercent,
     },
     rows,
     connection,

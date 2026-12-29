@@ -24,6 +24,7 @@ import {
   type DiscoveryErrorUIState,
   type UnknownErrorUIState,
 } from "../deviceConnectivity/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 
 /** Mock server devices take the connectivity that the mock server gives them. */
 export type DeviceConnectivity = "BLE" | "USB";
@@ -110,8 +111,8 @@ export type ConnectKnownOrNewDeviceStateMachineInput<
   buildCompatDeviceId?: (device: ConnectedDevice) => string;
   isPaused?: boolean;
   delays?: ConnectKnownOrNewDeviceDelays;
-  /** `true` keeps the other devices' DMK sessions open when it connects a device. Defaults to `false`. */
-  keepOtherSessions?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 /** A device list item with the devices that the machine connects, disconnects or removes. */
