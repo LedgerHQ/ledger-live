@@ -817,7 +817,7 @@ jobs:
       contents: read
     needs: [build-android, determine-builds, setup-android-avd]
     if: ${{ always() && !cancelled() && contains(fromJSON('["success","skipped"]'), needs.determine-builds.result) && inputs.tests_type != 'iOS Only' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).test_files_for_sharding != '' && contains(fromJSON('["success","skipped"]'), needs.build-android.result) && (needs.setup-android-avd.result == 'success' || needs.setup-android-avd.result == 'skipped') }}
-    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
+    runs-on: ${{ inputs.android_runner_label || 'ledger-live-linux-16CPU-64RAM' }}
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
       LANG: en_US.UTF-8
