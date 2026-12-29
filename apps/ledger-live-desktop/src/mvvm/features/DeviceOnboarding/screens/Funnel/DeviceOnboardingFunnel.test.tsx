@@ -38,6 +38,10 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 
+jest.mock("LLD/components/DeviceIntentExecutor", () => ({
+  DeviceIntentExecutor: () => null,
+}));
+
 jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
   ...jest.requireActual("@ledgerhq/live-common/hw/deviceAccess"),
   withDevice: jest.fn(),
