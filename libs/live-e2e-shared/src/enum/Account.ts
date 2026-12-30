@@ -467,11 +467,11 @@ export class Account {
     index: 2,
     accountPath: "44'/501'/2'",
   });
-  static readonly SOL_4 = new Account({
+  static readonly SOL_5 = new Account({
     currency: Currency.SOL,
-    accountName: "Solana 4",
-    index: 3,
-    accountPath: "44'/501'/3'",
+    accountName: "Solana 5",
+    index: 4,
+    accountPath: "44'/501'/4'",
   });
   static readonly SOL_EMPTY = new Account({
     currency: Currency.SOL,
@@ -781,13 +781,13 @@ export class TokenAccount extends Account {
     parentAccount: Account.SOL_2,
     address: Addresses.SOL_GIGA_2_ATA_ADDRESS,
   });
-  static readonly SOL_GIGA_4 = new TokenAccount({
+  static readonly SOL_GIGA_5 = new TokenAccount({
     currency: Currency.SOL_GIGA,
-    accountName: "GIGACHAD 4",
-    index: 3,
-    accountPath: Account.SOL_4.accountPath,
+    accountName: "GIGACHAD 5",
+    index: 4,
+    accountPath: Account.SOL_5.accountPath,
     tokenType: TokenType.SPL,
-    parentAccount: Account.SOL_4,
+    parentAccount: Account.SOL_5,
   });
 
   static readonly SOL_WIF_1 = new TokenAccount({

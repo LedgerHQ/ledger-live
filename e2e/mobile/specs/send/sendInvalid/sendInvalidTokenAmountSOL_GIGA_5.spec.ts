@@ -2,7 +2,7 @@ import { TokenAccount } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { runSendInvalidTokenAmountTest } from "@e2e/specs/send/send";
 
 const transaction = new Transaction({
-  accountToDebit: TokenAccount.SOL_GIGA_4,
+  accountToDebit: TokenAccount.SOL_GIGA_5,
   accountToCredit: TokenAccount.SOL_GIGA_1,
   amount: "0.5",
   memoTag: "noTag",
