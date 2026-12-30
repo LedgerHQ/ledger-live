@@ -78,7 +78,6 @@ export function runAddAccountMockServerTest(options: TestMetaOptions) {
       await app.addAccountFlow.confirmSelection();
       // Sync stays off: on iOS, turning it back on with a mock device never returns.
       await app.addAccountFlow.waitForAccountsAdded();
-      await app.addAccount.tapCloseAddAccountCta();
     });
   });
 }
