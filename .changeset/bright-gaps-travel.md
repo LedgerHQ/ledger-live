@@ -1,5 +1,4 @@
 ---
-"@ledgerhq/live-common": minor
 "live-mobile": minor
 "@ledgerhq/live-cli": minor
 ---

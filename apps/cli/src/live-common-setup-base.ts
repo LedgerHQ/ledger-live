@@ -2,7 +2,6 @@ import { EnvName, setEnv, setEnvUnsafe } from "@shared/env";
 import { bridgeEnvToNetworkState } from "@ledgerhq/live-common/network/setup";
 import { listen } from "@ledgerhq/logs";
 import { registerAllCoins } from "@ledgerhq/live-common/coin-modules/load-all-coins";
-import { parseNumber } from "@ledgerhq/live-common/utils/parseNumber";
 import { setWalletAPIVersion } from "@ledgerhq/live-common/wallet-api/version";
 import { WALLET_API_VERSION } from "@ledgerhq/live-common/wallet-api/constants";
 import BigNumber from "bignumber.js";
@@ -27,7 +26,10 @@ setCurrenciesResolver({
 setWalletAPIVersion(WALLET_API_VERSION);
 
 registerAllCoins({
-  getCardanoKeychainObservableRange: () => parseNumber(process.env.KEYCHAIN_OBSERVABLE_RANGE),
+  getCardanoKeychainObservableRange: () => {
+    const range = Number.parseInt(process.env.KEYCHAIN_OBSERVABLE_RANGE ?? "", 10);
+    return Number.isNaN(range) ? undefined : range;
+  },
 });
 
 for (const k in process.env) setEnvUnsafe(k as EnvName, process.env[k]);

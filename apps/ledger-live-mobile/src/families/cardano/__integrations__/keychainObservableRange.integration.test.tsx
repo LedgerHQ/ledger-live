@@ -5,7 +5,6 @@ import { loadSetupForFamily } from "@ledgerhq/live-common/coin-modules/registry"
 import { cardanoConfig } from "@ledgerhq/live-common/families/cardano/config";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { setEnvUnsafe } from "@shared/env";
 import { render, screen } from "@tests/test-renderer";
 import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
 
@@ -43,7 +42,6 @@ describe("Cardano custom gap limit on Mobile (integration)", () => {
 
   beforeEach(() => {
     delete Config.KEYCHAIN_OBSERVABLE_RANGE;
-    setEnvUnsafe("KEYCHAIN_OBSERVABLE_RANGE", "0");
     LiveConfig.setConfig(cardanoConfig);
     LiveConfig.setAllOverrides({});
   });

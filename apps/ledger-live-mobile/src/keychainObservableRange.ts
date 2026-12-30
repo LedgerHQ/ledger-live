@@ -1,5 +1,6 @@
 import Config from "react-native-config";
-import { parseNumber } from "@ledgerhq/live-common/utils/parseNumber";
 
-export const getKeychainObservableRange = (): number | undefined =>
-  parseNumber(Config.KEYCHAIN_OBSERVABLE_RANGE);
+export const getKeychainObservableRange = (): number | undefined => {
+  const range = Number.parseInt(Config.KEYCHAIN_OBSERVABLE_RANGE ?? "", 10);
+  return Number.isNaN(range) ? undefined : range;
+};
