@@ -89,7 +89,14 @@ function AgentsState(props: Exclude<AgentsViewProps, { status: "empty" }>) {
     case "loading":
       return <LoadingState />;
     case "error":
-      return (
+      return props.reason === "wrong-ledger" ? (
+        <ErrorState
+          title={t("walletSync.walletSyncActivated.synchronizedInstances.unsecuredError.title")}
+          retryLabel={t("walletSync.walletSyncActivated.synchronizedInstances.unsecuredError.cta")}
+          onRetry={props.onRetry}
+          onClose={props.onClose}
+        />
+      ) : (
         <ErrorState
           description={t("agentIntent.error.description")}
           onRetry={props.onRetry}

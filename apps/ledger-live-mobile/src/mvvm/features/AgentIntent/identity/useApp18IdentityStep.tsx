@@ -15,6 +15,7 @@ import {
   ledgerSyncRootIdFor,
   sharedApp18IdentityRunner,
   type App18IdentityStepState,
+  type ResolveApp18IdentityOptions,
   persistedHoldingPending,
 } from "@features/platform-agent-intent";
 import {
@@ -40,9 +41,12 @@ import { useInstanceName } from "../../WalletSync/hooks/useInstanceName";
 import { useTrustchainSdkSetup } from "../../WalletSync/hooks/useTrustchainSdk";
 import { addMemberIntentLWMDefinition } from "../../WalletSync/deviceIntents/addMemberIntent/intentLWMDefinition";
 
+type StartOptions = Pick<ResolveApp18IdentityOptions, "replaceStored">;
+
 /**
  * The App-18 identity of this instance: `start` restores it, or adds this instance to the
- * trustchain of the device seed. The app's `App18IdentityStepHost` mounts the device step.
+ * trustchain of the device seed, always the latter with `replaceStored`. The app's
+ * `App18IdentityStepHost` mounts the device step.
  */
 export function useApp18IdentityStep() {
   const store = useStore();
@@ -59,75 +63,87 @@ export function useApp18IdentityStep() {
     return runner.subscribe(setState);
   }, [runner]);
 
-  const start = useCallback(async () => {
-    if (isMockEnv) {
-      setState({ status: "failed", error: new App18IdentityMockUnsupportedError() });
-      return;
-    }
-    const { trustchainApiBaseUrl } = appConfig;
-    const createSdk = (withDeviceOf: WithDevice) =>
-      createApp18Sdk({
-        name,
-        apiBaseUrl: trustchainApiBaseUrl,
-        createSdk: context => getSdk(false, context, withDeviceOf),
-      });
-    const createSessionSdk: CreateSessionSdk = ({ dmk, sessionId }) =>
-      createSdk(sessionWithDevice(() => new DmkCompatTransport(dmk, sessionId)));
-    // The store middleware already wrote each change; written again so a failure stops the device
-    // step, which must never add a key that is not on disk. What the middleware stores, not the
-    // store state Redux DevTools may have replaced.
-    const environment = agentIntentEnvironmentOfSession(appConfigSession);
-    const persist = (memberCredentials: MemberCredentials) =>
-      Promise.resolve().then(() =>
-        saveAgentIntentIdentity(
-          persistedHoldingPending(
-            readPersistedAgentIntentIdentity(store.dispatch),
-            environment,
-            memberCredentials,
+  const start = useCallback(
+    async ({ replaceStored }: StartOptions = {}) => {
+      if (isMockEnv) {
+        setState({ status: "failed", error: new App18IdentityMockUnsupportedError() });
+        return;
+      }
+      const { trustchainApiBaseUrl } = appConfig;
+      const createSdk = (withDeviceOf: WithDevice) =>
+        createApp18Sdk({
+          name,
+          apiBaseUrl: trustchainApiBaseUrl,
+          createSdk: context => getSdk(false, context, withDeviceOf),
+        });
+      const createSessionSdk: CreateSessionSdk = ({ dmk, sessionId }) =>
+        createSdk(sessionWithDevice(() => new DmkCompatTransport(dmk, sessionId)));
+      // The store middleware already wrote each change; written again so a failure stops the device
+      // step, which must never add a key that is not on disk. What the middleware stores, not the
+      // store state Redux DevTools may have replaced.
+      const environment = agentIntentEnvironmentOfSession(appConfigSession);
+      const persist = (memberCredentials: MemberCredentials) =>
+        Promise.resolve().then(() =>
+          saveAgentIntentIdentity(
+            persistedHoldingPending(
+              readPersistedAgentIntentIdentity(store.dispatch),
+              environment,
+              memberCredentials,
+            ),
           ),
-        ),
-      );
+        );
 
-    await runner.start({
-      dependencies: {
-        // Decides from what the middleware stores, as `persist` does.
-        store: createIdentityStore(
-          {
-            getState: () => ({
-              [AGENT_INTENT_IDENTITY_KEY]: readPersistedAgentIntentIdentityState(store.dispatch),
-            }),
-            dispatch: store.dispatch,
-          },
-          environment,
-        ),
-        trustchain: createSdk(withDevice),
-        persist,
-      },
-      options: {
-        ledgerSyncRootId: ledgerSyncRootIdFor({
-          trustchainApiBaseUrl,
-          ledgerSync: { apiBaseUrl: ledgerSyncApiBaseUrl, trustchain: ledgerSyncTrustchain },
-        }),
-      },
-      createDeviceStep: (deviceStep, { deliver, fail }) =>
-        createIntent<AddMemberJobState, AddMemberIntentInput, undefined, TrustchainResult>(
-          addMemberIntentLWMDefinition,
-          {
-            memberCredentials: deviceStep.memberCredentials,
-            createSessionSdk,
-            resultOrder: app18ResultOrder,
-            onInitialResponse: app18SeedGuard(deviceStep),
-          },
-          {
-            onResult: deliver,
-            onJobStateChanged: jobState => {
-              if (jobState.type === "failed") fail(jobState.error);
+      await runner.start({
+        dependencies: {
+          // Decides from what the middleware stores, as `persist` does.
+          store: createIdentityStore(
+            {
+              getState: () => ({
+                [AGENT_INTENT_IDENTITY_KEY]: readPersistedAgentIntentIdentityState(store.dispatch),
+              }),
+              dispatch: store.dispatch,
             },
-          },
-        ),
-    });
-  }, [store, runner, isMockEnv, name, ledgerSyncApiBaseUrl, ledgerSyncTrustchain]);
+            environment,
+          ),
+          trustchain: createSdk(withDevice),
+          persist,
+        },
+        options: {
+          replaceStored,
+          ledgerSyncRootId: ledgerSyncRootIdFor({
+            trustchainApiBaseUrl,
+            ledgerSync: { apiBaseUrl: ledgerSyncApiBaseUrl, trustchain: ledgerSyncTrustchain },
+          }),
+        },
+        createDeviceStep: (deviceStep, { deliver, fail }) => {
+          const intent = createIntent<
+            AddMemberJobState,
+            AddMemberIntentInput,
+            undefined,
+            TrustchainResult
+          >(
+            addMemberIntentLWMDefinition,
+            {
+              memberCredentials: deviceStep.memberCredentials,
+              createSessionSdk,
+              resultOrder: app18ResultOrder,
+              onInitialResponse: app18SeedGuard(deviceStep),
+            },
+            {
+              onResult: deliver,
+              onJobStateChanged: jobState => {
+                if (jobState.type === "device-rejected") runner.cancelDeviceStep(intent);
+                if (jobState.type === "failed") fail(jobState.error);
+              },
+            },
+          );
+          return intent;
+        },
+      });
+    },
+    [store, runner, isMockEnv, name, ledgerSyncApiBaseUrl, ledgerSyncTrustchain],
+  );
 
   const cancel = useCallback(() => runner.cancel(), [runner]);
-  return { state, start, cancel };
+  return { state, getState: runner.getState, start, cancel };
 }

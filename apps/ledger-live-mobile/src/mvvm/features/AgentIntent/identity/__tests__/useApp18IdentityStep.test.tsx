@@ -1,4 +1,5 @@
 import React from "react";
+import { BackHandler } from "react-native";
 import { firstValueFrom, tap, toArray } from "rxjs";
 import {
   AGENT_INTENT_IDENTITY_KEY,
@@ -23,6 +24,7 @@ import {
   type TrustchainSDKContext,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
+import { setModalLock } from "~/actions/appstate";
 import { saveAgentIntentIdentity } from "~/db";
 import reducers from "~/reducers";
 import { appConfig, appConfigSession } from "~/setup";
@@ -539,6 +541,40 @@ describe("useApp18IdentityStep", () => {
     intent.onResult?.({ type: TrustchainResultType.created, trustchain: TRUSTCHAIN });
 
     await waitFor(() => expect(storedRecord(rendered)?.trustchain).toEqual(TRUSTCHAIN));
+  });
+
+  describe("Android back button", () => {
+    const addEventListener = jest.spyOn(BackHandler, "addEventListener");
+    const pressBack = () => {
+      const [, onBackPress] = addEventListener.mock.calls.at(-1) ?? [];
+      let isHandled: boolean | null | undefined;
+      act(() => {
+        isHandled = onBackPress?.({ type: "hardwareBackPress", timeStamp: 0 });
+      });
+      return isHandled;
+    };
+
+    it("should cancel the device step", async () => {
+      const rendered = await renderStep();
+      const { started } = await startToDeviceStep(rendered);
+
+      expect(pressBack()).toBe(true);
+
+      await act(() => started);
+      expect(rendered.result.current.state.status).toBe("idle");
+    });
+
+    it("should do nothing while the modal is locked", async () => {
+      const rendered = await renderStep();
+      await startToDeviceStep(rendered);
+      act(() => {
+        rendered.store.dispatch(setModalLock(true));
+      });
+
+      expect(pressBack()).toBe(true);
+
+      expect(rendered.result.current.state.status).toBe("device-step");
+    });
   });
 
   it("should still store a result the device delivers after a cancel", async () => {

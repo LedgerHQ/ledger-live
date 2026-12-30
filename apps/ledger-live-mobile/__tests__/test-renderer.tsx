@@ -10,6 +10,7 @@ import { countervaluesInitialState as COUNTERVALUES_INITIAL_STATE } from "@featu
 import type { CountervaluesSettings } from "@domain/entity-market-countervalues";
 import { INITIAL_STATE as WALLET_INITIAL_STATE } from "~/reducers/wallet";
 import { createMobileCountervaluesMiddleware } from "~/state-manager/middleware/countervalues";
+import { createAgentIntentCacheReset } from "~/state-manager/middleware/agentIntentCache";
 import { createAgentIntentIdentityPersistence } from "~/state-manager/middleware/agentIntentIdentity";
 import { saveAgentIntentIdentity } from "~/db";
 import { NavigationContainer, type InitialState } from "@react-navigation/native";
@@ -200,6 +201,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
         // Installed as in the app, and inert: no test starts it unless it dispatches the start.
       )
         .concat(createMobileCountervaluesMiddleware())
+        .concat(createAgentIntentCacheReset())
         .concat(createAgentIntentIdentityPersistence(saveAgentIntentIdentity)),
     preloadedState: state,
     devTools: false,

@@ -9,6 +9,7 @@ import {
   CardFooter,
   CardHeader,
   CardLeading,
+  Link,
   ListItem,
   ListItemContent,
   ListItemDescription,
@@ -24,6 +25,7 @@ import { useTranslation } from "@shared/i18n";
 import { AgentPromptExamples, HeaderBackdrop } from "@features/platform-agent-intent/native";
 import type { AgentsEmptyViewProps } from "./types";
 import { AgentLogoCollage } from "./AgentLogoCollage";
+import { ExistingAgentsSheets } from "./ExistingAgentsSheets";
 import halftoneSource from "../../assets/agentsHalftone.webp";
 
 const COLLAPSED_PROMPT_LINES = 3;
@@ -63,7 +65,9 @@ function Hero({
   isPromptExpanded,
   onTogglePrompt,
   onCopyPrompt,
-}: Pick<AgentsEmptyViewProps, "prompt" | "isPromptExpanded" | "onTogglePrompt" | "onCopyPrompt">) {
+  onOpenExistingAgents,
+}: Pick<AgentsEmptyViewProps, "prompt" | "isPromptExpanded" | "onTogglePrompt" | "onCopyPrompt"> &
+  Readonly<{ onOpenExistingAgents: () => void }>) {
   const { t } = useTranslation();
   return (
     <Box lx={{ gap: "s24" }}>
@@ -121,6 +125,14 @@ function Hero({
         >
           {t("agentIntent.hub.empty.copy")}
         </Button>
+        <Link
+          size="sm"
+          onPress={onOpenExistingAgents}
+          lx={{ alignSelf: "center" }}
+          testID="agent-intent-existing-agents-link"
+        >
+          {t("agentIntent.hub.existingAgents.link")}
+        </Link>
       </Box>
     </Box>
   );
@@ -256,6 +268,7 @@ export function AgentsEmptyView({
   onHowItWorks,
   expandedGuideCard,
   onToggleGuideCard,
+  existingAgents,
   isRefreshing,
   onRefresh,
   headerHeight,
@@ -285,6 +298,7 @@ export function AgentsEmptyView({
             isPromptExpanded={isPromptExpanded}
             onTogglePrompt={onTogglePrompt}
             onCopyPrompt={onCopyPrompt}
+            onOpenExistingAgents={existingAgents.onOpenIntro}
           />
           <Examples />
           <Guide
@@ -295,6 +309,7 @@ export function AgentsEmptyView({
         </Box>
       </ScrollView>
       <HeaderBackdrop height={headerHeight} isVisible={isContentUnderHeader} />
+      <ExistingAgentsSheets {...existingAgents} />
     </Box>
   );
 }

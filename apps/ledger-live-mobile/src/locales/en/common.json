@@ -12779,6 +12779,18 @@
         }
       },
       "agentSubtitle": "{{source}} · Active since {{date}}",
+      "existingAgents": {
+        "link": "Already have agents? Connect your Ledger",
+        "title": "Already have agents?",
+        "description": "Connect your Ledger to find the agents you registered on the web. No prompt needed.",
+        "connect": "Connect device",
+        "notNow": "Not now"
+      },
+      "noAgentsFound": {
+        "title": "No agents found",
+        "description": "We couldn’t find any agents linked to this Ledger. Copy the prompt and paste it into your agent’s chat to register one.",
+        "tryAnother": "Try another Ledger"
+      },
       "unreadable_one": "{{count}} agent could not be displayed.",
       "unreadable_other": "{{count}} agents could not be displayed."
     },

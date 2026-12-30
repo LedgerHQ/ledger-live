@@ -3,8 +3,10 @@ import {
   AGENT_LEDGER_SYNC_MIN_VERSION,
   sharedApp18IdentityRunner,
 } from "@features/platform-agent-intent";
+import { useAndroidBack } from "@features/platform-agent-intent/native";
 import type { AddMemberIntent } from "@features/platform-intent-wallet-sync";
-import { useStore } from "~/context/hooks";
+import { useSelector, useStore } from "~/context/hooks";
+import { isModalLockedSelector } from "~/reducers/appstate";
 import { LedgerSyncDeviceIntentExecutorLWM } from "../../WalletSync/deviceIntents/LedgerSyncDeviceIntentExecutorLWM";
 
 export function App18IdentityStepHost() {
@@ -18,6 +20,11 @@ export function App18IdentityStepHost() {
   const cancelDeviceStep = useCallback(() => {
     if (deviceStep !== undefined) runner.cancelDeviceStep(deviceStep);
   }, [runner, deviceStep]);
+  const isLocked = useSelector(isModalLockedSelector);
+  const onBack = useCallback(() => {
+    if (!isLocked) cancelDeviceStep();
+  }, [isLocked, cancelDeviceStep]);
+  useAndroidBack(deviceStep !== undefined, onBack);
 
   if (deviceStep === undefined) return null;
   return (

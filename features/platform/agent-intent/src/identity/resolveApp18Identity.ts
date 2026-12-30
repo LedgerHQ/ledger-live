@@ -7,7 +7,12 @@ import type {
 import { App18IdentityCleanupError, App18IdentityRestoreError } from "../errors";
 import { isDefinitiveMembershipLoss } from "../internals/membershipLoss";
 import { findOwnMember } from "../internals/ownMember";
-import { assertMemberPermissions, assertStoredFor, sameId } from "../internals/storedIdentity";
+import {
+  assertMemberPermissions,
+  assertStoredFor,
+  credentialsOf,
+  sameId,
+} from "../internals/storedIdentity";
 import type { IdentityStorePort, RecoveredApp18Identity } from "../ports/identityStore";
 import type { TrustchainPort } from "../ports/trustchain";
 
@@ -19,9 +24,14 @@ export type App18IdentityDependencies = {
 export type ResolveApp18IdentityOptions = {
   /** The connected seed's Ledger Sync root, only when Ledger Sync runs on the same environment. */
   readonly ledgerSyncRootId?: string;
+  /**
+   * The user connects a Ledger that may hold another seed: what is stored, pending credentials
+   * too, is cleared for new credentials.
+   */
+  readonly replaceStored?: boolean;
 };
 
-export type DiscardedApp18Identity = "corrupt" | "other-seed" | "removed";
+export type DiscardedApp18Identity = "corrupt" | "other-seed" | "removed" | "replaced";
 
 export type App18DeviceStep = {
   readonly type: "device-step";
@@ -39,9 +49,15 @@ export async function resolveApp18Identity(
   options: ResolveApp18IdentityOptions = {},
 ): Promise<ResolvedApp18Identity> {
   const { store, trustchain } = dependencies;
-  const { ledgerSyncRootId } = options;
+  const { ledgerSyncRootId, replaceStored = false } = options;
   const ledgerSync = ledgerSyncRootId !== undefined && { ledgerSyncRootId };
   let { recovered, discarded } = await loadRecoveredIdentity(store);
+
+  if (recovered && replaceStored) {
+    await store.clear(credentialsOf(recovered));
+    recovered = undefined;
+    discarded = "replaced";
+  }
 
   if (
     recovered?.status === "unverified" &&

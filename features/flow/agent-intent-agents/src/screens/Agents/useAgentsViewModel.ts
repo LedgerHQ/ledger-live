@@ -8,6 +8,7 @@ import {
 } from "@features/platform-agent-intent";
 import type { AgentCardData, AgentsGuideCard, AgentsProps, AgentsViewProps } from "./types";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
+import { useExistingAgents } from "./useExistingAgents";
 
 function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): AgentCardData {
   return {
@@ -24,15 +25,21 @@ const byOldestFirst = (a: AgentProfileRecord, b: AgentProfileRecord) =>
 
 function useAgentsPage({
   canListAgents,
+  isLoadingIdentity,
+  onConnectLedger,
   agentAppUrl,
   onOpenAgent,
   onCopyPrompt,
   onHowItWorks,
   onClose,
 }: Omit<AgentsProps, "onStatusChange" | "headerHeight">): AgentsViewProps {
-  const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(undefined, {
-    skip: !canListAgents,
-  });
+  // `data` would still hold the previous Ledger's agents while those of the next one load.
+  const {
+    currentData: data,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useGetAgentProfilesQuery(undefined, { skip: !canListAgents });
   const [isPromptExpanded, setIsPromptExpanded] = useState(false);
   const [expandedGuideCard, setExpandedGuideCard] = useState<AgentsGuideCard>();
   const onTogglePrompt = useCallback(() => setIsPromptExpanded(isExpanded => !isExpanded), []);
@@ -52,22 +59,40 @@ function useAgentsPage({
     void refetch().finally(() => setIsRefreshing(false));
   }, [canListAgents, refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
+  const prompt = useMemo(() => buildAgentSetupPrompt(agentAppUrl), [agentAppUrl]);
+  const onCopySetupPrompt = useCallback(() => onCopyPrompt(prompt), [onCopyPrompt, prompt]);
+  const { failure, onRetry, onCloseFailure, ...existingAgents } = useExistingAgents({
+    onConnectLedger,
+    canListAgents,
+    hasAgents: canListAgents && data !== undefined && !isEmpty,
+    hasNoAgents: canListAgents && isEmpty,
+    onCopyPrompt: onCopySetupPrompt,
+  });
 
+  if (isLoadingIdentity) return { status: "loading" };
+  if (failure) {
+    return {
+      status: "error",
+      reason: failure,
+      onRetry,
+      onClose: onCloseFailure,
+    };
+  }
   if (canListAgents) {
     if (isLoading || (isFetching && !data)) return { status: "loading" };
-    if (!data) return { status: "error", onRetry: refetch, onClose };
+    if (!data) return { status: "error", reason: "failed", onRetry: refetch, onClose };
   }
   if (!data || isEmpty) {
-    const prompt = buildAgentSetupPrompt(agentAppUrl);
     return {
       status: "empty",
       prompt,
       isPromptExpanded,
       onTogglePrompt,
-      onCopyPrompt: () => onCopyPrompt(prompt),
+      onCopyPrompt: onCopySetupPrompt,
       onHowItWorks,
       expandedGuideCard,
       onToggleGuideCard,
+      existingAgents,
       isRefreshing,
       onRefresh,
     };

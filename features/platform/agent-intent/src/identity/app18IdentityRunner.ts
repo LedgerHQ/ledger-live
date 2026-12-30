@@ -33,7 +33,7 @@ export type App18IdentityRunner<Step> = {
   start(input: App18IdentityRunInput<Step>): Promise<void>;
   /**
    * Back to idle. A result the device step delivers afterwards is still stored, unless a newer run
-   * already stored its identity.
+   * already stored its identity or replaced these credentials.
    */
   cancel(): void;
   /**

@@ -36,6 +36,7 @@ import {
   createMobileAuthMiddleware,
 } from "./middleware/auth";
 import { devToolsSanitizers } from "./devToolsSanitizers";
+import { createAgentIntentCacheReset } from "./middleware/agentIntentCache";
 import { createAgentIntentIdentityPersistence } from "./middleware/agentIntentIdentity";
 import { saveAgentIntentIdentity } from "~/db";
 
@@ -86,6 +87,7 @@ export const store = configureStore({
       )
       .concat(sleepingListener.middleware)
       .concat(createMobileCountervaluesMiddleware())
+      .concat(createAgentIntentCacheReset())
       .concat(createAgentIntentIdentityPersistence(saveAgentIntentIdentity)),
 
   enhancers: getDefaultEnhancers => {

@@ -7,3 +7,4 @@ export * from "../components/IntentRow";
 export * from "../components/IntentStatusTag";
 export * from "../components/LoadingState";
 export * from "../components/StateMessage";
+export * from "../components/useAndroidBack";
