@@ -13,7 +13,12 @@ const scriptText = (value: unknown): string =>
 /** On Android a tap waits for the app to go idle, and a tap that opens a device flow keeps it busy. */
 const TAP_HARD_TIMEOUT = TIMEOUT.xlarge;
 
+const TAP_MAX_ATTEMPTS = 3;
+
 const TEXT_SETTLE_TIMEOUT = TIMEOUT.large;
+
+const isDetachedElementError = (error: unknown): boolean =>
+  String(error).includes("Element is no longer attached to the DOM");
 
 /**
  * An element inside a webview (Live App), declared once with its match strategy.
@@ -113,10 +118,17 @@ export class WebHandle implements ElementHandle {
     );
   }
 
-  /** Waits for the element, then taps it. */
+  /** Waits for the element, then taps it. Retries only if a page re-render detached it, as no click was sent. */
   async tap(timeout = TIMEOUT.xxlarge): Promise<void> {
-    await this.waitVisible(timeout);
-    await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
+    for (let attempt = 1; ; attempt++) {
+      await this.waitVisible(timeout);
+      try {
+        await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
+        return;
+      } catch (error) {
+        if (attempt === TAP_MAX_ATTEMPTS || !isDetachedElementError(error)) throw error;
+      }
+    }
   }
 
   /** Waits until the element is enabled, scrolls it into view, then taps it, e.g. a Live App button below the fold. */
