@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { render, screen } from "@tests/test-renderer";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -42,4 +43,22 @@ describe("Zcash AccountBalanceSummaryFooter", () => {
 
     expect(screen.queryByTestId("zcash-enable-private-balance-button")).toBeNull();
   });
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])(
+    "returns content to the legacy account screen only when the entry shows (flag %s)",
+    (flag, expected) => {
+      // The legacy account screen calls the footer as a function and checks the result.
+      function LegacyCaller() {
+        const footer = AccountBalanceSummaryFooter({ account });
+        return footer ? <Text>earn-section</Text> : null;
+      }
+      setZcashShieldedFlagInFirebase(flag);
+      render(<LegacyCaller />);
+
+      expect(screen.queryByText("earn-section") !== null).toBe(expected);
+    },
+  );
 });

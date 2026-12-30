@@ -65,7 +65,13 @@ describe("Zcash activation flow", () => {
   });
 
   it("writes nothing to the account before the confirmation step", async () => {
-    const navigation = { navigate: jest.fn(), replace: jest.fn(), getParent: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      replace: jest.fn(),
+      getParent: jest.fn(),
+      setOptions: jest.fn(),
+      addListener: jest.fn(() => () => {}),
+    };
     jest.mocked(getAccountBridge).mockResolvedValue({
       getFullViewingKey: jest.fn().mockResolvedValue({ viewKey: UFVK }),
       deriveShieldedAddress: jest.fn().mockResolvedValue("u1addr"),
@@ -92,7 +98,13 @@ describe("Zcash activation flow", () => {
   });
 
   it("keeps the key out of every route param", async () => {
-    const navigation = { navigate: jest.fn(), replace: jest.fn(), getParent: jest.fn() };
+    const navigation = {
+      navigate: jest.fn(),
+      replace: jest.fn(),
+      getParent: jest.fn(),
+      setOptions: jest.fn(),
+      addListener: jest.fn(() => () => {}),
+    };
     jest.mocked(getAccountBridge).mockResolvedValue({
       getFullViewingKey: jest.fn().mockResolvedValue({ viewKey: UFVK }),
       deriveShieldedAddress: jest.fn().mockResolvedValue("u1addr"),

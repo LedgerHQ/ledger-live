@@ -11,10 +11,6 @@ jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
 }));
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
-  useFocusEffect: jest.fn(),
-}));
 jest.mock("~/hooks/deviceActions", () => ({ useAppDeviceAction: () => ({}) }));
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({ getAccountBridge: jest.fn() }));
 jest.mock("../../../ActivationFlowContext", () => ({
@@ -27,7 +23,22 @@ const account = {
   currency: { id: "zcash" },
   freshAddressPath: "44'/133'/0'/0/0",
 };
-const navigation = { replace: jest.fn(), getParent: jest.fn() };
+type BeforeRemove = (event: {
+  data: { action: { type: string } };
+  preventDefault: () => void;
+}) => void;
+let beforeRemoveListener: BeforeRemove | undefined;
+const navigation = {
+  replace: jest.fn(),
+  getParent: jest.fn(),
+  setOptions: jest.fn(),
+  addListener: jest.fn((_name: string, listener: BeforeRemove) => {
+    beforeRemoveListener = listener;
+    return () => {
+      beforeRemoveListener = undefined;
+    };
+  }),
+};
 const props = { navigation, route: { params: { accountId: "acc-1" } } } as unknown as DeviceProps;
 const stax = { modelId: "stax", deviceId: "dev-1" };
 
@@ -62,7 +73,7 @@ describe("useDeviceViewModel", () => {
     });
   });
 
-  it("shows the retry screen and keeps nothing when the derivation fails", async () => {
+  it("keeps the key with no shielded address when the derivation fails, as desktop does", async () => {
     mockBridge({
       getFullViewingKey: jest.fn().mockResolvedValue({ viewKey: "uview1" }),
       deriveShieldedAddress: jest.fn().mockRejectedValue(new Error("derive")),
@@ -71,9 +82,54 @@ describe("useDeviceViewModel", () => {
 
     await act(() => result.current.onAppResult({ device: stax } as never));
 
-    expect(result.current.error?.message).toBe("derive");
-    expect(mockSetExportedKey).not.toHaveBeenCalled();
-    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+    expect(mockSetExportedKey).toHaveBeenCalledWith("uview1", null);
+    expect(navigation.replace).toHaveBeenCalledWith(ScreenName.ZcashActivationConfirmation, {
+      accountId: "acc-1",
+    });
+  });
+
+  it("blocks leaving and hides the header exits while the device holds the export", async () => {
+    let finishExport: (value: { viewKey: string }) => void = () => {};
+    mockBridge({
+      getFullViewingKey: jest.fn(
+        () => new Promise<{ viewKey: string }>(resolve => (finishExport = resolve)),
+      ),
+      deriveShieldedAddress: jest.fn().mockResolvedValue("u1addr"),
+    });
+    const { result } = render();
+
+    act(() => {
+      result.current.onAppResult({ device: stax } as never);
+    });
+    await act(async () => {});
+
+    expect(navigation.setOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ headerBackVisible: false, gestureEnabled: false }),
+    );
+    expect(navigation.setOptions.mock.calls.at(-1)?.[0].headerRight()).toBeNull();
+    const goBack = { data: { action: { type: "GO_BACK" } }, preventDefault: jest.fn() };
+    beforeRemoveListener?.(goBack);
+    expect(goBack.preventDefault).toHaveBeenCalled();
+    const replace = { data: { action: { type: "REPLACE" } }, preventDefault: jest.fn() };
+    beforeRemoveListener?.(replace);
+    expect(replace.preventDefault).not.toHaveBeenCalled();
+
+    await act(async () => finishExport({ viewKey: "uview1" }));
+
+    expect(navigation.replace).toHaveBeenCalled();
+  });
+
+  it("lets the user leave again once the export fails", async () => {
+    mockBridge({ getFullViewingKey: jest.fn().mockRejectedValue(named("UserRefusedOnDevice")) });
+    const { result } = render();
+
+    await act(() => result.current.onAppResult({ device: stax } as never));
+
+    expect(beforeRemoveListener).toBeUndefined();
+    expect(navigation.setOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ headerBackVisible: true, gestureEnabled: true }),
+    );
   });
 
   it.each([

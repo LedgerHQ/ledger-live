@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { BackHandler } from "react-native";
-import { useFocusEffect, useTheme } from "@react-navigation/native";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "@react-navigation/native";
 import { track } from "@shared/analytics";
 import type { ZcashAccountBridge } from "@ledgerhq/coin-zcash/bridge/index";
 import type { ZcashAccount } from "@ledgerhq/coin-zcash/types";
@@ -15,6 +14,7 @@ import { useSelector } from "~/context/hooks";
 import { accountsSelector } from "~/reducers/accounts";
 import { useAppDeviceAction } from "~/hooks/deviceActions";
 import { ScreenName } from "~/const";
+import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { useActivationFlow } from "../../ActivationFlowContext";
 import type { ZcashActivationFlowParamList } from "../../types";
@@ -80,7 +80,7 @@ export function useDeviceViewModel({ navigation, route }: DeviceProps) {
           path: mainAccount.freshAddressPath,
         });
 
-        const shieldedAddress = await bridge.deriveShieldedAddress(viewKey);
+        const shieldedAddress = await bridge.deriveShieldedAddress(viewKey).catch(() => null);
         setExportedKey(viewKey, shieldedAddress);
         navigation.replace(ScreenName.ZcashActivationConfirmation, { accountId });
       } catch (exportError) {
@@ -102,15 +102,23 @@ export function useDeviceViewModel({ navigation, route }: DeviceProps) {
     navigation.getParent()?.goBack();
   }, [navigation]);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!exporting) return undefined;
-      const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
-      return () => subscription.remove();
-    }, [exporting]),
-  );
+  const { dark, colors } = useTheme();
 
-  const { dark } = useTheme();
+  // While the device holds the export, leaving would drop a key the user is approving.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerBackVisible: !exporting,
+      gestureEnabled: !exporting,
+      headerRight: exporting ? () => null : getStackNavigatorConfig(colors, true).headerRight,
+    });
+  }, [navigation, exporting, colors]);
+
+  useEffect(() => {
+    if (!exporting) return undefined;
+    return navigation.addListener("beforeRemove", event => {
+      if (event.data.action.type !== "REPLACE") event.preventDefault();
+    });
+  }, [navigation, exporting]);
   const theme: "dark" | "light" = dark ? "dark" : "light";
 
   return {
