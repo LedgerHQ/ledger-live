@@ -36,5 +36,3 @@ On web, the icons and the colours are `button` elements with `aria-pressed`, gro
 
 - Screen: `Avatar selection`, sent each time the picker opens.
 - Event: `button_clicked` with `button: "apply"`, `page: "Avatar selection"`, `icon` and `colour`, sent when the user applies.
-
-<!-- CI test, do not merge -->

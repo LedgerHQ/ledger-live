@@ -10,5 +10,3 @@ Cards that trigger every toast case of the desktop app, to test them by hand. We
 The tool owns no state. Its one prop, `broadcast`, comes from the host: the desktop passes the real `useBroadcastOperationToast` with one of your operations, so View details opens the real operation drawer. With no operation in the app, the case is disabled and says why.
 
 Imports no `@devtools/*` package, as any tool ([import boundaries](../../.claude/skills/devtools-import-boundary/SKILL.md)).
-
-<!-- CI test, do not merge -->

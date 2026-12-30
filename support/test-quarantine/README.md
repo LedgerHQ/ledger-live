@@ -171,5 +171,3 @@ the package's `exports`, and asserts against a stub ingest server. That test pin
 upstream behaviour the reporter depends on — that jest-circus reports each attempt
 separately, with a 1-based `invocations` count — so an upstream change surfaces as a
 failure here instead of silently reducing every flake to `retryCount: 0`.
-
-<!-- CI test, do not merge -->

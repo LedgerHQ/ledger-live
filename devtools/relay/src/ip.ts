@@ -25,3 +25,5 @@ export function getLanIp(): string | null {
   }
   return null;
 }
+
+// CI test, do not merge

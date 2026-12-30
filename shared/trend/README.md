@@ -37,5 +37,3 @@ Native, with Lumen:
 ```ts
 const TONE_COLOR = { positive: "success", negative: "error", neutral: "muted" } as const;
 ```
-
-<!-- CI test, do not merge -->
