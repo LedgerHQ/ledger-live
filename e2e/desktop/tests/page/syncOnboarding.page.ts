@@ -207,7 +207,7 @@ export class SyncOnboardingPage extends AppPage {
 
   @step("Skip the wallet sync step")
   async skipWalletSync() {
-    await expect(this.syncStepCta).toBeVisible();
+    await expect(this.syncSkipLink).toBeInViewport({ ratio: 1 });
     await this.syncSkipLink.click();
     await this.confirmSkipSyncButton.click();
   }
