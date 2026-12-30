@@ -203,7 +203,7 @@ export default class SwapLiveAppPage {
 
   @Step("Tap execute swap button {{{0}}}")
   async tapExecuteSwap(provider: string) {
-    await this.providerExecuteButton(provider).tap();
+    await this.providerExecuteButton(provider).tapRefreshingElement();
   }
 
   @Step("Expect execute swap button on step approval")

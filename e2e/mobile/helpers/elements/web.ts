@@ -118,12 +118,17 @@ export class WebHandle implements ElementHandle {
     );
   }
 
-  /** Waits for the element, then taps it. Retries only if a page re-render detached it, as no click was sent. */
+  /** Waits for the element, then taps it. */
   async tap(timeout = TIMEOUT.xxlarge): Promise<void> {
+    await this.waitVisible(timeout);
+    await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
+  }
+
+  /** Like {@link tap}, for an element the page replaces on a timer. Retries only if it was detached before the click. */
+  async tapRefreshingElement(timeout = TIMEOUT.xxlarge): Promise<void> {
     for (let attempt = 1; ; attempt++) {
-      await this.waitVisible(timeout);
       try {
-        await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
+        await this.tap(timeout);
         return;
       } catch (error) {
         if (attempt === TAP_MAX_ATTEMPTS || !isDetachedElementError(error)) throw error;
