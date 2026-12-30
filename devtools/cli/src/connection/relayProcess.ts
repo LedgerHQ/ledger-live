@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { openSync } from "node:fs";
+import { mkdtempSync, openSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { RELAY_PORT } from "../constants.ts";
 import { CliError } from "../errors.ts";
 
-const LOG_FILE = join(tmpdir(), "ledger-devtools-relay.log");
 const IDLE_MINUTES = 30;
 const START_ATTEMPTS = 50;
 const START_POLL_MS = 100;
@@ -17,7 +16,9 @@ const START_POLL_MS = 100;
 export async function ensureRelay(): Promise<boolean> {
   if (await isRelayListening()) return false;
 
-  const log = openSync(LOG_FILE, "w", 0o600);
+  const privateFolder = mkdtempSync(join(tmpdir(), "ledger-devtools-relay-"));
+  const logFile = join(privateFolder, "relay.log");
+  const log = openSync(logFile, "wx", 0o600);
   const server = fileURLToPath(import.meta.resolve("@devtools/relay/src/server.ts"));
   const relay = spawn(
     process.execPath,
@@ -31,12 +32,12 @@ export async function ensureRelay(): Promise<boolean> {
 
   for (let attempt = 0; attempt < START_ATTEMPTS; attempt++) {
     if (await isRelayListening()) {
-      console.error(`Started the relay (pid ${relay.pid}, log ${LOG_FILE}).`);
+      console.error(`Started the relay (pid ${relay.pid}, log ${logFile}).`);
       return true;
     }
     await sleep(START_POLL_MS);
   }
-  throw new CliError("RELAY_UNREACHABLE", `The relay did not start, see ${LOG_FILE}`);
+  throw new CliError("RELAY_UNREACHABLE", `The relay did not start, see ${logFile}`);
 }
 
 function isRelayListening(): Promise<boolean> {
