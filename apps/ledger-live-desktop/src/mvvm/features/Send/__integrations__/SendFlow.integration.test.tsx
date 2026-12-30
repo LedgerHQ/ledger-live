@@ -188,6 +188,10 @@ async function navigateToRentSignature(
   await user.click(screen.getByTestId("send-fee-payment-confirm"));
   expect(await screen.findByTestId("send-amount-step")).toBeVisible();
 
+  await reviewRent(user);
+}
+
+async function reviewRent(user: ReturnType<typeof renderSendFlow>["user"]) {
   const reviewButton = await screen.findByTestId("send-review-button");
   const reviewButtonLeftLoading = () => expect(reviewButton).toHaveTextContent(/\S/);
   await waitFor(reviewButtonLeftLoading);
@@ -1448,6 +1452,42 @@ describe("Send Flow Integration", () => {
         expect(
           await screen.findByTestId("send-fee-payment-option-tronify-trx-fee"),
         ).toHaveTextContent("2.4 TRX");
+      });
+
+      it("rents with the pre-selected TRX option, and reports it as the default", async () => {
+        mockTronifySeamWithTrx();
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+        await waitFor(() =>
+          expect(screen.getByTestId("send-fee-payment-entry")).toHaveTextContent("2.4 TRX"),
+        );
+        await reviewRent(user);
+
+        expect(mockSponsoredOrchestrationActions.craftRent).toHaveBeenCalledWith(
+          expect.objectContaining({ feeOptionId: "tronify-trx", asset: TRX_FEE_ASSET }),
+        );
+        await act(async () => {
+          setMockOrchestrationState({
+            order: { ...rentOrder, payCoinCode: "TRX", payCoinAmt: "2" },
+            toSign: rawDataHex,
+            paymentTxId: "tx-a-id",
+            rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+            boundOffer: TRX_APPROVED_OFFER,
+          });
+        });
+
+        expect(sponsoredEvents()).toEqual([
+          {
+            event: "gas_sponsorship_order_created",
+            properties: expect.objectContaining({
+              fee_option: "tronify-trx",
+              fee_option_origin: "default",
+            }),
+          },
+        ]);
       });
 
       it("rents with the TRX option and reports it on every funnel event", async () => {

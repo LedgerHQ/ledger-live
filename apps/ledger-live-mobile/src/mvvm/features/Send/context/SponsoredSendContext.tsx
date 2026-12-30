@@ -32,6 +32,7 @@ import { removePendingOperation } from "@ledgerhq/live-common/flows/send/sponsor
 import { useSponsoredSendFunnelTracking } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking";
 import type { SponsoredSendActions } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
 import { useSponsoredSendSession } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendSession";
+import { useFeeOptionPreselection } from "@ledgerhq/live-common/flows/send/sponsored/useFeeOptionPreselection";
 import { useSponsoredFeeAmounts } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeAmounts";
 import { useReestimateOnRentDelivery } from "@ledgerhq/live-common/flows/send/sponsored/useReestimateOnRentDelivery";
 import { formatRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/feeAsset";
@@ -102,6 +103,8 @@ type SponsoredSendContextValue = Readonly<{
   intentPending: boolean;
   rentArriving: boolean;
   setAmountFocused: (focused: boolean) => void;
+  feePickerOpen: boolean;
+  setFeePickerOpen: (open: boolean) => void;
 }>;
 
 const NO_WAIVED_KEYS: readonly string[] = [];
@@ -208,9 +211,11 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   });
 
   const [amountFocused, setAmountFocused] = useState(false);
+  const [feePickerOpen, setFeePickerOpen] = useState(false);
+  const onAmountStep = amountFocused && !isSigning;
   useReestimateOnRentDelivery({
     deliveredAt: rentDeliveredAt,
-    active: amountFocused && !isSigning,
+    active: onAmountStep,
     updateTransaction: transactionActions.updateTransaction,
   });
 
@@ -225,6 +230,14 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     fiatUnit: counterValueCurrency.units[0],
     shownRegularFee: state.transaction.status?.estimatedFees ?? null,
     locale,
+  });
+
+  useFeeOptionPreselection({
+    active: onAmountStep && !feePickerOpen && sponsoredState.phase === SPONSORED_PHASE.IDLE,
+    offers,
+    comparison: feeAmounts.comparison,
+    mainAccount,
+    selection,
   });
 
   const approvedOffer = useApprovedSponsoredOffer({
@@ -247,8 +260,8 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     if (sponsoredSelectionStale) selectStandard();
   }, [sponsoredSelectionStale, selectStandard]);
 
-  // Once the transfer's overlay closes on DONE, the next Review is a new send, on the standard fee
-  // until the user opts in again.
+  // Once the transfer's overlay closes on DONE, the next Review is a new send, whose fee
+  // option is pre-selected again.
   useEffect(() => {
     if (phase !== SPONSORED_PHASE.DONE || isSigning) return;
     actions.reset();
@@ -299,6 +312,8 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       intentPending,
       rentArriving,
       setAmountFocused,
+      feePickerOpen,
+      setFeePickerOpen,
     }),
     [
       sponsoredState,
@@ -323,6 +338,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       committedOffer,
       intentPending,
       rentArriving,
+      feePickerOpen,
     ],
   );
 

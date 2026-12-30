@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Transaction } from "../../../generated/types";
@@ -15,8 +15,7 @@ import type { SponsoredOffer } from "./useSponsoredFeeQuote";
 
 export { STANDARD_FEE_OPTION_ID };
 
-/** Who picked the fee option: only the user does, for now. */
-export type FeeOptionOrigin = "user";
+export type FeeOptionOrigin = "default" | "user";
 
 type UseSponsoredFeeSelectionParams = Readonly<{
   offers: readonly SponsoredOffer[];
@@ -35,8 +34,11 @@ export type SponsoredFeeSelection = Readonly<{
   /** The committed sponsored option's offer; null on Regular or once the option is gone. */
   committedOffer: SponsoredOffer | null;
   selectOption: (id: string) => void;
+  preselectOption: (id: string) => void;
+  /** False while Max is about to snap, or a withdrawn option about to fall back to Regular. */
+  selectionSettled: boolean;
   selectStandard: () => void;
-  /** Drops a finished send's pick so the next send opts in again; the sent amount stays as is. */
+  /** Drops a finished send's pick so the next send starts afresh; the sent amount stays as is. */
   resetSelection: () => void;
   /** Largest amount the committed offer's fee token covers next to its rent; ≤ 0 when nothing fits,
    * null until quoted or when the fee is paid in the native asset. */
@@ -74,6 +76,8 @@ export function useSponsoredFeeSelection({
   updateTransaction,
 }: UseSponsoredFeeSelectionParams): SponsoredFeeSelection {
   const [selectedFeeOptionId, setSelectedFeeOptionId] = useState(STANDARD_FEE_OPTION_ID);
+  const [selectionOrigin, setSelectionOrigin] = useState<FeeOptionOrigin>("default");
+  const pickedByUser = useRef(false);
   const [snappedMax, setSnappedMax] = useState<SnappedMax | null>(null);
   const amountEditedSinceSnap =
     !!transaction && !transaction.useAllAmount && !restoresMax(transaction, snappedMax);
@@ -103,12 +107,24 @@ export function useSponsoredFeeSelection({
       const offered =
         id === STANDARD_FEE_OPTION_ID ||
         offers.some(offer => offer.id === id && offer.state !== "withdrawn");
-      if (offered) commit(id);
+      if (!offered) return;
+      pickedByUser.current = true;
+      setSelectionOrigin("user");
+      if (id !== selectedFeeOptionId) commit(id);
     },
-    [offers, commit],
+    [offers, selectedFeeOptionId, commit],
+  );
+
+  const preselectOption = useCallback(
+    (id: string) => {
+      if (!pickedByUser.current) commit(id);
+    },
+    [commit],
   );
 
   const resetSelection = useCallback(() => {
+    pickedByUser.current = false;
+    setSelectionOrigin("default");
     setSelectedFeeOptionId(STANDARD_FEE_OPTION_ID);
     setSnappedMax(null);
     updateTransaction(tx => ({ ...tx, sponsored: false }) as Transaction);
@@ -123,10 +139,11 @@ export function useSponsoredFeeSelection({
 
   const maxAmount = useMemo(() => maxAmountFor(committedOffer, account), [committedOffer, account]);
   const snapsMax = transaction?.useAllAmount === true && !!maxAmount?.gt(0);
+  const selectionSettled = !snapsMax && (!sponsoredSelected || committedOffer !== null);
   const accountId = account?.id;
 
   // Crafting refuses a Max send, so Max snaps to what the sent token leaves after any rent it pays.
-  // The snap turns Max off, so a later quote never moves the amount under the user.
+  // The snap turns Max off, so a later quote never moves the amount of an option the user picked.
   useEffect(() => {
     if (!snapsMax || !maxAmount || !accountId) return;
     setSnappedMax({ accountId, amount: maxAmount });
@@ -181,10 +198,12 @@ export function useSponsoredFeeSelection({
   return useMemo(
     () => ({
       selectedFeeOptionId,
-      selectionOrigin: "user" as const,
+      selectionOrigin,
       sponsoredSelected,
       committedOffer,
       selectOption,
+      preselectOption,
+      selectionSettled,
       selectStandard,
       resetSelection,
       sponsoredMaxAmount: committedMaxAmount,
@@ -194,9 +213,12 @@ export function useSponsoredFeeSelection({
     }),
     [
       selectedFeeOptionId,
+      selectionOrigin,
       sponsoredSelected,
       committedOffer,
       selectOption,
+      preselectOption,
+      selectionSettled,
       selectStandard,
       resetSelection,
       committedMaxAmount,

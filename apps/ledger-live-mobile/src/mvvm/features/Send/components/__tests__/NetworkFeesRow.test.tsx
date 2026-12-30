@@ -8,6 +8,8 @@ const dismiss = jest.fn();
 const mockPresent = jest.fn();
 const mockOnConfirm = jest.fn();
 const mockSheetOnCloses: Array<() => void> = [];
+const mockSheetOnDismisses: Array<() => void> = [];
+const mockSetFeePickerOpen = jest.fn();
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }),
@@ -87,8 +89,17 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
         <RN.Text>{children}</RN.Text>
       </RN.Pressable>
     ),
-    BottomSheet: ({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) => {
+    BottomSheet: ({
+      children,
+      onClose,
+      onDismiss,
+    }: {
+      children: React.ReactNode;
+      onClose?: () => void;
+      onDismiss?: () => void;
+    }) => {
       if (onClose) mockSheetOnCloses.push(onClose);
+      if (onDismiss) mockSheetOnDismisses.push(onDismiss);
       return <RN.View>{children}</RN.View>;
     },
     BottomSheetView: ({ children }: { children: React.ReactNode }) => <RN.View>{children}</RN.View>,
@@ -136,6 +147,19 @@ jest.mock("../../context/SendFlowContext", () => ({
     state: { account: { account: null, parentAccount: null } },
   }),
 }));
+jest.mock("../../context/SponsoredSendContext", () => {
+  const { useCallback, useState } = jest.requireActual<typeof import("react")>("react");
+  return {
+    useSponsoredSend: () => {
+      const [feePickerOpen, setOpen] = useState(false);
+      const setFeePickerOpen = useCallback((open: boolean) => {
+        mockSetFeePickerOpen(open);
+        setOpen(open);
+      }, []);
+      return { feePickerOpen, setFeePickerOpen };
+    },
+  };
+});
 jest.mock("../../utils/tracking", () => ({
   getSendFlowTrackingProperties: () => ({}),
 }));
@@ -428,6 +452,28 @@ describe("NetworkFeesRow sponsored fee entry", () => {
 
     act(() => mockSheetOnCloses.forEach(onClose => onClose()));
     expect(screen.queryByTestId("send-fee-payment-option-tronify")).toBeNull();
+  });
+
+  it("reports the picker closed when it is dismissed before it finished opening", () => {
+    mockSheetOnDismisses.length = 0;
+    render(<NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />);
+    fireEvent.press(screen.getByTestId("send-fee-payment-entry"));
+    expect(mockSetFeePickerOpen).toHaveBeenLastCalledWith(true);
+
+    act(() => mockSheetOnDismisses.forEach(onDismiss => onDismiss()));
+
+    expect(mockSetFeePickerOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reports the picker closed when the row unmounts with it open", () => {
+    const { unmount } = render(
+      <NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />,
+    );
+    fireEvent.press(screen.getByTestId("send-fee-payment-entry"));
+
+    unmount();
+
+    expect(mockSetFeePickerOpen).toHaveBeenLastCalledWith(false);
   });
 
   it("renders no fee payment entry or sheet without a sponsored option", () => {

@@ -244,12 +244,13 @@ describe("useFeePaymentSheetViewModel", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("only closes when Confirm keeps the current option", () => {
+  it("makes the current option the user's pick when Confirm keeps it", () => {
+    mockSponsoredSend.selectedFeeOptionId = TRX_ID;
     const { result } = render();
 
     act(() => result.current.onConfirm());
 
-    expect(mockSelectOption).not.toHaveBeenCalled();
+    expect(mockSelectOption).toHaveBeenCalledWith(TRX_ID);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 

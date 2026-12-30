@@ -35,7 +35,7 @@ export type FeeComparison = Readonly<{
   /** The standard fee the options are compared to, in native base units; null with no live quote. */
   baseline: bigint | null;
   options: readonly FeeOptionComparison[];
-  /** The live option to nudge towards: the cheapest affordable one, at most as dear as Regular. */
+  /** The cheapest affordable live option, at most as dear as Regular. */
   cheapestOptionId: string | null;
 }>;
 

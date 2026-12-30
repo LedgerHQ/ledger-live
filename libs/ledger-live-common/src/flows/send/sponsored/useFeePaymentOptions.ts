@@ -83,10 +83,10 @@ export function useFeePaymentOptions({
 
   const confirm = useCallback(() => {
     if (isBlockedNow(pendingId)) return false;
-    if (pendingId !== selectedFeeOptionId) selectOption(pendingId);
+    selectOption(pendingId);
     setStaged(null);
     return true;
-  }, [isBlockedNow, pendingId, selectedFeeOptionId, selectOption]);
+  }, [isBlockedNow, pendingId, selectOption]);
 
   const options: readonly FeePaymentOption[] = useMemo(() => {
     const sponsoredRows = offers

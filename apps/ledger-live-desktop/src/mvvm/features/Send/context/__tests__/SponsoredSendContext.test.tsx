@@ -252,7 +252,7 @@ describe("SponsoredSendContext", () => {
     );
   });
 
-  it("tracks the sponsored send funnel with the send flow's properties and the picked option", async () => {
+  it("tracks the sponsored send funnel with the send flow's properties, the option and who picked it", async () => {
     offering([usdtOffer(), trxOffer()]);
     const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
     await act(async () => {});
@@ -260,8 +260,8 @@ describe("SponsoredSendContext", () => {
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith({
       state: mockSponsoredState,
       provider: "sponsored-fixture",
-      feeOption: "standard",
-      feeOptionOrigin: "user",
+      feeOption: "tronify-trx",
+      feeOptionOrigin: "default",
       fiatCurrency: expect.objectContaining({ ticker: "USD" }),
       flowSessionId: "session-1",
       properties: { flow: "send" },
@@ -269,16 +269,32 @@ describe("SponsoredSendContext", () => {
     });
 
     await act(async () => {
-      result.current.selectOption("tronify-trx");
+      result.current.selectOption("tronify");
     });
 
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith(
       expect.objectContaining({
         provider: "sponsored-fixture",
-        feeOption: "tronify-trx",
+        feeOption: "tronify",
         feeOptionOrigin: "user",
       }),
     );
+  });
+
+  it.each<[string, SendFlowStep, string]>([
+    ["on the rent signature", SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE, "IDLE"],
+    ["on the transfer signature", SEND_FLOW_STEP.SIGNATURE, "IDLE"],
+    ["while the fee options are open", SEND_FLOW_STEP.FEE_PAYMENT, "IDLE"],
+    ["once a rent is under way", SEND_FLOW_STEP.AMOUNT, "FAILED"],
+  ])("doesn't move the pre-selection %s", async (_, step, phase) => {
+    mockCurrentStep = step;
+    mockSponsoredState.phase = phase;
+    offering([usdtOffer(), trxOffer()]);
+
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+    await act(async () => {});
+
+    expect(result.current.selectedFeeOptionId).toBe("standard");
   });
 
   it.each([
@@ -361,9 +377,9 @@ describe("SponsoredSendContext", () => {
     expect(result.current.waivesNativeFee).toBe(false);
   });
 
-  it("describes no committed fee while Regular is picked", () => {
+  it("describes no committed fee while Regular is picked", async () => {
     offering([usdtOffer(), trxOffer()]);
-    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+    const { result } = await renderAndSelect("standard");
 
     expect(result.current.available).toBe(true);
     expect(result.current.offers).toHaveLength(2);
@@ -509,6 +525,26 @@ describe("SponsoredSendContext", () => {
     expect(mockUpdateTransaction.mock.calls.at(-1)![0]({})).toEqual({ sponsored: false });
   });
 
+  it("pre-selects the live sibling once a pre-selected offer is withdrawn", async () => {
+    mockUseSponsoredFeeResult.valueInFiat = WITH_FIAT;
+    const dearRegular = { originalValue: 16_000_000n };
+    const usdt = usdtOffer({ quote: { ...USDT_QUOTE, ...dearRegular } });
+    offering([usdt, trxOffer({ quote: { ...TRX_QUOTE, ...dearRegular } })]);
+    const { result, rerender } = renderHook(() => useSponsoredSend(), {
+      wrapper,
+      initialState: flagOn,
+    });
+    await act(async () => {});
+    expect(result.current.selectedFeeOptionId).toBe("tronify-trx");
+
+    offering([usdt, trxOffer({ state: "withdrawn", quote: null, quotedAt: null })]);
+    await act(async () => {
+      rerender();
+    });
+
+    expect(result.current.selectedFeeOptionId).toBe("tronify");
+  });
+
   it("keeps an expired pick selected but unapproved while its sibling stays live", async () => {
     offering([usdtOffer(), trxOffer()]);
     const { result, rerender } = await renderAndSelect("tronify-trx");
@@ -652,28 +688,28 @@ describe("SponsoredSendContext", () => {
       ]);
     });
 
-    it("nudges towards the cheapest offer, network fees included, while Regular is shown at the compared fee", () => {
+    it("nudges towards the cheapest offer, network fees included, while Regular is shown at the compared fee", async () => {
       mockEstimatedFees = new BigNumber(20_000_000);
-      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+      const { result } = await renderAndSelect("standard");
 
       expect(result.current.nudgeOfferId).toBe("tronify-trx");
       expect(result.current.nudgeSavingsFiatFormatted).toMatch(/4[.,]40/);
       expect(result.current.savingsFiatFormatted).toBeNull();
     });
 
-    it("nudges towards USDT once the account can't pay the cheaper TRX option", () => {
+    it("nudges towards USDT once the account can't pay the cheaper TRX option", async () => {
       mockEstimatedFees = new BigNumber(20_000_000);
       mockSendAccount = { ...mockAccount, spendableBalance: new BigNumber(2_399_999) };
-      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+      const { result } = await renderAndSelect("standard");
 
       expect(result.current.shortfalls).toEqual({ "tronify-trx": "native" });
       expect(result.current.nudgeOfferId).toBe("tronify");
       expect(result.current.nudgeSavingsFiatFormatted).toMatch(/1[.,]80/);
     });
 
-    it("claims no saving when the Regular fee shown is not the one compared", () => {
+    it("claims no saving when the Regular fee shown is not the one compared", async () => {
       mockEstimatedFees = new BigNumber(8_000_000);
-      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+      const { result } = await renderAndSelect("standard");
 
       expect(result.current.nudgeOfferId).toBe("tronify-trx");
       expect(result.current.nudgeSavingsFiatFormatted).toBeNull();
@@ -1051,6 +1087,7 @@ describe("SponsoredSendContext", () => {
       expect(mockTransaction.useAllAmount).toBe(false);
       expect(sentAmount()).toBe("6768000");
       expect(result.current.sponsoredMaxAmount?.toString()).toBe("6768000");
+      mockUpdateTransaction.mockClear();
 
       offering([
         usdtOffer({ feeTokenAccount: FEE_TOKEN, quote: { ...USDT_QUOTE, value: 3_000_000n } }),
@@ -1060,7 +1097,18 @@ describe("SponsoredSendContext", () => {
       });
 
       expect(sentAmount()).toBe("6768000");
-      expect(mockUpdateTransaction).toHaveBeenCalledTimes(2);
+      expect(mockUpdateTransaction).not.toHaveBeenCalled();
+    });
+
+    it("snaps Max down by the rent of a pre-selected USDT option", async () => {
+      mockParentAccount = { ...mockAccount, spendableBalance: new BigNumber(0) };
+
+      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+      await act(async () => {});
+
+      expect(result.current.selectedFeeOptionId).toBe("tronify");
+      expect(mockTransaction).toMatchObject({ useAllAmount: false, sponsored: true });
+      expect(sentAmount()).toBe("6768000");
     });
 
     it("snaps once a quote that arrives after the selection lands", async () => {
@@ -1121,6 +1169,7 @@ describe("SponsoredSendContext", () => {
 
     it("snaps again when Max is pressed again", async () => {
       const { rerender } = await renderAndSelectSponsored();
+      mockUpdateTransaction.mockClear();
 
       mockTransaction = { ...mockTransaction, useAllAmount: true, amount: new BigNumber(0) };
       await act(async () => {
@@ -1128,7 +1177,7 @@ describe("SponsoredSendContext", () => {
       });
 
       expect(sentAmount()).toBe("6768000");
-      expect(mockUpdateTransaction).toHaveBeenCalledTimes(3);
+      expect(mockUpdateTransaction).toHaveBeenCalledTimes(1);
     });
 
     it("leaves Max alone when the send spends another asset", async () => {
@@ -1138,7 +1187,7 @@ describe("SponsoredSendContext", () => {
       await renderAndSelectSponsored();
 
       expect(mockTransaction.useAllAmount).toBe(true);
-      expect(mockUpdateTransaction).toHaveBeenCalledTimes(1);
+      expect(sentAmount()).toBe("0");
     });
 
     it("leaves Max alone when nothing is left after the rent and its margin", async () => {

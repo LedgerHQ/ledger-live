@@ -179,11 +179,11 @@ describe("useFeePaymentOptions", () => {
     expect(selectOption).toHaveBeenCalledWith("standard");
   });
 
-  it("applies nothing when confirm keeps the current option", () => {
-    const { result } = render();
+  it("makes the current option the user's pick when confirm keeps it", () => {
+    const { result } = render({ selectedFeeOptionId: "tronify" });
 
     expect(confirmIn(result)).toBe(true);
-    expect(selectOption).not.toHaveBeenCalled();
+    expect(selectOption).toHaveBeenCalledWith("tronify");
   });
 
   it("starts from the current pick again after reset", () => {

@@ -1,5 +1,5 @@
 import { track } from "@shared/analytics";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { Text as RNText, View, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -27,6 +27,7 @@ import type {
   NetworkFeesViewModel,
   SponsoredFeeEntryViewModel,
 } from "../types";
+import { useSponsoredSend } from "../context/SponsoredSendContext";
 import { useSendFlowTrackingProperties } from "../hooks/useSendFlowTrackingProperties";
 import { FeePaymentSheet } from "./FeePaymentSheet";
 
@@ -223,12 +224,13 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
     infoBottomSheetRef.current?.dismiss();
   }, [infoBottomSheetRef]);
 
-  const [feePaymentOpen, setFeePaymentOpen] = useState(false);
+  const { feePickerOpen, setFeePickerOpen } = useSponsoredSend();
   const handleOpenFeePayment = useCallback(() => {
-    setFeePaymentOpen(true);
+    setFeePickerOpen(true);
     feePaymentBottomSheetRef.current?.present();
-  }, [feePaymentBottomSheetRef]);
-  const handleFeePaymentClosed = useCallback(() => setFeePaymentOpen(false), []);
+  }, [feePaymentBottomSheetRef, setFeePickerOpen]);
+  const handleFeePaymentClosed = useCallback(() => setFeePickerOpen(false), [setFeePickerOpen]);
+  useEffect(() => handleFeePaymentClosed, [handleFeePaymentClosed]);
 
   const infoTitle = viewModel.networkFeesInfo
     ? t(`send.newSendFlow.${viewModel.networkFeesInfo.translationKey}.title`)
@@ -322,7 +324,7 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
       </BottomSheet>
 
       {/* Stays mounted while open, so the last offer's withdrawal doesn't yank the sheet away. */}
-      {(sponsored && !sponsored.pending) || feePaymentOpen ? (
+      {(sponsored && !sponsored.pending) || feePickerOpen ? (
         <FeePaymentSheet sheetRef={feePaymentBottomSheetRef} onClosed={handleFeePaymentClosed} />
       ) : null}
 
