@@ -139,6 +139,7 @@ const commonConfig = {
   moduleDirectories: ["node_modules", "./tests"],
   modulePaths: [compilerOptions.baseUrl ?? "."],
   resolver: "<rootDir>/scripts/resolver.js",
+  runtime: "<rootDir>/tests/sharedSourceRuntime.js",
   testEnvironmentOptions: {
     customExportConditions: [""],
   },
@@ -151,7 +152,7 @@ const commonConfig = {
 module.exports = {
   /** CI sets `JEST_MAX_WORKERS` (e.g. `100%`); local default leaves laptops headroom. */
   maxWorkers: process.env.JEST_MAX_WORKERS || "50%",
-  workerIdleMemoryLimit: "2GB",
+  workerIdleMemoryLimit: "4GB",
   collectCoverageFrom: [
     "src/**/*.{ts,tsx}",
     "!src/**/*.test.{ts,tsx}",

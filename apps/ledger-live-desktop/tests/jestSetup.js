@@ -202,3 +202,9 @@ global.disableConsole = () => CONSOLE_METHODS.forEach(m => (console[m] = noop));
 global.enableConsole = () => CONSOLE_METHODS.forEach(m => (console[m] = ORIGINAL_CONSOLE[m]));
 
 global.disableConsole();
+
+if (process.env.PID_LOG) {
+  afterAll(() => {
+    require("fs").appendFileSync(process.env.PID_LOG, `${process.pid}\n`);
+  });
+}
