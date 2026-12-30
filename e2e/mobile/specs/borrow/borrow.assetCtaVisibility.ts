@@ -12,6 +12,7 @@ import { overrideLiveConfig } from "@e2e/bridge/server";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 
 async function openAssetFromMarket(currency: CurrencyType) {
+  await app.portfolio.scrollToTop();
   await app.portfolio.tapMarketBannerTitle();
   await app.market.expectMarketScreenVisible();
   await app.market.searchAsset(currency.ticker);

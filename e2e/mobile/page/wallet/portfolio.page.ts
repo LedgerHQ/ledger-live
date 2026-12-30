@@ -309,6 +309,12 @@ export default class PortfolioPage {
     await this.marketBannerViewAll.tap();
   }
 
+  @Step("Scroll to the top of the portfolio")
+  async scrollToTop() {
+    await this.accountsList.waitVisible();
+    await this.ensureHeroVisible(this.quickActionsCtas);
+  }
+
   @Step("Tap on market banner title")
   async tapMarketBannerTitle() {
     await this.marketBannerTitle.tap();
@@ -572,8 +578,7 @@ export default class PortfolioPage {
    * up to the floating top bar would otherwise be pushed under it by revealForTap.
    */
   private async revealFromTop(target: NativeHandle) {
-    await this.accountsList.waitVisible();
-    await this.ensureHeroVisible(this.quickActionsCtas);
+    await this.scrollToTop();
     await target.revealForTap(this.accountsList);
   }
 
