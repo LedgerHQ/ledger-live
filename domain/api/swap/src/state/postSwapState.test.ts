@@ -434,8 +434,28 @@ describe.each([
     expect(result).toBeNull();
     expect(endpoint).toHaveBeenCalledTimes(1);
     expect(logSpy).toHaveBeenCalledWith("error", `[${name}] ${logMessage}`, {
-      error: expect.objectContaining({ name: "LedgerAPI5xx", message: "server down" }),
+      error: { name: "LedgerAPI5xx", message: "server down", status: 500 },
     });
+  });
+
+  it("should log only the error name, message and status when the request gets no response", async () => {
+    endpoint.mockImplementation(() => HttpResponse.error());
+
+    const result = await postSwapState(context, {
+      provider: "changelly",
+      swapId: "swap-id",
+      transactionId: "tx-id",
+      fromAccountAddress: "secret-address",
+      fromAmount: "secret-amount",
+      balance: "secret-balance",
+    });
+
+    expect(result).toBeNull();
+    expect(endpoint).toHaveBeenCalledTimes(1);
+    expect(logSpy).toHaveBeenCalledWith("error", `[${name}] ${logMessage}`, {
+      error: { name: "TypeError", message: "Network error", status: undefined },
+    });
+    expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/secret/);
   });
 });
 

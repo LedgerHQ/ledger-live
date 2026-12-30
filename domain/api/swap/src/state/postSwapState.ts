@@ -96,6 +96,11 @@ function definedStringFields(fields: Record<string, string | undefined>): Record
   return result;
 }
 
+function loggableError(error: unknown) {
+  const { name, message, status } = error as Error & { status?: number };
+  return { name, message, status };
+}
+
 export const postSwapAccepted = async (
   context: SwapRequestContext,
   {
@@ -139,7 +144,9 @@ export const postSwapAccepted = async (
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
   } catch (error) {
-    log("error", "[postSwapAccepted] failed to post swap accepted", { error });
+    log("error", "[postSwapAccepted] failed to post swap accepted", {
+      error: loggableError(error),
+    });
   }
 
   return null;
@@ -230,7 +237,9 @@ export const postSwapCancelled = async (
       ...(Object.keys(headers).length > 0 ? { headers } : {}),
     });
   } catch (error) {
-    log("error", "[postSwapCancelled] failed to post swap cancelled", { error });
+    log("error", "[postSwapCancelled] failed to post swap cancelled", {
+      error: loggableError(error),
+    });
   }
 
   return null;

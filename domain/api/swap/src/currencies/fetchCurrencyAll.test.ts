@@ -11,7 +11,11 @@ const httpResponse = {
   from: [{ network: "bitcoin", supportedCurrencies: ["btc", "eth"] }],
   to: [{ network: "solana", supportedCurrencies: ["eth", "sol"] }],
 };
-const mockModeResponse = ["bitcoin", "dogecoin"];
+const mockCurrencyIds = new Set(
+  [...fetchCurrencyAllMock.from, ...fetchCurrencyAllMock.to].flatMap(
+    group => group.supportedCurrencies,
+  ),
+);
 
 const endpoints = { currenciesAll: jest.fn<Response, [{ request: Request }]>() };
 
@@ -58,8 +62,7 @@ describe("fetchCurrencyAll", () => {
   it("should return the mock data without a request when useMocks is set", async () => {
     const result = await fetchCurrencyAll({ baseUrl, useMocks: true }, { providers });
 
-    expect(result).toStrictEqual(expect.arrayContaining(mockModeResponse));
-    expect(result).not.toContain("btc");
+    expect(result).toStrictEqual([...mockCurrencyIds]);
     expect(endpoints.currenciesAll).not.toHaveBeenCalled();
   });
 

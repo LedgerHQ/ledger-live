@@ -22,7 +22,7 @@ export async function retrieveSwapPayload(
     address: data.toAccountAddress,
     refundAddress: data.fromAccountAddress,
     amountFrom: data.amount,
-    amountFromInSmallestDenomination: new BigNumber(data.amountInAtomicUnit).toFixed(),
+    amountFromInSmallestDenomination: new BigNumber(data.amountInAtomicUnit.toString()).toFixed(),
     rateId: data.quoteId,
   };
 
