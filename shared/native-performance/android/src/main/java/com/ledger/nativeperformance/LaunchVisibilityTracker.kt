@@ -3,7 +3,6 @@ package com.ledger.nativeperformance
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
-import android.os.SystemClock
 
 internal data class LaunchVisibility(
     val shownAfterMs: Long?,
@@ -14,6 +13,7 @@ internal data class LaunchVisibility(
 internal class LaunchVisibilityTracker(
     private val application: Application,
     private val launchRequestedAt: Long,
+    private val clock: LaunchClock,
 ) : Application.ActivityLifecycleCallbacks {
 
     private var startedActivities = 0
@@ -26,7 +26,7 @@ internal class LaunchVisibilityTracker(
     @Synchronized
     fun stop(): LaunchVisibility {
         application.unregisterActivityLifecycleCallbacks(this)
-        val ongoingBackgroundMs = hiddenSince?.let { SystemClock.elapsedRealtime() - it } ?: 0L
+        val ongoingBackgroundMs = hiddenSince?.let { clock.elapsedRealtime() - it } ?: 0L
         return LaunchVisibility(
             shownAfterMs = firstShownAt?.let { it - launchRequestedAt },
             backgroundMs = completedBackgroundMs + ongoingBackgroundMs,
@@ -40,7 +40,7 @@ internal class LaunchVisibilityTracker(
         val appBecameVisible = startedActivities == 1
         if (!appBecameVisible) return
 
-        val now = SystemClock.elapsedRealtime()
+        val now = clock.elapsedRealtime()
         if (firstShownAt == null) firstShownAt = now
         hiddenSince?.let { completedBackgroundMs += now - it }
         hiddenSince = null
@@ -50,7 +50,7 @@ internal class LaunchVisibilityTracker(
     override fun onActivityStopped(activity: Activity) {
         startedActivities = (startedActivities - 1).coerceAtLeast(0)
         val appWentToBackground = startedActivities == 0 && !activity.isChangingConfigurations
-        if (appWentToBackground) hiddenSince = SystemClock.elapsedRealtime()
+        if (appWentToBackground) hiddenSince = clock.elapsedRealtime()
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
