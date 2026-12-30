@@ -57,12 +57,7 @@ export const HTTP_REGEX = new RegExp(
   /[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)?/gi,
 );
 
-export const INITIAL_PLATFORM_STATE = {
-  recentlyUsed: [],
-  currentAccountHist: {},
-  cacheBustedLiveApps: { init: 1 },
-  localLiveApp: [],
-};
+export { INITIAL_PLATFORM_STATE } from "./initialPlatformState";
 
 export const MAX_RECENTLY_USED_LENGTH = 10;
 
