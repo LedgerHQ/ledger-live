@@ -4,6 +4,7 @@ import invariant from "invariant";
 import {
   canPrepareUndelegation,
   getUndelegationPreparation,
+  getVoteDelegationEffect,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
@@ -33,7 +34,12 @@ function SigningAttempt({ navigation, route }: Props) {
   const isReviewUpToDate =
     !!reviewed &&
     !!delegation?.rewards.eq(reviewed.rewards) &&
-    delegation.poolId === reviewed.poolId;
+    (kind === "claimRewards"
+      ? // An effective vote delegation needs no preparation, so it does not report pending operations.
+        account.pendingOperations.length === 0 &&
+        (!!reviewed.isVoteUnknown ||
+          getVoteDelegationEffect(account as CardanoAccount) !== "unknown")
+      : delegation.poolId === reviewed.poolId);
   const [hasResult, setHasResult] = useState(false);
   const handleResult = useSignedTxHandler({ account, parentAccount: null, transaction });
   const onSuccess = useCallback(

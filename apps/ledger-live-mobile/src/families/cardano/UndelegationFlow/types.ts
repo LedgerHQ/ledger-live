@@ -4,12 +4,14 @@ import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
+export type FlowKind = DeregistrationKind | "claimRewards";
+
 type DeregistrationParams = {
   /** What the user chose on the account page. Defaults to "undelegate". */
-  kind?: DeregistrationKind;
+  kind?: FlowKind;
 };
 
-type ReviewedDelegation = { rewards: string; poolId: string | undefined };
+type ReviewedDelegation = { rewards: string; poolId?: string; isVoteUnknown?: boolean };
 
 export type CardanoUndelegationFlowParamList = {
   [ScreenName.CardanoUndelegationSummary]: DeregistrationParams & {

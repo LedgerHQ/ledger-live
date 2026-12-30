@@ -6,15 +6,18 @@ import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { getDefaultExplorerView, getStakePoolExplorer } from "@domain/entity-currency-crypto";
 import type { AccountDelegationsProps } from "@features/flow-account-detail-delegations";
+import { track } from "@shared/analytics";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 import { NavigatorName, ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { discreetModeSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
+import { CLAIM_PROPERTIES } from "./claimAnalytics";
 
 const REDELEGATE = "redelegate";
 const UNDELEGATE = "undelegate";
+const CLAIM = "claim";
 
 export const useCardanoDelegationsViewModel = (
   account: CardanoAccount,
@@ -56,6 +59,21 @@ export const useCardanoDelegationsViewModel = (
     [navigateTo],
   );
 
+  const onSelectHeaderAction = useCallback(
+    (actionId: string) => {
+      if (actionId !== CLAIM) return;
+      track("button_clicked2", {
+        ...CLAIM_PROPERTIES,
+        page: "Page Account",
+        button: "claim rewards",
+      });
+      navigateTo(NavigatorName.CardanoUndelegationFlow, ScreenName.CardanoUndelegationSummary, {
+        kind: "claimRewards",
+      });
+    },
+    [navigateTo],
+  );
+
   const onOpenValidator = useCallback(
     (poolId: string) => {
       const explorerView = getDefaultExplorerView(account.currency);
@@ -64,6 +82,14 @@ export const useCardanoDelegationsViewModel = (
     },
     [account.currency],
   );
+
+  const hasRewards = !!delegation?.rewards.gt(0);
+  let claimDisabledReason: string | undefined;
+  if (account.pendingOperations.length > 0) {
+    claimDisabledReason = t("cardano.claimRewards.pending");
+  } else if (!hasRewards) {
+    claimDisabledReason = t("cardano.claimRewards.noRewards");
+  }
 
   const rows: AccountDelegationsProps["rows"] = delegation?.poolId
     ? [
@@ -92,6 +118,16 @@ export const useCardanoDelegationsViewModel = (
       { id: "rewards", label: t("cardano.delegation.drawer.rewards") },
     ],
     rows,
+    headerActions:
+      delegation?.poolId || hasRewards
+        ? [
+            {
+              id: CLAIM,
+              label: t("cardano.claimRewards.title"),
+              disabledReason: claimDisabledReason,
+            },
+          ]
+        : [],
     emptyState: {
       description: t("cardano.delegation.delegationEarn", { name: account.currency.name }),
       learnMoreLabel: t("cardano.delegation.info"),
@@ -102,7 +138,7 @@ export const useCardanoDelegationsViewModel = (
     openValidatorLabel: t("cardano.delegation.poolId"),
     onOpenValidator,
     onSelectRowAction,
-    onSelectHeaderAction: onStartDelegating,
+    onSelectHeaderAction,
     onStartDelegating,
     onLearnMore: () => Linking.openURL(urls.cardanoStaking),
     testID: "account-detail-cardano-delegations",

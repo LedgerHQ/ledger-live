@@ -650,13 +650,18 @@ describe("Cardano undelegation flow", () => {
         flow: "stake",
         action: "claim_rewards",
         currency: "ADA",
+        source: "Account Page",
       });
       for (const name of ["Step Summary", "Step Confirmed"]) {
         expect(trackPage).toHaveBeenCalledWith(
           expect.objectContaining({
             category: "Cardano claim rewards",
             name,
-            props: expect.objectContaining({ action: "claim_rewards", currency: "cardano" }),
+            props: expect.objectContaining({
+              action: "claim_rewards",
+              currency: "cardano",
+              source: "Account Page",
+            }),
           }),
           expect.anything(),
         );

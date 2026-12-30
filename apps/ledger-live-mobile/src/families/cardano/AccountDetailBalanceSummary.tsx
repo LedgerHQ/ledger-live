@@ -36,8 +36,11 @@ const CardanoBalances = ({ account }: Readonly<{ account: CardanoAccount }>) => 
       value: format(account.spendableBalance),
     },
     ...(delegation?.poolId
+      ? [{ id: "delegated", label: t("account.delegatedAssets"), value: format(account.balance) }]
+      : []),
+    // Rewards stay claimable after the pool is gone.
+    ...(delegation?.poolId || delegation?.rewards.gt(0)
       ? [
-          { id: "delegated", label: t("account.delegatedAssets"), value: format(account.balance) },
           {
             id: "rewards",
             label: t("cardano.delegation.drawer.rewards"),

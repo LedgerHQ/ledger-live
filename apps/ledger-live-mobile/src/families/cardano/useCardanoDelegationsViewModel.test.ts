@@ -1,3 +1,4 @@
+import { track } from "@shared/analytics";
 import { Linking } from "react-native";
 import BigNumber from "bignumber.js";
 import { act, renderHook } from "@tests/test-renderer";
@@ -22,6 +23,8 @@ const accountWith = (delegation?: Record<string, unknown>): CardanoAccount =>
     id: "cardano-account",
     currency: getCryptoCurrencyById("cardano"),
     balance: ADA(10),
+    operations: [],
+    pendingOperations: [],
     cardanoResources: { delegation },
   }) as unknown as CardanoAccount;
 
@@ -89,6 +92,75 @@ describe("useCardanoDelegationsViewModel", () => {
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoUndelegationFlow, {
       screen: ScreenName.CardanoUndelegationSummary,
       params: { accountId: "cardano-account" },
+    });
+  });
+
+  describe("claim rewards", () => {
+    const claimOf = (account: CardanoAccount) => render(account).result.current.headerActions;
+    const pending = (account: CardanoAccount): CardanoAccount => ({
+      ...account,
+      pendingOperations: [{ id: "op" } as CardanoAccount["pendingOperations"][number]],
+    });
+    const registered = (overrides: Record<string, unknown> = {}) =>
+      accountWith(delegated({ dRepHex: "2", ...overrides }));
+    const action = (disabledReason?: string) => [
+      { id: "claim", label: "Claim rewards", disabledReason },
+    ];
+
+    it.each([
+      ["there are rewards", registered(), action()],
+      ["there is no pool", registered({ poolId: undefined }), action()],
+      ["the vote delegation is not effective", registered({ dRepHex: undefined }), action()],
+      [
+        "the vote delegation is unknown",
+        registered({ dRepHex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab" }),
+        action(),
+      ],
+      [
+        "there are no rewards",
+        registered({ rewards: ADA(0) }),
+        action("There are no rewards to claim."),
+      ],
+      [
+        "an operation is pending",
+        pending(registered()),
+        action(expect.stringContaining("A transaction is waiting for confirmation")),
+      ],
+    ])("offers the claim as expected when %s", (_name, account, expected) => {
+      expect(claimOf(account)).toEqual(expected);
+    });
+
+    it.each([
+      ["without a delegation", accountWith(undefined)],
+      [
+        "without a pool once the rewards are claimed",
+        registered({ poolId: undefined, rewards: ADA(0) }),
+      ],
+      [
+        "without a pool and rewards while an operation is pending",
+        pending(registered({ poolId: undefined, rewards: ADA(0) })),
+      ],
+    ])("offers no claim %s", (_name, account) => {
+      expect(claimOf(account)).toEqual([]);
+    });
+
+    it("opens the flow for the claim and tracks the button", () => {
+      const { result } = render(registered());
+
+      act(() => result.current.onSelectHeaderAction("claim"));
+
+      expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoUndelegationFlow, {
+        screen: ScreenName.CardanoUndelegationSummary,
+        params: { accountId: "cardano-account", kind: "claimRewards" },
+      });
+      expect(track).toHaveBeenCalledWith("button_clicked2", {
+        flow: "stake",
+        action: "claim_rewards",
+        currency: "ADA",
+        source: "Account Page",
+        page: "Page Account",
+        button: "claim rewards",
+      });
     });
   });
 

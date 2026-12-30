@@ -11,7 +11,6 @@ import { getAccountCurrency, getMainAccount } from "@ledgerhq/live-common/accoun
 import {
   getDeregistrationKind,
   getVoteDelegationEffect,
-  type DeregistrationKind,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
@@ -32,8 +31,14 @@ import LText from "~/components/LText";
 import { ScreenName } from "~/const";
 import { rgba } from "../../../colors";
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
-import { COPY, getDeviceTrackingParams, getTrackingProperties } from "./deregistration";
-import { CardanoUndelegationFlowParamList } from "./types";
+import { CLAIM_PROPERTIES } from "../claimAnalytics";
+import {
+  COPY,
+  getDeviceTrackingParams,
+  getScreenTrackingProperties,
+  getTrackingCategory,
+} from "./deregistration";
+import { CardanoUndelegationFlowParamList, type FlowKind } from "./types";
 import TranslatedError from "~/components/TranslatedError";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 import GenericErrorBottomModal from "~/components/GenericErrorBottomModal";
@@ -41,6 +46,7 @@ import RetryButton from "~/components/RetryButton";
 import CancelButton from "~/components/CancelButton";
 import NotEnoughFundFeesAlert from "../../shared/StakingErrors/NotEnoughFundFeesAlert";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
+import { ErrorBanner } from "~/families/xrp/components/ErrorBanner";
 
 type Props = StackNavigatorProps<
   CardanoUndelegationFlowParamList,
@@ -58,6 +64,7 @@ export default function UndelegationSummary({ navigation, route }: Props) {
   const { account, parentAccount } = useAccountScreen(route);
   invariant(account, "account must be defined");
   const { kind = "undelegate", replaceUnknownVote } = route.params;
+  const isClaim = kind === "claimRewards";
 
   const { cardanoResources } = account as CardanoAccount;
   const currentDelegation = cardanoResources.delegation;
@@ -82,7 +89,7 @@ export default function UndelegationSummary({ navigation, route }: Props) {
       return {
         account,
         transaction: bridge.updateTransaction(t, {
-          mode: "undelegate",
+          mode: isClaim ? "claimReward" : "undelegate",
         }),
       };
     }
@@ -100,6 +107,7 @@ export default function UndelegationSummary({ navigation, route }: Props) {
   const hasNotEnoughtBalanceError =
     (bridgeError ?? status.errors.amount)?.name === "CardanoNotEnoughFunds";
   const displayError = bridgeError || hasNotEnoughtBalanceError ? undefined : status.errors.amount;
+  const claimError = Object.values(status.errors)[0];
   const displayWarning = useMemo(() => {
     return status.warnings.feeTooHigh ? status.warnings.feeTooHigh : "";
   }, [status]);
@@ -117,6 +125,7 @@ export default function UndelegationSummary({ navigation, route }: Props) {
       reviewed: {
         rewards: currentDelegation.rewards.toFixed(),
         poolId: currentDelegation.poolId,
+        isVoteUnknown: !!status.warnings.voteDelegation,
       },
       transaction: transaction ?? undefined,
       status,
@@ -153,7 +162,11 @@ export default function UndelegationSummary({ navigation, route }: Props) {
       style={[styles.root, { backgroundColor: colors.background }]}
       testID="Cardano-Undelegation-Summary"
     >
-      <TrackScreen category="DelegationFlow" name="Summary" {...getTrackingProperties(kind)} />
+      <TrackScreen
+        category={isClaim ? getTrackingCategory(kind, false) : "DelegationFlow"}
+        name="Summary"
+        {...getScreenTrackingProperties(kind)}
+      />
 
       <View style={styles.body}>
         <View style={styles.delegatingAccount}>
@@ -173,7 +186,15 @@ export default function UndelegationSummary({ navigation, route }: Props) {
         </View>
       </View>
       <View style={styles.footer}>
-        {displayError ? (
+        {isClaim && !bridgePending ? (
+          <Box alignSelf="stretch">
+            {claimError ? <ErrorBanner error={claimError} /> : null}
+            {status.warnings.voteDelegation ? (
+              <ErrorBanner appearance="warning" error={status.warnings.voteDelegation} />
+            ) : null}
+          </Box>
+        ) : null}
+        {!isClaim && displayError ? (
           <Box>
             <Text fontSize={13} color="red">
               <TranslatedError error={displayError} field="title" />
@@ -191,9 +212,10 @@ export default function UndelegationSummary({ navigation, route }: Props) {
         ) : (
           <></>
         )}
-        {hasNotEnoughtBalanceError && <NotEnoughFundFeesAlert account={account} />}
+        {!isClaim && hasNotEnoughtBalanceError && <NotEnoughFundFeesAlert account={account} />}
         <Button
           event="SummaryContinue"
+          eventProperties={isClaim ? CLAIM_PROPERTIES : undefined}
           type="primary"
           title={<Trans i18nKey="common.continue" />}
           containerStyle={styles.continueButton}
@@ -314,7 +336,7 @@ function SummaryWords({
   account: CardanoAccount;
   currentDelegation?: CardanoDelegation;
   status: TransactionStatus;
-  kind: DeregistrationKind;
+  kind: FlowKind;
 }) {
   const unit = useAccountUnit(account);
   const { t } = useTranslation();
@@ -323,7 +345,9 @@ function SummaryWords({
 
   if (!currentDelegation) return null;
   const { rewards } = currentDelegation;
-  const { messageKey } = COPY[getDeregistrationKind(account) ?? kind];
+  // A claim deregisters nothing: it has no message and no deposit.
+  const messageKey =
+    kind === "claimRewards" ? undefined : COPY[getDeregistrationKind(account) ?? kind].messageKey;
   const depositRefundAmount = new BigNumber(currentDelegation.deposit);
   const voteDisclosureKey = isVoteDelegationEnabled
     ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
@@ -338,24 +362,28 @@ function SummaryWords({
   return (
     <>
       <View style={styles.summarySection}>
-        <LText style={styles.labelText} color="smoke" testID="undelegation-message">
-          {t(messageKey)}
-        </LText>
-        {voteDisclosureKey ? (
-          <LText style={styles.labelText} color="smoke">
-            {t(voteDisclosureKey)}
-          </LText>
+        {messageKey ? (
+          <>
+            <LText style={styles.labelText} color="smoke" testID="undelegation-message">
+              {t(messageKey)}
+            </LText>
+            {voteDisclosureKey ? (
+              <LText style={styles.labelText} color="smoke">
+                {t(voteDisclosureKey)}
+              </LText>
+            ) : null}
+            <View
+              style={[
+                {
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.lightFog,
+                  width: "100%",
+                  marginVertical: 10,
+                },
+              ]}
+            />
+          </>
         ) : null}
-        <View
-          style={[
-            {
-              borderBottomWidth: 1,
-              borderBottomColor: colors.lightFog,
-              width: "100%",
-              marginVertical: 10,
-            },
-          ]}
-        />
         <DataField
           label={t("cardano.delegation.networkFees")}
           Component={
@@ -365,14 +393,16 @@ function SummaryWords({
           }
         />
 
-        <DataField
-          label={t("cardano.delegation.stakeKeyRegistrationDepositRefund")}
-          Component={
-            <LText numberOfLines={1} semiBold ellipsizeMode="middle" style={[styles.valueText]}>
-              {formatCurrencyUnit(unit, depositRefundAmount, formatConfig)}
-            </LText>
-          }
-        />
+        {messageKey ? (
+          <DataField
+            label={t("cardano.delegation.stakeKeyRegistrationDepositRefund")}
+            Component={
+              <LText numberOfLines={1} semiBold ellipsizeMode="middle" style={[styles.valueText]}>
+                {formatCurrencyUnit(unit, depositRefundAmount, formatConfig)}
+              </LText>
+            }
+          />
+        ) : null}
 
         {rewards.gt(0) ? (
           <DataField
