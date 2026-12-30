@@ -1,11 +1,10 @@
 import { option } from "@bunli/core";
 import { z } from "zod";
-import { createAgentIntentClient, type AgentIntentClient } from "@ledgerhq/agent-intent-sdk";
+import type { AgentIntentClient } from "@ledgerhq/agent-intent-sdk";
 import { outputOption } from "../commands/inputs";
 import type { EnrolledAgentIntentProfile } from "./enrolled-profile";
+import { createProfileClient } from "./profile-client";
 import { PROFILE_ID_MESSAGE, PROFILE_ID_RE } from "./profile-format";
-import { loadProfileIdentity } from "./profile-identity";
-import { keycloakOverride } from "./relay";
 import { describeAgentIntentError, isAcceptedWithoutReviewLink } from "./service-errors";
 
 /** Options every `agent-intent` proposal command (`send`, `swap`) takes. */
@@ -51,13 +50,7 @@ export async function submitAgentIntent(
   profile: EnrolledAgentIntentProfile,
   submit: (client: AgentIntentClient) => Promise<string>,
 ): Promise<SubmittedIntent> {
-  const client = createAgentIntentClient({
-    bffBaseUrl: profile.bffBaseUrl,
-    identity: await loadProfileIdentity(profile),
-    trustchainId: profile.trustchainId,
-    environment: profile.environment,
-    ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
-  });
+  const client = await createProfileClient(profile);
 
   let deeplink: string | null;
   try {

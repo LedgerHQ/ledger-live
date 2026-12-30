@@ -1,7 +1,6 @@
 import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
 import {
-  createAgentIntentClient,
   isAgentIntentStatus,
   type AgentIntentClient,
   type AgentIntentRecord,
@@ -10,8 +9,7 @@ import { Session } from "../../session/session-store";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import { requireEnrolledProfile } from "../../agent-intent/enrolled-profile";
-import { loadProfileIdentity } from "../../agent-intent/profile-identity";
-import { keycloakOverride } from "../../agent-intent/relay";
+import { createProfileClient } from "../../agent-intent/profile-client";
 import {
   describeAgentIntentCancelError,
   describeAgentIntentLookupError,
@@ -55,13 +53,7 @@ export default defineCommand({
       const intentId = parseIntentId(flags.intent);
       const profile = requireEnrolledProfile(await Session.read(), flags.profile);
       if (!flags.yes) assertCanConfirm();
-      const client = createAgentIntentClient({
-        bffBaseUrl: profile.bffBaseUrl,
-        identity: await loadProfileIdentity(profile),
-        trustchainId: profile.trustchainId,
-        environment: profile.environment,
-        ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
-      });
+      const client = await createProfileClient(profile);
       const { profileId } = profile;
       const read = () => readIntent(client, profileId, intentId);
       const reportCancelled = async (

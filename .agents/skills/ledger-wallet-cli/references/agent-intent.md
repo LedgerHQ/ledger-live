@@ -332,16 +332,16 @@ Messages are substrings of the CLI output; a `code` row matches `error.code`. Th
 | `No swap quote available` / `receives less than the smallest unit of` | no provider quotes this pair and amount (the message gives reasons such as a minimum) | report the reasons; ask the human for another amount or pair |
 | `Invalid intent:` | the SDK rejected a field (e.g. the description or memo length) | fix that input |
 | `is not an intent id` / `has no intent` / `rejected intent id` | malformed id, an unknown id, or another agent's intent (the service answers both alike) | take the id from the `send`/`swap` output or from `intents` |
-| `Unknown --status` / `--page-size must be one of` / `rejected the listing` | bad `--status` or `--page-size`, or a `--cursor` from another listing | the states and sizes from step 9; restart the listing without `--cursor` |
+| `Unknown --status` / `--page-size must be one of` / `rejected the listing` | bad `--status` or `--page-size`, or a `--cursor` from another listing | with a `host`: follow the `hint` ([network.md](network.md), A blocked host). Without one: the states and sizes from step 9; restart the listing without `--cursor` |
 | `--cursor continues with the filters and page size` | `--cursor` passed with `--status` or `--page-size` | drop those flags |
 | `doesn't let agents read a single intent yet` | the service predates `status` | use `intents` |
 | `so it can't be cancelled` | the intent is signed or final | tell the human its state; follow it with `status` |
 | `there is no terminal to confirm it` | `cancel` without `--yes` | step 9, Cancel: add `--yes` once the human asked to cancel this intent |
-| `doesn't let agents cancel intents yet` / `refused to cancel intent` | the service refused the cancel; the intent is unchanged | tell the human to reject it on its review page |
+| `doesn't let agents cancel intents yet` / `refused to cancel intent` | the service refused the cancel; the intent is unchanged | with a `host`: follow the `hint` ([network.md](network.md), A blocked host). Without one: tell the human to reject it on its review page |
 | `issuer does not match` / `is not an active agent on its Trustchain` / `doesn't know profile` | enrollment revoked or never completed on the service | dead profile: step 2 |
-| `Could not authenticate profile` / `Authentication with the Agent Intent service failed` | sign-in failed | check network; ask the human whether the enrollment is still active |
+| `Could not authenticate profile` / `Authentication with the Agent Intent service failed` | sign-in failed; nothing was sent | with a `host`: follow the `hint` ([network.md](network.md), A blocked host). Without one: ask the human whether the enrollment is still active |
 | `rejected the intent as invalid` | wallet-cli and service disagree on the format | report to the human; an unchanged retry fails the same way |
 | `reused nonce` | nonce collision | re-run once; each run uses a fresh nonce |
-| `The Agent Intent service failed (HTTP` / `Could not reach the Agent Intent service` | 5xx, timeout or network error | `send`/`swap`: the intent may exist, step 11, No blind retry. `status`/`intents`/`cancel`: nothing changed; re-run later |
+| `The Agent Intent service failed (HTTP` / `Could not reach the Agent Intent service` | 5xx, timeout or network error | `send`/`swap`: the intent may exist, step 11, No blind retry, even when the error asks to allow a `host`. `status`/`intents`/`cancel`: nothing changed; follow the `hint`, then re-run |
 | `is rate-limiting requests` | too many requests | wait a minute, then re-run |
-| `rejected the request (HTTP` / `Agent Intent request failed:` | other service error | report the message to the human |
+| `rejected the request (HTTP` / `Agent Intent request failed:` | other service error | with a `host`: follow the `hint` ([network.md](network.md), A blocked host). Without one: report the message to the human |

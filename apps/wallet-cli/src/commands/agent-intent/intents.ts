@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   AGENT_INTENT_PAGE_SIZES,
   AGENT_INTENT_STATUSES,
-  createAgentIntentClient,
   type AgentIntentPage,
   type AgentIntentPageSize,
 } from "@ledgerhq/agent-intent-sdk";
@@ -11,8 +10,7 @@ import { Session } from "../../session/session-store";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import { requireEnrolledProfile } from "../../agent-intent/enrolled-profile";
-import { loadProfileIdentity } from "../../agent-intent/profile-identity";
-import { keycloakOverride } from "../../agent-intent/relay";
+import { createProfileClient } from "../../agent-intent/profile-client";
 import { describeAgentIntentListError } from "../../agent-intent/service-errors";
 import { parseStatusFilter, toIntentListEntries } from "../../agent-intent/intent-list";
 import { createCommandOutput } from "../../output";
@@ -69,13 +67,7 @@ export default defineCommand({
       const status = parseStatusFilter(flags.status);
       const pageSize = parsePageSize(flags["page-size"]);
       const profile = requireEnrolledProfile(await Session.read(), flags.profile);
-      const client = createAgentIntentClient({
-        bffBaseUrl: profile.bffBaseUrl,
-        identity: await loadProfileIdentity(profile),
-        trustchainId: profile.trustchainId,
-        environment: profile.environment,
-        ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
-      });
+      const client = await createProfileClient(profile);
 
       let page: AgentIntentPage;
       try {
