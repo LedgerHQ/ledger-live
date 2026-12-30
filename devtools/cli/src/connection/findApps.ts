@@ -1,6 +1,6 @@
 import type { Device } from "@devtools/protocols/retrieve-connected-devices";
 import { HUB_URL } from "../constants.ts";
-import { forwardRelayPortToAndroid } from "./androidPort.ts";
+import { canSelectAndroid, forwardRelayPortToAndroid } from "./androidPort.ts";
 import { waitForApps, type WaitMode } from "./apps.ts";
 import { ensureRelay } from "./relayProcess.ts";
 
@@ -10,7 +10,10 @@ const RECONNECTING_APPS: WaitMode = { timeoutMs: 8_000, appsAreReconnecting: tru
 
 /** Makes the relay reachable, then finds the apps that match `selector`. */
 export async function findApps(selector: string | undefined): Promise<Device[]> {
-  const changes = await Promise.all([ensureRelay(), forwardRelayPortToAndroid()]);
+  const changes = await Promise.all([
+    ensureRelay(),
+    canSelectAndroid(selector) && forwardRelayPortToAndroid(),
+  ]);
   const relayBecameReachable = changes.includes(true);
   if (!relayBecameReachable) return waitForApps(HUB_URL, selector, CONNECTED_APPS);
 

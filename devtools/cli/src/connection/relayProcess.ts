@@ -9,19 +9,24 @@ import { RELAY_PORT } from "../constants.ts";
 import { CliError } from "../errors.ts";
 
 const LOG_FILE = join(tmpdir(), "ledger-devtools-relay.log");
+const IDLE_MINUTES = 30;
 const START_ATTEMPTS = 50;
 const START_POLL_MS = 100;
 
-/** Starts the relay in the background when none is listening, and tells whether it did. It outlives this process. */
+/** Starts the relay in the background when none is listening, and tells whether it did. It outlives this process, and stops by itself when idle. */
 export async function ensureRelay(): Promise<boolean> {
   if (await isRelayListening()) return false;
 
   const log = openSync(LOG_FILE, "w", 0o600);
   const server = fileURLToPath(import.meta.resolve("@devtools/relay/src/server.ts"));
-  const relay = spawn(process.execPath, [server, "--quiet"], {
-    detached: true,
-    stdio: ["ignore", log, log],
-  });
+  const relay = spawn(
+    process.execPath,
+    [server, "--quiet", "--idle-minutes", String(IDLE_MINUTES)],
+    {
+      detached: true,
+      stdio: ["ignore", log, log],
+    },
+  );
   relay.unref();
 
   for (let attempt = 0; attempt < START_ATTEMPTS; attempt++) {

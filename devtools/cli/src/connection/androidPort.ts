@@ -4,6 +4,11 @@ import { RELAY_PORT } from "../constants.ts";
 
 const run = promisify(execFile);
 
+const SELECTORS_THAT_FIT_ANDROID = new Set([undefined, "lwm", "android"]);
+
+export const canSelectAndroid = (selector: string | undefined) =>
+  SELECTORS_THAT_FIT_ANDROID.has(selector);
+
 export const parseAdbDevices = (output: string) =>
   output
     .split("\n")

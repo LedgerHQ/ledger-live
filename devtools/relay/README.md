@@ -93,5 +93,6 @@ You can run the start script with the following parameters:
 - `--quiet`: Don't display messages sent on the server, only connections and disconnections
 - `--no-sec`: Disable token security — anyone on the same Wi-Fi can access the relay
 - `--log <path>`: Output the logs to a file rather than the terminal
+- `--idle-minutes <n>`: Stop the relay once no tool, such as web-tools, has been connected for `n` minutes. Connected apps do not count
 
 
