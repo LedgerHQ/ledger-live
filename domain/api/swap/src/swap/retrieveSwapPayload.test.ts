@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
+import type { SwapPayloadRequestData } from "../utils/types";
 import { retrieveSwapPayload } from "./retrieveSwapPayload";
 
 const baseUrl = "https://swap.test/v5";
@@ -148,6 +149,15 @@ describe("retrieveSwapPayload", () => {
     expect(await swapRequest().json()).toMatchObject({
       amountFromInSmallestDenomination: "1000000000000000000000",
     });
+  });
+
+  it("should reject without a request when the atomic amount is missing", async () => {
+    const { amountInAtomicUnit: _amountInAtomicUnit, ...dataWithoutAmount } = payloadData;
+
+    await expect(
+      retrieveSwapPayload(context, dataWithoutAmount as SwapPayloadRequestData),
+    ).rejects.toThrow(TypeError);
+    expect(endpoints.swap).not.toHaveBeenCalled();
   });
 
   it("should omit the rate id when there is no quote id", async () => {

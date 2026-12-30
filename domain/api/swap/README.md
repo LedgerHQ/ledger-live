@@ -55,7 +55,8 @@ sorting and error digestion of quotes stay with the caller.
 - `retrieveSwapPayload` — the `POST /swap` request, in `src/swap/`. It takes the
   `baseUrl` of a `SwapRequestContext` and a `SwapPayloadRequestData` and returns
   a `SwapPayloadResponse`. It needs no other context field: the live-common call
-  has no mock mode and no user IP header.
+  has no mock mode and no user IP header. It uses plain `axios`, not
+  `@ledgerhq/live-network`, and it has no timeout.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
