@@ -694,7 +694,11 @@ jobs:
       - name: Pack the tests
         env:
           SHARD_TEST_FILES: ${{ matrix.files }}
+          SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
         run: |
+          host="${SPECULINHO_URL#*://}"
+          echo "::add-mask::${host%%[:/]*}"
+          node e2e/mobile-v2/scripts/device-farm-ios/check-speculinho.cjs "CI machine" <(echo "$SPECULINHO_URL")
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           pnpm nx run lwm-e2e-tests:run:ios-staging --output-style=static -- --help
           node e2e/mobile-v2/scripts/device-farm-ios/pack.cjs "$RUNNER_TEMP/ios-tests" "${SPEC_FILES[@]}"

@@ -196,7 +196,7 @@ show_results() {
   read -r result minutes <<<"$(device_farm get-run --arn "$run_arn" \
     --query 'run.[result,deviceMinutes.total]')"
   echo
-  grep -aE '✓|✖|[0-9]+ (passing|failing)|Spec Files:|\] Error:' "$farm_dir/testspec-output.txt" | cut -c1-240 || true
+  grep -aE '^ACCESS CHECK|✓|✖|[0-9]+ (passing|failing)|Spec Files:|\] Error:' "$farm_dir/testspec-output.txt" | cut -c1-240 || true
   awk -v result="$result" -v minutes="$minutes" \
     'BEGIN { printf "\nAWS result: %s, %s device minutes, about $%.2f\n", result, minutes, minutes * 0.17 }'
   [ "$result" = PASSED ] || fail "The tests did not pass"
