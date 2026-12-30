@@ -23,8 +23,9 @@ if (idleMinutes !== undefined && !(idleMinutes > 0)) {
 const idleTimeoutMs = idleMinutes === undefined ? undefined : idleMinutes * 60_000;
 
 const allowedOrigins = parseAllowedOrigins(argv);
+const isInvalidOption = allowedOrigins === undefined;
 
-if (!allowedOrigins) {
+if (isInvalidOption) {
   console.error("Error: --allow-origin option requires an http(s) URL.");
   process.exit(1);
 }
