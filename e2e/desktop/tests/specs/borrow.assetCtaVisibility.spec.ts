@@ -25,7 +25,7 @@ test.describe("Borrow asset CTA visibility", () => {
           await app.mainNavigation.openDeeplink(`ledgerwallet://asset/${currency.id}`);
           const asset = app.assetDetail(encodeURIComponent(currency.id));
           await asset.expectLoaded();
-          await asset.expectAssetHolding({ ticker: currency.ticker, amount });
+          await asset.expectAssetHolding(currency.ticker, amount);
           await asset.expectBorrowAssetCta(ctaTitle);
         },
       );

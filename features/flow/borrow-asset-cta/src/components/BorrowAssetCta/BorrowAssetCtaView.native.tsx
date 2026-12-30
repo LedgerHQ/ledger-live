@@ -37,7 +37,9 @@ export function BorrowAssetCtaView({
           <CardLeading>
             <Spot icon={CoinsAddPlus} />
             <CardContent>
-              <CardContentTitle>{cardTitle}</CardContentTitle>
+              <CardContentTitle testID={BORROW_ASSET_CTA_TEST_IDS.title}>
+                {cardTitle}
+              </CardContentTitle>
               <CardContentDescription>{description}</CardContentDescription>
             </CardContent>
           </CardLeading>

@@ -53,7 +53,7 @@ describe("BorrowAssetCta (Web)", () => {
   it("should render the ticker title when a loan currency is funded", () => {
     renderCta(new Map([[USDC, "USDC"]]));
 
-    expect(screen.getByText("Borrow USDC")).toBeVisible();
+    expect(screen.getByTestId("asset-detail-borrow-cta-title")).toHaveTextContent("Borrow USDC");
   });
 
   it("should open Borrow once when the card is clicked", async () => {

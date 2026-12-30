@@ -15,6 +15,7 @@ export class AssetDetailPage extends AppPage {
   private readonly totalBalance: Locator;
   private readonly cryptoBalance: Locator;
   private readonly borrowSection: Locator;
+  private readonly borrowSectionTitle: Locator;
   private readonly borrowSectionAction: Locator;
   private readonly addressList: Locator;
   private readonly addressRows: Locator;
@@ -48,6 +49,7 @@ export class AssetDetailPage extends AppPage {
     this.totalBalance = root.getByTestId("asset-detail-total-balance");
     this.cryptoBalance = root.getByTestId("asset-detail-crypto-balance");
     this.borrowSection = root.getByTestId("asset-detail-borrow-cta");
+    this.borrowSectionTitle = this.borrowSection.getByTestId("asset-detail-borrow-cta-title");
     this.borrowSectionAction = this.borrowSection.getByTestId("asset-detail-borrow-cta-button");
     this.addressList = root.getByTestId("asset-detail-address-list");
     this.addressRows = root.locator(`[data-testid^="asset-detail-address-row-"]`);
@@ -69,8 +71,8 @@ export class AssetDetailPage extends AppPage {
     await expect(this.header).toBeVisible();
   }
 
-  @step("Expect the asset and its seeded crypto balance")
-  async expectAssetHolding({ ticker, amount }: { ticker: string; amount: number | null }) {
+  @step("Expect $0 and its seeded crypto balance")
+  async expectAssetHolding(ticker: string, amount: number | null) {
     await expect(this.header.getByText(ticker, { exact: true })).toBeVisible();
     if (amount === null) {
       await expect(this.cryptoBalance).toHaveCount(0);
@@ -84,7 +86,8 @@ export class AssetDetailPage extends AppPage {
     if (title === null) {
       await expect(this.borrowSection).toHaveCount(0);
     } else {
-      await expect(this.borrowSection.getByText(title, { exact: true })).toBeVisible();
+      await expect(this.borrowSectionTitle).toBeVisible();
+      await expect(this.borrowSectionTitle).toHaveText(title);
       await expect(this.borrowSectionAction).toBeVisible();
     }
   }

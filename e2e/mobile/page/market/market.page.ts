@@ -78,11 +78,6 @@ export default class MarketPage {
     await this.categoryTab("starred").expectVisible();
   }
 
-  @Step("Check if market screen is visible")
-  async isMarketScreenVisible(timeout = TIMEOUT.xxsmall) {
-    return await this.marketScreenSearchBar.isVisible(timeout);
-  }
-
   @Step("Search for asset {{{0}}}")
   async searchAsset(asset: string) {
     await this.marketScreenSearchBar.replaceText(asset);

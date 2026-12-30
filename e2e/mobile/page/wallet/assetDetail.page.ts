@@ -1,11 +1,6 @@
 import { Step } from "jest-allure2-reporter/api";
 import { escapeRegExp, parseTickerAmount } from "@e2e/helpers/commonHelpers";
-import {
-  byId,
-  byIdWithDescendantText,
-  byTextWithAncestorId,
-  type NativeHandle,
-} from "@e2e/helpers/elements/native";
+import { byId, byIdWithDescendantText, type NativeHandle } from "@e2e/helpers/elements/native";
 import { TIMEOUT } from "@e2e/utils/timeouts";
 import { expectWithinTolerance } from "@e2e/utils/amountUtils";
 
@@ -44,8 +39,7 @@ export default class AssetDetailPage {
   private readonly totalBalance = byId("asset-detail-total-balance");
   private readonly totalBalanceCrypto = byId("asset-detail-total-balance-crypto");
   private readonly borrowSection = byId("asset-detail-borrow-cta");
-  private readonly borrowSectionTitle = (text: string) =>
-    byTextWithAncestorId({ id: "asset-detail-borrow-cta", text });
+  private readonly borrowSectionTitle = byId("asset-detail-borrow-cta-title");
   private readonly addAccount = byId("asset-detail-add-account");
   private readonly coinOptionsTrailing = byId("asset-detail-coin-options-trailing");
   private readonly coinOptionsFavouriteRow = byId("asset-detail-coin-options-favourite-row");
@@ -126,8 +120,8 @@ export default class AssetDetailPage {
     await this.anyScrollView.expectVisible();
   }
 
-  @Step("Expect the asset and its seeded crypto balance")
-  async expectAssetHolding({ ticker, amount }: { ticker: string; amount: number | null }) {
+  @Step("Expect {{{0}}} and its seeded crypto balance")
+  async expectAssetHolding(ticker: string, amount: number | null) {
     await this.expectAssetDetailPageVisible();
     await this.expectAssetDetailPageForTicker(ticker);
     if (amount === null) {
@@ -144,9 +138,8 @@ export default class AssetDetailPage {
     if (title === null) {
       await this.borrowSection.expectNotExist();
     } else {
-      const cardTitle = this.borrowSectionTitle(title);
-      await cardTitle.scrollTo(await this.scrollView());
-      await cardTitle.expectVisible();
+      await this.borrowSectionTitle.scrollTo(await this.scrollView());
+      await this.borrowSectionTitle.expectText(title);
     }
   }
 
