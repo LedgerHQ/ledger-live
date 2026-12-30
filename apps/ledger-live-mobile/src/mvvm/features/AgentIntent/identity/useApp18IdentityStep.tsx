@@ -115,8 +115,13 @@ export function useApp18IdentityStep() {
             ledgerSync: { apiBaseUrl: ledgerSyncApiBaseUrl, trustchain: ledgerSyncTrustchain },
           }),
         },
-        createDeviceStep: (deviceStep, { deliver, fail }) =>
-          createIntent<AddMemberJobState, AddMemberIntentInput, undefined, TrustchainResult>(
+        createDeviceStep: (deviceStep, { deliver, fail }) => {
+          const intent = createIntent<
+            AddMemberJobState,
+            AddMemberIntentInput,
+            undefined,
+            TrustchainResult
+          >(
             addMemberIntentLWMDefinition,
             {
               memberCredentials: deviceStep.memberCredentials,
@@ -127,10 +132,13 @@ export function useApp18IdentityStep() {
             {
               onResult: deliver,
               onJobStateChanged: jobState => {
+                if (jobState.type === "device-rejected") runner.cancelDeviceStep(intent);
                 if (jobState.type === "failed") fail(jobState.error);
               },
             },
-          ),
+          );
+          return intent;
+        },
       });
     },
     [store, runner, isMockEnv, name, ledgerSyncApiBaseUrl, ledgerSyncTrustchain],

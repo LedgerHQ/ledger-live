@@ -1,6 +1,7 @@
 import React from "react";
+import { Text } from "react-native";
 import { http, HttpResponse } from "msw";
-import { firstValueFrom, tap, toArray } from "rxjs";
+import { firstValueFrom, takeWhile, tap, toArray } from "rxjs";
 import {
   importAgentIntentIdentity,
   selectAgentIntentIdentityRecord,
@@ -52,6 +53,12 @@ const listAgentsOfLedger = () =>
         ]
       : [],
   );
+
+function refusedOnDevice() {
+  const error = new Error("Refused");
+  error.name = "UserRefusedOnDevice";
+  return error;
+}
 
 function deferred() {
   let resolve = () => {};
@@ -147,6 +154,7 @@ async function confirmOn(rootId: string) {
         })
         .pipe(
           tap(jobState => intent.onJobStateChanged?.(jobState)),
+          takeWhile(({ type }) => type !== "device-rejected"),
           toArray(),
         ),
     );
@@ -190,7 +198,10 @@ describe("Agent Intent existing agents", () => {
     mockLedger.identityLoaded = Promise.resolve();
     mockLedger.failure = undefined;
     listAgents.mockReset().mockImplementation(listAgentsOfLedger);
-    jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mockClear();
+    jest
+      .mocked(LedgerSyncDeviceIntentExecutorLWM)
+      .mockReset()
+      .mockImplementation(() => null);
     server.use(http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => listAgents()));
   });
 
@@ -296,6 +307,28 @@ describe("Agent Intent existing agents", () => {
       await screen.findByText("Connect the same Ledger device you used for enabling Ledger Sync"),
     ).toBeVisible();
     expect(storedRootId()).toBeUndefined();
+  });
+
+  it("should come back to the landing page when the user rejects on the Ledger, then connect it again", async () => {
+    jest
+      .mocked(LedgerSyncDeviceIntentExecutorLWM)
+      .mockImplementation(() => <Text>Device step</Text>);
+    const { connectDevice, storedRootId } = await openLandingPage();
+    await connectDevice();
+    mockLedger.failure = refusedOnDevice();
+    expect(screen.getByText("Device step")).toBeVisible();
+
+    await confirmOn("ledger-with-agents");
+
+    expect(screen.queryByText("Device step")).toBeNull();
+    expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+    expect(storedRootId()).toBeUndefined();
+    mockLedger.failure = undefined;
+    jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mockClear();
+    await connectDevice();
+    await confirmOn("ledger-with-agents");
+    expect(await screen.findByText("Agent from the web")).toBeVisible();
   });
 
   it("should come back to the landing page when the user leaves the device step", async () => {
