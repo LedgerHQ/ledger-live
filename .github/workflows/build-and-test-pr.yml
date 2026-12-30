@@ -40,7 +40,8 @@ jobs:
       id-token: write
     needs: determine-renovate-dirty
     if: ${{ !cancelled() && !github.event.pull_request.head.repo.fork && contains(fromJSON('["success","skipped"]'), needs.determine-renovate-dirty.result) && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
-    uses: LedgerHQ/ledger-live/.github/workflows/nx-affected-reusable.yml@develop
+    # TEST RUN ONLY: the PR's own copy, to check the native outputs before develop has them.
+    uses: ./.github/workflows/nx-affected-reusable.yml
     with:
       head_branch: ${{ github.event.pull_request.head.ref }}
       base_branch: ${{ github.event.pull_request.base.ref }}
@@ -144,7 +145,8 @@ jobs:
       contents: read
     needs: determine-affected
     if: ${{ !cancelled() && needs.determine-affected.result == 'success' && (contains(needs.determine-affected.outputs.mobile_native_android, 'shared/') || contains(needs.determine-affected.outputs.mobile_native_ios, 'shared/')) && !github.event.pull_request.head.repo.fork }}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-native-reusable.yml@develop
+    # TEST RUN ONLY: the PR's own copy, before develop has this reusable.
+    uses: ./.github/workflows/test-mobile-native-reusable.yml
     with:
       android-packages: ${{ needs.determine-affected.outputs.mobile_native_android }}
       ios-packages: ${{ needs.determine-affected.outputs.mobile_native_ios }}
@@ -460,7 +462,8 @@ jobs:
       - test-new-arch
       - build-wallet-cli
       - determine-affected
-    uses: LedgerHQ/ledger-live/.github/workflows/scan-sonar-reusable.yml@develop
+    # TEST RUN ONLY: the PR's own copy, before develop reads the native coverage.
+    uses: ./.github/workflows/scan-sonar-reusable.yml
     if: ${{ always() && !cancelled() && !github.event.pull_request.head.repo.fork && !contains(needs.*.result, 'failure') && (needs.codecheck-desktop.result == 'success' || needs.test-mobile.result == 'success' || needs.test-mobile-native.result == 'success' || needs.test-libraries.result == 'success' || needs.test-features.result == 'success' || needs.test-new-arch.result == 'success' || needs.build-wallet-cli.result == 'success' || (needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e'))) }}
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
