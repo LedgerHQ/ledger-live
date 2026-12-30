@@ -341,6 +341,23 @@ describe("postSwapState request with the real sha256 on a fixed date", () => {
     expect(JSON.stringify(body)).not.toMatch(/secret/);
   });
 
+  it("should report an address mismatch when only the payout address differs", async () => {
+    await postSwapCancelled(context, {
+      provider: "changelly",
+      swapId: "swap-id",
+      ...swapAddresses,
+      refundAddress: swapAddresses.fromAccountAddress,
+      payoutAddress: "bc1other",
+      seedIdFrom: "seed-1",
+      seedIdTo: "seed-1",
+    });
+
+    expect(await sentBody()).toMatchObject({
+      payloadAddressMatchAccountAddress: false,
+      maybeSeedMatch: true,
+    });
+  });
+
   it("should report address and seed mismatches on swap cancelled", async () => {
     await postSwapCancelled(context, {
       provider: "changelly",
