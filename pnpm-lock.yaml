@@ -1151,9 +1151,6 @@ importers:
       '@domain/api-push-devices':
         specifier: workspace:*
         version: link:../../domain/api/push-devices
-      '@domain/api-swap':
-        specifier: workspace:^
-        version: link:../../domain/api/swap
       '@domain/entity-account':
         specifier: workspace:^
         version: link:../../domain/entity/account
@@ -2221,9 +2218,6 @@ importers:
       '@domain/api-push-devices':
         specifier: workspace:*
         version: link:../../domain/api/push-devices
-      '@domain/api-swap':
-        specifier: workspace:^
-        version: link:../../domain/api/swap
       '@domain/entity-account':
         specifier: workspace:^
         version: link:../../domain/entity/account

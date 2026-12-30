@@ -1,4 +1,3 @@
-export * from "./base";
 export * from "./currencies";
 export * from "./quotes/api";
 export * from "./quotes/schema";
