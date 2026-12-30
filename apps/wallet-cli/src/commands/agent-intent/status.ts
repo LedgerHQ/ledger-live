@@ -1,12 +1,11 @@
 import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
-import { createAgentIntentClient, type AgentIntentRecord } from "@ledgerhq/agent-intent-sdk";
+import type { AgentIntentRecord } from "@ledgerhq/agent-intent-sdk";
 import { Session } from "../../session/session-store";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import { requireEnrolledProfile } from "../../agent-intent/enrolled-profile";
-import { loadProfileIdentity } from "../../agent-intent/profile-identity";
-import { keycloakOverride } from "../../agent-intent/relay";
+import { createProfileClient } from "../../agent-intent/profile-client";
 import { describeAgentIntentLookupError } from "../../agent-intent/service-errors";
 import {
   isTerminalIntentStatus,
@@ -38,13 +37,7 @@ export default defineCommand({
     await out.run(async () => {
       const intentId = parseIntentId(flags.intent);
       const profile = requireEnrolledProfile(await Session.read(), flags.profile);
-      const client = createAgentIntentClient({
-        bffBaseUrl: profile.bffBaseUrl,
-        identity: await loadProfileIdentity(profile),
-        trustchainId: profile.trustchainId,
-        environment: profile.environment,
-        ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
-      });
+      const client = await createProfileClient(profile);
 
       let record: AgentIntentRecord;
       try {

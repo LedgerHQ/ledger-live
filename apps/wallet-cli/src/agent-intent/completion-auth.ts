@@ -16,6 +16,7 @@ import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
 import { createAgentLedgerSyncSdk } from "../key-ring/lkrp-sdk";
 import { errMessage } from "../shared/error-message";
 import { findFailedRequest } from "../shared/failed-request";
+import { isRefusal, trackRequests } from "./tracked-requests";
 
 // Must match the App-16 permission the frontend grants: OWNER without CAN_ADD_BLOCK.
 export const APP_16_CONTROLLED_TEST_PERMISSION = 0xfffffffb;
@@ -37,15 +38,6 @@ type SignInDependencies = Pick<
   CompletionAuthDependencies,
   "createTokenProvider" | "verificationTimeoutMs"
 >;
-
-type SignInRequest = {
-  url: string;
-  carriesApproval: boolean;
-  status?: number;
-  isJsonAnswer?: boolean;
-};
-
-const PROXY_AUTHENTICATION_REQUIRED = 407;
 
 export type CompletionAuthInput = {
   completion: AgentEnrollmentCompletion;
@@ -105,58 +97,17 @@ function verificationDeadline({ verificationTimeoutMs }: SignInDependencies): Ab
 
 function failAtDeadline(deadline: AbortSignal, url: string): Promise<never> {
   return new Promise((_, reject) => {
-    const fail = () => reject(withRequest(deadline.reason, { url }));
+    const fail = () =>
+      reject(
+        Object.assign(new Error(errMessage(deadline.reason), { cause: deadline.reason }), { url }),
+      );
     if (deadline.aborted) fail();
     else deadline.addEventListener("abort", fail, { once: true });
   });
 }
 
-function isRefusal(status: number | undefined): boolean {
-  return (
-    status !== undefined &&
-    status >= 400 &&
-    status < 500 &&
-    status !== PROXY_AUTHENTICATION_REQUIRED
-  );
-}
-
 function withoutHostOfRefusal(error: unknown): unknown {
   return isRefusal(findFailedRequest(error)?.status) ? new Error(errMessage(error)) : error;
-}
-
-function withHostOfNetworkFailure(error: unknown, request: SignInRequest | undefined): unknown {
-  if (!request) return error;
-  const { url, status, carriesApproval, isJsonAnswer } = request;
-  const hostAnswered = status !== undefined && status < 400;
-  const isProxyDenial = status === 403 && !isJsonAnswer;
-  const approvalRefused = carriesApproval && isRefusal(status) && !isProxyDenial;
-  if (hostAnswered || approvalRefused) return error;
-  return withRequest(error, { url, status });
-}
-
-function withRequest(error: unknown, request: { url: string; status?: number }): Error {
-  return Object.assign(new Error(errMessage(error), { cause: error }), request);
-}
-
-async function waitForWholeBody(response: Response): Promise<void> {
-  await response.clone().arrayBuffer();
-}
-
-function trackSignInRequests(signal: AbortSignal) {
-  let last: SignInRequest | undefined;
-  const trackedFetch = async (input: string | URL, init?: RequestInit) => {
-    const request: SignInRequest = {
-      url: input.toString(),
-      carriesApproval: init?.method === "POST",
-    };
-    last = request;
-    const response = await fetch(input, { ...init, signal });
-    await waitForWholeBody(response);
-    request.status = response.status;
-    request.isJsonAnswer = response.headers.get("content-type")?.includes("json");
-    return response;
-  };
-  return { fetch: trackedFetch as typeof fetch, lastRequest: () => last };
 }
 
 async function authenticateApp18Membership(
@@ -169,7 +120,7 @@ async function authenticateApp18Membership(
   { createTokenProvider = createAgentTokenProvider }: SignInDependencies,
   deadline: AbortSignal,
 ): Promise<void> {
-  const signIn = trackSignInRequests(deadline);
+  const signIn = trackRequests(deadline);
   try {
     await createTokenProvider({
       identity,
@@ -178,7 +129,7 @@ async function authenticateApp18Membership(
       fetch: signIn.fetch,
     }).withAccessToken(() => Promise.resolve());
   } catch (e) {
-    throw withHostOfNetworkFailure(e, signIn.lastRequest());
+    throw signIn.withHostOfFailure(e);
   }
 }
 

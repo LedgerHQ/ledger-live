@@ -230,6 +230,16 @@ describe("describeAgentIntentError", () => {
     expect(err.message).not.toContain("u:p@");
   });
 
+  it("keeps only the host of a failed request's URL", () => {
+    const failure = Object.assign(new TypeError("fetch failed"), {
+      url: "https://user:secret@bff.example.com/agent-intent/v1/intents?cursor=c1",
+    });
+
+    expect(describeAgentIntentError(failure, "bot")).toMatchObject({
+      url: "https://bff.example.com",
+    });
+  });
+
   it("never carries the original error as cause", () => {
     expect(describeAgentIntentError(http(500), "bot").cause).toBeUndefined();
   });

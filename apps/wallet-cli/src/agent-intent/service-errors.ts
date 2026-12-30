@@ -1,4 +1,5 @@
 import type { AgentIntentHttpError } from "@ledgerhq/agent-intent-sdk";
+import { findFailedRequest } from "../shared/failed-request";
 import { stripControlChars } from "../shared/ui";
 
 const MAX_DETAIL_LENGTH = 300;
@@ -11,6 +12,22 @@ export function isHttpError(e: unknown): e is AgentIntentHttpError {
 
 function isSdkError(e: unknown): e is Error {
   return e instanceof Error && e.name === "AgentIntentSdkError";
+}
+
+export class SignInRequestError extends Error {}
+
+function isSignInFailure(e: unknown): boolean {
+  return (
+    e instanceof SignInRequestError ||
+    (isSdkError(e) && /authentication request failed/i.test(e.message))
+  );
+}
+
+function signInErrorMessage(profileId: string, detail: string): string {
+  return (
+    `Could not authenticate profile "${profileId}" with Agent Intent (${detail}). Check the ` +
+    "network/VPN, and that the profile's enrollment is still active."
+  );
 }
 
 /** The SDK throws this after a 2xx whose body isn't a URL: the intent exists, only its review
@@ -105,26 +122,28 @@ function httpErrorMessage(e: AgentIntentHttpError, profileId: string): string {
   return `The Agent Intent service rejected the request (HTTP ${e.status}: ${detail}).`;
 }
 
+function describedError(message: string, failure: unknown): Error {
+  const error = new Error(message);
+  const request = findFailedRequest(failure);
+  if (!request) return error;
+  const { host, status, noAnswerCause } = request;
+  return Object.assign(error, { url: `https://${host}`, status, code: noAnswerCause?.code });
+}
+
 /**
  * Turns anything thrown while authenticating or submitting an intent into an actionable,
  * credential-free error. Deliberately drops `cause`: the original error can carry a raw response
  * body or a request URL that must never reach output or logs.
  */
 export function describeAgentIntentError(e: unknown, profileId: string): Error {
-  if (isHttpError(e)) return new Error(httpErrorMessage(e, profileId));
+  if (isHttpError(e)) return describedError(httpErrorMessage(e, profileId), e);
   const message = redactServiceText(e instanceof Error ? e.message : String(e));
-  if (isSdkError(e)) {
-    if (/authentication request failed/i.test(message)) {
-      return new Error(
-        `Could not authenticate profile "${profileId}" with Agent Intent (${message}). Check the ` +
-          "network/VPN, and that the profile's enrollment is still active.",
-      );
-    }
-    return new Error(`Agent Intent request failed: ${message}`);
-  }
-  return new Error(
+  if (isSignInFailure(e)) return describedError(signInErrorMessage(profileId, message), e);
+  if (isSdkError(e)) return describedError(`Agent Intent request failed: ${message}`, e);
+  return describedError(
     `Could not reach the Agent Intent service (${message}). Check the network/VPN, then look for ` +
       "the intent in the Agent Intent frontend before re-running — a timeout can hide a success.",
+    e,
   );
 }
 
@@ -223,18 +242,12 @@ function describeReadError(
   profileId: string,
   httpMessage: (e: AgentIntentHttpError) => string,
 ): Error {
-  if (isHttpError(e)) return new Error(httpMessage(e));
+  if (isHttpError(e)) return describedError(httpMessage(e), e);
   const message = redactServiceText(e instanceof Error ? e.message : String(e));
-  if (isSdkError(e)) {
-    if (/authentication request failed/i.test(message)) {
-      return new Error(
-        `Could not authenticate profile "${profileId}" with Agent Intent (${message}). Check the ` +
-          "network/VPN, and that the profile's enrollment is still active.",
-      );
-    }
-    return new Error(`Agent Intent request failed: ${message}`);
-  }
-  return new Error(
+  if (isSignInFailure(e)) return describedError(signInErrorMessage(profileId, message), e);
+  if (isSdkError(e)) return describedError(`Agent Intent request failed: ${message}`, e);
+  return describedError(
     `Could not reach the Agent Intent service (${message}). Check the network/VPN and re-run.`,
+    e,
   );
 }
