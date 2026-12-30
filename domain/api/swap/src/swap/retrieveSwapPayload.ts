@@ -1,4 +1,5 @@
 import { create } from "axios";
+import BigNumber from "bignumber.js";
 import type {
   SwapPayloadRequestData,
   SwapPayloadResponse,
@@ -21,7 +22,7 @@ export async function retrieveSwapPayload(
     address: data.toAccountAddress,
     refundAddress: data.fromAccountAddress,
     amountFrom: data.amount,
-    amountFromInSmallestDenomination: data.amountInAtomicUnit.toFixed(),
+    amountFromInSmallestDenomination: new BigNumber(data.amountInAtomicUnit).toFixed(),
     rateId: data.quoteId,
   };
 
