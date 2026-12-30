@@ -6,7 +6,7 @@ const rows = fs
   .trim()
   .split("\n")
   .map(line => {
-    const [pid, files, beforeGc, afterGc, gcMs, cpuMs, wallMs] = line.split(" ");
+    const [pid, files, beforeGc, afterGc, gcMs, cpuMs, wallMs, testPath] = line.split(" ");
     return {
       pid,
       files: Number(files),
@@ -15,6 +15,7 @@ const rows = fs
       gcMs: Number(gcMs),
       cpuMs: Number(cpuMs),
       wallMs: Number(wallMs),
+      testPath,
     };
   });
 
@@ -45,5 +46,15 @@ for (const bucket of [...buckets.keys()].sort((a, b) => a - b)) {
   const afterGc = list.filter(row => row.afterGc !== null).map(row => row.afterGc);
   console.log(
     `jest-heap-${label} ${bucket}+: n=${list.length} | ${afterGc.length ? median(afterGc) : "-"} | gc ${median(list.map(row => row.gcMs))}, cpu ${median(list.map(row => row.cpuMs))}, wall ${median(list.map(row => row.wallMs))} | ${Math.round((100 * sum(list, "gcMs")) / sum(list, "cpuMs"))}%`,
+  );
+}
+
+const topByCpu = [...rows].sort((a, b) => b.cpuMs - a.cpuMs).slice(0, 15);
+console.log(
+  `jest-heap-${label} top files by cpu: cpu ms, wall ms, heap before gc MB, position, path`,
+);
+for (const row of topByCpu) {
+  console.log(
+    `jest-heap-${label} top ${row.cpuMs} ${row.wallMs} ${row.beforeGc} #${row.files} ${row.testPath}`,
   );
 }

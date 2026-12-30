@@ -235,7 +235,7 @@ if (process.env.PID_LOG) {
     }
     require("fs").appendFileSync(
       process.env.PID_LOG,
-      `${process.pid} ${probe.files} ${beforeGc} ${afterGc} ${Math.round(gcMs)} ${Math.round(cpuMs)} ${Math.round(wallMs)}\n`,
+      `${process.pid} ${probe.files} ${beforeGc} ${afterGc} ${Math.round(gcMs)} ${Math.round(cpuMs)} ${Math.round(wallMs)} ${require("path").relative(process.cwd(), expect.getState().testPath)}\n`,
     );
     probe.lastGcMs = probe.gcPauseTotalMs();
     probe.lastCpu = process.cpuUsage();
