@@ -457,14 +457,15 @@ describe("onboarding OS update session", () => {
   });
 
   it.each([false, true])(
-    "should stage the ordered path before opening Device XP (onboarded=%s)",
+    "should pass the ordered path to Device XP without replacing My Ledger's path (onboarded=%s)",
     async onboarded => {
       const { scripted, store } = renderOsUpdate(onboarded);
       const last = mockOsUpdate();
       const first = mockOsUpdate({ finalFirmware: { ...last.finalFirmware, version: "1.5.0" } });
       const updates = [first, last];
-      mockCurrentPush.mockImplementationOnce(() => {
-        expect(selectOsUpdates(store.getState())).toEqual(updates);
+      const otherPath = [mockOsUpdate()];
+      act(() => {
+        store.dispatch(setOsUpdates(otherPath));
       });
       expect(mockedUseGetLatestAvailableFirmware).toHaveBeenCalledWith(
         expect.objectContaining({ isHookEnabled: false }),
@@ -473,11 +474,12 @@ describe("onboarding OS update session", () => {
         expect.objectContaining({ sessionId: scripted.sessionId }),
       );
       await act(async () => scripted.reportAvailableFirmware(updates));
+      expect(selectOsUpdates(store.getState())).toBe(otherPath);
       expect(mockCurrentPush).toHaveBeenCalledWith(ScreenName.DeviceOnboardingOsUpdate, {
         device,
-        isCurrentPath: expect.any(Function),
         onboarding: {
           sessionId: scripted.sessionId,
+          osUpdates: updates,
           phase: onboarded ? "afterSetup" : "beforeSetup",
           osVersionFrom: "1.4.0",
         },
@@ -496,7 +498,7 @@ describe("onboarding OS update session", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("should clear the path and report a single close without a decline", async () => {
+  it("should report a single close without a decline", async () => {
     const { scripted, store, send, onReconnectRequired } = renderOsUpdate();
     await act(async () => scripted.reportAvailableFirmware());
     returnFromOsUpdate("start");
@@ -510,15 +512,17 @@ describe("onboarding OS update session", () => {
     expect(onReconnectRequired).not.toHaveBeenCalled();
   });
 
-  it("should clear the staged path once when focus returns without a result", async () => {
+  it("should ignore late completion when focus returns without a result", async () => {
     const { scripted, store, send, onReconnectRequired } = renderOsUpdate();
     await act(async () => scripted.reportAvailableFirmware());
-    expect(selectOsUpdates(store.getState())).toHaveLength(1);
-
-    act(() => mockFocusCallback?.());
+    const otherPath = [mockOsUpdate()];
+    act(() => {
+      store.dispatch(setOsUpdates(otherPath));
+      mockFocusCallback?.();
+    });
     returnFromOsUpdate("completed");
 
-    expect(selectOsUpdates(store.getState())).toEqual([]);
+    expect(selectOsUpdates(store.getState())).toBe(otherPath);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith({
       type: "FIRMWARE_UPDATE_FLOW_CLOSED",
@@ -526,17 +530,6 @@ describe("onboarding OS update session", () => {
     });
     expect(mockCurrentGoBack).not.toHaveBeenCalled();
     expect(onReconnectRequired).not.toHaveBeenCalled();
-  });
-
-  it("should preserve another attempt's path when focus returns without a result", async () => {
-    const { scripted, store } = renderOsUpdate();
-    await act(async () => scripted.reportAvailableFirmware());
-    const otherPath = [mockOsUpdate()];
-    act(() => {
-      store.dispatch(setOsUpdates(otherPath));
-      mockFocusCallback?.();
-    });
-    expect(selectOsUpdates(store.getState())).toBe(otherPath);
   });
 
   it("should cancel a pending device action when the user leaves the offer", async () => {

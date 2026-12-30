@@ -1,25 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { BackHandler } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import type { SyncOnboardingStackParamList } from "~/components/RootNavigator/types/SyncOnboardingNavigator";
-import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
-import type { ScreenName } from "~/const";
 import { useLockAncestorSwipes } from "../../hooks/useLockAncestorSwipes";
 import { toDmkDevice, toOsUpdateDevice } from "../../ports/osUpdateDevice";
 import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
-
-type SyncParams = SyncOnboardingStackParamList[ScreenName.SyncOnboardingOsUpdate];
-type DeviceParams = DeviceOnboardingNavigatorParamList[ScreenName.DeviceOnboardingOsUpdate];
+import type { OnboardingOsUpdateParams } from "./types";
 
 export type OnboardingOsUpdateProps = {
-  route: { params: SyncParams | DeviceParams };
+  route: { params: OnboardingOsUpdateParams };
 };
 
 export function useOnboardingOsUpdateViewModel({ route }: OnboardingOsUpdateProps) {
-  const { device: routeDevice, onBackFromUpdate } = route.params;
-  const mode = "mode" in route.params ? route.params.mode : undefined;
-  const onboarding = "onboarding" in route.params ? route.params.onboarding : undefined;
-  const isCurrentPath = "isCurrentPath" in route.params ? route.params.isCurrentPath : undefined;
+  const { device: routeDevice, onBackFromUpdate, mode, onboarding } = route.params;
   const ports = useOsUpdatePortsAdapter();
   const device = useMemo(() => toOsUpdateDevice(toDmkDevice(routeDevice)), [routeDevice]);
 
@@ -50,5 +42,5 @@ export function useOnboardingOsUpdateViewModel({ route }: OnboardingOsUpdateProp
     if (!ports) onClose();
   }, [ports, onClose]);
 
-  return { ports, device, mode, onboarding, isCurrentPath, onClose, onCompleted, onReconnect };
+  return { ports, device, mode, onboarding, onClose, onCompleted, onReconnect };
 }

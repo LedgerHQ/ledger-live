@@ -4,7 +4,7 @@ import {
   type ConnectedDevice,
   type DeviceManagementKit,
 } from "@ledgerhq/device-management-kit";
-import { setHasBackup, setOsUpdates, type OsUpdate } from "@domain/entity-device-os-update";
+import type { OsUpdate } from "@domain/entity-device-os-update";
 import { OsUpdateFlowMode } from "../../types/OsUpdateFlowMode";
 import type { OsUpdateDevice } from "../../types/OsUpdateDevice";
 import type { OsUpdateOnboarding } from "../../types/OsUpdateOnboarding";
@@ -59,43 +59,48 @@ function setup({
 describe("useOsUpdateFlowViewModel", () => {
   describe("onboarding", () => {
     const otherDevice = { ...connectedDevice, sessionId: "other" };
+    const onboarding: OsUpdateOnboarding = {
+      sessionId: connectedDevice.sessionId,
+      phase: "afterSetup",
+      osUpdates: [osUpdate],
+    };
 
     it.each(["beforeSetup", "afterSetup"] as const)(
       "should use only the requested session during %s",
       phase => {
         const { result, ports } = setup({
-          onboarding: { sessionId: connectedDevice.sessionId, phase },
+          onboarding: { ...onboarding, phase },
+          osUpdates: [],
           sessions: [connectedDevice, otherDevice],
         });
         act(() => result.current.onConfirmStart());
 
         expect(result.current.orchestratorRun?.connectedDevice).toBe(connectedDevice);
+        expect(result.current.orchestratorRun?.osUpdates).toBe(onboarding.osUpdates);
         expect(result.current.orchestratorRun?.backupStorage).toBe(ports.backupStorage);
         expect(ports.dmk.listConnectedDevices).not.toHaveBeenCalled();
       },
     );
 
-    it("should report completion before Finish without clearing another attempt's updates", () => {
+    it("should report completion before Finish without clearing My Ledger's updates or backup", () => {
       const { result, store, onCompleted, onReconnect } = setup({
-        onboarding: { sessionId: connectedDevice.sessionId, phase: "afterSetup" },
+        onboarding,
+        osUpdates: onboarding.osUpdates,
+        hasBackup: true,
       });
       act(() => result.current.onConfirmStart());
-      const nextPath = [osUpdate];
-      act(() => {
-        store.dispatch(setOsUpdates(nextPath));
-        store.dispatch(setHasBackup(true));
-        result.current.orchestratorRun?.onCompleted();
-      });
+      act(() => result.current.orchestratorRun?.onCompleted());
 
       expect(onCompleted).toHaveBeenCalledTimes(1);
-      expect(store.getState().deviceOsUpdate.osUpdates).toBe(nextPath);
+      expect(store.getState().deviceOsUpdate.osUpdates).toBe(onboarding.osUpdates);
       expect(store.getState().deviceOsUpdate.hasBackup).toBe(true);
+      expect(result.current.orchestratorRun).not.toBeNull();
       expect(onReconnect).not.toHaveBeenCalled();
     });
 
     it("should reconnect without starting when the requested session is missing", () => {
       const { result, onReconnect } = setup({
-        onboarding: { sessionId: "missing", phase: "afterSetup" },
+        onboarding: { ...onboarding, sessionId: "missing" },
       });
 
       expect(onReconnect).toHaveBeenCalledWith(device);
@@ -106,7 +111,7 @@ describe("useOsUpdateFlowViewModel", () => {
     it("should not start another session when the device disconnects on What's new", () => {
       const sessions = [connectedDevice, otherDevice];
       const { result, onReconnect } = setup({
-        onboarding: { sessionId: connectedDevice.sessionId, phase: "beforeSetup" },
+        onboarding: { ...onboarding, phase: "beforeSetup" },
         sessions,
       });
       sessions.shift();
@@ -158,19 +163,15 @@ describe("useOsUpdateFlowViewModel", () => {
     );
   });
 
-  it.each([undefined, { sessionId: connectedDevice.sessionId, phase: "afterSetup" } as const])(
-    "should clear its own updates and backup on completion and keep the run going (onboarding=%o)",
-    onboarding => {
-      const { result, store } = setup({ hasBackup: true, onboarding });
-      act(() => result.current.onConfirmStart());
+  it("should clear My Ledger's updates and backup on completion and keep the run going", () => {
+    const { result, store } = setup({ hasBackup: true });
+    act(() => result.current.onConfirmStart());
+    act(() => result.current.orchestratorRun?.onCompleted());
 
-      act(() => result.current.orchestratorRun?.onCompleted());
-
-      expect(store.getState().deviceOsUpdate.osUpdates).toEqual([]);
-      expect(store.getState().deviceOsUpdate.hasBackup).toBe(false);
-      expect(result.current.orchestratorRun).not.toBeNull();
-    },
-  );
+    expect(store.getState().deviceOsUpdate.osUpdates).toEqual([]);
+    expect(store.getState().deviceOsUpdate.hasBackup).toBe(false);
+    expect(result.current.orchestratorRun).not.toBeNull();
+  });
 
   it("only leaves the flow when the What's new is closed", () => {
     const { result, onClose, onReconnect } = setup();

@@ -143,8 +143,9 @@ describe("OsUpdateFlow tracking", () => {
   it.each(["beforeSetup", "afterSetup"] as const)(
     "should tag lifecycle and UI events without exposing the session during %s",
     async phase => {
-      const { user, unmount } = renderFlow([osUpdate], {
+      const { user, unmount } = renderFlow([], {
         sessionId: stax.sessionId,
+        osUpdates: [osUpdate],
         phase,
         osVersionFrom: "1.3.1",
       });
@@ -182,6 +183,7 @@ describe("OsUpdateFlow tracking", () => {
       ]) {
         expect(props).toMatchObject({ origin: "onboarding", phase });
         expect(props).not.toHaveProperty("sessionId");
+        expect(props).not.toHaveProperty("osUpdates");
         expect(JSON.stringify(props)).not.toContain(stax.sessionId);
       }
       expect(mockOnReconnect).toHaveBeenCalledWith(device);

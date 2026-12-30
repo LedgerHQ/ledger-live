@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { clearOsUpdates, selectOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
+import type { OsUpdate } from "@domain/entity-device-os-update";
+import { useResolveOsUpdatesForSession } from "@features/platform-device-os-update";
+import { DEFAULT_UNLOCK_TIMEOUT_MS } from "@ledgerhq/device-management-kit";
+import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import {
   isFirmwareUpdateDelegated,
   useFirmwareUpdateHandover,
@@ -13,10 +16,8 @@ import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/h
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, ScreenName } from "~/const";
-import { useDispatch, useStore } from "~/context/hooks";
 import type { DeviceOnboardingNavigatorParamList } from "../navigation/types";
 import { useOnboardingOsUpdateEnabled } from "./DeviceOnboardingProvider";
-import { useOnboardingOsUpdatePath, type UpdatePath } from "./useOnboardingOsUpdatePath";
 
 type UseFirmwareUpdateHandoverInput = {
   device: Device | null;
@@ -41,6 +42,17 @@ type FirmwareAvailable = ReturnType<typeof useGetLatestAvailableFirmware>["state
 type MobileFirmwareUpdate = Required<
   Pick<FirmwareAvailable, "deviceInfo" | "firmwareUpdateContext">
 >;
+
+type UpdatePath = { sessionId: string; osUpdates: OsUpdate[] };
+
+function toUpdatePath(
+  sessionId: string | null,
+  osUpdates: OsUpdate[] | null,
+): LatestFirmware<UpdatePath> {
+  if (osUpdates === null) return { status: "pending" };
+  if (!sessionId || !osUpdates.length) return { status: "unavailable" };
+  return { status: "available", update: { sessionId, osUpdates } };
+}
 
 function toLatestFirmware(
   status: FirmwareAvailable["status"],
@@ -67,14 +79,16 @@ export function useFirmwareUpdateHandoverAdapter({
 }: UseFirmwareUpdateHandoverInput) {
   const navigation = useNavigation<OnboardingNavigation>();
   const delegated = isFirmwareUpdateDelegated(machineState);
-  const returnRef = useRef<(() => void) | null>(null);
-  const dispatch = useDispatch();
-  const store = useStore();
+  const returnRef = useRef<FirmwareUpdateFlowHandlers | null>(null);
   const osUpdateEnabled = useOnboardingOsUpdateEnabled();
-  const { path, unlockRequired } = useOnboardingOsUpdatePath(
-    osUpdateEnabled && delegated,
-    currentSessionId === offerSessionId ? currentSessionId : null,
-  );
+  const dmk = useDeviceManagementKit();
+  const sessionId = currentSessionId === offerSessionId ? currentSessionId : null;
+  const { osUpdates, unlockRequired } = useResolveOsUpdatesForSession({
+    enabled: osUpdateEnabled && delegated,
+    dmk,
+    sessionId,
+    unlockTimeout: DEFAULT_UNLOCK_TIMEOUT_MS,
+  });
 
   const { state } = useGetLatestAvailableFirmware({
     deviceId: device?.deviceId ?? "",
@@ -83,44 +97,35 @@ export function useFirmwareUpdateHandoverAdapter({
   });
   const { deviceInfo, firmwareUpdateContext, status } = state;
   const latestFirmware = useMemo(
-    () => toLatestFirmware(status, deviceInfo, firmwareUpdateContext),
-    [deviceInfo, firmwareUpdateContext, status],
+    () =>
+      osUpdateEnabled
+        ? toUpdatePath(sessionId, osUpdates)
+        : toLatestFirmware(status, deviceInfo, firmwareUpdateContext),
+    [osUpdateEnabled, sessionId, osUpdates, deviceInfo, firmwareUpdateContext, status],
   );
 
   const openFirmwareUpdate = useCallback(
     (update: MobileFirmwareUpdate | UpdatePath, handlers: FirmwareUpdateFlowHandlers) => {
       if (!device) return;
+      returnRef.current = handlers;
       if ("osUpdates" in update) {
-        dispatch(setOsUpdates(update.osUpdates));
-        const isCurrentPath = () => selectOsUpdates(store.getState()) === update.osUpdates;
-        const clearPath = () => {
-          if (isCurrentPath()) dispatch(clearOsUpdates());
-        };
-        const onRefocus = () => {
-          clearPath();
-          handlers.onRefocus();
-        };
-        returnRef.current = onRefocus;
         navigation.push(ScreenName.DeviceOnboardingOsUpdate, {
           device,
-          isCurrentPath,
           onboarding: {
-            sessionId: update.sessionId,
+            ...update,
             phase: isDeviceOnboarded ? "afterSetup" : "beforeSetup",
             osVersionFrom,
           },
           onBackFromUpdate: step => {
-            if (returnRef.current !== onRefocus) return;
+            if (returnRef.current !== handlers) return;
             returnRef.current = null;
-            handlers.onLeaveUpdateFlow({ updated: step === "completed" }, () => {
-              clearPath();
-              navigation.goBack();
-            });
+            handlers.onLeaveUpdateFlow({ updated: step === "completed" }, () =>
+              navigation.goBack(),
+            );
           },
         });
         return;
       }
-      returnRef.current = handlers.onRefocus;
       const parent = navigation.getParent<BaseNavigation | undefined>(BASE_NAVIGATOR_ID);
       const params = {
         device,
@@ -136,14 +141,14 @@ export function useFirmwareUpdateHandoverAdapter({
       if (parent) parent.push(ScreenName.FirmwareUpdate, params);
       else navigation.push(ScreenName.FirmwareUpdate, params);
     },
-    [device, dispatch, isDeviceOnboarded, navigation, osVersionFrom, store],
+    [device, isDeviceOnboarded, navigation, osVersionFrom],
   );
 
   useFocusEffect(
     useCallback(() => {
-      const onRefocus = returnRef.current;
+      const handlers = returnRef.current;
       returnRef.current = null;
-      onRefocus?.();
+      handlers?.onRefocus();
     }, []),
   );
 
@@ -151,7 +156,7 @@ export function useFirmwareUpdateHandoverAdapter({
     machineState,
     currentSessionId,
     hasDevice: device !== null,
-    latestFirmware: osUpdateEnabled ? path : latestFirmware,
+    latestFirmware,
     openFirmwareUpdate,
     send,
     onReconnectRequired,

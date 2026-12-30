@@ -13,7 +13,6 @@ export type OsUpdateFlowProps = Readonly<{
   device: OsUpdateDevice;
   mode?: OsUpdateFlowMode;
   onboarding?: OsUpdateOnboarding;
-  isCurrentPath?: () => boolean;
   onCompleted?: () => void;
   /** Leaves the flow from its What's new screen, before it starts. */
   onClose: () => void;
@@ -37,7 +36,6 @@ export function useOsUpdateFlowViewModel({
   device,
   mode,
   onboarding,
-  isCurrentPath,
   onCompleted: notifyCompleted,
   onClose,
   onReconnect,
@@ -52,7 +50,7 @@ export function useOsUpdateFlowViewModel({
 
   const store = useStore<Parameters<typeof selectOsUpdates>[0]>();
   const [osUpdates] = useState(() =>
-    hasNoResolvedUpdate || isCurrentPath?.() === false ? [] : selectOsUpdates(store.getState()),
+    hasNoResolvedUpdate ? [] : (onboarding?.osUpdates ?? selectOsUpdates(store.getState())),
   );
   const sessionId = onboarding?.sessionId;
   const connectedDevice = useMemo(
@@ -80,12 +78,12 @@ export function useOsUpdateFlowViewModel({
   }, [canRun, reconnectToMyLedger]);
 
   const onCompleted = useCallback(() => {
-    if (!onboarding || selectOsUpdates(store.getState()) === osUpdates) {
+    if (!onboarding) {
       dispatch(setHasBackup(false));
       dispatch(clearOsUpdates());
     }
     notifyCompleted?.();
-  }, [dispatch, onboarding, store, osUpdates, notifyCompleted]);
+  }, [dispatch, onboarding, notifyCompleted]);
 
   const onConfirmStart = useCallback(() => {
     if (sessionId !== undefined && !getOnboardingSession(dmk, sessionId)) {

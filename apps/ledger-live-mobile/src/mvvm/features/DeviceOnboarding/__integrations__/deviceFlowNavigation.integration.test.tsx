@@ -4,7 +4,7 @@ import { Pressable, Text } from "react-native";
 import { useNavigation, type NavigationProp, type ParamListBase } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { DeviceModelId, type DeviceManagementKit } from "@ledgerhq/device-management-kit";
-import { clearOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
+import { setOsUpdates } from "@domain/entity-device-os-update";
 import { mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
 import { OnboardingStep } from "@features/platform-device-onboarding";
 import {
@@ -536,7 +536,9 @@ describe("device onboarding flow navigation", () => {
       onRootGestureOption,
     });
     await startUnseededChecks(user, device);
+    const otherPath = [mockOsUpdate({ shouldFlashMcu: true })];
     act(() => {
+      store.dispatch(setOsUpdates(otherPath));
       store.dispatch(setOverride({ key: "deviceOnboardingOsUpdate", value: { enabled: false } }));
     });
     await waitFor(() => act(() => device.reportAvailableFirmware()));
@@ -549,43 +551,18 @@ describe("device onboarding flow navigation", () => {
     await waitFor(() => act(() => device.passGenuineCheck()));
     await waitFor(() => act(() => device.reportAvailableFirmware()));
     expect(await screen.findByTestId(updateOfferTestIds.offerUpdate)).toBeVisible();
-    expect(store.getState().deviceOsUpdate.osUpdates).toEqual([]);
+    expect(store.getState().deviceOsUpdate.osUpdates).toBe(otherPath);
     expect(onRootGestureOption).toHaveBeenLastCalledWith(false);
   });
 
-  it("should not open another device's path if Redux changes before the updater mounts", async () => {
-    const { user, store } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
-    await startUnseededChecks(user, device);
-    await waitFor(() => act(() => device.reportAvailableFirmware()));
-    await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
-    const otherPath = [mockOsUpdate()];
-    const unsubscribe = store.subscribe(() => {
-      if (!store.getState().deviceOsUpdate.osUpdates.length) return;
-      unsubscribe();
-      store.dispatch(setOsUpdates(otherPath));
-    });
-    await act(async () => device.reportAvailableFirmware());
-
-    expect(store.getState().deviceOsUpdate.osUpdates).toBe(otherPath);
-    expect(screen.queryByTestId("os-update-whats-new-screen")).toBeNull();
-    answerWelcome(device);
-    device.acceptToggle();
-    await waitFor(() => act(() => device.passGenuineCheck()));
-    await waitFor(() => act(() => device.reportAvailableFirmware()));
-    expect(await screen.findByTestId(updateOfferTestIds.offerUpdate)).toBeVisible();
-  });
-
-  it("should return to the offer if Redux is cleared before Device XP can start", async () => {
-    const { user, store } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
+  it("should return to the offer if the Ledger disconnects before Device XP can start", async () => {
+    const { user } = renderApp({ firstLaunch: true, osUpdateEnabled: true });
     await startUnseededChecks(user, device);
     await waitFor(() => act(() => device.reportAvailableFirmware()));
     await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
     await act(async () => device.reportAvailableFirmware());
     const start = await screen.findByTestId("os-update-whats-new-start-button");
 
-    act(() => {
-      store.dispatch(clearOsUpdates());
-    });
     jest.spyOn(device.dmk, "getConnectedDevice").mockImplementationOnce(() => {
       throw new Error("Session disconnected");
     });
@@ -641,6 +618,10 @@ describe("device onboarding flow navigation", () => {
           ? await screen.findByText(updateNow())
           : await screen.findByTestId(updateOfferTestIds.offerUpdate),
       );
+      const otherPath = [mockOsUpdate({ shouldFlashMcu: true })];
+      act(() => {
+        store.dispatch(setOsUpdates(otherPath));
+      });
       await act(async () => device.reportAvailableFirmware());
       const run = jest.spyOn(OsUpdatesOrchestratorUseCase.prototype, "execute").mockReturnValue({
         start: jest.fn(),
@@ -671,6 +652,7 @@ describe("device onboarding flow navigation", () => {
         expect(run).toHaveBeenCalledWith(
           expect.objectContaining({
             connectedDevice: expect.objectContaining({ sessionId: device.sessionId }),
+            osUpdates: [mockOsUpdate()],
           }),
         );
       } finally {
@@ -680,12 +662,8 @@ describe("device onboarding flow navigation", () => {
       const actions = jest.mocked(device.dmk.executeDeviceAction).mockClear();
       device.setSession("rebooted");
       jest.mocked(trackPage).mockClear();
-      const nextPath = [mockOsUpdate()];
-      act(() => {
-        store.dispatch(setOsUpdates(nextPath));
-      });
       await user.press(await screen.findByText(i18n.t("osUpdates.actions.finish")));
-      expect(store.getState().deviceOsUpdate.osUpdates).toBe(nextPath);
+      expect(store.getState().deviceOsUpdate.osUpdates).toBe(otherPath);
       expect(onRootGestureOption).toHaveBeenLastCalledWith(false);
       act(() => device.show());
       device.answerState({
