@@ -1,0 +1,34 @@
+// Unit tests and coverage for the native modules of shared/ packages: see docs/native-unit-tests.md
+
+def sharedPackagesDir = file("../../../shared").canonicalFile.toPath()
+
+def nativeTestDependencies = [
+    "junit:junit:4.13.2",
+    "io.mockk:mockk:1.14.13",
+    "com.google.truth:truth:1.4.5",
+]
+
+subprojects { module ->
+    if (!module.projectDir.canonicalFile.toPath().startsWith(sharedPackagesDir)) return
+
+    module.plugins.withId("com.android.library") {
+        module.android {
+            buildTypes {
+                debug {
+                    enableUnitTestCoverage true
+                }
+            }
+            testOptions {
+                unitTests.all {
+                    testLogging {
+                        events "failed"
+                        exceptionFormat "full"
+                    }
+                }
+            }
+        }
+        module.dependencies {
+            nativeTestDependencies.each { testImplementation it }
+        }
+    }
+}
