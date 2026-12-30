@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { delay, http, HttpResponse } from "msw";
 import { evmDefaults } from "@ledgerhq/coin-evm/config";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -7,6 +7,7 @@ import { server } from "tests/server";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import CurrencyRegionRestrictedDialog from "LLD/features/CurrencyRegionRestrictedDialog";
 import ModularDrawerAddAccountFlowManager from "../ModularDrawerAddAccountFlowManager";
 
@@ -71,7 +72,11 @@ function setup(currency = adi, onExecutor = false) {
 
 describe("add account region gate", () => {
   beforeEach(async () => {
-    await importLLDCoinFamily("evm");
+    await Promise.all([
+      importLLDCoinFamily("evm"),
+      hasCurrencyRegionCheck(adi),
+      hasCurrencyRegionCheck(ethereum),
+    ]);
     adiRequests = [];
     jest.mocked(setDrawer).mockReset();
   });
@@ -177,6 +182,23 @@ describe("add account region gate", () => {
     setup(ethereum);
 
     expect(screen.getByTestId("connect-your-device")).toBeVisible();
+    expect(screen.queryByTestId("add-account-region-check")).not.toBeInTheDocument();
+    expect(adiRequests).toEqual([]);
+  });
+
+  it("waits for the currency's bridge on its first add account, then mounts the flow", async () => {
+    mockAdi(status(403), rpcAnswers);
+
+    // The drawer's Suspense boundary holds the manager while it waits.
+    render(
+      <Suspense fallback={<div data-testid="drawer-loading" />}>
+        <ModularDrawerAddAccountFlowManager currency={getCryptoCurrencyById("polygon")} />
+      </Suspense>,
+      { initialState: { settings: AFTER_ONBOARDING_STATE } },
+    );
+
+    expect(screen.getByTestId("drawer-loading")).toBeInTheDocument();
+    expect(await screen.findByTestId("connect-your-device")).toBeVisible();
     expect(screen.queryByTestId("add-account-region-check")).not.toBeInTheDocument();
     expect(adiRequests).toEqual([]);
   });

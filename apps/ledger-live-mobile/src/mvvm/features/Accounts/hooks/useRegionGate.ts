@@ -32,13 +32,8 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
   const store = useStore();
   const pending = useRef<Attempt | null>(null);
 
-  return useCallback(
-    (params: Params) => {
-      const currency = toCryptoCurrency(params.currency);
-      if (!hasCurrencyRegionCheck(currency)) {
-        open(params);
-        return;
-      }
+  const check = useCallback(
+    (params: Params, currency: CryptoCurrency) => {
       const isDismissed = ({ loaderShown }: Attempt) =>
         loaderShown && !store.getState().currencyRegionRestrictedDrawer.isOpen;
       if (pending.current && !isDismissed(pending.current)) return;
@@ -75,5 +70,15 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
         });
     },
     [open, dispatch, store],
+  );
+
+  return useCallback(
+    (params: Params) => {
+      const currency = toCryptoCurrency(params.currency);
+      hasCurrencyRegionCheck(currency).then(hasCheck =>
+        hasCheck ? check(params, currency) : open(params),
+      );
+    },
+    [check, open],
   );
 }

@@ -1,16 +1,23 @@
 import type { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { CurrencyRegionRestrictedError } from "../../errors";
-import { getCurrencyRegionReadiness } from "../../families/evm/bridge/api";
+import { getBridgeApi } from "./bridge";
 import {
   assertCurrencyNotRegionRestricted,
   hasCurrencyRegionCheck,
   isRegionRestrictedFailure,
 } from "./regionRestriction";
 
-jest.mock("../../families/evm/bridge/api", () => ({
-  getCurrencyRegionReadiness: jest.fn(),
+jest.mock("./bridge", () => ({
+  getBridgeApi: jest.fn(),
 }));
+
+const withRegionProbe = (probe: jest.Mock) =>
+  jest
+    .mocked(getBridgeApi)
+    .mockImplementation(async currency =>
+      currency.id === "adi" ? { getCurrencyRegionReadiness: probe } : {},
+    );
 
 const config = (values: Partial<CurrencyConfig>) => values as CurrencyConfig;
 
@@ -45,9 +52,7 @@ describe("assertCurrencyNotRegionRestricted", () => {
 
   beforeEach(() => {
     probe.mockReset();
-    jest
-      .mocked(getCurrencyRegionReadiness)
-      .mockImplementation(id => (id === "adi" ? probe : undefined));
+    withRegionProbe(probe);
   });
 
   it("rejects with the region error carrying the currency name when the probe says geoRestricted", async () => {
@@ -82,18 +87,48 @@ describe("assertCurrencyNotRegionRestricted", () => {
     await expect(assertCurrencyNotRegionRestricted(ethereum)).resolves.toBeUndefined();
     expect(probe).not.toHaveBeenCalled();
   });
+
+  it("resolves when the family's bridge fails to load", async () => {
+    jest.mocked(getBridgeApi).mockRejectedValue(new Error("chunk failed to load"));
+
+    await expect(assertCurrencyNotRegionRestricted(adi)).resolves.toBeUndefined();
+  });
 });
 
 describe("hasCurrencyRegionCheck", () => {
   beforeEach(() => {
-    jest
-      .mocked(getCurrencyRegionReadiness)
-      .mockImplementation(id => (id === "adi" ? jest.fn() : undefined));
+    withRegionProbe(jest.fn());
   });
 
-  it("is true for a currency with a region probe only", () => {
-    expect(hasCurrencyRegionCheck(getCryptoCurrencyById("adi"))).toBe(true);
-    expect(hasCurrencyRegionCheck(getCryptoCurrencyById("ethereum"))).toBe(false);
-    expect(hasCurrencyRegionCheck(getCryptoCurrencyById("sei_evm"))).toBe(false);
+  it("is true for a currency with a region probe only", async () => {
+    await expect(hasCurrencyRegionCheck(getCryptoCurrencyById("adi"))).resolves.toBe(true);
+    await expect(hasCurrencyRegionCheck(getCryptoCurrencyById("ethereum"))).resolves.toBe(false);
+    await expect(hasCurrencyRegionCheck(getCryptoCurrencyById("sei_evm"))).resolves.toBe(false);
+  });
+
+  it("returns the same promise for a currency on every call", () => {
+    const polygon = getCryptoCurrencyById("polygon");
+
+    expect(hasCurrencyRegionCheck(polygon)).toBe(hasCurrencyRegionCheck(polygon));
+  });
+
+  it("marks the settled promise so React's use() reads it without suspending", async () => {
+    const check = hasCurrencyRegionCheck(getCryptoCurrencyById("adi"));
+    await check;
+
+    expect(check).toMatchObject({ status: "fulfilled", value: true });
+  });
+
+  it("counts a bridge that fails to load as no check, and keeps that answer", async () => {
+    const bsc = getCryptoCurrencyById("bsc");
+    jest
+      .mocked(getBridgeApi)
+      .mockClear()
+      .mockRejectedValueOnce(new Error("chunk failed to load"))
+      .mockResolvedValueOnce({ getCurrencyRegionReadiness: jest.fn() });
+
+    await expect(hasCurrencyRegionCheck(bsc)).resolves.toBe(false);
+    await expect(hasCurrencyRegionCheck(bsc)).resolves.toBe(false);
+    expect(getBridgeApi).toHaveBeenCalledTimes(1);
   });
 });

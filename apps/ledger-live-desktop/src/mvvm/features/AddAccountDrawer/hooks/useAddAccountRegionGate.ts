@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import {
   assertCurrencyNotRegionRestricted,
@@ -15,7 +15,7 @@ type SettledGate = { currencyId: string; status: "allowed" | "restricted" };
 
 export function useAddAccountRegionGate(currency: CryptoCurrency): AddAccountRegionGateStatus {
   const dispatch = useDispatch();
-  const needsCheck = hasCurrencyRegionCheck(currency);
+  const needsCheck = use(hasCurrencyRegionCheck(currency));
   const [settled, setSettled] = useState<SettledGate>();
 
   useEffect(() => {

@@ -291,6 +291,11 @@ export type BridgeApi = {
    */
   getAccountReadiness?: (currency: CryptoCurrency, address: string) => Promise<AccountReadiness>;
   /**
+   * Readiness that is the same for every address of the currency, such as a region restriction, so
+   * it can be read before any account exists. Omit for chains with no such check.
+   */
+  getCurrencyRegionReadiness?: (currency: CryptoCurrency) => Promise<AccountReadiness>;
+  /**
    * When true and `getAccountReadiness` resolves `{ ready: false, reason: "geoRestricted" }`, the
    * sync of an account that has stored data skips the balance and history reads and keeps that
    * stored data. Any other outcome (ready, rejection, other reason) leaves the sync unchanged.

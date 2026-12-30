@@ -14,6 +14,7 @@ import type { LLDCoinFamily } from "~/renderer/families/types";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import { ARB_ACCOUNT } from "../../__mocks__/accounts.mock";
 import { arbitrumCurrency } from "../../__mocks__/useSelectAssetFlow.mock";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { mockDomMeasurements } from "../../__tests__/shared";
 import ModularDrawerAddAccountFlowManager from "../ModularDrawerAddAccountFlowManager";
 
@@ -109,7 +110,12 @@ function selected() {
 }
 
 describe("a family's Add Account slot on the Device Intent executor", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await Promise.all(
+      [arbitrumCurrency, ...["concordium", "canton_network"].map(getCryptoCurrencyById)].map(
+        hasCurrencyRegionCheck,
+      ),
+    );
     mockDomMeasurements();
     mockFlow.mockReset();
     mockFamily.current = {};

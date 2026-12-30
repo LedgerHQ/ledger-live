@@ -602,5 +602,11 @@ describe("evm bridge", () => {
       expect(getCurrencyRegionReadiness(seiEvm.id)).toBeUndefined();
       expect(getCurrencyRegionReadiness(ethereum.id)).toBeUndefined();
     });
+
+    it("exposes the region probe on the bridge for adi only", () => {
+      expect(evmBridge(adi).getCurrencyRegionReadiness).toBe(probeExplorerReadiness);
+      expect(evmBridge(seiEvm)).not.toHaveProperty("getCurrencyRegionReadiness");
+      expect(evmBridge(ethereum)).not.toHaveProperty("getCurrencyRegionReadiness");
+    });
   });
 });

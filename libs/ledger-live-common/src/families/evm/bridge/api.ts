@@ -274,6 +274,7 @@ function collectsFeeInContract(currency: CryptoCurrency): boolean {
 }
 
 export default function evmBridge(currency: CryptoCurrency): BridgeApi {
+  const currencyRegionReadiness = getCurrencyRegionReadiness(currency.id);
   return {
     getTokenFromAsset: async (asset: AssetInfo) => getTokenFromAsset(currency, asset),
     getAssetFromToken: (token: TokenCurrency, owner: string) =>
@@ -295,6 +296,7 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
     // Sei (activation) and ADI (region) have a readiness; elsewhere it stays undefined (= ready).
     ...(getAccountReadinessFn(currency.id) ? { getAccountReadiness } : {}),
     ...(skipsReadsWhenRestrictedByChainId(currency.id) ? { skipsReadsWhenRestricted: true } : {}),
+    ...(currencyRegionReadiness ? { getCurrencyRegionReadiness: currencyRegionReadiness } : {}),
     // Config comes from `getCurrencyConfiguration` (the live-common config source), available at
     // bridge-assembly time. Only expose refreshOperations
     // for explorer-less chains (e.g. core) — explorer-backed chains rely on the explorer's results.
