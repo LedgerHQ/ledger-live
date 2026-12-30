@@ -1,4 +1,4 @@
-import { by, expect as detoxExpect, web } from "detox";
+import { by, expect as detoxExpect, log, web } from "detox";
 import type { WebElement, WebMatcher } from "detox/detox";
 import { retryUntilTimeout } from "@e2e/utils/retry";
 import { INTERVAL, TIMEOUT } from "@e2e/utils/timeouts";
@@ -127,6 +127,9 @@ export class WebHandle implements ElementHandle {
         return;
       } catch (error) {
         if (attempt === TAP_MAX_ATTEMPTS || !isDetachedElementError(error)) throw error;
+        log.warn(
+          `[web-tap] ${this.description} was detached before the click, retrying (attempt ${attempt} of ${TAP_MAX_ATTEMPTS} failed)`,
+        );
       }
     }
   }
