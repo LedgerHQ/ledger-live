@@ -1,14 +1,7 @@
 import cashaddr from "cashaddrjs";
 import { Currency, isValidAddress } from "@ledgerhq/wallet-btc/index";
 import { RecipientRequired, InvalidAddress } from "@ledgerhq/ledger-wallet-framework/errors";
-import type {
-  BitcoinOutput,
-  BitcoinResources,
-  Transaction,
-  NetworkInfo,
-  UtxoStrategy,
-  BtcOperation,
-} from "./types";
+import type { BitcoinResources, Transaction, NetworkInfo, BtcOperation } from "./types";
 import { $Shape } from "utility-types";
 import type { TX, Input as WalletInput, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
 import BigNumber from "bignumber.js";
@@ -55,37 +48,7 @@ export const isValidRecipient = async (params: {
   }
   return Promise.resolve(null);
 };
-type UTXOStatus =
-  | {
-      excluded: true;
-      reason: "pickPendingUtxo" | "userExclusion";
-    }
-  | { excluded: false; reason?: undefined };
-
-/** Transactions spend only confirmed outputs and the account's own unconfirmed change. */
-export const isUnconfirmedReceivedUtxo = (utxo: BitcoinOutput): boolean =>
-  !utxo.blockHeight && !utxo.isChange;
-
-export const getUTXOStatus = (utxo: BitcoinOutput, utxoStrategy: UtxoStrategy): UTXOStatus => {
-  if (isUnconfirmedReceivedUtxo(utxo)) {
-    return {
-      excluded: true,
-      reason: "pickPendingUtxo",
-    };
-  }
-  if (
-    utxoStrategy.excludeUTXOs.some(u => u.hash === utxo.hash && u.outputIndex === utxo.outputIndex)
-  ) {
-    return {
-      excluded: true,
-      reason: "userExclusion",
-    };
-  }
-
-  return {
-    excluded: false,
-  };
-};
+export { getUTXOStatus, isUnconfirmedReceivedUtxo } from "./utxoStatus";
 
 const bchExplicit = (str: string): string => {
   const explicit = str.includes(":") ? str : "bitcoincash:" + str;
