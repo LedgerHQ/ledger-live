@@ -1,14 +1,10 @@
-import { createRequire } from "node:module";
-import path from "node:path";
+import { fetchCurrencyAll } from "@domain/api-swap";
+import { getNetworkState, setNetworkState } from "@ledgerhq/live-network";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { fetchCurrencyAll } from "./fetchCurrencyAll";
 
 const baseUrl = "https://swap.test/v5";
 const clientVersion = "lld/test-header";
-const liveCommonRequire = createRequire(
-  path.resolve(__dirname, "../../../../../libs/ledger-live-common/package.json"),
-);
 
 const receivedHeaders = jest.fn<void, [string | null]>();
 const server = setupServer(
@@ -18,13 +14,17 @@ const server = setupServer(
   }),
 );
 
-describe("X-Ledger-Client-Version header", () => {
+describe("X-Ledger-Client-Version header of the api-swap requests", () => {
+  const { ledgerClientVersion } = getNetworkState();
+
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-  afterAll(() => server.close());
+  afterAll(() => {
+    setNetworkState({ ledgerClientVersion });
+    server.close();
+  });
 
   it("should reach a swap request when the app client sets the version", async () => {
-    const appNetwork = liveCommonRequire("@ledgerhq/live-network");
-    appNetwork.setNetworkState({ ledgerClientVersion: clientVersion });
+    setNetworkState({ ledgerClientVersion: clientVersion });
 
     await fetchCurrencyAll({ baseUrl }, { providers: ["oneinch"] });
 
