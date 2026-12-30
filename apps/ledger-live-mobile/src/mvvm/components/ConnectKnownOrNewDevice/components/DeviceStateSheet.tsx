@@ -70,6 +70,7 @@ function WaitingHint({ onAddNewDevice }: Readonly<{ onAddNewDevice?: () => void 
           disabled={!onPress}
           onPress={onPress}
           lx={{ flexShrink: 1 }}
+          testID="connect-known-or-new-device-state-sheet-add-device"
         >
           {t("connectKnownOrNewDevice.addDevice")}
         </Button>

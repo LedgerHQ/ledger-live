@@ -173,13 +173,14 @@ export function runKnownDeviceNotAroundTest(options: DeviceListTestOptions) {
     const setup = setupDeviceList({ deviceInSession: false, deviceKnown: true });
     tagDeviceListScenario(options);
 
-    it("Waits for the known device when tapped and opens My Ledger once it is on", async () => {
+    it("Waits for the tapped device, hints at adding one and opens My Ledger once it is on", async () => {
       await openMyWalletDeviceList();
       await app.myWallet.deviceList.expectDeviceStatus({
         deviceKey: setup.deviceKey(),
         statusLabel: STATUS_LABELS.unavailable,
       });
       await app.myWallet.deviceList.waitForDevice(setup.deviceKey());
+      await app.myWallet.deviceList.stateDrawer.expectAddDeviceHint();
       await setup.turnOnDevice();
       await app.manager.expectDeviceInfoVisible();
     });
