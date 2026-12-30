@@ -60,8 +60,7 @@ describe("fetchCurrencyFrom", () => {
   it("should return the mock data without a request when useMocks is set", async () => {
     const result = await fetchCurrencyFrom({ baseUrl, useMocks: true }, { providers });
 
-    expect(result.length).toBeGreaterThan(0);
-    expect(result).not.toContain("from-btc");
+    expect(result).toContain("ethereum/erc20/bitdegree_token");
     expect(endpoints.currenciesFrom).not.toHaveBeenCalled();
   });
 

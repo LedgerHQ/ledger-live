@@ -76,7 +76,10 @@ evaluated as a *value* import. So:
 > `State` — type it on the service api. `WithCryptoAssetsApi` in `currency-token/src/persistence.ts` is
 > the worked example.
 
-Every backend goes through `@shared/api-services`, and any new one must.
+Every backend goes through `@shared/api-services`, and any new one must. The one exception is the swap
+backend: Trading owns its base, `swapApi`, in `@domain/api-swap` (`src/base/`). Until the consumers move
+to that base, the apps still register `swapService` from `@shared/api-services`: see the
+[`@domain/api-swap` README](./swap/README.md#swap-base-copy).
 
 ## Scope
 
@@ -101,7 +104,7 @@ Every backend goes through `@shared/api-services`, and any new one must.
 ## File Structure
 
 ```
-api.ts          # enhanceEndpoints + injectEndpoints on a service api, never createApi (required)
+api.ts          # enhanceEndpoints + injectEndpoints on a service api, never createApi except the swap base (required)
 api.test.ts     # Endpoint/integration tests (required; MSW recommended if that's the project standard)
 index.ts        # Barrel exports (required)
 ```
