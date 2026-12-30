@@ -6,11 +6,13 @@ import {
   AgentDeviceStepsMissingError,
   AgentDeviceStepExpiredError,
   AgentDeviceStepsRunningError,
+  AgentDescriptionUnsupportedError,
   AgentEnrollmentClosedError,
   AgentEnrollmentCommittedError,
   AgentEnrollmentInProgressError,
   AgentEnrollmentRejectedError,
   AgentEnvironmentMismatchError,
+  AgentNameUnsupportedError,
   AgentRecoveryTrustchainMismatchError,
   AgentRelayError,
   AgentRequestExpiredError,
@@ -26,9 +28,18 @@ import {
   type PossibleCommitStorePort,
 } from "../ports/agents";
 import type { IdentityStorePort } from "../ports/identityStore";
-import { isAgentRecoveryRequest, type AgentLinkRequest } from "./agentLink";
+import {
+  agentNameProblem,
+  isAgentRecoveryRequest,
+  isStorableAgentDescription,
+  type AgentLinkRequest,
+} from "./agentLink";
 import type { AgentAccessStatus } from "./agentRemoval";
-import { assertLedgerSyncContext, grantApp16Access } from "../internals/app16AgentAccess";
+import {
+  assertLedgerSyncContext,
+  grantApp16Access,
+  type App16Grant,
+} from "../internals/app16AgentAccess";
 import { addAgentToApp18, assertAgentAccessCurrent } from "../internals/app18AgentAccess";
 import type {
   AgentRelayWebSocketFactory,
@@ -57,11 +68,21 @@ export type AgentDeviceStepsInput = {
   readonly ledgerSync?: LedgerSyncContext;
   /** Whether the agent already holds account access, as the agents list knows it; a recovery ignores it. */
   readonly app16: AgentAccessStatus;
+  /** The name the user confirmed (the link's when absent): see the README. */
+  readonly name?: string;
+};
+
+/** What the user changed before approving; `saveProfile` keeps the link's values otherwise. */
+export type AgentProfileOptions = {
+  readonly iconRef?: string;
+  readonly description?: string;
 };
 
 export type AgentDeviceStepsResult = {
   readonly app18: App18AgentAccess;
   readonly accountAccess?: App16AccountAccess;
+  /** The member name these steps used, which an earlier write may have fixed. */
+  readonly name: string;
 };
 
 export type AgentEnrollment = {
@@ -72,7 +93,12 @@ export type AgentEnrollment = {
     session: AgentDeviceSession,
     input: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult>;
-  saveProfile(options?: { readonly iconRef?: string }): Promise<void>;
+  /**
+   * Once a run settled, also a failed one, the name a device step of this enrollment may have
+   * written, which later runs keep. A new enrollment of the same link starts without it.
+   */
+  fixedName(): string | undefined;
+  saveProfile(options?: AgentProfileOptions): Promise<void>;
   deliver(): Promise<void>;
   /** The agent's accesses as the agents list knows them: a rejection needs both missing. */
   reject(status: {
@@ -151,6 +177,9 @@ function startAgentEnrollment(
   // What this instance knows may have committed, in case the store dropped or never kept a record.
   let deviceWriteMayHaveCommitted = false;
   let grantMayHaveCommittedHere = false;
+  // Apart from the grant itself: an agent Ledger Sync already held keeps its member name there.
+  let grantMayHaveWrittenName = false;
+  const nameMayBeWritten = () => deviceWriteMayHaveCommitted || grantMayHaveWrittenName;
   // The agents list's status at the last device steps: delivering without access needs `missing`.
   let knownAccountAccess: AgentAccessStatus | undefined;
   let running: Promise<AgentDeviceStepsResult> | undefined;
@@ -286,7 +315,7 @@ function startAgentEnrollment(
     const attempt = newAttempt(rootId, true);
     await attempt.open();
     const device = watchDevice(session, attempt.assertWritable);
-    let granted: App16AccountAccess;
+    let granted: App16Grant;
     try {
       // Again after the store calls, as App-18 checks right before its device write.
       attempt.assertWritable();
@@ -301,13 +330,15 @@ function startAgentEnrollment(
         await attempt.forget();
       } else {
         grantMayHaveCommittedHere = true;
+        grantMayHaveWrittenName = true;
         await attempt.settle();
       }
       throw error;
     }
     grantMayHaveCommittedHere = true;
+    if (granted.holdsName) grantMayHaveWrittenName = true;
     await attempt.settle();
-    return granted;
+    return granted.access;
   };
 
   // For a recovery too: the agent must not be told "rejected" while it holds any access.
@@ -321,10 +352,15 @@ function startAgentEnrollment(
 
   const run = async (
     session: AgentDeviceSession,
-    { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
+    { identity, environment, ledgerSync, app16, name }: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult> => {
     // The agent checks the environment of the access it gets against the one it signed.
     if (environment !== request.channel.environment) throw new AgentEnvironmentMismatchError();
+    const confirmedName = name ?? request.name;
+    const problem = agentNameProblem(confirmedName);
+    if (problem !== undefined) throw new AgentNameUnsupportedError(problem);
+    // A reused App-18 stream wrote nothing, so only a possible write fixes the name.
+    if (!nameMayBeWritten()) agent.name = confirmedName;
     knownAccountAccess = app16;
     const rootId = app18?.trustchainId ?? identity.trustchain.rootId;
     const sharing = !recovery && ledgerSync !== undefined && accountAccess === undefined;
@@ -359,7 +395,7 @@ function startAgentEnrollment(
       await assertApp18Current(app18);
     }
     stepsSucceeded = true;
-    return { app18, ...(accountAccess && { accountAccess }) };
+    return { app18, ...(accountAccess && { accountAccess }), name: agent.name };
   };
 
   const rejectOnce = async (status: {
@@ -422,10 +458,10 @@ function startAgentEnrollment(
     }
   };
 
-  const saveProfileOnce = async (options: { readonly iconRef?: string }): Promise<void> => {
+  const saveProfileOnce = async (options: AgentProfileOptions): Promise<void> => {
     const profile = {
-      name: request.name,
-      description: request.description,
+      name: agent.name,
+      description: options.description ?? request.description,
       source: request.source,
       ...(options.iconRef !== undefined && { iconRef: options.iconRef }),
     };
@@ -467,12 +503,17 @@ function startAgentEnrollment(
       return running;
     },
 
+    fixedName: () => (nameMayBeWritten() ? agent.name : undefined),
+
     saveProfile(options = {}) {
       if (closed) return Promise.reject(new AgentEnrollmentClosedError());
       if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
       if (running !== undefined) return Promise.reject(new AgentDeviceStepsRunningError());
       if (app18 === undefined || !stepsSucceeded) {
         return Promise.reject(new AgentDeviceStepsMissingError());
+      }
+      if (options.description !== undefined && !isStorableAgentDescription(options.description)) {
+        return Promise.reject(new AgentDescriptionUnsupportedError());
       }
       const saving = saveProfileOnce(options).finally(() => profileSaves.delete(saving));
       profileSaves.add(saving);

@@ -1,6 +1,8 @@
 import type { AgentIntentEnvironment } from "@domain/entity-agent-intent-identity";
 import {
+  AGENT_DESCRIPTION_MAX_LENGTH,
   AGENT_ENROLLMENT_VERSION,
+  AGENT_NAME_MAX_LENGTH,
   validateAgentEnrollment,
   type AgentEnrollmentValidation,
   type AgentEnrollmentChannelRequest,
@@ -19,6 +21,43 @@ const VISIBLE_CHARACTER =
 function isStorableDescription(description: string): boolean {
   return !/\p{Cc}|\p{Surrogate}/u.test(description.replace(/[\n\r\t]/g, ""));
 }
+
+/** Why a Ledger device or Ledger Wallet can't keep or show a name as an agent's name. */
+export type AgentNameProblem = "too-long" | "malformed" | "control-characters" | "nothing-visible";
+
+/** The link's own name and the name a user confirms pass the same rules. */
+export function agentNameProblem(name: string): AgentNameProblem | undefined {
+  if (
+    name.length > AGENT_NAME_MAX_LENGTH ||
+    new TextEncoder().encode(name).length > MEMBER_NAME_MAX_BYTES
+  ) {
+    return "too-long";
+  }
+  // The device would store a lone surrogate, such as a name cut inside an emoji, as U+FFFD.
+  if (/\p{Surrogate}/u.test(name)) return "malformed";
+  // Shown to the user and stored by the device and the BFF: no control characters or line breaks,
+  // and at least one letter, digit, punctuation mark or symbol that renders.
+  if (/[\p{Cc}\u2028\u2029]/u.test(name)) return "control-characters";
+  if (!VISIBLE_CHARACTER.test(name)) return "nothing-visible";
+  return undefined;
+}
+
+/** A description the user changed passes the rules a link's description does. */
+export function isStorableAgentDescription(description: string): boolean {
+  return (
+    description.trim().length > 0 &&
+    description.length <= AGENT_DESCRIPTION_MAX_LENGTH &&
+    isStorableDescription(description)
+  );
+}
+
+const LINK_NAME_PROBLEMS: Record<AgentNameProblem, string> = {
+  "too-long": `with more than ${MEMBER_NAME_MAX_BYTES} bytes, which a Ledger device can't take: ask the agent for a shorter name`,
+  malformed: "with malformed Unicode: ask the agent for a new link",
+  "control-characters":
+    "with control characters or line breaks, which Ledger Wallet can't show: ask the agent for a name on one line",
+  "nothing-visible": "with nothing visible: ask the agent for a name",
+};
 
 /** A signed request with a relay channel: the only kind the completion can be delivered for. */
 export type AgentLinkRequest = AgentEnrollmentChannelRequest;
@@ -80,35 +119,12 @@ export function validateAgentLink(
       message: `This ${kind} link is for the ${channelRequest.channel.environment} Agent Intent environment, not ${environment}`,
     };
   }
-  if (new TextEncoder().encode(request.name).length > MEMBER_NAME_MAX_BYTES) {
+  const nameProblem = agentNameProblem(request.name);
+  if (nameProblem !== undefined) {
     return {
       status: "invalid",
       reason: "unsupported-name",
-      message: `This ${kind} link names the agent with more than ${MEMBER_NAME_MAX_BYTES} bytes, which a Ledger device can't take: ask the agent for a shorter name`,
-    };
-  }
-  // The device would store a lone surrogate, such as a name cut inside an emoji, as U+FFFD.
-  if (/\p{Surrogate}/u.test(request.name)) {
-    return {
-      status: "invalid",
-      reason: "unsupported-name",
-      message: `This ${kind} link names the agent with malformed Unicode: ask the agent for a new link`,
-    };
-  }
-  // Shown to the user and stored by the device and the BFF: no control characters or line breaks,
-  // and at least one letter, digit, punctuation mark or symbol that renders.
-  if (/[\p{Cc}\u2028\u2029]/u.test(request.name)) {
-    return {
-      status: "invalid",
-      reason: "unsupported-name",
-      message: `This ${kind} link names the agent with control characters or line breaks, which Ledger Wallet can't show: ask the agent for a name on one line`,
-    };
-  }
-  if (!VISIBLE_CHARACTER.test(request.name)) {
-    return {
-      status: "invalid",
-      reason: "unsupported-name",
-      message: `This ${kind} link names the agent with nothing visible: ask the agent for a name`,
+      message: `This ${kind} link names the agent ${LINK_NAME_PROBLEMS[nameProblem]}`,
     };
   }
   if (!isStorableDescription(request.description)) {

@@ -22,7 +22,7 @@ describe("grantApp16Access", () => {
   it("should add the agent to the latest Ledger Sync stream and report the path the SDK used", async () => {
     const { session, sdk, callbacks, identity } = createAgentSession();
 
-    const access = await grantApp16Access(session, {
+    const { access, holdsName } = await grantApp16Access(session, {
       ledgerSync,
       app18,
       agent: agentKey,
@@ -35,6 +35,7 @@ describe("grantApp16Access", () => {
       trustchainId: "root-1",
       applicationPath: "m/0'/16'/1'",
     });
+    expect(holdsName).toBe(true);
     expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(1);
     expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledWith(
       DEVICE_ID,
@@ -54,7 +55,7 @@ describe("grantApp16Access", () => {
         agent: agentKey,
         identity,
       }),
-    ).resolves.toMatchObject({ trustchainId: "ROOT-1" });
+    ).resolves.toMatchObject({ access: { trustchainId: "ROOT-1" } });
   });
 
   it.each([
@@ -127,8 +128,28 @@ describe("grantApp16Access", () => {
 
     await expect(
       grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity }),
-    ).resolves.toMatchObject({ applicationPath: "m/0'/16'/1'" });
+    ).resolves.toMatchObject({ access: { applicationPath: "m/0'/16'/1'" } });
   });
+
+  it.each([
+    ["the given name", "Portfolio Bot", true],
+    ["the given name, read back without its byte order mark", "\uFEFFPortfolio Bot", true],
+    ["another name", "Rebalancer", false],
+  ])(
+    "should report whether Ledger Sync holds the agent under %s",
+    async (_label, name, holdsName) => {
+      const { session, sdk, identity } = createAgentSession();
+      sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+        pathPrefix === "m/0'/16'/"
+          ? [{ path: "m/0'/16'/1'", members: [app16Agent], closed: false }]
+          : [],
+      );
+
+      await expect(
+        grantApp16Access(session, { ledgerSync, app18, agent: { ...agentKey, name }, identity }),
+      ).resolves.toMatchObject({ holdsName });
+    },
+  );
 
   it("should report the latest Ledger Sync generation when another member rotated it with the agent", async () => {
     const { session, sdk, identity } = createAgentSession();
@@ -143,6 +164,6 @@ describe("grantApp16Access", () => {
 
     await expect(
       grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity }),
-    ).resolves.toMatchObject({ applicationPath: "m/0'/16'/2'" });
+    ).resolves.toMatchObject({ access: { applicationPath: "m/0'/16'/2'" } });
   });
 });
