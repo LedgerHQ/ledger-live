@@ -1,0 +1,71 @@
+name: "[Study] New architecture lane, uncached"
+on:
+  push:
+    branches: [ci-test/new-arch-uncached]
+
+permissions:
+  contents: read
+
+jobs:
+  single:
+    name: "Single"
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [1, 2]
+    uses: ./.github/workflows/test-scope-reusable.yml
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+    with:
+      scope: features shared domain devtools support
+      coverage-name: single-${{ matrix.sample }}
+      extra-targets: check-export-rules
+      timeout-minutes: 30
+      skip-nx-cache: true
+
+  features:
+    name: "Features"
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/test-scope-reusable.yml
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+    with:
+      scope: features
+      coverage-name: features
+      timeout-minutes: 30
+      skip-nx-cache: true
+
+  rest:
+    name: "Rest"
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/test-scope-reusable.yml
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+    with:
+      scope: shared domain devtools support
+      coverage-name: rest
+      extra-targets: check-export-rules
+      timeout-minutes: 30
+      skip-nx-cache: true
