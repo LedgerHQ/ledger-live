@@ -43,6 +43,7 @@ import "@jest/globals";
 import "@testing-library/jest-dom";
 import { configure } from "@testing-library/react";
 import { server } from "./server";
+import { closeOpenMessagePorts } from "./messagePorts";
 import { EventEmitter } from "events";
 
 // testing-library defaults `waitFor`/`findBy*` to 1s. Suites that mount large trees (Default,
@@ -87,7 +88,10 @@ afterEach(() => {
   server.resetHandlers();
   jest.clearAllTimers();
 });
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+  closeOpenMessagePorts();
+});
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
