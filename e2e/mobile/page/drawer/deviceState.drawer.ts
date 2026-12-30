@@ -8,13 +8,13 @@ export default class DeviceStateDrawer {
   );
   private readonly addDeviceHintButton = byId("connect-known-or-new-device-state-sheet-add-device");
 
-  @Step("Expect the device state sheet to wait for the device")
-  async expectWaitingForDevice() {
+  @Step("Wait for the prompt to power on the device")
+  async waitForPowerOnPrompt() {
     await this.waitingForDeviceContent.waitFullyVisible();
   }
 
-  @Step("Expect the device state sheet to hint at adding a device")
-  async expectAddDeviceHint() {
+  @Step("Wait for the hint to add a device")
+  async waitForAddDeviceHint() {
     await this.addDeviceHintButton.waitFullyVisible();
   }
 }

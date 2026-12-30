@@ -173,7 +173,7 @@ export function runKnownDeviceNotAroundTest(options: TestMetaOptions) {
         statusLabel: STATUS_LABELS.unavailable,
       });
       await app.myWallet.deviceList.waitForDevice(setup.deviceKey());
-      await app.myWallet.deviceList.stateDrawer.expectAddDeviceHint();
+      await app.myWallet.deviceList.stateDrawer.waitForAddDeviceHint();
       await setup.turnOnDevice();
       await app.manager.expectDeviceInfoVisible();
     });

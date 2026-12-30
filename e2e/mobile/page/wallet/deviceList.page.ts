@@ -50,6 +50,6 @@ export default class DeviceListPage {
   @Step("Tap the device {{0}} and wait for it")
   async waitForDevice(deviceKey: string) {
     await this.deviceRow(deviceKey).tap();
-    await this.stateDrawer.expectWaitingForDevice();
+    await this.stateDrawer.waitForPowerOnPrompt();
   }
 }
