@@ -67,9 +67,10 @@ export function runAddAccountMockServerTest(options: TestMetaOptions) {
     it(`[${Currency.ETH.testLabel}] - Add account - open the app on a mock device`, async () => {
       await app.portfolio.addAccount();
       await app.modularDrawer.selectCurrency(Currency.ETH);
+      // The mock device connects at once, so the network tap already starts the endless scan animation.
+      await app.addAccountFlow.disableSynchronization();
       await app.modularDrawer.selectNetworkIfAsked(Currency.ETH.name);
 
-      await app.addAccountFlow.disableSynchronization();
       await mockServer.openAppInExecutor({
         isIntentReady: () => app.addAccountFlow.isSelectionVisible(),
       });
