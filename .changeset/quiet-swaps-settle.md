@@ -1,9 +1,5 @@
 ---
-"@shared/api-services": minor
 "@domain/api-swap": minor
-"ledger-live-desktop": minor
-"live-mobile": minor
-"@ledgerhq/wallet-cli": minor
 ---
 
-Move the swap RTK Query base (`swapApi`, `swapService`, `swapApiExtra`) from `@shared/api-services` to `@domain/api-swap`. The reducer path stays `swapApi`.
+Add a copy of the swap RTK Query base (`swapApi`, `swapService`, `swapApiExtra`) in `@domain/api-swap`. Nothing uses the copy yet. The apps keep the base in `@shared/api-services`.
