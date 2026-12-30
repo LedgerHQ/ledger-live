@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  mock,
   setSystemTime,
 } from "bun:test";
 import { createCLI, defineCommand, defineGroup } from "@bunli/core";
@@ -953,8 +954,9 @@ describe("agent-intent enroll", () => {
     });
 
     it("closes the relay host and leaves the profile pending on SIGINT", async () => {
-      const otherListeners = process.listeners("SIGINT");
-      process.removeAllListeners("SIGINT");
+      const otherListener = mock(() => {});
+      process.on("SIGINT", otherListener);
+      const listeners = process.listeners("SIGINT");
       try {
         const started = new Promise<void>(resolve => {
           waitStarted = resolve;
@@ -968,15 +970,17 @@ describe("agent-intent enroll", () => {
         await expect(enrollment).rejects.toThrow(/did not complete \(Enrollment interrupted\.\)/);
         expect(hostClosed).toBe(true);
         expect(storedProfile?.trustchainId).toBeUndefined();
-        expect(process.listenerCount("SIGINT")).toBe(0);
+        expect(otherListener).not.toHaveBeenCalled();
+        expect(process.listeners("SIGINT")).toEqual(listeners);
       } finally {
-        for (const listener of otherListeners) process.on("SIGINT", listener);
+        process.off("SIGINT", otherListener);
       }
     });
 
     it("reports enrolled when SIGINT arrives while the completion is being persisted", async () => {
-      const otherListeners = process.listeners("SIGINT");
-      process.removeAllListeners("SIGINT");
+      const otherListener = mock(() => {});
+      process.on("SIGINT", otherListener);
+      const listeners = process.listeners("SIGINT");
       try {
         hostWait = async input => {
           const completion = makeCompletion();
@@ -991,9 +995,10 @@ describe("agent-intent enroll", () => {
 
         expect(storedProfile).toMatchObject({ trustchainId: "app18-root" });
         expect(stdout.join("")).toContain('Agent Intent profile "test-agent" enrolled');
-        expect(process.listenerCount("SIGINT")).toBe(0);
+        expect(otherListener).not.toHaveBeenCalled();
+        expect(process.listeners("SIGINT")).toEqual(listeners);
       } finally {
-        for (const listener of otherListeners) process.on("SIGINT", listener);
+        process.off("SIGINT", otherListener);
       }
     });
 
