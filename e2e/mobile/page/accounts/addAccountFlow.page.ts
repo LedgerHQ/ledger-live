@@ -8,6 +8,7 @@ const ACCOUNT_DISCOVERY_TIMEOUT = 240_000;
 // The scan and the swipe hint animate forever: callers keep sync off until the success screen.
 export default class AddAccountFlowPage extends CommonPage {
   private readonly selectionScreen = byId("add-account-selection");
+  private readonly accountRows = byId("add-account-rows");
   private readonly continueButton = byId("enabled-add-account-continue");
   private readonly viewKeyApproval = byId("account-completion-scanning");
   private readonly addedAccountsList = byId("added-accounts-list");
@@ -29,7 +30,9 @@ export default class AddAccountFlowPage extends CommonPage {
     // Every found account starts selected.
     const count = await this.foundAccountRow(0).count();
     for (let index = 1; index < count; index++) {
-      await this.foundAccountRow(index).tap();
+      const row = this.foundAccountRow(index);
+      await row.scrollTo(this.accountRows);
+      await row.tap();
     }
   }
 
