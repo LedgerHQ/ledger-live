@@ -171,3 +171,61 @@ describe("relay hub — connected apps", () => {
     tool.close();
   });
 });
+
+describe("relay hub — idle timeout", () => {
+  const IDLE_TIMEOUT_MS = 150;
+  let hub: Hub;
+  let base: string;
+  let stopped: Promise<void>;
+  let isStopped: boolean;
+
+  beforeEach(async () => {
+    hub = createRelayHub({
+      port: 0,
+      host: "127.0.0.1",
+      logger: createMockLogger(),
+      getLanIp: nullLanIp,
+      idleTimeoutMs: IDLE_TIMEOUT_MS,
+    });
+    isStopped = false;
+    stopped = new Promise(resolve =>
+      hub.ws.once("close", () => {
+        isStopped = true;
+        resolve();
+      }),
+    );
+    await waitForListening(hub);
+    base = `ws://127.0.0.1:${(hub.ws.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    if (!isStopped) await hub.close();
+  });
+
+  it("GIVEN only an app is connected, WHEN the timeout passes, THEN it should stop", async () => {
+    // GIVEN
+    const host = await open(`${base}/?role=host&id=lld`);
+    const disconnected = waitForClose(host);
+
+    // WHEN
+    await stopped;
+
+    // THEN
+    await disconnected;
+    expect(host.readyState).toBe(WebSocket.CLOSED);
+  });
+
+  it("GIVEN a connected tool, WHEN the timeout passes, THEN it should stop only after the tool leaves", async () => {
+    // GIVEN
+    const tool = await open(`${base}/?role=tool&id=web-tools`);
+
+    // WHEN
+    await new Promise(resolve => setTimeout(resolve, IDLE_TIMEOUT_MS * 2));
+
+    // THEN
+    expect(isStopped).toBe(false);
+    tool.close();
+    await stopped;
+    expect(isStopped).toBe(true);
+  });
+});

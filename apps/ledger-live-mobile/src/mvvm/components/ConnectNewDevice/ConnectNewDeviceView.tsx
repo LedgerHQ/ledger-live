@@ -120,7 +120,7 @@ export function ConnectNewDeviceView({
   };
 
   return (
-    <Box lx={{ flex: 1, backgroundColor: "canvas" }}>
+    <Box lx={{ flex: 1, flexShrink: 1, backgroundColor: "canvas" }}>
       {/* The view under the error sheet sends its page again once the sheet closes. */}
       <NonErrorStateView
         state={nonErrorState}

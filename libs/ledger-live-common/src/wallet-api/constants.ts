@@ -35,7 +35,7 @@ export const WALLET_API_FAMILIES = [
   ...Object.keys(LL_ONLY_FAMILIES_MAPPING_TO_WAPI),
 ];
 
-export const WALLET_API_VERSION = "2.0.0";
+export { WALLET_API_VERSION } from "./apiVersion";
 
 /**
  * Device apps a live app may name in `bitcoin.signPsbt` `options.hwAppId`, per account currency.
@@ -57,12 +57,7 @@ export const HTTP_REGEX = new RegExp(
   /[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)?/gi,
 );
 
-export const INITIAL_PLATFORM_STATE = {
-  recentlyUsed: [],
-  currentAccountHist: {},
-  cacheBustedLiveApps: { init: 1 },
-  localLiveApp: [],
-};
+export { INITIAL_PLATFORM_STATE } from "./initialPlatformState";
 
 export const MAX_RECENTLY_USED_LENGTH = 10;
 

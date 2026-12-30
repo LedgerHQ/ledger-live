@@ -27,7 +27,7 @@ export function AddModeView({
   };
 
   return (
-    <Box lx={{ flex: 1 }}>
+    <Box lx={{ flex: 1, flexShrink: 1 }}>
       <Box lx={{ flexDirection: "row", justifyContent: "flex-end" }}>
         <IconButton
           appearance="no-background"

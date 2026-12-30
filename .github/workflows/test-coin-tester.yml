@@ -4,7 +4,27 @@ on:
   schedule:
     - cron: "9 16 * * 1-5"
 
-  pull_request:
+  workflow_call:
+    inputs:
+      chains:
+        description: "JSON list of the coin testers to run"
+        type: string
+        required: true
+    secrets:
+      AWS_ACCOUNT_ID_PROD:
+        required: false
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH:
+        required: false
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP:
+        required: false
+      AWS_CACHE_REGION:
+        required: false
+      AWS_CACHE_ROLE_NAME:
+        required: false
+      NX_KEY:
+        required: false
+      COIN_SANDBOX_DEPLOY_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       chain:
@@ -16,7 +36,6 @@ permissions:
   contents: read
 
 env:
-  COIN_TESTER_CURRENCIES: "evm polkadot solana bitcoin tezos tron xrp stellar multiversx cosmos cardano casper vechain near stacks kaspa zcash aleo ton internet_computer filecoin"
   # The coin testers that run against coin-sandbox: for each, the coin-sandbox networks it runs and the versions it asks
   # for, as the flags of coin-sandbox's `up` and `pull`. This is the only place the versions are written: the tester
   # reads them from COIN_SANDBOX_<NETWORK> (`libs/coin-tester/src/versions.ts`) and only these images are pulled from
@@ -55,78 +74,32 @@ env:
     }
 
 jobs:
-  is-affected:
+  chains:
+    if: ${{ !inputs.chains }}
     runs-on: ubuntu-22.04
     outputs:
-      is-affected: ${{ steps.detect.outputs.is-affected }}
-      matrix: ${{ steps.detect.outputs.matrix }}
-    permissions:
-      pull-requests: read
+      chains: ${{ steps.chains.outputs.chains }}
     steps:
-      - name: Run live-common-affected
-        uses: LedgerHQ/ledger-live/tools/actions/composites/live-common-affected@develop
-        id: affected
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: libs/coin-tester-modules
 
-      - name: Build matrix from affected paths or manual input
-        id: detect
+      - name: List the coin testers to run
+        id: chains
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          CHAIN_INPUT: ${{ github.event.inputs.chain }}
-          AFFECTED_PATHS: ${{ steps.affected.outputs.paths }}
+          CHAIN_INPUT: ${{ inputs.chain }}
         run: |
-          CHAINS=()
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$CHAIN_INPUT" != "" ]]; then
-            if [[ "$CHAIN_INPUT" == "all" ]]; then
-              for coin in $COIN_TESTER_CURRENCIES; do
-                CHAINS+=("$coin")
-              done
-            else
-              IFS=',' read -ra CHAINS <<< "$CHAIN_INPUT"
-            fi
-          elif echo "$AFFECTED_PATHS" | grep -qE "(^|/| )coin-tester(/| |$)"; then
-            echo "Detected base coin-tester → adding all coins"
-            for coin in $COIN_TESTER_CURRENCIES; do
-              CHAINS+=("$coin")
-            done
+          if [[ -z "$CHAIN_INPUT" || "$CHAIN_INPUT" == "all" ]]; then
+            chains=$(ls libs/coin-tester-modules | sed -n 's/^coin-tester-//p' | jq -Rnc '[inputs]')
           else
-            # Otherwise, only add coins that appear individually
-            for coin in $COIN_TESTER_CURRENCIES; do
-              if echo "$AFFECTED_PATHS" | grep -qw "$coin"; then
-                CHAINS+=("$coin")
-              fi
-            done
+            chains=$(jq -Rc 'split(",")' <<<"$CHAIN_INPUT")
           fi
-          # If it's a scheduled job and no chain is detected, run all chains by default
-          if [ "$EVENT_NAME" == "schedule" ] && [ ${#CHAINS[@]} -eq 0 ]; then
-            for coin in $COIN_TESTER_CURRENCIES; do
-              CHAINS+=("$coin")
-            done
-            CHAIN_JSON=$(printf '%s\n' "${CHAINS[@]}" | jq -R . | jq -cs '{chain: .}')
-            echo "matrix=${CHAIN_JSON}" >> "$GITHUB_OUTPUT"
-            echo "is-affected=true" >> $GITHUB_OUTPUT
-          elif [ ${#CHAINS[@]} -eq 0 ]; then
-            echo "matrix={\"chain\":[]}" >> $GITHUB_OUTPUT
-            echo "is-affected=false" >> $GITHUB_OUTPUT
-          else
-            CHAIN_JSON=$(printf '%s\n' "${CHAINS[@]}" | jq -R . | jq -cs '{chain: .}')
-            echo "matrix=${CHAIN_JSON}" >> $GITHUB_OUTPUT
-            echo "is-affected=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Debug affected paths (for troubleshooting)
-        env:
-          AFFECTED_PATHS: ${{ steps.affected.outputs.paths }}
-          IS_AFFECTED: ${{ steps.detect.outputs.is-affected }}
-          MATRIX: ${{ steps.detect.outputs.matrix }}
-        run: |
-          echo "Affected paths: $AFFECTED_PATHS"
-          echo "Is affected: $IS_AFFECTED"
-          echo "Matrix: $MATRIX"
+          echo "chains=$chains" | tee -a "$GITHUB_OUTPUT"
 
   coin-tester:
     name: Coin Tester - ${{ matrix.chain }}
-    needs: is-affected
-    if: ${{ needs.is-affected.outputs.is-affected == 'true' && !github.event.pull_request.head.repo.fork }}
+    needs: chains
+    if: ${{ !cancelled() && needs.chains.result != 'failure' && !github.event.pull_request.head.repo.fork }}
     runs-on: ledger-wallet-4cpu-aws-public-docker-base
     permissions:
       id-token: write
@@ -136,7 +109,7 @@ jobs:
 
     strategy:
       matrix:
-        chain: ${{ fromJson(needs.is-affected.outputs.matrix).chain }}
+        chain: ${{ fromJSON(inputs.chains || needs.chains.outputs.chains) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

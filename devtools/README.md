@@ -21,6 +21,7 @@ devtools/
 ├── shell/            # @devtools/shell — <DevTools /> entry point, navigation, layout
 ├── registry/         # @devtools/registry — static tool metadata + DevToolsConfig union
 ├── bindings/         # @devtools/bindings — app-specific prop builders
+├── cli/              # @devtools/cli — command line that drives a running dev app
 ├── feature-flags/    # @devtools/feature-flags — Feature Flags tool
 └── <tool-name>/      # @devtools/<tool-name> — any future tool
 ```

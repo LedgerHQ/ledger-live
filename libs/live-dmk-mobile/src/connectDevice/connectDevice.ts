@@ -16,6 +16,7 @@ import { MockServerDeviceDiscoverySource } from "../deviceConnectivity/discovery
 import { RnBleDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnBleDeviceDiscoverySource";
 import { RnHidDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnHidDeviceDiscoverySource";
 import { SpeculosDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/SpeculosDeviceDiscoverySource";
+import { isBleAvailable } from "../utils/isBleAvailable";
 import { buildMobileCompatDeviceId, createConnectionError, filterMatchedDevices } from "./utils";
 
 export type ConnectDeviceInput = {
@@ -39,10 +40,12 @@ export function connectDevice(input: ConnectDeviceInput): Observable<MobileConne
     discoverySources.set(mockServerSource.transportId, mockServerSource);
   } else {
     const rnHidSource = new RnHidDeviceDiscoverySource(input.dmk);
-    const rnBleSource = new RnBleDeviceDiscoverySource(input.dmk);
     const speculosSource = new SpeculosDeviceDiscoverySource(input.dmk);
     discoverySources.set(rnHidSource.transportId, rnHidSource);
-    discoverySources.set(rnBleSource.transportId, rnBleSource);
+    if (isBleAvailable()) {
+      const rnBleSource = new RnBleDeviceDiscoverySource(input.dmk);
+      discoverySources.set(rnBleSource.transportId, rnBleSource);
+    }
     discoverySources.set(speculosSource.transportId, speculosSource);
   }
 

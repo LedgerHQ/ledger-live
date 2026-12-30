@@ -45,6 +45,7 @@ export function createToolManager() {
     removeTool: (ws: WebSocket) => {
       tools.delete(ws);
     },
+    hasTools: () => tools.size > 0,
     sendDevicesToAll,
     sendDevicesTo,
     getDevices,

@@ -16,12 +16,17 @@ and [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or
 | --- | --- | --- | --- |
 | Account the app broadcasts from | `declareBroadcastAccounts` | `broadcastAccounts` | When the app broadcasts |
 | Account a CLI command broadcasts from | `declareCliBroadcastAccounts` | `cliBroadcastAccounts` | Every run |
+| Account whose on-chain state must not change during the test, e.g. a stake it withdraws | `declareLiveStateAccounts` (Detox only) | Not available | Every run |
 | Shared state, e.g. `PAY_CARD` | `declareSharedResources` | `sharedResources` | Every run |
 
 The app broadcasts only when `DISABLE_TRANSACTION_BROADCAST` is `0`, and a mobile spec can still
 turn it off: Detox with `setEnv`, WDIO with `disableAppBroadcast()`. CI turns it on for the Monday
 desktop nightly, the Wednesday iOS nightly, the Friday Android nightly, and `enable_broadcast` runs,
 WDIO ones included. CLI token approvals broadcast whatever the flag says.
+
+A test that withdraws an existing stake needs that stake on-chain even with broadcast off, since
+the fee estimate reads it. It declares the account with `declareLiveStateAccounts` as well as
+`declareBroadcastAccounts`, which keeps the settle window on broadcast runs.
 
 ## How it works
 
@@ -105,12 +110,12 @@ job shows an `Exclusive lock on this machine only` warning annotation with the R
 still keeps its own tests apart, but no longer keeps other CI machines away. When
 `E2E_EXCLUSIVE_LOCK_*` is missing, the check fails the job.
 
-Every run gets time for one full lock wait, since a run without broadcast still locks the Pay card
-and CLI approval accounts. The iOS step's timeout includes 30 extra minutes (60 to 120 min, 120 on a
-broadcast run), and the desktop test step gets 70 min. Android's 90 min already covers it. The WDIO
-test steps use the same iOS and Android timeouts. The timeout is on the test step, so the results
-finished before it are still uploaded. Desktop broadcast runs share the `desktop-e2e-broadcast`
-concurrency group, so two never overlap.
+Every run gets time for one full lock wait, since a run without broadcast still locks the Pay card,
+CLI approval accounts and live state accounts. The iOS step's timeout includes 30 extra minutes (60
+to 120 min, 120 on a broadcast run), and the desktop test step gets 70 min. Android's 90 min already
+covers it. The WDIO test steps use the same iOS and Android timeouts. The timeout is on the test
+step, so the results finished before it are still uploaded. Desktop broadcast runs share the
+`desktop-e2e-broadcast` concurrency group, so two never overlap.
 
 ## Reading the logs
 
