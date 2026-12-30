@@ -504,6 +504,7 @@ export enum ScreenName {
   OnboardingPairNew = "OnboardingPairNew",
   DeviceOnboardingConnect = "DeviceOnboardingConnect",
   DeviceOnboardingFunnel = "DeviceOnboardingFunnel",
+  DeviceOnboardingOsUpdate = "DeviceOnboardingOsUpdate",
   DeviceOnboardingSyncOffer = "DeviceOnboardingSyncOffer",
   OnboardingSecureYourCrypto = "OnboardingSecureYourCrypto",
   OnboardingFundSuccess = "OnboardingFundSuccess",

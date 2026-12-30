@@ -5,14 +5,18 @@
 import React from "react";
 import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { DeviceModelId, type DeviceManagementKit } from "@ledgerhq/device-management-kit";
-import deviceOsUpdate from "@domain/entity-device-os-update";
+import deviceOsUpdate, { setOsUpdates } from "@domain/entity-device-os-update";
 import { mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
 import { executeResolveOsUpdatePath } from "../use-cases/ResolveOsUpdatesUseCase/executeResolveOsUpdatePath";
 import { ResolveOsUpdatesUseCase } from "../use-cases/ResolveOsUpdatesUseCase/ResolveOsUpdatesUseCase";
 import type { DeviceBackupStorage } from "../types/DeviceBackupStorage";
-import { useResolveOsUpdates, type UseResolveOsUpdatesParams } from "./useResolveOsUpdates";
+import {
+  useResolveOsUpdates,
+  useResolveOsUpdatesForSession,
+  type UseResolveOsUpdatesParams,
+} from "./useResolveOsUpdates";
 
 jest.mock("../use-cases/ResolveOsUpdatesUseCase/executeResolveOsUpdatePath");
 
@@ -26,6 +30,15 @@ const backupStorage: DeviceBackupStorage = {
 };
 const osUpdate = mockOsUpdate();
 const usbSession = { sessionId: "session-1", type: "USB" };
+
+function deferNextResolution() {
+  let finish: () => void;
+  const pending = new Promise<void>(resolve => {
+    finish = resolve;
+  });
+  mockExecute.mockReturnValueOnce(pending.then(() => [osUpdate]));
+  return () => finish();
+}
 
 function render(params: Partial<UseResolveOsUpdatesParams> = {}) {
   const store = configureStore({ reducer: { deviceOsUpdate } });
@@ -64,6 +77,47 @@ describe("useResolveOsUpdates", () => {
 
     expect(mockExecute).toHaveBeenCalledWith({ dmk, sessionId: "session-1" });
     expect(store.getState().deviceOsUpdate.osUpdates).toEqual([osUpdate]);
+  });
+
+  it("should request a fresh path when retrying the same session", async () => {
+    const { result, rerender } = renderHook(
+      (enabled: boolean) =>
+        useResolveOsUpdatesForSession({ enabled, dmk, sessionId: "ble", unlockTimeout: 5000 }),
+      { initialProps: true },
+    );
+    await waitFor(() =>
+      expect(result.current).toEqual({ osUpdates: [osUpdate], unlockRequired: false }),
+    );
+
+    rerender(false);
+    mockExecute.mockResolvedValueOnce([]);
+    rerender(true);
+
+    expect(result.current.osUpdates).toBeNull();
+    await waitFor(() => expect(result.current.osUpdates).toEqual([]));
+    expect(listConnectedDevices).not.toHaveBeenCalled();
+    expect(mockExecute).toHaveBeenCalledTimes(2);
+  });
+
+  it("should cancel the unlock prompt and ignore late results when switching sessions", async () => {
+    const finish = deferNextResolution();
+    const { result, rerender } = renderHook(
+      (sessionId: string) =>
+        useResolveOsUpdatesForSession({ enabled: true, dmk, sessionId, unlockTimeout: 5000 }),
+      { initialProps: "first" },
+    );
+    const [first] = jest.mocked(executeResolveOsUpdatePath).mock.calls[0];
+    expect(first).toMatchObject({ sessionId: "first", unlockTimeout: 5000 });
+    act(() => first.onUnlockRequiredChange?.(true));
+    expect(result.current).toEqual({ osUpdates: null, unlockRequired: true });
+
+    mockExecute.mockResolvedValueOnce([]);
+    rerender("second");
+    expect(first.signal?.aborted).toBe(true);
+    expect(result.current.unlockRequired).toBe(false);
+    await waitFor(() => expect(result.current.osUpdates).toEqual([]));
+    await act(async () => finish());
+    expect(result.current.osUpdates).toEqual([]);
   });
 
   it("looks the session up on the connection of the device", async () => {
@@ -146,6 +200,20 @@ describe("useResolveOsUpdates", () => {
       clsHexImage: undefined,
       createdAt: new Date(),
     };
+
+    it("should preserve the current updates and backup flag when My Ledger unmounts before resolution", async () => {
+      const finish = deferNextResolution();
+      jest.mocked(backupStorage.getBackup).mockResolvedValue(backup);
+      const { store, unmount } = render();
+      expect(mockExecute).toHaveBeenCalledTimes(1);
+      unmount();
+
+      const currentPath = [mockOsUpdate({ shouldFlashMcu: true })];
+      store.dispatch(setOsUpdates(currentPath));
+      await act(async () => finish());
+
+      expect(store.getState().deviceOsUpdate).toEqual({ osUpdates: currentPath, hasBackup: false });
+    });
 
     it("stores that a backup of the device model is waiting to be restored", async () => {
       mockExecute.mockResolvedValue([]);

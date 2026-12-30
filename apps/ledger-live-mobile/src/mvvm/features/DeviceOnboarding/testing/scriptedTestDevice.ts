@@ -31,10 +31,12 @@ import {
 } from "@features/platform-device-onboarding";
 import { rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
 import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
+import { mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
 
 const staxName = "Ledger Stax";
 
 type OsVersionAnswer = {
+  seVersion?: string;
   onboardingState?: string;
   numberOfWords?: number;
   currentWordIndex?: number;
@@ -42,6 +44,7 @@ type OsVersionAnswer = {
 };
 
 function osVersionResponse({
+  seVersion = "1.4.0",
   onboardingState,
   numberOfWords,
   currentWordIndex,
@@ -50,7 +53,7 @@ function osVersionResponse({
   return {
     isBootloader: false,
     isOsu: false,
-    seVersion: "1.4.0",
+    seVersion,
     recoveryKeyStatus: null,
     secureElementFlags: {
       isOnboarded,
@@ -88,8 +91,9 @@ export type ScriptedTestDevice = {
   allowSecureConnection(): void;
   passGenuineCheck(): void;
   failGenuineCheck(): void;
+  requestFirmwareUnlock(): void;
   reportFirmwareUpToDate(): void;
-  reportAvailableFirmware(): void;
+  reportAvailableFirmware(updates?: AvailableFirmwareUpdate[]): void;
   failFirmwareCheck(): void;
   isWatching(sessionId: string): boolean;
   /** What the device screen shows: the early-check (genuine check) screen once Enter is accepted. */
@@ -215,16 +219,22 @@ export function createScriptedTestDevice({
         error: new UnknownDAError(),
       });
     },
+    requestFirmwareUnlock() {
+      last(firmwareChecks).push({
+        status: DeviceActionStatus.Pending,
+        intermediateValue: { requiredUserInteraction: UserInteractionRequired.UnlockDevice },
+      });
+    },
     reportFirmwareUpToDate() {
       last(firmwareChecks).push({
         status: DeviceActionStatus.Completed,
         output: [],
       });
     },
-    reportAvailableFirmware() {
+    reportAvailableFirmware(updates = [mockOsUpdate()]) {
       last(firmwareChecks).push({
         status: DeviceActionStatus.Completed,
-        output: [{ finalFirmware: { version: "2.0.0" } } as AvailableFirmwareUpdate],
+        output: updates,
       });
     },
     failFirmwareCheck() {

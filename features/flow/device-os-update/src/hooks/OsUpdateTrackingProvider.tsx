@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { track, trackPage as trackPageEvent } from "@shared/analytics";
 import { OsUpdateFlowMode } from "../types/OsUpdateFlowMode";
+import type { OsUpdateOnboarding } from "../types/OsUpdateOnboarding";
 import { getSharedAnalytics } from "../analytics/getSharedAnalytics";
 import {
   OsUpdateButton,
@@ -41,6 +42,7 @@ export type OsUpdateTrackingProps = Readonly<{
   analyticsModelId: string;
   wired: boolean;
   mode?: OsUpdateFlowMode;
+  onboardingPhase?: OsUpdateOnboarding["phase"];
   updateCount?: number;
   osVersionFrom?: string;
   osVersionTo?: string;
@@ -125,6 +127,7 @@ export function OsUpdateTrackingProvider({
   analyticsModelId,
   wired,
   mode,
+  onboardingPhase,
   updateCount,
   osVersionFrom,
   osVersionTo,
@@ -135,13 +138,22 @@ export function OsUpdateTrackingProvider({
     analyticsModelId,
     wired,
     mode,
+    onboardingPhase,
     updateCount,
     osVersionFrom,
     osVersionTo,
   });
   useLayoutEffect(() => {
-    inputRef.current = { analyticsModelId, wired, mode, updateCount, osVersionFrom, osVersionTo };
-  }, [analyticsModelId, wired, mode, updateCount, osVersionFrom, osVersionTo]);
+    inputRef.current = {
+      analyticsModelId,
+      wired,
+      mode,
+      onboardingPhase,
+      updateCount,
+      osVersionFrom,
+      osVersionTo,
+    };
+  }, [analyticsModelId, wired, mode, onboardingPhase, updateCount, osVersionFrom, osVersionTo]);
 
   const currentPageRef = useRef<OsUpdatePageEvent | undefined>(undefined);
   // The last page of the flow itself: the close confirmation does not replace the error it opens on.
@@ -154,11 +166,12 @@ export function OsUpdateTrackingProvider({
   const hasOutcomeRef = useRef(false);
 
   const getSharedProperties = useCallback(() => {
-    const { analyticsModelId, wired, mode, updateCount } = inputRef.current;
+    const { analyticsModelId, wired, mode, onboardingPhase, updateCount } = inputRef.current;
     return getSharedAnalytics({
       modelId: analyticsModelId,
       wired,
       mode,
+      onboardingPhase,
       updateCount: getUpdateCount(mode, updateCount, learntUpdateCountRef.current),
     });
   }, []);

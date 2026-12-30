@@ -9,6 +9,7 @@ import React, {
 import { useIsFocused, type NavigationProp, type ParamListBase } from "@react-navigation/native";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
+import { useFeature } from "@features/platform-feature-flags";
 import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
@@ -37,6 +38,7 @@ type Registry = {
 
 const RegistryContext = createContext<Registry | null>(null);
 const SessionContext = createContext<DeviceOnboardingSession | null>(null);
+const OsUpdateEnabledContext = createContext(false);
 const noDevices: KnownDevice[] = [];
 
 function sameHost(left: DeviceOnboardingHost | null, right: DeviceOnboardingHost | null) {
@@ -87,6 +89,11 @@ function createRegistry(): Registry {
 }
 
 export function DeviceOnboardingProvider({ children }: { children: ReactNode }) {
+  const osUpdates = useFeature("ldmkOsUpdates");
+  const onboardingOsUpdate = useFeature("deviceOnboardingOsUpdate");
+  const [osUpdateEnabled] = useState(
+    () => osUpdates?.enabled === true && onboardingOsUpdate?.enabled === true,
+  );
   const [current] = useState(createRegistry);
   const host = useSyncExternalStore(current.subscribe, current.getSnapshot, current.getSnapshot);
   const session = useDeviceOnboarding({
@@ -100,9 +107,17 @@ export function DeviceOnboardingProvider({ children }: { children: ReactNode }) 
 
   return (
     <RegistryContext.Provider value={current}>
-      <SessionContext.Provider value={session}>{children}</SessionContext.Provider>
+      <SessionContext.Provider value={session}>
+        <OsUpdateEnabledContext.Provider value={osUpdateEnabled}>
+          {children}
+        </OsUpdateEnabledContext.Provider>
+      </SessionContext.Provider>
     </RegistryContext.Provider>
   );
+}
+
+export function useOnboardingOsUpdateEnabled(): boolean {
+  return useContext(OsUpdateEnabledContext);
 }
 
 export function useDeviceOnboardingSession(): DeviceOnboardingSession {

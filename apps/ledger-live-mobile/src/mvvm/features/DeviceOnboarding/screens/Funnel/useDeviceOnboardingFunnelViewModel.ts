@@ -119,8 +119,18 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     onboarding.snapshot?.context,
   );
   const machineState = onboarding.state;
-  const locked = machineState === deviceLockedState;
-  const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
+  const { close: closeFirmwareHandover, unlockRequired } = useFirmwareUpdateHandoverAdapter({
+    device: onboarding.liveDevice,
+    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
+    machineState,
+    currentSessionId: onboarding.device?.sessionId ?? null,
+    offerSessionId: onboarding.snapshot?.context.sessionId,
+    osVersionFrom: onboarding.snapshot?.context.firmwareVersion ?? undefined,
+    send: onboarding.send,
+    onReconnectRequired: onboarding.reconnectAfterUpdate,
+  });
+  const locked = unlockRequired || machineState === deviceLockedState;
+  const holdingLockedScreen = unlockRequired || isHoldingLockedScreen(machineState, heldState);
   const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
   const checksResume = {
     machineState,
@@ -168,14 +178,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   );
   const unseeded = onboardedOnEntry === false;
   const seedPath = onboarding.snapshot?.context.seedPath ?? null;
-  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
-    device: onboarding.liveDevice,
-    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
-    machineState: onboarding.state,
-    currentSessionId: onboarding.device?.sessionId ?? null,
-    send: onboarding.send,
-    onReconnectRequired: onboarding.reconnectAfterUpdate,
-  });
   const leaveState = useFunnelLeave({
     navigation,
     onboarding,

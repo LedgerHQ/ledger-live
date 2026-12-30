@@ -30,7 +30,8 @@ export function useSetupViewModel({
   onOpenExperimentalSettings,
 }: SetupScreenProps): SetupViewProps {
   const copy = useSetupCopy();
-  const deviceModel = useDeviceOnboardingFlowPorts().getDeviceModel(device.modelId);
+  const ports = useDeviceOnboardingFlowPorts();
+  const deviceModel = ports.getDeviceModel(device.modelId);
 
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
@@ -52,10 +53,13 @@ export function useSetupViewModel({
     suspendSheets,
   });
   const offeredUpdate = checks?.state === "updating" ? checks.update : null;
+  const continueWithoutUpdate = () => checks?.onDeclineUpdate();
   const { requestUpdate, unsupportedUpdate } = useFirmwareUpdateRequest({
     device,
     update: offeredUpdate,
+    phase: stage.kind === "osCheck" ? "afterSetup" : "beforeSetup",
     onAcceptUpdate: () => checks?.onAcceptUpdate(),
+    onContinueWithoutUpdate: continueWithoutUpdate,
     onUnsupportedClosePressed: () => {
       if (funnelProps) trackOnboardingClick(onboardingButtons.close, funnelProps);
     },
@@ -71,10 +75,10 @@ export function useSetupViewModel({
     connection,
     updateOffer: {
       update: offeredUpdate,
-      confirmSkip: checks?.confirmSkipUpdate === true,
+      confirmSkip: !ports.isOsUpdateSupported && checks?.confirmSkipUpdate === true,
       suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
-      onSkip: () => checks?.onDeclineUpdate(),
+      onSkip: continueWithoutUpdate,
       ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),
     },
     productName,
