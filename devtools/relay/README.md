@@ -86,7 +86,7 @@ Mobile devices are a bit harder to handle. Here are the methods to connect to th
 
 In any case, the token is printed in the terminal at boot.
 
-Over `localhost`, the relay only accepts web pages served from `localhost`, `127.0.0.1` or the deployed web-tools (`https://web-tools.ledgerlabs.net` and its pull request previews), so that a website open in the browser cannot control an app. Allow another one with `--allow-origin`.
+Over `localhost`, the relay only accepts web pages served from `localhost`, `127.0.0.1` or the deployed web-tools (`https://live.ledger.tools`, `https://web-tools.ledgerlabs.net` and the pull request previews of the latter), so that a website open in the browser cannot control an app. Allow another one with `--allow-origin`.
 
 ## Parameters
 

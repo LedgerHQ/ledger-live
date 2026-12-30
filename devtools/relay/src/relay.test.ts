@@ -277,3 +277,34 @@ describe("relay hub — web page origin", () => {
     },
   );
 });
+
+describe("relay hub — network client origin", () => {
+  const LAN_IP = "192.168.1.10";
+  let hub: Hub;
+
+  afterEach(async () => {
+    await hub.close();
+  });
+
+  it("GIVEN a phone on the Wi-Fi with a valid token, WHEN it connects, THEN its origin should not be checked", async () => {
+    // GIVEN
+    const logger = createMockLogger();
+    hub = createRelayHub({ port: 0, host: "127.0.0.1", logger, getLanIp: () => LAN_IP });
+    await waitForListening(hub);
+    hub.ws.prependListener("connection", (_socket, req) =>
+      Object.defineProperty(req.socket, "remoteAddress", { value: LAN_IP }),
+    );
+    const bootLogs = jest.mocked(logger.log).mock.calls.flat().join();
+    const token = /token=(\w+)/.exec(bootLogs)?.[1];
+    const { port } = hub.ws.address() as AddressInfo;
+
+    // WHEN
+    const phone = new WebSocket(`ws://127.0.0.1:${port}/?role=tool&id=lwm&token=${token}`, {
+      origin: `http://${LAN_IP}:9090`,
+    });
+    const devices = await Promise.race([waitForMessage(phone), waitForClose(phone)]);
+
+    // THEN
+    expect(devices).toContain("RetrieveConnectedDevicesMessages:devices");
+  });
+});

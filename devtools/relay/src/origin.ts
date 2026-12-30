@@ -1,5 +1,8 @@
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const WEB_TOOLS_ORIGIN = "https://web-tools.ledgerlabs.net";
+const WEB_TOOLS_ORIGINS = new Set([
+  "https://web-tools.ledgerlabs.net",
+  "https://live.ledger.tools",
+]);
 const WEB_TOOLS_PREVIEW_ORIGIN = /^https:\/\/web-tools-pr-\d+\.aws\.sbx\.ldg-tech\.com$/;
 
 export function isAllowedOrigin(
@@ -8,7 +11,7 @@ export function isAllowedOrigin(
 ): boolean {
   if (origin === undefined) return true;
 
-  const isWebTools = origin === WEB_TOOLS_ORIGIN || WEB_TOOLS_PREVIEW_ORIGIN.test(origin);
+  const isWebTools = WEB_TOOLS_ORIGINS.has(origin) || WEB_TOOLS_PREVIEW_ORIGIN.test(origin);
   const isLocal = URL.canParse(origin) && LOCAL_HOSTNAMES.has(new URL(origin).hostname);
   return isWebTools || isLocal || allowedOrigins.includes(origin);
 }

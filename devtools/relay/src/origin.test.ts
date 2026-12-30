@@ -5,6 +5,7 @@ describe("isAllowedOrigin", () => {
     { client: "the CLI", origin: undefined },
     { client: "local web-tools", origin: "http://localhost:3000" },
     { client: "deployed web-tools", origin: "https://web-tools.ledgerlabs.net" },
+    { client: "web-tools on Vercel", origin: "https://live.ledger.tools" },
     { client: "a web-tools PR preview", origin: "https://web-tools-pr-27141.aws.sbx.ldg-tech.com" },
     { client: "a mobile app", origin: "http://127.0.0.1:9090" },
     { client: "an IPv6 page", origin: "http://[::1]:3000" },
