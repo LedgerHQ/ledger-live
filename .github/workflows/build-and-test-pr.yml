@@ -137,6 +137,25 @@ jobs:
       AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
       NX_KEY: ${{ secrets.NX_KEY }}
 
+  test-mobile-native:
+    name: "Mobile Native Unit Tests"
+    permissions:
+      id-token: write
+      contents: read
+    needs: determine-affected
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && (contains(needs.determine-affected.outputs.mobile_native_android, 'shared/') || contains(needs.determine-affected.outputs.mobile_native_ios, 'shared/')) && !github.event.pull_request.head.repo.fork }}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-native-reusable.yml@develop
+    with:
+      android-packages: ${{ needs.determine-affected.outputs.mobile_native_android }}
+      ios-packages: ${{ needs.determine-affected.outputs.mobile_native_ios }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+
   build-test-mobile:
     name: "Build & Test Mobile"
     permissions:
@@ -435,18 +454,20 @@ jobs:
     needs:
       - codecheck-desktop
       - test-mobile
+      - test-mobile-native
       - test-libraries
       - test-features
       - test-new-arch
       - build-wallet-cli
       - determine-affected
     uses: LedgerHQ/ledger-live/.github/workflows/scan-sonar-reusable.yml@develop
-    if: ${{ always() && !cancelled() && !github.event.pull_request.head.repo.fork && !contains(needs.*.result, 'failure') && (needs.codecheck-desktop.result == 'success' || needs.test-mobile.result == 'success' || needs.test-libraries.result == 'success' || needs.test-features.result == 'success' || needs.test-new-arch.result == 'success' || needs.build-wallet-cli.result == 'success' || (needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e'))) }}
+    if: ${{ always() && !cancelled() && !github.event.pull_request.head.repo.fork && !contains(needs.*.result, 'failure') && (needs.codecheck-desktop.result == 'success' || needs.test-mobile.result == 'success' || needs.test-mobile-native.result == 'success' || needs.test-libraries.result == 'success' || needs.test-features.result == 'success' || needs.test-new-arch.result == 'success' || needs.build-wallet-cli.result == 'success' || (needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e'))) }}
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     with:
       should_download_desktop_coverage: ${{ needs.codecheck-desktop.outputs.coverage_generated }}
       should_download_mobile_coverage: ${{ needs.test-mobile.outputs.coverage_generated }}
+      should_download_native_coverage: ${{ needs.test-mobile-native.outputs.coverage_generated }}
       should_download_libs_coverage: ${{ needs.test-libraries.outputs.coverage_generated }}
       should_download_features_coverage: ${{ needs.test-features.outputs.coverage_generated }}
       should_download_new_arch_coverage: ${{ needs.test-new-arch.outputs.coverage_generated }}
@@ -460,6 +481,7 @@ jobs:
       - test-desktop
       - codecheck-desktop
       - test-mobile
+      - test-mobile-native
       - build-test-mobile
       - test-libraries
       - test-features
