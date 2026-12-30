@@ -69,3 +69,6 @@ const processStartTime = getProcessStartTime();
 
 Without the native module, `getProcessStartTime()` and `getLaunchVisibility()` return `null`. Tests
 that need a value should `jest.mock("@shared/native-performance")`.
+
+The Kotlin and Swift code has its own unit tests: `pnpm test:android` and `pnpm test:ios`. See
+[docs/native-unit-tests.md](../../docs/native-unit-tests.md).

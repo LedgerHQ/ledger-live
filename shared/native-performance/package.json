@@ -19,6 +19,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "coverage": "jest --coverage",
+    "test:android": "../../tools/native-tests/test-android.sh",
+    "test:ios": "../../tools/native-tests/test-ios.sh",
     "lint": "oxlint src",
     "format": "oxfmt src",
     "format:check": "oxfmt --check src"
