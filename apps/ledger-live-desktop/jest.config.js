@@ -139,6 +139,7 @@ const commonConfig = {
   moduleDirectories: ["node_modules", "./tests"],
   modulePaths: [compilerOptions.baseUrl ?? "."],
   resolver: "<rootDir>/scripts/resolver.js",
+  runtime: "<rootDir>/tests/sharedSourceRuntime.js",
   testEnvironmentOptions: {
     customExportConditions: [""],
   },
