@@ -1,0 +1,157 @@
+name: "[Mobile] - Native Unit Tests - Called"
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Ref to checkout
+        required: false
+        type: string
+      android-packages:
+        description: JSON array of the shared/ package folders whose Kotlin unit tests run
+        required: false
+        type: string
+        default: "[]"
+      ios-packages:
+        description: JSON array of the shared/ package folders whose Swift unit tests run
+        required: false
+        type: string
+        default: "[]"
+    outputs:
+      coverage_generated:
+        description: Whether a native coverage artifact was uploaded
+        value: ${{ (jobs.android.outputs.coverage_generated == 'true' || jobs.ios.outputs.coverage_generated == 'true') && 'true' || 'false' }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP:
+        required: true
+      AWS_CACHE_REGION:
+        required: true
+      AWS_CACHE_ROLE_NAME:
+        required: true
+      NX_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ref to checkout
+        required: false
+        type: string
+      android-packages:
+        description: JSON array of the shared/ package folders whose Kotlin unit tests run
+        required: false
+        type: string
+        default: "[]"
+      ios-packages:
+        description: JSON array of the shared/ package folders whose Swift unit tests run
+        required: false
+        type: string
+        default: "[]"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: "Android Native Unit Tests"
+    if: ${{ inputs.android-packages != '[]' }}
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ledger-wallet-8cpu-aws-public-cached
+    timeout-minutes: 30
+    outputs:
+      coverage_generated: ${{ steps.upload.outcome == 'success' }}
+    env:
+      PACKAGES: ${{ join(fromJSON(inputs.android-packages), ' ') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Setup the caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          use-mise: true
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: JFrog Maven auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-maven-auth@develop
+        with:
+          url: ${{ vars.ARTIFACTORY_MAVEN_URL }}
+
+      - name: setup JDK 17
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: "zulu"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: setup Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
+        with:
+          packages: "platform-tools"
+
+      - name: Install dependencies
+        run: pnpm i --frozen-lockfile --filter="live-mobile..." --unsafe-perm
+
+      - name: Run the unit tests
+        run: tools/native-tests/test-android.sh $PACKAGES
+
+      - name: Collect the coverage reports
+        run: |
+          mkdir -p coverage-native-android
+          for dir in $PACKAGES; do
+            cp "$dir/android/build/reports/coverage/test/debug/report.xml" "coverage-native-android/$(basename "$dir").xml"
+          done
+
+      - name: Upload the coverage reports
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-native-android
+          path: coverage-native-android
+
+  ios:
+    name: "iOS Native Unit Tests"
+    if: ${{ inputs.ios-packages != '[]' }}
+    runs-on: [general-pool, macOS, ARM64]
+    timeout-minutes: 20
+    outputs:
+      coverage_generated: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            shared
+            tools/native-tests
+
+      - name: Run the unit tests
+        env:
+          PACKAGES: ${{ join(fromJSON(inputs.ios-packages), ' ') }}
+          SONAR_SWIFT_COVERAGE: coverage-native-ios/sonar-generic-coverage.xml
+        run: tools/native-tests/test-ios.sh $PACKAGES
+
+      - name: Upload the coverage report
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-native-ios
+          path: coverage-native-ios
