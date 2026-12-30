@@ -32,7 +32,7 @@ export function StateLayout({
   const { colorScheme } = useTheme();
 
   return (
-    <Box lx={{ flex: 1, gap: "s24" }} testID={testID}>
+    <Box lx={{ flex: 1, flexShrink: 1, gap: "s24" }} testID={testID}>
       <Box lx={{ alignItems: "center", justifyContent: "center" }} style={styles.illustration}>
         <SpotAnimation
           animation={animation}
@@ -52,14 +52,16 @@ export function StateLayout({
           </Text>
         ) : null}
       </Box>
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentContainer}
-        alwaysBounceVertical={false}
-      >
-        {children}
-      </ScrollView>
-      {footer ? <Box lx={{ paddingBottom: "s24" }}>{footer}</Box> : null}
+      <Box lx={{ flex: 1, flexShrink: 1 }}>
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={styles.contentContainer}
+          alwaysBounceVertical={false}
+        >
+          {children}
+        </ScrollView>
+        {footer ? <Box lx={{ paddingBottom: "s24" }}>{footer}</Box> : null}
+      </Box>
     </Box>
   );
 }
@@ -68,5 +70,5 @@ const styles = StyleSheet.create({
   // 200 comes from Figma: no size token matches it.
   illustration: { height: 200 },
   content: { flex: 1 },
-  contentContainer: { paddingBottom: 16 },
+  contentContainer: { paddingBottom: 24 },
 });

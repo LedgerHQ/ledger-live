@@ -7,7 +7,7 @@ const HUB_URL = "ws://127.0.0.1:9090";
 const ROLE = "host" as const;
 const PRIVATE_SLICES = [AGENT_INTENT_IDENTITY_KEY];
 // The app connects at boot, often before the relay is started, so it keeps looking for it.
-const RETRY_UNTIL_THE_RELAY_STARTS = { maxAttempts: Number.POSITIVE_INFINITY };
+const RETRY_UNTIL_THE_RELAY_STARTS = { maxAttempts: Number.POSITIVE_INFINITY, maxDelay: 5_000 };
 
 /** The open relay and its connection state. */
 export type DevToolsRelay = ReturnType<typeof buildRelay>;

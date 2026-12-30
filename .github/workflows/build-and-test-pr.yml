@@ -216,14 +216,14 @@ jobs:
       AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
       NX_KEY: ${{ secrets.NX_KEY }}
 
-  test-shared:
-    name: "Test Shared"
+  test-new-arch:
+    name: "Test Shared, Domain, DevTools & Support"
     permissions:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'shared') && !github.event.pull_request.head.repo.fork}}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-shared-reusable.yml@develop
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && (contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'shared') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'domain') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'devtools') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'support')) && !github.event.pull_request.head.repo.fork}}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-scope-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
       AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
@@ -231,54 +231,11 @@ jobs:
       AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
       AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
       NX_KEY: ${{ secrets.NX_KEY }}
-
-  test-domain:
-    name: "Test Domain"
-    permissions:
-      id-token: write
-      contents: read
-    needs: determine-affected
-    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'domain') && !github.event.pull_request.head.repo.fork}}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-domain-reusable.yml@develop
-    secrets:
-      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
-      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
-      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
-      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
-      NX_KEY: ${{ secrets.NX_KEY }}
-
-  test-devtools:
-    name: "Test DevTools"
-    permissions:
-      id-token: write
-      contents: read
-    needs: determine-affected
-    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'devtools') && !github.event.pull_request.head.repo.fork}}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-devtools-reusable.yml@develop
-    secrets:
-      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
-      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
-      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
-      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
-      NX_KEY: ${{ secrets.NX_KEY }}
-
-  test-support:
-    name: "Test Support"
-    permissions:
-      id-token: write
-      contents: read
-    needs: determine-affected
-    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'support') && !github.event.pull_request.head.repo.fork}}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-support-reusable.yml@develop
-    secrets:
-      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
-      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
-      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
-      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
-      NX_KEY: ${{ secrets.NX_KEY }}
+    with:
+      scope: ${{ format('{0} {1} {2} {3}', contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'shared') && 'shared' || '', contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'domain') && 'domain' || '', contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'devtools') && 'devtools' || '', contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'support') && 'support' || '') }}
+      coverage-name: new-arch
+      extra-targets: check-export-rules
+      timeout-minutes: 20
 
   enforce-boundaries:
     name: "Monorepo Checks"
@@ -480,13 +437,11 @@ jobs:
       - test-mobile
       - test-libraries
       - test-features
-      - test-shared
-      - test-domain
-      - test-devtools
+      - test-new-arch
       - build-wallet-cli
       - determine-affected
     uses: LedgerHQ/ledger-live/.github/workflows/scan-sonar-reusable.yml@develop
-    if: ${{ always() && !cancelled() && !github.event.pull_request.head.repo.fork && !contains(needs.*.result, 'failure') && (needs.codecheck-desktop.result == 'success' || needs.test-mobile.result == 'success' || needs.test-libraries.result == 'success' || needs.test-features.result == 'success' || needs.test-shared.result == 'success' || needs.test-domain.result == 'success' || needs.test-devtools.result == 'success' || needs.build-wallet-cli.result == 'success' || (needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e'))) }}
+    if: ${{ always() && !cancelled() && !github.event.pull_request.head.repo.fork && !contains(needs.*.result, 'failure') && (needs.codecheck-desktop.result == 'success' || needs.test-mobile.result == 'success' || needs.test-libraries.result == 'success' || needs.test-features.result == 'success' || needs.test-new-arch.result == 'success' || needs.build-wallet-cli.result == 'success' || (needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e'))) }}
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     with:
@@ -494,9 +449,7 @@ jobs:
       should_download_mobile_coverage: ${{ needs.test-mobile.outputs.coverage_generated }}
       should_download_libs_coverage: ${{ needs.test-libraries.outputs.coverage_generated }}
       should_download_features_coverage: ${{ needs.test-features.outputs.coverage_generated }}
-      should_download_shared_coverage: ${{ needs.test-shared.outputs.coverage_generated }}
-      should_download_domain_coverage: ${{ needs.test-domain.outputs.coverage_generated }}
-      should_download_devtools_coverage: ${{ needs.test-devtools.outputs.coverage_generated }}
+      should_download_new_arch_coverage: ${{ needs.test-new-arch.outputs.coverage_generated }}
       should_download_wallet_cli_coverage: ${{ needs.build-wallet-cli.outputs.coverage_generated }}
 
   # Final Check required
@@ -510,10 +463,7 @@ jobs:
       - build-test-mobile
       - test-libraries
       - test-features
-      - test-shared
-      - test-domain
-      - test-devtools
-      - test-support
+      - test-new-arch
       - enforce-boundaries
       - test-design-system
       - build-web-tools

@@ -1,6 +1,7 @@
 export const msg = {
   listening: (port: number) => `[relay] listening on ws://localhost:${port}`,
   wifiUrl: (url: string) => `[relay] Wi-Fi: ${url}`,
+  idle: `[relay] no tool connected for a while — stopping`,
   noWifiIp: `[relay] no Wi-Fi IP detected — is the network connected?`,
   tokenRejected: (from: string | undefined) =>
     `[relay] connection rejected — invalid or missing token (from ${from})`,

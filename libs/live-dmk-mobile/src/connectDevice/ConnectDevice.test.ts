@@ -11,6 +11,8 @@ import { connectDevice } from "./connectDevice";
 import { MockServerDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/MockServerDeviceDiscoverySource";
 import { RnBleDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnBleDeviceDiscoverySource";
 import { RnHidDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnHidDeviceDiscoverySource";
+import { SpeculosDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/SpeculosDeviceDiscoverySource";
+import { isBleAvailable } from "../utils/isBleAvailable";
 import { buildMobileCompatDeviceId, createConnectionError, filterMatchedDevices } from "./utils";
 
 jest.mock("@ledgerhq/live-dmk-shared", () => {
@@ -42,6 +44,15 @@ jest.mock("../deviceConnectivity/discoveryService/sources/MockServerDeviceDiscov
     transportId: "mockserver",
   })),
 }));
+
+jest.mock("../deviceConnectivity/discoveryService/sources/SpeculosDeviceDiscoverySource", () => ({
+  SpeculosDeviceDiscoverySource: jest.fn().mockImplementation(() => ({
+    listen: jest.fn(),
+    transportId: "speculos",
+  })),
+}));
+
+jest.mock("../utils/isBleAvailable", () => ({ isBleAvailable: jest.fn(() => true) }));
 
 const mockedSharedConnectDeviceUseCase = jest.mocked(sharedConnectDeviceUseCase);
 
@@ -106,5 +117,24 @@ describe("mobile connectDevice", () => {
     expect(MockServerDeviceDiscoverySource).toHaveBeenCalledWith(dmk);
     expect(RnBleDeviceDiscoverySource).not.toHaveBeenCalled();
     expect(RnHidDeviceDiscoverySource).not.toHaveBeenCalled();
+  });
+
+  it("GIVEN Bluetooth is not available, WHEN connecting, THEN it should only use the USB and Speculos sources", () => {
+    // GIVEN
+    const dmk = {} as DeviceManagementKit;
+    jest.mocked(isBleAvailable).mockReturnValueOnce(false);
+
+    // WHEN
+    connectDevice({
+      dmk,
+      knownDevices: [knownDevice],
+      onConnected: jest.fn(),
+      isMockServerEnabled: false,
+    });
+
+    // THEN
+    expect(RnBleDeviceDiscoverySource).not.toHaveBeenCalled();
+    expect(RnHidDeviceDiscoverySource).toHaveBeenCalledWith(dmk);
+    expect(SpeculosDeviceDiscoverySource).toHaveBeenCalledWith(dmk);
   });
 });
