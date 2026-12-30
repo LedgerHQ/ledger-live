@@ -24,7 +24,7 @@ import FirstLetterIcon from "~/components/FirstLetterIcon";
 import TranslatedError from "~/components/TranslatedError";
 import { ScreenName } from "~/const";
 
-import { TransactionMethodEnum } from "./enums";
+import { TransactionMethodEnum, copyKeys } from "./enums";
 
 import styles from "./styles";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
@@ -35,7 +35,7 @@ import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 
 const PickMethod = (props: PickMethodPropsType) => {
   const [modal, setModal] = useState(false);
-  const [mode, setMode] = useState<string>(TransactionMethodEnum.claimRewards);
+  const [mode, setMode] = useState<string>(TransactionMethodEnum.claimReward);
 
   const { navigation, route } = props;
   const { account, value, name, recipient } = route.params;
@@ -45,7 +45,7 @@ const PickMethod = (props: PickMethodPropsType) => {
   const currency = getAccountCurrency(mainAccount);
   const bridge: AccountBridge<Transaction> = useAccountBridge(account);
   const unit = useAccountUnit(mainAccount);
-  const methods = [TransactionMethodEnum.claimRewards, TransactionMethodEnum.reDelegateRewards];
+  const methods = [TransactionMethodEnum.claimReward, TransactionMethodEnum.compoundReward];
 
   const currentDelegation = useMemo(
     () =>
@@ -73,13 +73,15 @@ const PickMethod = (props: PickMethodPropsType) => {
 
   const options: OptionType[] = methods.map(method => ({
     value: method,
-    label: <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${method}`} />,
-    disabled: method === TransactionMethodEnum.reDelegateRewards && !canCompoundReward,
+    label: <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${copyKeys[method]}`} />,
+    disabled: method === TransactionMethodEnum.compoundReward && !canCompoundReward,
   }));
 
   const modals: ModalType[] = methods.map(method => ({
-    title: <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${method}`} />,
-    description: <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${method}Tooltip`} />,
+    title: <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${copyKeys[method]}`} />,
+    description: (
+      <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${copyKeys[method]}Tooltip`} />
+    ),
   }));
 
   /*
@@ -98,7 +100,7 @@ const PickMethod = (props: PickMethodPropsType) => {
       account,
       transaction: bridge.updateTransaction(bridge.createTransaction(mainAccount), {
         recipient,
-        mode: TransactionMethodEnum.claimRewards,
+        mode: TransactionMethodEnum.claimReward,
         amount: new BigNumber(value),
       }),
     };
@@ -125,7 +127,7 @@ const PickMethod = (props: PickMethodPropsType) => {
   }, [navigation, transaction, account, route]);
 
   /*
-   * Handle the mode change callback. Update the state and the transaction mode to either "claimRewards" or "reDelegateRewards".
+   * Handle the mode change callback. Update the state and the transaction mode to either "claimReward" or "compoundReward".
    */
 
   const onChangeMode = useCallback(
@@ -187,7 +189,7 @@ const PickMethod = (props: PickMethodPropsType) => {
 
         <View style={styles.sectionLabel}>
           <LText style={styles.desc}>
-            <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${mode}Info`} />
+            <Trans i18nKey={`elrond.claimRewards.flow.steps.method.${copyKeys[mode]}Info`} />
           </LText>
         </View>
 

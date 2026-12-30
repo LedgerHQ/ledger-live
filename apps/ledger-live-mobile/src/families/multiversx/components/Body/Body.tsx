@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, FC } from "react";
 import { View } from "react-native";
 import BigNumber from "bignumber.js";
 import { denominate } from "@ledgerhq/live-common/families/multiversx/helpers";
-import { useMultiversXRandomizedValidators } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXRandomizedProviders } from "@ledgerhq/live-common/families/multiversx/react";
 
 import type {
   MultiversXProvider,
@@ -61,7 +61,7 @@ const Body = (props: BodyPropsType) => {
    * Randomize the list of the memoized validators..
    */
 
-  const validators = useMultiversXRandomizedValidators();
+  const validators = useMultiversXRandomizedProviders(account.currency.id);
 
   /*
    * Call the drawer callback and populate the state with the given data, thus activating it.
@@ -132,12 +132,7 @@ const Body = (props: BodyPropsType) => {
 
       <Rewards account={account} delegations={delegations} />
 
-      <Delegations
-        onDrawer={onDrawer}
-        delegations={delegations}
-        account={account}
-        validators={validators}
-      />
+      <Delegations onDrawer={onDrawer} delegations={delegations} account={account} />
 
       <Unbondings onDrawer={onDrawer} delegations={delegations} account={account} />
     </View>

@@ -11,6 +11,7 @@ import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/typ
 import type { ValidationSuccessPropsType } from "./types";
 import styles from "./styles";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
+import { copyKeys } from "../PickMethod/enums";
 
 /*
  * Handle the component declaration.
@@ -76,7 +77,7 @@ const ValidationSuccess = (props: ValidationSuccessPropsType) => {
         onViewDetails={goToOperationDetails}
         title={
           <Trans
-            i18nKey={`elrond.claimRewards.flow.steps.verification.success.${transaction.mode}Success`}
+            i18nKey={`elrond.claimRewards.flow.steps.verification.success.${copyKeys[transaction.mode]}Success`}
           />
         }
         description={<Trans i18nKey="elrond.claimRewards.flow.steps.verification.success.text" />}

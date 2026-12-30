@@ -11,12 +11,10 @@ import { ParamListBase, RouteProp } from "@react-navigation/native";
 
 export type MultiversXDelegationFlowParamList = {
   [ScreenName.MultiversXDelegationStarted]: {
-    validators: MultiversXProvider[];
     account: MultiversXAccount;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.MultiversXDelegationValidator]: {
-    validators: MultiversXProvider[];
     account: MultiversXAccount;
     transaction?: Transaction;
     source?: RouteProp<ParamListBase, ScreenName>;
@@ -24,13 +22,11 @@ export type MultiversXDelegationFlowParamList = {
   };
   [ScreenName.MultiversXDelegationValidatorList]: {
     transaction: Transaction | null | undefined;
-    validators: MultiversXProvider[];
     account: MultiversXAccount;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.MultiversXDelegationAmount]: {
     transaction: Transaction;
-    validators: MultiversXProvider[];
     account: MultiversXAccount;
     validatorName: string;
     source?: RouteProp<ParamListBase, ScreenName>;

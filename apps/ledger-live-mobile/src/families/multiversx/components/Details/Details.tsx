@@ -1,13 +1,16 @@
 import React, { useCallback } from "react";
 import { Linking, View } from "react-native";
 import { useTranslation } from "~/context/Locale";
-import { useMultiversXPreloadData } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXProviders } from "@ledgerhq/live-common/families/multiversx/react";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import BigNumber from "bignumber.js";
 import { useSelector } from "~/context/hooks";
-import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
+import {
+  getAddressExplorer,
+  getCryptoCurrencyById,
+  getDefaultExplorerView,
+} from "@domain/entity-currency-crypto";
 
-import type { MultiversXPreloadData } from "@ledgerhq/live-common/families/multiversx/types";
 import type { DetailsPropsType } from "./types";
 
 import Section from "~/screens/OperationDetails/Section";
@@ -26,11 +29,15 @@ const Details = (props: DetailsPropsType) => {
   const discreet = useSelector(discreetModeSelector);
   const { locale } = useSettings();
   const unit = useAccountUnit(account);
+  const currency =
+    account.type === "Account"
+      ? account.currency
+      : getCryptoCurrencyById(account.token.parentCurrencyId);
+  const validators = useMultiversXProviders(currency.id);
 
   const { extra } = operation;
-  const contract = operation && operation.contract ? operation.contract : "";
-  const data: MultiversXPreloadData = useMultiversXPreloadData();
-  const validator = data.validators.find(validator => contract === validator.contract);
+  const contract = extra.contract ?? operation.contract ?? "";
+  const validator = validators.find(validator => contract === validator.contract);
 
   const name = validator ? validator.identity.name || validator.contract : "";
   const amount = formatCurrencyUnit(unit, extra.amount ?? new BigNumber(0), {
@@ -47,13 +54,13 @@ const Details = (props: DetailsPropsType) => {
 
   const openExplorer = useCallback(
     (address: string) => {
-      const explorer = getAddressExplorer(getDefaultExplorerView(account.currency), address);
+      const explorer = getAddressExplorer(getDefaultExplorerView(currency), address);
 
       if (explorer) {
         Linking.openURL(explorer);
       }
     },
-    [account],
+    [currency],
   );
 
   switch (type) {

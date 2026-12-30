@@ -18,6 +18,7 @@ import { Transaction as MultiversXTransaction } from "@ledgerhq/live-common/fami
 import BigNumber from "bignumber.js";
 
 import { MULTIVERSX_LEDGER_VALIDATOR_ADDRESS } from "@ledgerhq/live-common/families/multiversx/constants";
+import { useMultiversXRandomizedProviders } from "@ledgerhq/live-common/families/multiversx/react";
 
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import Button from "~/components/Button";
@@ -41,8 +42,9 @@ import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 
 const SetDelegation = (props: SetDelegationPropsType) => {
   const { navigation, route } = props;
-  const { account, validators } = route.params;
+  const { account } = route.params;
   const { colors } = useTheme();
+  const validators = useMultiversXRandomizedProviders(account.currency.id);
 
   const currency = getAccountCurrency(account);
   const color = getCurrencyColor(currency);
@@ -125,12 +127,11 @@ const SetDelegation = (props: SetDelegationPropsType) => {
     if (transaction) {
       navigation.navigate(ScreenName.MultiversXDelegationAmount, {
         account,
-        validators,
         transaction,
         validatorName: chosenValidatorName,
       });
     }
-  }, [transaction, account, validators, navigation, chosenValidatorName]);
+  }, [transaction, account, navigation, chosenValidatorName]);
 
   /*
    * Callback function to be called when wanting to change the validator.
@@ -139,10 +140,9 @@ const SetDelegation = (props: SetDelegationPropsType) => {
   const onChangeValidator = useCallback(() => {
     navigation.navigate(ScreenName.MultiversXDelegationValidatorList, {
       account,
-      validators,
       transaction,
     });
-  }, [account, navigation, transaction, validators]);
+  }, [account, navigation, transaction]);
 
   /*
    * Run the callback when there's a change in the transaction, received from the route parameters.

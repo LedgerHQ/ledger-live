@@ -1,9 +1,5 @@
 import BigNumber from "bignumber.js";
 import { useState, useMemo, useEffect } from "react";
-import {
-  getCurrentMultiversXPreloadData,
-  getMultiversXPreloadDataUpdates,
-} from "@ledgerhq/coin-multiversx/preload";
 import { randomizeProviders } from "@ledgerhq/coin-multiversx/helpers/randomizeProviders";
 import type { MultiversXCoinConfig } from "@ledgerhq/coin-multiversx/config";
 import { createNetworkApi } from "@ledgerhq/coin-multiversx/network/api";
@@ -33,22 +29,6 @@ function getProviders(currencyId: string): Promise<MultiversXProvider[]> {
   providersByCurrency.set(currencyId, { request, requestedAt: Date.now() });
   request.catch(() => providersByCurrency.delete(currencyId));
   return request;
-}
-
-export function useMultiversXPreloadData() {
-  const [state, setState] = useState(getCurrentMultiversXPreloadData);
-  useEffect(() => {
-    const sub = getMultiversXPreloadDataUpdates().subscribe(data => {
-      setState(data);
-    });
-    return () => sub.unsubscribe();
-  }, []);
-  return state;
-}
-
-export function useMultiversXRandomizedValidators(): MultiversXProvider[] {
-  const { validators } = useMultiversXPreloadData();
-  return useMemo(() => randomizeProviders(validators), [validators]);
 }
 
 export function useMultiversXProviders(currencyId: string): MultiversXProvider[] {
