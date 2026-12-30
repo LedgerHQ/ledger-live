@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
+import type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 import { setCounterValue as setCounterValueAction } from "@features/platform-settings-currency";
 import {
   setLanguage as setLanguageAction,
@@ -222,18 +223,30 @@ export const setLastSeenDeviceInfo = ({
   lastSeenDevice,
   latestFirmware,
   source,
+  sourceFlow,
 }: {
   lastSeenDevice: DeviceModelInfo;
   latestFirmware: unknown;
   source?: ReadOnlyModeExitSource;
-}) => ({
-  type: "LAST_SEEN_DEVICE_INFO",
-  payload: {
-    lastSeenDevice,
-    latestFirmware,
-  },
-  ...(source ? { meta: { readOnlyExitSource: source } } : {}),
-});
+  sourceFlow?: SourceFlow;
+}) => {
+  const meta =
+    source !== undefined || sourceFlow !== undefined
+      ? {
+          ...(source !== undefined ? { readOnlyExitSource: source } : {}),
+          ...(sourceFlow !== undefined ? { readOnlyExitSourceFlow: sourceFlow } : {}),
+        }
+      : undefined;
+
+  return {
+    type: "LAST_SEEN_DEVICE_INFO",
+    payload: {
+      lastSeenDevice,
+      latestFirmware,
+    },
+    ...(meta ? { meta } : {}),
+  };
+};
 export const setLastSeenDevice = ({ deviceInfo }: { deviceInfo: DeviceInfo }) => ({
   type: "LAST_SEEN_DEVICE",
   payload: {

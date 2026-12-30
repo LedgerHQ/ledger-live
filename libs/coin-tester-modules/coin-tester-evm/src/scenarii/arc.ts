@@ -19,6 +19,7 @@ type ArcScenarioTransaction = ScenarioTransaction<GenericTransaction, Account>;
 
 // USDC is the chain's native unit on Arc, exposed as an ERC-20 at this address (6 decimals).
 const ARC_USDC_NATIVE_CONTRACT = "0x3600000000000000000000000000000000000000";
+const ARC_USDC_DECIMALS = 6;
 
 // The USDC of the CAL for Arc (`arc/erc20/usdc_0x3600…`): the token Live knows, as in production
 const ARC_USDC: TokenCurrency = {
@@ -31,19 +32,11 @@ const ARC_USDC: TokenCurrency = {
   ticker: "USDC",
   delisted: false,
   disableCountervalue: false,
-  units: [{ name: "USDC", code: "USDC", magnitude: 6 }],
+  units: [{ name: "USDC", code: "USDC", magnitude: ARC_USDC_DECIMALS }],
 } as TokenCurrency;
 
-/**
- * Send Arc's native USDC (the chain's base gas token).
- *
- * The node emits a native transfer as an ERC-20 `Transfer` log from `0xff…fe` (EIP-7708), which the Blockscout of Arc (built
- * for the `arc` chain type, as in production) reports as a transfer of the USDC token `0x36…`. `nativeContracts` is what makes
- * `@ledgerhq/coin-evm` drop it (its Etherscan explorer filters the `tokentx` of those contracts, and its balance skips them): a
- * single native operation appears per transfer. The scenario checks that the explorer does report the mirror (`mockIndexer`),
- * otherwise "no sub-operation" would prove nothing; without `nativeContracts` it fails, on a USDC sub-operation.
- * The ERC-20 calldata path (`transfer(address,uint256)` on `0x36…`) is not covered here.
- */
+// Arc reports a native USDC send as a transfer of its 6-decimal ERC-20 mirror too (EIP-7708): Live must count it once.
+// The ERC-20 `transfer(address,uint256)` calldata path on `0x36…` is not covered here.
 const makeScenarioTransactions = (): ArcScenarioTransaction[] => [
   {
     name: "Send 1 USDC (native)",
@@ -107,6 +100,7 @@ export const scenarioArc: Scenario<GenericTransaction, Account> = {
       // Blockscout answers the Etherscan API and the internal transactions, as production's does
       explorer: { type: "blockscout", noCache: true, uri: `${explorer}/api` },
       nativeContracts: [ARC_USDC_NATIVE_CONTRACT],
+      nativeContractDecimals: ARC_USDC_DECIMALS,
       feeHistoryBlockCount: 1024,
       feeHistoryRewardPercentile: 60,
     };

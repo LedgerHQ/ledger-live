@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
@@ -14,7 +15,7 @@ import type { AccountDetailNavigatorParamsList } from "./types";
 
 const Stack = createLumenNativeStackNavigator<AccountDetailNavigatorParamsList>();
 
-type Props = Readonly<{ accountId: string }>;
+type Props = Readonly<{ accountId: AnyAccountId }>;
 
 export default function AccountDetailNavigator({ accountId }: Props) {
   const { theme } = useLumenTheme();

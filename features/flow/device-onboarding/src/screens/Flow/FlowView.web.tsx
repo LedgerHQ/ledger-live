@@ -4,6 +4,7 @@ import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
+import { RecoverRestoreScreen } from "../RecoverRestore/RecoverRestore";
 import { SetupScreen } from "../Setup/Setup";
 import { SuccessScreen } from "../Success/Success";
 import { UnseededIntroScreen } from "../UnseededIntro/UnseededIntro";
@@ -51,7 +52,9 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
         />
       ) : null}
       <div className="flex flex-1 flex-col items-center justify-center gap-16 p-16">
-        <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        {model.title ? (
+          <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        ) : null}
         {model.status === "failed" ? (
           <Button appearance="base" size="lg" onClick={model.onRetry}>
             {model.retryLabel}
@@ -111,6 +114,18 @@ function Body({
       return <SuccessScreen {...model.success} />;
     case "unseededSuccessKaraoke":
       return <UnseededSuccessScreen {...model.unseededSuccessKaraoke} />;
+    case "recoverRestore":
+      return (
+        <>
+          <RecoverRestoreScreen
+            deviceType={model.recoverRestore.deviceType}
+            deviceVersions={model.recoverRestore.deviceVersions}
+            onClose={model.recoverRestore.onClose}
+            onContinue={model.recoverRestore.onContinue}
+          />
+          <UnlockSheet model={model} renderDeviceUnlockSheet={renderDeviceUnlockSheet} />
+        </>
+      );
     case "connecting":
       return (
         <>

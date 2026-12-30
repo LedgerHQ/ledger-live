@@ -1,5 +1,5 @@
 import { getEnv } from "@ledgerhq/live-env";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId } from "@ledgerhq/types-live";
 import type { ZcashOperationExtra } from "../types/bridge";
 
 /**
@@ -53,9 +53,9 @@ type Reservation = {
 };
 
 /** accountId → operation hash → the notes that operation spends. */
-const _reserved = new Map<string, Map<string, Reservation>>();
+const _reserved = new Map<AccountId, Map<string, Reservation>>();
 
-function pruneAccount(accountId: string, byOperation: Map<string, Reservation>): void {
+function pruneAccount(accountId: AccountId, byOperation: Map<string, Reservation>): void {
   if (byOperation.size === 0) _reserved.delete(accountId);
 }
 
@@ -64,7 +64,7 @@ function pruneAccount(accountId: string, byOperation: Map<string, Reservation>):
  * A second call for the same operation unions with what it already holds.
  */
 export function reserveNotes(
-  accountId: string,
+  accountId: AccountId,
   operationHash: string,
   nullifiers: ReadonlyArray<string>,
 ): void {
@@ -90,7 +90,7 @@ export function reserveNotes(
  * holding them reserved would only grow the store.
  */
 export function releaseConfirmedNullifiers(
-  accountId: string,
+  accountId: AccountId,
   confirmedSpentNullifiers: ReadonlyArray<string>,
 ): void {
   if (confirmedSpentNullifiers.length === 0) return;
@@ -117,7 +117,7 @@ export function releaseConfirmedNullifiers(
  * either would read as "done with" a spend that has not even been sent yet.
  */
 export function releaseRetiredReservations(
-  accountId: string,
+  accountId: AccountId,
   confirmedOperationHashes: ReadonlySet<string>,
   now: number = Date.now(),
 ): void {
@@ -137,7 +137,7 @@ export function releaseRetiredReservations(
  * Releases a single operation's reservation, for a spend that cannot reach the
  * chain any more — a failed broadcast.
  */
-export function releaseReservation(accountId: string, operationHash: string): void {
+export function releaseReservation(accountId: AccountId, operationHash: string): void {
   const byOperation = _reserved.get(accountId);
   if (!byOperation) return;
   byOperation.delete(operationHash);
@@ -152,7 +152,7 @@ export function releaseReservation(accountId: string, operationHash: string): vo
  * want `getReservedNullifiers`, which also accounts for a spend in flight from
  * a previous session.
  */
-export function getSessionReservedNullifiers(accountId: string): ReadonlySet<string> {
+export function getSessionReservedNullifiers(accountId: AccountId): ReadonlySet<string> {
   const byOperation = _reserved.get(accountId);
   if (!byOperation) return new Set<string>();
   const reserved = new Set<string>();

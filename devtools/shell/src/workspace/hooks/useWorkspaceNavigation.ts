@@ -1,37 +1,69 @@
-import { useMemo, useReducer } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ToolId } from "@devtools/registry";
 import {
+  navigationEvents as events,
+  navigationTransition,
+  type WorkspaceNavigationEvent,
+} from "../state/navigationTransition";
+import type { WorkspaceNavigationChange } from "../state/types";
+import {
   workspaceNavigationInitialState,
-  workspaceNavigationSlice,
   type WorkspaceNavigationState,
 } from "../state/workspaceNavigationSlice";
+import { normalizeWorkspaceState, type KnownTools } from "../url";
 import { addRecentTool } from "./useRecentTools";
 
-const { actions, reducer } = workspaceNavigationSlice;
+const everyToolKnown: KnownTools = { has: () => true };
 
-/**
- * The workspace's open tools, held in memory until the URL takes over. Every tool opened, in the
- * main pane or in split, joins the recent tools.
- */
-export function useWorkspaceNavigation(
-  initialState: WorkspaceNavigationState = workspaceNavigationInitialState,
-) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+export type WorkspaceNavigationOptions = Readonly<{
+  /** The host owns the state when set, for the hook's whole life: switching modes is not supported. */
+  navigation?: WorkspaceNavigationState;
+  /** The state the hook starts from when it owns the state. */
+  defaultNavigation?: WorkspaceNavigationState;
+  onNavigationChange?: (next: WorkspaceNavigationState, change: WorkspaceNavigationChange) => void;
+  /** Keep it stable between renders. */
+  knownTools?: KnownTools;
+}>;
 
-  const handlers = useMemo(() => {
-    const open = (...args: Parameters<typeof actions.open>) => {
-      addRecentTool(args[0]);
-      dispatch(actions.open(...args));
-    };
-    return {
-      open,
-      openInSplit: (id: ToolId) => open(id, { split: true }),
-      close: (id: ToolId) => dispatch(actions.close(id)),
-      focus: (id: ToolId) => dispatch(actions.focus(id)),
-      toggleSplit: () => dispatch(actions.toggleSplit()),
-      closeSplit: () => dispatch(actions.closeSplit()),
-    };
-  }, []);
+/** Normalizes on read, never reports it: the host's next change carries the normalized state. */
+export function useWorkspaceNavigation({
+  navigation,
+  defaultNavigation = workspaceNavigationInitialState,
+  onNavigationChange,
+  knownTools = everyToolKnown,
+}: WorkspaceNavigationOptions = {}) {
+  const [ownState, setOwnState] = useState(defaultNavigation);
+  const requested = navigation ?? ownState;
+  const state = useMemo(
+    () => normalizeWorkspaceState(requested, knownTools),
+    [requested, knownTools],
+  );
 
-  return { ...state, ...handlers };
+  const unrendered = useRef<{ after: WorkspaceNavigationState; next: WorkspaceNavigationState }>(
+    undefined,
+  );
+
+  const send = (event: WorkspaceNavigationEvent) => {
+    const latest = unrendered.current?.after === state ? unrendered.current.next : state;
+    const transition = navigationTransition(latest, event);
+    if (!transition) return false;
+    unrendered.current = { after: state, next: transition.next };
+    if (!navigation) setOwnState(transition.next);
+    onNavigationChange?.(transition.next, { history: transition.history });
+    return true;
+  };
+
+  const sendOpen = (event: WorkspaceNavigationEvent, id: ToolId) => {
+    if (send(event)) addRecentTool(id);
+  };
+
+  return {
+    ...state,
+    open: (...args: Parameters<typeof events.open>) => sendOpen(events.open(...args), args[0]),
+    openInSplit: (id: ToolId) => sendOpen(events.openInSplit(id), id),
+    close: (id: ToolId) => send(events.close(id)),
+    focus: (id: ToolId) => send(events.focus(id)),
+    toggleSplit: () => send(events.toggleSplit()),
+    closeSplit: () => send(events.closeSplit()),
+  };
 }

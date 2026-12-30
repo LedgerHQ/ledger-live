@@ -1,3 +1,4 @@
+import type { LooseAccountId, LooseWalletApiAccountId } from "@domain/entity-account";
 import type { FormattedValue } from "@ledgerhq/lumen-ui-react";
 import type { EarnInterestType, EarnPosition } from "@domain/entity-earn-position";
 
@@ -16,7 +17,7 @@ export type StakePositionIntent = "deactivate" | "withdraw";
 export type StakePositionHostIntent = Extract<StakePositionIntent, "withdraw">;
 
 export type StakePositionOpenParams = Readonly<{
-  accountId: string;
+  accountId: LooseWalletApiAccountId;
   positionId: string;
   intent?: StakePositionHostIntent;
 }>;
@@ -77,7 +78,7 @@ export type StakePositionFormatter = Readonly<{
 export type StakePositionPhase = "open" | "signing" | "committed" | "settled";
 
 export type StakePositionRequestInput = Readonly<{
-  accountId: string;
+  accountId: LooseAccountId;
   positionId: string;
   intent?: StakePositionIntent;
 }>;

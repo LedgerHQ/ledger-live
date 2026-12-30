@@ -1,23 +1,39 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/cardano/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { DeregistrationKind } from "@ledgerhq/live-common/families/cardano/drep";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
+type DeregistrationParams = {
+  /** What the user chose on the account page. Defaults to "undelegate". */
+  kind?: DeregistrationKind;
+};
+
+type ReviewedDelegation = { rewards: string; poolId: string | undefined };
+
 export type CardanoUndelegationFlowParamList = {
-  [ScreenName.CardanoUndelegationSummary]: {
-    accountId: string;
-    transaction: Transaction;
+  [ScreenName.CardanoUndelegationSummary]: DeregistrationParams & {
+    accountId: AnyAccountId;
+    transaction?: Transaction;
+    /** The user chose to replace a vote delegation whose effect is unknown. */
+    replaceUnknownVote?: boolean;
   };
-  [ScreenName.CardanoUndelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+  [ScreenName.CardanoUndelegationSelectDevice]: DeregistrationParams & {
+    reviewed?: ReviewedDelegation;
+    replaceUnknownVote?: boolean;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
+    analyticsPropertyFlow?: string;
+    screenTrackingProperties?: Record<string, unknown>;
   };
-  [ScreenName.CardanoUndelegationConnectDevice]: {
+  [ScreenName.CardanoUndelegationConnectDevice]: DeregistrationParams & {
+    reviewed?: ReviewedDelegation;
+    replaceUnknownVote?: boolean;
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -27,14 +43,15 @@ export type CardanoUndelegationFlowParamList = {
     analyticsPropertyFlow?: string;
     forceSelectDevice?: boolean;
   };
-  [ScreenName.CardanoUndelegationValidationError]: {
-    accountId: string;
+  [ScreenName.CardanoUndelegationValidationError]: DeregistrationParams & {
+    replaceUnknownVote?: boolean;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
-  [ScreenName.CardanoUndelegationValidationSuccess]: {
-    accountId: string;
+  [ScreenName.CardanoUndelegationValidationSuccess]: DeregistrationParams & {
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

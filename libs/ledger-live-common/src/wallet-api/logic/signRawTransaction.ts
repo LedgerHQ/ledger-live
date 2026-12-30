@@ -1,4 +1,4 @@
-import { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import { Account, AccountLike, SignedOperation, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import { getParentAccount } from "../../account/index";
 import { WalletAPIContext } from "./context";
@@ -6,7 +6,7 @@ import { withLiveAppContext } from "../blindSigningContext";
 
 export async function signRawTransactionLogic(
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   transaction: string,
   uiNavigation: (
     account: AccountLike,

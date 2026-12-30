@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import React, { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, StyleSheet, BackHandler, Platform } from "react-native";
@@ -41,7 +42,7 @@ export enum MobileViewState {
 
 type Props = {
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   isLwm40Enabled?: boolean;
   onScroll?: ComponentProps<typeof WebView>["onScroll"];
   /** Surfaces the live webview state (notably its URL) so the parent can react to in-webview navigation. */

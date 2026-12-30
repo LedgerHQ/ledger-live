@@ -63,6 +63,7 @@ export const webModuleNameMapper: Record<string, string> = deepFreeze({
   // graph (clsx, radix, …), and a second lumen instance would give the ThemeProvider rendered
   // here a different React context than the components under test.
   "^@ledgerhq/lumen-ui-react$": "<rootDir>/node_modules/@ledgerhq/lumen-ui-react",
+  "\\.(webp|png|jpg|jpeg|gif|svg)$": here("../core/mocks/file-stub.cts"),
 });
 
 export const nativeModuleNameMapper: Record<string, string> = deepFreeze({

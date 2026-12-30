@@ -56,6 +56,8 @@ import type {
   SyncConfig,
   TransactionCommon,
   TransactionStatusCommon,
+  AnyAccountId,
+  Xpub,
 } from "@ledgerhq/types-live";
 
 type IterateParams = {
@@ -238,7 +240,7 @@ export const mergeNfts = (oldNfts: ProtoNFT[], newNfts: ProtoNFT[]): ProtoNFT[] 
   return Object.values(newNftsPerId).concat(nfts);
 };
 
-const getCustomDataFromAccountId = (accountId: string): string | undefined => {
+const getCustomDataFromAccountId = (accountId: AnyAccountId): Xpub | undefined => {
   try {
     return decodeAccountId(accountId).customData;
   } catch {
@@ -246,7 +248,7 @@ const getCustomDataFromAccountId = (accountId: string): string | undefined => {
   }
 };
 
-const getXpubOrAddressFromAccountId = (accountId: string): string | undefined => {
+const getXpubOrAddressFromAccountId = (accountId: AnyAccountId): Xpub | undefined => {
   try {
     return decodeAccountId(accountId).xpubOrAddress;
   } catch {

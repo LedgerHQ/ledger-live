@@ -81,7 +81,8 @@ export type CardAssetsViewModel = Readonly<{
   onManageAssets: () => void;
   onRetry: () => void;
   onAddAsset?: () => void;
-  onMoveAsset: (id: string, toIndex: number) => Promise<void>;
+  /** Resolves `false` when the move is not applied (refused or rolled back): the list rebuilds. */
+  onMoveAsset: (id: string, toIndex: number) => Promise<boolean>;
   /** Wallets with an in-flight priority update. Multiple moves can be in flight at once — each
    * drop is issued independently rather than waiting for the previous one to settle. */
   reorderingAssetIds: ReadonlySet<string>;

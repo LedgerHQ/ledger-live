@@ -1,3 +1,4 @@
+import type { WalletApiAccountId } from "@ledgerhq/types-live";
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -60,7 +61,7 @@ function accountIdFor(entry: { descriptor: string }): string | undefined {
 export function depositWalletAccountId(
   parentAccountId: string | undefined,
   depositToken: string,
-): string | undefined {
+): WalletApiAccountId | undefined {
   if (!parentAccountId) return undefined;
   const accountId = depositToken.includes("/")
     ? encodeTokenAccountId(parentAccountId, { id: depositToken } as unknown as TokenCurrency)
@@ -134,7 +135,7 @@ function parentAccountIdsByNetwork(
  * for a given asset in Ledger Live. When a `walletAccountId` is known it is added so the deposit page
  * lands on a real account rather than the live app's fallback.
  */
-function growDeeplink(depositToken: string, walletAccountId?: string): string {
+function growDeeplink(depositToken: string, walletAccountId?: WalletApiAccountId): string {
   const params = new URLSearchParams({ cryptoAssetId: depositToken });
   if (walletAccountId) params.set("accountId", walletAccountId);
   return `ledgerlive://earn/deposit?${params.toString()}`;
@@ -144,7 +145,7 @@ function growDeeplink(depositToken: string, walletAccountId?: string): string {
  * Build the deeplink that opens Ledger Live's native Solana delegation modal. Solana staking does not
  * go through a live app, so `earn/deposit` is wrong for SOL.
  */
-export function solanaStakeDeeplink(walletAccountId?: string): string {
+export function solanaStakeDeeplink(walletAccountId?: WalletApiAccountId): string {
   if (!walletAccountId) return "ledgerlive://earn?action=stake";
   const params = new URLSearchParams({ action: "stake-account", accountId: walletAccountId });
   return `ledgerlive://earn?${params.toString()}`;

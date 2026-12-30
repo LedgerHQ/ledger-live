@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import type { ToolId } from "@devtools/registry";
+import { SplitIcon } from "../SplitIcon";
 
 type SidebarToolItemProps = Readonly<{
   id: ToolId;
@@ -41,7 +42,9 @@ export function SidebarToolItem({
       <span className="truncate">{label}</span>
       {isOpenInOtherPane && (
         <>
-          <span aria-hidden className="ms-auto size-6 shrink-0 rounded-full bg-active" />
+          <span className="ms-auto flex shrink-0 text-muted">
+            <SplitIcon aria-hidden size={14} />
+          </span>
           <span className="sr-only">{OPEN_IN_OTHER_PANE}</span>
         </>
       )}

@@ -1,12 +1,12 @@
 import { log } from "@ledgerhq/logs";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { Props } from "../react/BridgeSync";
 
 type Session = {
   reason: string;
   startTime: number;
-  accountIds: string[];
-  remaining: Set<string>;
+  accountIds: AnyAccountId[];
+  remaining: Set<AnyAccountId>;
   errorsCount: number;
 };
 
@@ -35,7 +35,7 @@ export function createSyncSessionManager(trackAnalytics: Props["trackAnalytics"]
    * @param hadError - whether the account sync had an error
    *
    */
-  const onAccountSyncDone = (accountId: string, accounts: Account[], hadError = false) => {
+  const onAccountSyncDone = (accountId: AnyAccountId, accounts: Account[], hadError = false) => {
     if (!current) return;
 
     current.remaining.delete(accountId);

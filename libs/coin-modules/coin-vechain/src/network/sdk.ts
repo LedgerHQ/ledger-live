@@ -7,7 +7,7 @@ import type {
   EventLog,
   VechainSDKTransaction,
 } from "../types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AnyAccountId } from "@ledgerhq/types-live";
 import {
   mapVetTransfersToOperations,
   mapTokenTransfersToOperations,
@@ -53,7 +53,7 @@ export const getLastBlockHeight = async (config: VechainCurrencyConfig): Promise
  */
 const fetchRangeOfOperations = async (
   config: VechainCurrencyConfig,
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   startAt: number,
   stopAt: number,
@@ -88,7 +88,7 @@ const fetchRangeOfOperations = async (
  */
 const fetchRangeOfTokenOperations = async (
   config: VechainCurrencyConfig,
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   tokenAddr: string,
   startAt: number,
@@ -220,7 +220,7 @@ const getLogsWithPagination = async (
  */
 export const getOperations = async (
   config: VechainCurrencyConfig,
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   startAt: number,
   stopAt: number,
@@ -244,7 +244,7 @@ export const getOperations = async (
  */
 export const getTokenOperations = async (
   config: VechainCurrencyConfig,
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   tokenAddr: string,
   startAt: number,

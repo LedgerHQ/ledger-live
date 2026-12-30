@@ -1,3 +1,4 @@
+import type { AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { Text } from "react-native";
 import { configureStore } from "@reduxjs/toolkit";
@@ -90,7 +91,7 @@ type TestStackParamList = {
       }
     | {
         screen: ScreenName.ReceiveConfirmation;
-        params: { accountId: string; parentId?: string };
+        params: { accountId: AnyAccountId; parentId?: AccountId };
       };
   [NavigatorName.Receive]: {
     screen: ScreenName.ReceiveAddress;

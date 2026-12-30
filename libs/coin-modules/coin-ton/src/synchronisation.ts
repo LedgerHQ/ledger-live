@@ -1,3 +1,4 @@
+import type { AccountId, TokenCurrencyId, TokenAccountId } from "@ledgerhq/types-live";
 import {
   decodeAccountId,
   decodeTokenAccountId,
@@ -200,7 +201,7 @@ async function fetchJettonMessageHashes(
 const getSubAccountShape = async (
   config: TonCoinConfig,
   info: AccountShapeInfo,
-  parentId: string,
+  parentId: AccountId,
   token: TokenCurrency,
   ops: TonOperation[],
   shouldSyncFromScratch: boolean,
@@ -240,9 +241,9 @@ const getSubAccountShape = async (
 async function getSubAccounts(
   config: TonCoinConfig,
   info: AccountShapeInfo,
-  accountId: string,
+  accountId: AccountId,
   newOps: TonOperation[],
-  blacklistedTokenIds: string[] = [],
+  blacklistedTokenIds: TokenCurrencyId[] = [],
   shouldSyncFromScratch: boolean,
 ): Promise<Partial<TonSubAccount>[]> {
   const opsPerToken = new Map<TokenCurrency, TonOperation[]>();
@@ -264,7 +265,7 @@ async function getSubAccounts(
 
 export const postSync = (initial: TonAccount, synced: TonAccount): TonAccount => {
   // Set of ids from the already existing subAccount from previous sync
-  const initialSubAccountsIds = new Set();
+  const initialSubAccountsIds = new Set<TokenAccountId>();
   for (const subAccount of initial.subAccounts || []) {
     initialSubAccountsIds.add(subAccount.id);
   }

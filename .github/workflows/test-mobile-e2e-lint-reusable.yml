@@ -70,8 +70,9 @@ jobs:
         if: github.base_ref == 'develop' || github.ref == 'refs/heads/develop' || github.event_name == 'merge_group'
         run: pnpm exec nx run-many -t format:check --projects="$MOBILE_E2E_PROJECT"
 
-      - name: Run lint and typecheck
-        run: pnpm exec nx run-many -t lint,typecheck --projects="$MOBILE_E2E_PROJECT"
+      # run-many skips `test` where the project has none, as Detox and older branches
+      - name: Run lint, typecheck and unit tests
+        run: pnpm exec nx run-many -t lint,typecheck,test --projects="$MOBILE_E2E_PROJECT"
 
       - name: Check test names
         if: inputs.check-test-names

@@ -24,7 +24,7 @@ import { buildEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { buildGetTransactionStatus } from "./getTransactionStatus";
 import { buildPrepareTransaction } from "./prepareTransaction";
 import { buildSignOperation } from "./signOperation";
-import { makeGetAccountShape, postSync } from "./sync";
+import { makeGetAccountShape, makePostSync } from "./sync";
 import { makeZcashAccountBalances } from "./accountBalances";
 import { updateTransaction } from "./updateTransaction";
 import { assignToAccountRaw, makeAssignFromAccountRaw } from "./serialization";
@@ -68,6 +68,13 @@ export type ZcashBridgeOptions = {
    * @default () => false
    */
   isShieldedEnabled?: () => boolean;
+  /**
+   * Whether sends take the shielded engine, read each time a bridge method is called.
+   * A host whose engine cannot build a transaction answers false: sync, balances and
+   * receive stay shielded while every send goes through `src/legacy`.
+   * @default isShieldedEnabled
+   */
+  isShieldedSendEnabled?: () => boolean;
 };
 
 /**
@@ -83,6 +90,7 @@ export function createBridges(
   options: ZcashBridgeOptions = {},
 ) {
   const isShieldedEnabled = options.isShieldedEnabled ?? (() => false);
+  const isShieldedSendEnabled = options.isShieldedSendEnabled ?? isShieldedEnabled;
   // Picks the implementation at call time, so a flag flip applies to the next call.
   const byMode =
     <A extends unknown[], R>(
@@ -90,7 +98,7 @@ export function createBridges(
       transparentOnly: (...args: A) => R,
     ): ((...args: A) => R) =>
     (...args) =>
-      (isShieldedEnabled() ? shielded : transparentOnly)(...args);
+      (isShieldedSendEnabled() ? shielded : transparentOnly)(...args);
   const shieldedSign = buildSignOperation(signerContext, context);
   const legacySign = buildLegacySignOperation(signerContext, context);
   const nanoSLegacySign = buildPreparedLegacySignOperation(signerContext, context);
@@ -99,11 +107,14 @@ export function createBridges(
   const getShieldedAddressFn = getShieldedAddressResolver(signerContext);
   const getAccountShape = makeGetAccountShape(signerContext, context, isShieldedEnabled);
 
+  const postSyncForSendMode = makePostSync(isShieldedSendEnabled);
+  const getAccountBalances = makeZcashAccountBalances(isShieldedEnabled, isShieldedSendEnabled);
+
   const scanAccounts = makeScanAccounts<ZcashAccount>({
     getAccountShape,
     getAddressFn: getAddressWrapper(getAddressFn),
-    postSync,
-    getAccountBalances: makeZcashAccountBalances(isShieldedEnabled),
+    postSync: postSyncForSendMode,
+    getAccountBalances,
   });
 
   const currencyBridge: CurrencyBridge = {
@@ -112,9 +123,9 @@ export function createBridges(
 
   const sync = makeSync<Transaction, ZcashAccount, TransactionStatus>({
     getAccountShape,
-    postSync,
+    postSync: postSyncForSendMode,
     shouldMergeOps: false,
-    getAccountBalances: makeZcashAccountBalances(isShieldedEnabled),
+    getAccountBalances,
   });
 
   const receive = makeAccountBridgeReceive<ZcashAccount>(getAddressWrapper(getAddressFn));
@@ -137,7 +148,7 @@ export function createBridges(
     sync,
     receive,
     signOperation: args => {
-      if (!isShieldedEnabled()) return legacySign(args);
+      if (!isShieldedSendEnabled()) return legacySign(args);
       // The Nano S Zcash app predates PCZT signing: it only speaks the legacy transparent protocol.
       if (args.deviceModelId !== DeviceModelId.nanoS) return shieldedSign(args);
       return args.transaction.transferType === "transparent"

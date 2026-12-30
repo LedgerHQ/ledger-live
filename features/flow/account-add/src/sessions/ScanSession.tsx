@@ -2,7 +2,6 @@ import React from "react";
 import type { AddAccountExecutor } from "../AddAccount.types";
 import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import { useDeviceIntentSession } from "@features/platform-device-intent-session";
-import { useAddAccountLabels } from "../copy/useAddAccountLabels";
 import type { ScanIntent } from "./createScanIntent";
 import type { ScanGate } from "./scanGate";
 
@@ -13,7 +12,7 @@ export function ScanSession<SetupInput, Flow extends string>({
   Executor,
   deviceConnectionParams,
   gate,
-  onStop,
+  hidden,
   onUserCancel,
   onSetupFailed,
 }: {
@@ -23,19 +22,14 @@ export function ScanSession<SetupInput, Flow extends string>({
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   readonly gate?: ScanGate;
-  readonly onStop: () => void;
+  readonly hidden: boolean;
   readonly onUserCancel: () => void;
   readonly onSetupFailed: () => void;
 }) {
-  const labels = useAddAccountLabels();
   const executorProps = useDeviceIntentSession({
     buildSetupInput,
     intent,
     intentComponentExtraProps: {
-      title: labels.scanning,
-      foundLabel: labels.found,
-      stopLabel: labels.stop,
-      onStop,
       gate,
       onGateCancel: onUserCancel,
     },
@@ -51,5 +45,5 @@ export function ScanSession<SetupInput, Flow extends string>({
     },
   });
   if (!executorProps) return null;
-  return <Executor sourceFlow={sourceFlow} {...executorProps} />;
+  return <Executor sourceFlow={sourceFlow} hidden={hidden} {...executorProps} />;
 }

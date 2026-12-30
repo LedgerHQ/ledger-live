@@ -1,4 +1,4 @@
-import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import type { AccountDescriptor, LooseAccountKey } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
 import type { AssetInfo, Balance, Page, Stake } from "@ledgerhq/coin-module-framework/api/types";
 
@@ -10,7 +10,7 @@ type CoinModuleTokenResolver = {
 /** What the source needs of one currency's coin module to read a balance. */
 export type CoinModuleBalanceApi = CoinModuleTokenResolver & {
   /** The balances of an account: its address, or its xpub for a utxo currency. */
-  getBalance(subject: string): Promise<Balance[]>;
+  getBalance(subject: LooseAccountKey): Promise<Balance[]>;
   /** The native entries are disjoint parts of the account, to be summed, instead of one entry carrying the account. */
   partitionsNativeBalance?: boolean;
 };
@@ -47,7 +47,7 @@ export type CoinModuleOperationsPage = {
 export type CoinModuleOperationsApi = CoinModuleTokenResolver & {
   /** One page of the operations of an account, newest first; `limit` is a soft one the host may lower. */
   listOperations(
-    subject: string,
+    subject: LooseAccountKey,
     options: { cursor?: string; limit?: number },
   ): Promise<CoinModuleOperationsPage>;
 };
@@ -61,11 +61,11 @@ export type CoinModuleAccountStatus = {
 };
 
 export type CoinModuleAccountStatusApi = {
-  getAccountStatus(key: string, signal?: AbortSignal): Promise<CoinModuleAccountStatus>;
+  getAccountStatus(key: LooseAccountKey, signal?: AbortSignal): Promise<CoinModuleAccountStatus>;
 };
 
 export type CoinModuleStakingApi = {
-  getStakes(subject: string, options?: { cursor?: string }): Promise<Page<Stake>>;
+  getStakes(subject: LooseAccountKey, options?: { cursor?: string }): Promise<Page<Stake>>;
 };
 
 /** What the source takes from the coin modules, implemented by the app on top of its registry. */
@@ -73,7 +73,7 @@ export type CoinModuleHost = {
   /** Synchronous: whether a coin module is registered for the currency, loaded or not. */
   isCurrencySupported(currencyId: string): boolean;
   /** The address an account-based coin module reads, from the descriptor key; it rejects a key its family is not keyed on. Absent, the key is the address. */
-  addressOf?(currencyId: string, key: string): Promise<string>;
+  addressOf?(currencyId: string, key: LooseAccountKey): Promise<string>;
   /** Synchronous: whether the currency's coin module reads a whole utxo account from its xpub. Absent, no utxo account is served: a coin module reads one address, not an xpub. */
   readsXpub?(currencyId: string): boolean;
   /** The coin module of the currency, loaded on first use; `undefined` when it does not implement the balance read. */

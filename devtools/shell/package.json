@@ -12,6 +12,7 @@
       "default": "./src/index.ts"
     },
     "./workspace": "./src/workspace/index.ts",
+    "./workspace/url": "./src/workspace/url/index.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,

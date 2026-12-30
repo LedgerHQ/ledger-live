@@ -49,6 +49,31 @@ export const FF_DEVICE_ONBOARDING = {
   },
 } satisfies PartialFeatures;
 
+type DeviceOnboardingFunnelOptions = {
+  offerLedgerSync?: boolean;
+  connectSeededDevice?: boolean;
+  connectUnseededDevice?: boolean;
+};
+
+// The `deviceOnboarding` flag the mobile funnel specs pin (e2e/mobile/specs/onboarding/deviceOnboarding.ts).
+export const deviceOnboardingFunnelFlags = ({
+  offerLedgerSync = true,
+  connectSeededDevice = true,
+  connectUnseededDevice = false,
+}: DeviceOnboardingFunnelOptions = {}) =>
+  ({
+    deviceOnboarding: {
+      enabled: true,
+      params: {
+        offerLedgerSync,
+        connectSeededDevice,
+        connectUnseededDevice,
+        unifiedEntryPoints: false,
+        recover: true,
+      },
+    },
+  }) satisfies PartialFeatures;
+
 // Wallet 4.0 without analytics consent; pins flags that would block the finish-onboarding widget.
 export const FF_POST_ONBOARDING_MOCK_DESKTOP = {
   ...FF_ANALYTICS_OPTIN_DISABLED,
@@ -120,6 +145,14 @@ export const FF_EARN_V2_DESKTOP_WITH_SIMULATOR = {
       earnSimulator: true,
     },
   },
+} satisfies PartialFeatures;
+
+export const FF_SOL_EARN_STAKING_DISABLED = {
+  ptxEarnSolStaking: { enabled: false },
+} satisfies PartialFeatures;
+
+export const FF_SOL_EARN_STAKING_ENABLED = {
+  ptxEarnSolStaking: { enabled: true },
 } satisfies PartialFeatures;
 
 export const FF_STAKE_PROGRAMS_MODAL = {
@@ -279,6 +312,7 @@ export const getMergedFeatureFlags = ({
   const defaultFlags: PartialFeatures = {
     // explicit defaults
     newReceiveFlow: { enabled: false },
+    newSettings: { enabled: true },
     onboardingWidget: { enabled: true },
     largeScreenUpsell: { enabled: false },
     releaseTour: { enabled: false },

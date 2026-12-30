@@ -1,4 +1,4 @@
-import type { Account, AccountRaw, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountRaw, Operation, AccountId } from "@ledgerhq/types-live";
 import type {
   ConcordiumAccount,
   ConcordiumAccountRaw,
@@ -99,6 +99,9 @@ export const makeAssignFromAccountRaw =
     (account as ConcordiumAccount).concordiumResources = resources;
   };
 
-export function mapRawOperationToBridgeOperation(op: RawOperation, accountId: string): Operation {
+export function mapRawOperationToBridgeOperation(
+  op: RawOperation,
+  accountId: AccountId,
+): Operation {
   return toOperation(op, accountId);
 }

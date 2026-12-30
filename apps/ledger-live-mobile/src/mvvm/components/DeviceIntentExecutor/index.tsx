@@ -2,12 +2,12 @@ import {
   type DeviceIntentExecutorProps,
   type ExecutorPlatformConfiguration,
 } from "@features/platform-device-intent";
-import { DeviceIntentExecutor as BaseDeviceIntentExecutor } from "@features/platform-device-intent/react";
+import { useDeviceIntentExecutorUi } from "@features/platform-device-intent/react";
 import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import { DeviceIntentExecutorHeaderContext } from "@ledgerhq/live-dmk-shared/react";
 import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import React from "react";
+import React, { useCallback, useRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DeviceDisconnected } from "./components/DeviceDisconnected";
@@ -53,6 +53,8 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
   onDeviceSheetOpened?: () => void;
   /** Fires once the sheet has left the screen, including when it never opened. */
   onDeviceSheetDismissed?: () => void;
+  /** Hides the sheet while the intent runs, until the executor needs the user again. */
+  hidden?: boolean;
 };
 
 const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
@@ -73,8 +75,13 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
   const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
   // Lumen's static preset can force Android dynamic sheets full height, so use the live window cap.
   const maxDynamicContentSize = Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset;
-  const { isRequestingToBeOpened, onDeviceSheetOpened, onDeviceSheetDismissed, ...executorProps } =
-    props;
+  const {
+    isRequestingToBeOpened,
+    onDeviceSheetOpened,
+    onDeviceSheetDismissed,
+    hidden = false,
+    ...executorProps
+  } = props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -83,11 +90,23 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     onHeaderClosePressed,
     onBackdropPress,
   } = useDeviceIntentExecutorViewModel(executorProps);
+  const { element, phase } = useDeviceIntentExecutorUi({
+    ...wrappedProps,
+    platformConfig,
+    initializerConfig: wrappedProps.initializerConfig,
+  });
+  const sheetHidden = hidden && (phase === "intentExecution" || phase === "idle");
+  const sheetHiddenRef = useRef(sheetHidden);
+  sheetHiddenRef.current = sheetHidden;
+  const { onUserCancel } = wrappedProps;
+  const handleClose = useCallback(() => {
+    if (!sheetHiddenRef.current) onUserCancel();
+  }, [onUserCancel]);
 
   return (
     <QueuedBottomSheet
-      isRequestingToBeOpened={isRequestingToBeOpened ?? wrappedProps.enabled}
-      onClose={wrappedProps.onUserCancel}
+      isRequestingToBeOpened={(isRequestingToBeOpened ?? wrappedProps.enabled) && !sheetHidden}
+      onClose={handleClose}
       onOpened={onDeviceSheetOpened}
       onModalHide={onDeviceSheetDismissed}
       onHeaderClosePressed={onHeaderClosePressed}
@@ -105,11 +124,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
             showsVerticalScrollIndicator={false}
           >
             {hasHeaderOverride ? <View /> : <BottomSheetHeader density="expanded" />}
-            <BaseDeviceIntentExecutor
-              {...wrappedProps}
-              platformConfig={platformConfig}
-              initializerConfig={wrappedProps.initializerConfig}
-            />
+            {element}
           </BottomSheetScrollView>
         </DeviceIntentExecutorHeaderContext.Provider>
       </DeviceIntentTrackingProvider>

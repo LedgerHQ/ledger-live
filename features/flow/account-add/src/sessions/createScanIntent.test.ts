@@ -172,9 +172,10 @@ describe("the scan intent", () => {
     const onItems = jest.fn();
     const intent = scanIntent(() => undefined, { onItems });
 
-    intent.onJobStateChanged?.({ type: "scanning", items: reported, stop: () => undefined });
+    const stop = () => undefined;
+    intent.onJobStateChanged?.({ type: "scanning", items: reported, stop });
 
-    expect(onItems).toHaveBeenCalledWith(reported);
+    expect(onItems).toHaveBeenCalledWith(reported, stop);
   });
 
   it("does not register when the run is no longer current", () => {

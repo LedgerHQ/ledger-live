@@ -353,7 +353,7 @@ export default function Default() {
   useUSBTroubleshooting();
   useFetchCurrencyAll();
   useFetchCurrencyFrom();
-  useRecoverRestoreOnboarding();
+  const showStandaloneRecover = useRecoverRestoreOnboarding();
   useAutoDismissPostOnboardingEntryPoint();
   useEnforceSupportedLanguage();
   useSuppressQ2TourForNewUsers();
@@ -481,6 +481,9 @@ export default function Default() {
                         </>
                       }
                     />
+                    {showStandaloneRecover && (
+                      <Route path="/recover/:appId" element={<RecoverPlayerWithFeatureToggle />} />
+                    )}
                     <Route path="/recover-restore" element={withSuspense(RecoverRestore)({})} />
 
                     <Route
@@ -495,16 +498,10 @@ export default function Default() {
                     {hasCompletedOnboarding ? (
                       <Route path="/*" element={<MainAppLayout />} />
                     ) : (
-                      <>
-                        <Route
-                          path={SETTINGS_ROUTE_PATH}
-                          element={withSuspense(WelcomeScreenSettings)({})}
-                        />
-                        <Route
-                          path="/recover/:appId"
-                          element={<RecoverPlayerWithFeatureToggle />}
-                        />
-                      </>
+                      <Route
+                        path={SETTINGS_ROUTE_PATH}
+                        element={withSuspense(WelcomeScreenSettings)({})}
+                      />
                     )}
                   </Routes>
                 </ContextMenuWrapper>

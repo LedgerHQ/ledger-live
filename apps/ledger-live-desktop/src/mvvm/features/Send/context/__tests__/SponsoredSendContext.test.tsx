@@ -17,24 +17,39 @@ import {
   createMockAccount,
   createMockTronUsdtAccount,
 } from "../../screens/Recipient/__integrations__/__fixtures__/accounts";
-import { getPendingTokenSpent } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
+import {
+  getPendingNativeSpent,
+  getPendingTokenSpent,
+} from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
 import {
   getPendingRent,
   resetPendingRentsForTests,
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
-import type { useSponsoredSendOrchestration } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
+import type {
+  RentReservation,
+  useSponsoredSendOrchestration,
+} from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
 import { track } from "@shared/analytics";
 import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { SponsoredSendProvider, useSponsoredSend } from "../SponsoredSendContext";
 
 const USDT_ACCOUNT = createMockTronUsdtAccount({ parentId: "acc_tron" });
+const FUNDED_USDT_ACCOUNT = createMockTronUsdtAccount({
+  parentId: "acc_tron",
+  balance: new BigNumber(10_000_000),
+  spendableBalance: new BigNumber(10_000_000),
+});
 const mockAccount = {
   id: "acc_tron",
   type: "Account",
   currency: getCryptoCurrencyById("tron"),
+  balance: new BigNumber(100_000_000),
+  spendableBalance: new BigNumber(100_000_000),
+  pendingOperations: [],
   subAccounts: [USDT_ACCOUNT],
 };
-let mockTransaction: Record<string, unknown> = { family: "tron", amount: {} };
+const SMALL_SEND = { family: "tron", amount: new BigNumber(1) };
+let mockTransaction: Record<string, unknown> = SMALL_SEND;
 let mockEstimatedFees: BigNumber | undefined;
 let mockSendAccount: unknown = mockAccount;
 let mockParentAccount: unknown = null;
@@ -129,7 +144,7 @@ function offer(
     quote,
     quotedAt: Date.now(),
     state: "live",
-    feeTokenAccount: null,
+    feeTokenAccount: feeAsset.type === "native" ? null : FUNDED_USDT_ACCOUNT,
     ...overrides,
   };
 }
@@ -218,7 +233,7 @@ describe("SponsoredSendContext", () => {
     mockPendingRentDelivery.rentArriving = false;
     mockPendingRentDelivery.deliveredAt = null;
     mockSponsoredState.phase = "IDLE";
-    mockTransaction = { family: "tron", amount: {} };
+    mockTransaction = SMALL_SEND;
     mockSendAccount = mockAccount;
     mockParentAccount = null;
     mockCurrentStep = SEND_FLOW_STEP.AMOUNT;
@@ -331,6 +346,23 @@ describe("SponsoredSendContext", () => {
     expect(result.current.feeTokenAccount).toBe(usdtAccount);
   });
 
+  it("waives the native fee for the committed option, also while its quote reloads", async () => {
+    offering([usdtOffer(), trxOffer()]);
+    const { result, rerender } = await renderAndSelect("tronify");
+    expect(result.current.waivesNativeFee).toBe(true);
+
+    offering([usdtOffer({ state: "loading", quote: null, quotedAt: null }), trxOffer()]);
+    await act(async () => {
+      rerender();
+    });
+    expect(result.current.waivesNativeFee).toBe(true);
+
+    await act(async () => {
+      result.current.selectStandard();
+    });
+    expect(result.current.waivesNativeFee).toBe(false);
+  });
+
   it("describes no committed fee while Regular is picked", () => {
     offering([usdtOffer(), trxOffer()]);
     const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
@@ -388,12 +420,14 @@ describe("SponsoredSendContext", () => {
       expect.objectContaining({ eligibility: "pending" }),
     );
     expect(result.current.eligibilityPending).toBe(true);
+    expect(result.current.sponsorshipAllowed).toBe(false);
 
     await act(async () => answer("allowed"));
     expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
       expect.objectContaining({ eligibility: "allowed" }),
     );
     expect(result.current.eligibilityPending).toBe(false);
+    expect(result.current.sponsorshipAllowed).toBe(true);
   });
 
   it("keeps the check pending while a rent is arriving", async () => {
@@ -418,6 +452,7 @@ describe("SponsoredSendContext", () => {
         expect.objectContaining({ eligibility: "notApplicable" }),
       );
       expect(result.current.eligibilityPending).toBe(false);
+      expect(result.current.sponsorshipAllowed).toBe(false);
       expect(mockSeam.checkEligibility).not.toHaveBeenCalled();
     } finally {
       mockSeam.paysFeeIn.mockReturnValue(true);
@@ -626,6 +661,16 @@ describe("SponsoredSendContext", () => {
       expect(result.current.nudgeOfferId).toBe("tronify-trx");
       expect(result.current.nudgeSavingsFiatFormatted).toMatch(/4[.,]40/);
       expect(result.current.savingsFiatFormatted).toBeNull();
+    });
+
+    it("nudges towards USDT once the account can't pay the cheaper TRX option", () => {
+      mockEstimatedFees = new BigNumber(20_000_000);
+      mockSendAccount = { ...mockAccount, spendableBalance: new BigNumber(2_399_999) };
+      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+      expect(result.current.shortfalls).toEqual({ "tronify-trx": "native" });
+      expect(result.current.nudgeOfferId).toBe("tronify");
+      expect(result.current.nudgeSavingsFiatFormatted).toMatch(/1[.,]80/);
     });
 
     it("claims no saving when the Regular fee shown is not the one compared", () => {
@@ -894,9 +939,8 @@ describe("SponsoredSendContext", () => {
   describe("the TX-A rent reservation", () => {
     const RENT_PAYMENT: RentPayment = { asset: TRON_USDT_FEE_ASSET, amount: 3_200_000n };
 
-    type RentPaymentBroadcast = NonNullable<
-      Parameters<typeof useSponsoredSendOrchestration>[0]["onRentPaymentBroadcast"]
-    >;
+    type OrchestrationParams = Parameters<typeof useSponsoredSendOrchestration>[0];
+    type RentPaymentBroadcast = NonNullable<OrchestrationParams["onRentPaymentBroadcast"]>;
     const BROADCAST: Parameters<RentPaymentBroadcast>[0] = {
       paymentTxId: "txA",
       payerAddress: "TPayer",
@@ -906,25 +950,40 @@ describe("SponsoredSendContext", () => {
       energyNeeded: 64_285n,
       paymentExpiresAt: Date.now() + 6 * 60_000,
     };
+    const RESERVATION: RentReservation = {
+      paymentTxId: "txA",
+      payerAddress: "TPayer",
+      rentPayment: RENT_PAYMENT,
+      networkFee: 268_000n,
+      reservationSequence: "123.5",
+    };
+    const TRON_ACCOUNT = createMockAccount({
+      id: "acc_tron",
+      currency: getCryptoCurrencyById("tron"),
+      subAccounts: [USDT_ACCOUNT],
+    });
 
-    async function renderAndGetBroadcastHandler(): Promise<RentPaymentBroadcast> {
+    async function renderAndGetHandlers() {
       renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
-      // The handler reserves nothing until the seam has resolved.
       await act(async () => {});
-      const params = mockUseSponsoredSendOrchestration.mock.calls.at(-1)?.[0] as {
+      return mockUseSponsoredSendOrchestration.mock.calls.at(-1)?.[0] as OrchestrationParams & {
         onRentPaymentBroadcast: RentPaymentBroadcast;
       };
-      return params.onRentPaymentBroadcast;
     }
+
+    const applyAccountUpdates = () =>
+      mockUpdateAccountWithUpdater.mock.calls.reduce((account, [accountId, updater]) => {
+        expect(accountId).toBe("acc_tron");
+        return (updater as (account: Account) => Account)(account);
+      }, TRON_ACCOUNT);
 
     beforeEach(() => {
       mockUpdateAccountWithUpdater.mockClear();
-      mockSeam.reservationDedupKey.mockReturnValue("123.5");
       resetPendingRentsForTests();
     });
 
     it("should remember the rent as pending for the account when its payment is broadcast", async () => {
-      const onRentPaymentBroadcast = await renderAndGetBroadcastHandler();
+      const { onRentPaymentBroadcast } = await renderAndGetHandlers();
 
       await act(async () => {
         onRentPaymentBroadcast(BROADCAST);
@@ -940,28 +999,13 @@ describe("SponsoredSendContext", () => {
       });
     });
 
-    it("locks the rent as a pending OUT on the USDT sub-account and leaves the TRX balance alone", async () => {
-      const onRentPaymentBroadcast = await renderAndGetBroadcastHandler();
+    it("locks a USDT rent on the USDT sub-account and leaves the TRX balance alone", async () => {
+      const { reserveRentPayment } = await renderAndGetHandlers();
 
-      await act(async () => {
-        onRentPaymentBroadcast(BROADCAST);
-      });
+      act(() => reserveRentPayment(RESERVATION));
 
-      expect(mockUpdateAccountWithUpdater).toHaveBeenCalledTimes(1);
-      const [accountId, updater] = mockUpdateAccountWithUpdater.mock.calls[0] as [
-        string,
-        (account: Account) => Account,
-      ];
-      expect(accountId).toBe("acc_tron");
-
-      const before = createMockAccount({
-        id: "acc_tron",
-        currency: getCryptoCurrencyById("tron"),
-        subAccounts: [USDT_ACCOUNT],
-      });
-      const after = updater(before);
-      const usdtPending = after.subAccounts?.[0]?.pendingOperations ?? [];
-
+      const account = applyAccountUpdates();
+      const usdtPending = account.subAccounts?.[0]?.pendingOperations ?? [];
       expect(usdtPending).toHaveLength(1);
       expect(usdtPending[0]).toMatchObject({
         type: "OUT",
@@ -970,38 +1014,32 @@ describe("SponsoredSendContext", () => {
         senders: ["TPayer"],
       });
       expect(getPendingTokenSpent(usdtPending).toString()).toBe("3200000");
-      expect(after.pendingOperations).toBe(before.pendingOperations);
+      expect(account.pendingOperations).toEqual([]);
     });
 
-    it("reserves nothing when the account holds no sub-account for the rent's asset", async () => {
-      const onRentPaymentBroadcast = await renderAndGetBroadcastHandler();
+    it("locks a TRX rent and its network fee on the main account", async () => {
+      const { reserveRentPayment } = await renderAndGetHandlers();
 
-      await act(async () => {
-        onRentPaymentBroadcast({
-          ...BROADCAST,
-          rentPayment: {
-            asset: {
-              type: "trc20",
-              assetReference: "TOtherToken",
-              unit: { name: "OTHER", code: "OTHER", magnitude: 6 },
-            },
-            amount: 3_200_000n,
-          },
-        });
-      });
+      act(() =>
+        reserveRentPayment({
+          ...RESERVATION,
+          rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+        }),
+      );
 
-      expect(mockUpdateAccountWithUpdater).not.toHaveBeenCalled();
+      const account = applyAccountUpdates();
+      expect(getPendingNativeSpent(account.pendingOperations).toString()).toBe("2268000");
+      expect(account.subAccounts?.[0]?.pendingOperations).toEqual([]);
     });
 
-    it("reserves a payment once, however often it is reported", async () => {
-      const onRentPaymentBroadcast = await renderAndGetBroadcastHandler();
+    it("unlocks a rent whose payment the provider reports failed", async () => {
+      const { reserveRentPayment, onRentPaymentBroadcast } = await renderAndGetHandlers();
+      act(() => reserveRentPayment(RESERVATION));
 
-      await act(async () => {
-        onRentPaymentBroadcast(BROADCAST);
-        onRentPaymentBroadcast(BROADCAST);
-      });
+      act(() => onRentPaymentBroadcast({ ...BROADCAST, reportedFailed: true }));
 
-      expect(mockUpdateAccountWithUpdater).toHaveBeenCalledTimes(1);
+      expect(mockUpdateAccountWithUpdater).toHaveBeenCalledTimes(2);
+      expect(applyAccountUpdates().subAccounts?.[0]?.pendingOperations).toEqual([]);
     });
   });
 

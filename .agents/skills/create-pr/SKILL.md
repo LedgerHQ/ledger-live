@@ -42,7 +42,7 @@ $QA_FOCUS_AREAS
 
 $HAS_UI_CHANGES
 
-> Are there visual/UI changes? yes | no - If yes, you will need to edit the PR description to add screenshots.
+> Are there visual/UI changes? yes | no - If yes, the PR needs screenshots.
 
 ## Instructions
 
@@ -88,16 +88,7 @@ open "$PR_URL"
 
 **If there are UI changes** (`$HAS_UI_CHANGES` is "yes"):
 
-> [!TIP]
-> If the screenshots are files on disk, upload them from the command line with `gh pr edit --attach`
-> instead of dragging them: see the [attach-pr-images](../attach-pr-images/SKILL.md) skill.
-
-1. The PR opens in your browser
-2. Click the **"..."** menu (top-right of the PR description) → **"Edit"**
-3. Scroll to the Before/After table
-4. Drag & drop your screenshots into the table cells
-5. Click **"Update comment"**
-6. When ready, click **"Ready for review"** to publish the PR
+Screenshots are required. Follow the [pr-screenshots](../pr-screenshots/SKILL.md) skill: capture, blur sensitive data, get the user's approval, then upload. Never upload an image the user has not seen. The PR stays in draft until the approved images are in its description.
 
 ### Step 5: Generate Slack Message
 
@@ -120,13 +111,8 @@ Use the `slack-pr-message` skill (`.agents/skills/slack-pr-message/SKILL.md`) to
 3. **SCREENSHOTS_SECTION**:
 
    - If $HAS_UI_CHANGES is "yes":
-     - Add the table with placeholders:
-       ```
-       | Before                        | After                         |
-       |-------------------------------|-------------------------------|
-       | _Drag & drop screenshot here_ | _Drag & drop screenshot here_ |
-       ```
-     - Tell the user: "Click '...' → 'Edit' on the PR description, then drag & drop your screenshots into the table."
+     - Until the images are approved, write `_Screenshots to come._`
+     - Then replace it with the images, in a Before / After table when there is a before state
    - If "no", omit the section entirely
 
 4. **CONTEXT**: Keep it minimal, do not fill a field just because it exists:

@@ -19,7 +19,7 @@ import type {
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { useSelector } from "LLD/hooks/redux";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { t } from "~/renderer/i18n/init";
@@ -79,7 +79,7 @@ type UseAddressValidationProps = Readonly<{
   account?: AccountLike;
   parentAccount?: Account;
   transaction?: Transaction | null;
-  currentAccountId?: string;
+  currentAccountId?: AnyAccountId;
   recipientSupportsDomain?: boolean;
   canSearchContactsByName?: boolean;
 }>;

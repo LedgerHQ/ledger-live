@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
+import { toGenuineError } from "../logic/checksPhase";
+import { awaitingSessionAfterFirmwareUpdateState } from "../logic/sessionStates";
 
 export type FunnelQuitCoreInput = Readonly<{
   state: string | null;
+  genuineFailureKind: string | null;
   confirmsQuit: boolean;
-  send: (event: { type: "QUIT" }) => boolean;
+  send: (event: { type: "QUIT" | "RETRY" }) => boolean;
+  leaveFirmwareReconnect: () => void;
   closeFirmwareHandover?: () => void;
   onLeaveFinished: () => void;
   onFallbackLeave: () => void;
@@ -20,8 +24,10 @@ export type FunnelQuitCore = Readonly<{
 
 export function useFunnelQuitCore({
   state,
+  genuineFailureKind,
   confirmsQuit,
   send,
+  leaveFirmwareReconnect,
   closeFirmwareHandover,
   onLeaveFinished,
   onFallbackLeave,
@@ -48,7 +54,13 @@ export function useFunnelQuitCore({
 
   const continueSetup = useCallback(() => {
     setQuitConfirmationOpen(false);
-  }, []);
+    if (
+      state === "checks.genuineFailed" &&
+      toGenuineError(genuineFailureKind)?.kind === "network"
+    ) {
+      send({ type: "RETRY" });
+    }
+  }, [genuineFailureKind, send, state]);
 
   const leaveWithoutSaving = useCallback(() => {
     if (quitSentRef.current) return;
@@ -65,6 +77,11 @@ export function useFunnelQuitCore({
       return;
     }
 
+    if (state === awaitingSessionAfterFirmwareUpdateState) {
+      leaveFirmwareReconnect();
+      return;
+    }
+
     if (isFirmwareUpdateDelegated(state)) {
       closeFirmwareHandover?.();
     }
@@ -72,7 +89,14 @@ export function useFunnelQuitCore({
     if (!send({ type: "QUIT" })) {
       onFallbackLeave();
     }
-  }, [closeFirmwareHandover, onFallbackLeave, onLeaveFinished, send, state]);
+  }, [
+    closeFirmwareHandover,
+    leaveFirmwareReconnect,
+    onFallbackLeave,
+    onLeaveFinished,
+    send,
+    state,
+  ]);
 
   const quitMachine = useCallback(() => {
     if (quitSentRef.current) return;

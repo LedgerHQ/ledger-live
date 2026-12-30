@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Currency } from "@domain/entity-currency";
 
 export type CalculateCountervalue = (
@@ -15,8 +15,8 @@ export type AggregatedAccountEntry = {
 export function computeAggregatedAccountsData(
   accounts: AccountLike[],
   calculateCountervalue: CalculateCountervalue,
-): Map<string, AggregatedAccountEntry> {
-  const map = new Map<string, AggregatedAccountEntry>();
+): Map<AnyAccountId, AggregatedAccountEntry> {
+  const map = new Map<AnyAccountId, AggregatedAccountEntry>();
 
   for (const account of accounts) {
     if (account.type !== "Account") continue;

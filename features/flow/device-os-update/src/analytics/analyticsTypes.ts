@@ -21,6 +21,7 @@ export enum OsUpdatePage {
   DEVICE_LOCKED = "OS Update - Device Locked",
   DEVICE_DISCONNECTED = "OS Update - Device Disconnected",
   CONNECTION_TIMED_OUT = "OS Update - Connection Timed Out",
+  REBOOT_TIMED_OUT = "OS Update - Reboot Timed Out",
   SECURE_CONNECTION_REFUSED = "OS Update - Secure Connection Refused",
   DEPRECATED_APPS = "OS Update - Deprecated Apps",
   ERROR = "OS Update - Error",
@@ -111,6 +112,7 @@ export type OsUpdatePageEvent =
   | { page: OsUpdatePage.DEVICE_LOCKED; step: OsUpdateFlowStep }
   | { page: OsUpdatePage.DEVICE_DISCONNECTED; step: OsUpdateFlowStep }
   | { page: OsUpdatePage.CONNECTION_TIMED_OUT; step: OsUpdateFlowStep }
+  | { page: OsUpdatePage.REBOOT_TIMED_OUT; step: OsUpdateFlowStep }
   | { page: OsUpdatePage.SECURE_CONNECTION_REFUSED; step: OsUpdateFlowStep }
   | { page: OsUpdatePage.DEPRECATED_APPS; deprecatedAppCount: number }
   | { page: OsUpdatePage.CLOSE_CONFIRMATION; step: OsUpdateFlowStep }

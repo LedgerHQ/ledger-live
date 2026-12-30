@@ -12,6 +12,8 @@ import AnimatedScreenWrapper from "./components/AnimatedScreenWrapper";
 import { BackButtonArrow } from "./components/BackButton";
 import { AccountSelection } from "./screens/AccountSelection";
 import HeaderGradient from "./components/HeaderGradient";
+import type { CannotAddReason } from "@features/flow-account-add";
+import type { CannotAdd } from "./screens/AccountsWarning/types";
 import {
   MODULAR_DRAWER_ADD_ACCOUNT_STEP,
   ModularDrawerAddAccountStep,
@@ -76,6 +78,7 @@ const AddAccountSteps = ({
   const [connectAppResult, setConnectAppResult] = useState<AppResult>();
   const [selectedAccounts, setSelectedAccounts] = useState<Account[]>([]);
   const [introAccepted, setIntroAccepted] = useState(false);
+  const [cannotAdd, setCannotAdd] = useState<CannotAdd>();
 
   const {
     currentStep,
@@ -118,6 +121,14 @@ const AddAccountSteps = ({
     [navigateToAccountsAdded],
   );
 
+  const handleCannotAdd = useCallback(
+    (message: string, reason?: CannotAddReason) => {
+      setCannotAdd({ message, reason });
+      navigateToWarningScreen(WARNING_REASON.NO_ACCOUNTS_TO_ADD);
+    },
+    [navigateToWarningScreen],
+  );
+
   const dispatch = useDispatch();
 
   const renderConnectStep = () => {
@@ -134,6 +145,7 @@ const AddAccountSteps = ({
           onAlreadyEmpty={account =>
             navigateToWarningScreen(WARNING_REASON.ALREADY_EMPTY_ACCOUNT, account)
           }
+          onCannotAdd={handleCannotAdd}
           onOnboarded={isAccountSelectionFlow ? handleAccountsSelected : undefined}
         />
       );
@@ -194,6 +206,7 @@ const AddAccountSteps = ({
               warningReason={warningReason}
               currency={cryptoCurrency}
               emptyAccount={emptyAccount}
+              cannotAdd={cannotAdd}
               navigateToEditAccountName={navigateToEditAccountName}
               navigateToFundAccount={navigateToFundAccount}
               isAccountSelectionFlow={isAccountSelectionFlow}

@@ -182,24 +182,74 @@ describe("AvatarPickerView", () => {
     expect(props.onApply).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a spinner instead of the options while the catalogue loads", () => {
+  it("shows skeletons instead of the options while the catalogue loads", () => {
     renderPicker({ status: "loading", iconRows: [], colors: [] });
 
-    expect(screen.getByTestId("avatar-picker-spinner").props.accessibilityLabel).toBe(
-      "Loading the icons",
-    );
-    expect(screen.queryByText("Loading the icons")).toBeNull();
+    expect(
+      screen.getAllByTestId("avatar-picker-placeholder", { includeHiddenElements: true }),
+    ).toHaveLength(18);
     expect(screen.queryByTestId("avatar-picker-icons")).toBeNull();
-    expect(screen.queryByTestId("avatar-picker-retry")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-colors")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-error")).toBeNull();
   });
 
-  it("offers to retry when the catalogue could not be loaded", async () => {
+  it("keeps the title, the preview and the caption while the catalogue loads", () => {
+    renderPicker({ status: "loading", iconRows: [], colors: [] });
+
+    expect(screen.UNSAFE_getByProps({ title: "Choose your icon" })).toBeTruthy();
+    expect(screen.getByTestId("avatar-picker-preview")).toBeOnTheScreen();
+    expect(screen.getByText("Icons designed by Susan Kare for Ledger")).toBeOnTheScreen();
+  });
+
+  it("exposes a single busy progress indicator and hides the skeletons from assistive tech", () => {
+    renderPicker({ status: "loading", iconRows: [], colors: [] });
+
+    const loading = screen.getByTestId("avatar-picker-loading");
+
+    expect(loading.props.accessibilityRole).toBe("progressbar");
+    expect(loading.props.accessibilityLabel).toBe("Loading the icons");
+    expect(loading.props.accessibilityState).toEqual({ busy: true });
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    expect(screen.queryByText("Loading the icons")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-placeholder")).toBeNull();
+    expect(screen.queryByRole("button", { name: "beer" })).toBeNull();
+  });
+
+  it("shows one error banner and no caption when the catalogue could not be loaded", () => {
+    renderPicker({ status: "error", iconRows: [], colors: [] });
+
+    expect(screen.getAllByTestId("avatar-picker-error")).toHaveLength(1);
+    expect(screen.getByText("The icons could not be loaded")).toBeOnTheScreen();
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(screen.queryByText("Icons designed by Susan Kare for Ledger")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-icons")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-loading")).toBeNull();
+    expect(screen.UNSAFE_getByProps({ title: "Choose your icon" })).toBeTruthy();
+    expect(screen.getByTestId("avatar-picker-preview")).toBeOnTheScreen();
+  });
+
+  it("retries from the banner", async () => {
     const { user, props } = renderPicker({ status: "error", iconRows: [], colors: [] });
 
     await user.press(screen.getByRole("button", { name: "Try again" }));
 
-    expect(screen.getByText("The icons could not be loaded")).toBeOnTheScreen();
     expect(props.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces the banner with the options and the caption once the catalogue is ready", () => {
+    const { props, rerender } = renderPicker({ status: "error" });
+
+    rerender(<AvatarPickerView {...props} status="loading" />);
+    expect(screen.queryByTestId("avatar-picker-error")).toBeNull();
+    expect(screen.getByTestId("avatar-picker-loading")).toBeOnTheScreen();
+
+    rerender(<AvatarPickerView {...props} status="ready" />);
+
+    expect(screen.queryByTestId("avatar-picker-error")).toBeNull();
+    expect(screen.queryByTestId("avatar-picker-loading")).toBeNull();
+    expect(screen.getByRole("button", { name: "beer" })).toBeOnTheScreen();
+    expect(screen.getByText("Icons designed by Susan Kare for Ledger")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeEnabled();
   });
 
   it.each(["loading", "error"] as const)("disables Apply while the status is %s", status => {

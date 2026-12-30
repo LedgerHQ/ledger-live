@@ -7,7 +7,7 @@ describe("ConnectionStatus", () => {
     ["connecting", "Connecting"],
     ["open", "Connected"],
     ["closed", "Disconnected"],
-    ["error", "Error"],
+    ["error", "Offline"],
     ["idle", "Idle"],
   ] as const)("shows %s as %s", (status, label) => {
     render(<ConnectionStatus transport={mockTransport({ status })} />);

@@ -1,5 +1,5 @@
 import { deviceOnboardingMachine } from "@features/platform-device-onboarding";
-import { checksScreenForPhase, phaseOf } from "./funnelPhase";
+import { checksScreenForPhase, isResumingSetupChecks, phaseOf } from "./funnelPhase";
 
 type StateTree = Readonly<{
   states: Readonly<Record<string, StateTree>>;
@@ -56,10 +56,36 @@ describe("phaseOf", () => {
     },
   );
 
-  it("should not resume the checks of a device that is not seeded", () => {
-    expect(phaseOf("awaitingSessionAfterFirmwareUpdate", false, true)).toBe("connecting");
-    expect(phaseOf("readingState", false, true)).toBe("synchronizing");
+  it.each(["awaitingSessionAfterFirmwareUpdate", "readingState", "routing"])(
+    "should resume unseeded checks before setup in %s",
+    state => {
+      const input = {
+        machineState: state,
+        onboardedOnEntry: false,
+        returningFromFirmwareUpdate: true,
+      };
+      expect(phaseOf(state, false, true)).toBe("resumingChecks");
+      expect(isResumingSetupChecks(input)).toBe(true);
+      expect(isResumingSetupChecks({ ...input, heldBackUpdatePending: true })).toBe(false);
+      expect(isResumingSetupChecks({ ...input, onboardedOnEntry: true })).toBe(false);
+    },
+  );
+
+  it("should stop resuming setup checks on transport loss even if the update flag is still set", () => {
+    expect(
+      isResumingSetupChecks({
+        machineState: "awaitingSession",
+        onboardedOnEntry: false,
+        returningFromFirmwareUpdate: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("should not resume checks without a known device or outside the post-update states", () => {
     expect(phaseOf("readingState", null, true)).toBe("synchronizing");
+    expect(phaseOf("awaitingSession", false, true)).toBe("failed");
+    expect(phaseOf("deviceLocked", false, true)).toBe("synchronizing");
+    expect(phaseOf("routing", false, false)).toBe("synchronizing");
   });
 
   it.each(["awaitingSessionAfterFirmwareUpdate", "readingState", "routing"])(

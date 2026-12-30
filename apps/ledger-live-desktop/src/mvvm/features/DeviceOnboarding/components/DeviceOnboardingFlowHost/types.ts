@@ -6,8 +6,10 @@ import type { DeviceLanguageOffer } from "../../hooks/useDeviceLanguageStep";
 import type {
   FlowModel,
   RecoverNewSeedWebScreenProps,
+  RestoreDismissal,
   SyncOfferWebScreenProps,
 } from "@features/flow-device-onboarding";
+import type { AllowManagerDialogProps } from "@features/flow-device-onboarding/web";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 
 export type DeviceOnboardingFlowHostLiveDevice = Readonly<{
@@ -31,6 +33,7 @@ export type DeviceOnboardingFlowHostUpdateHost = Pick<
 
 export type DeviceOnboardingFlowHostProps = Readonly<{
   run: DeviceOnboardingFlowHostRun;
+  restoreDismissal: RestoreDismissal;
   unseededFunnelProps: FunnelProps | null;
   unseededSyncOffered: boolean;
   postSetup:
@@ -59,6 +62,7 @@ export type DeviceOnboardingFlowHostSyncOffer = Readonly<{
 
 export type DeviceOnboardingFlowHostViewProps = Readonly<{
   model: FlowModel;
+  continueOnDevice: AllowManagerDialogProps | null;
   syncOffer: DeviceOnboardingFlowHostSyncOffer | null;
   updateDialogs: DeviceOnboardingFlowHostUpdateHost | null;
   languageOffer: DeviceLanguageOffer | null;

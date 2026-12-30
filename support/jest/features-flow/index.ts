@@ -29,7 +29,7 @@ const transformIgnorePatterns = [`node_modules/.pnpm/(?!(${transformAllowlist.jo
 const flowNativeMocks: Record<string, string> = deepFreeze({
   ...nativeMocks,
   "^react-native-reanimated$": flowPath("mocks/reanimated.cts"),
-  "^react-native-draggable-flatlist$": flowPath("mocks/draggable-flatlist.cts"),
+  "^react-native-sortables$": flowPath("mocks/react-native-sortables.cts"),
   "^react-native-svg(/.*)?$": flowPath("mocks/react-native-svg.cts"),
   "^react-native-fast-crypto$": flowPath("mocks/fast-crypto.cts"),
   "^expo-clipboard$": flowPath("mocks/expo-clipboard.cts"),

@@ -11,6 +11,7 @@ type CantonOnboardParams = {
   accountToReonboard?: Account;
   restoreState?: NavigationSnapshot;
   addAccountFlow?: AddAccountFlowKind;
+  renamings?: Record<string, string>;
 };
 
 export type CantonOnboardAccountParamList = {

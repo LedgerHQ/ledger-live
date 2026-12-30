@@ -10,6 +10,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import SelectDevice from "~/components/SelectDevice2";
 import { setLastConnectedDevice } from "~/actions/settings";
 import { useDispatch } from "~/context/hooks";
+import type { ScreenTrackingParams } from "./ConnectDevice";
 
 // Called from a bunch of different navigators with different params…
 export default function SelectDeviceScreen({
@@ -45,6 +46,8 @@ export default function SelectDeviceScreen({
   /** Parameter used to prevent auto selection and force the user to manually select a device */
   const forceSelectDevice = "forceSelectDevice" in route.params && route.params.forceSelectDevice;
 
+  const { screenTrackingProperties }: ScreenTrackingParams = route.params;
+
   return (
     <SafeAreaView
       style={[
@@ -54,7 +57,11 @@ export default function SelectDeviceScreen({
         },
       ]}
     >
-      <TrackScreen category={route.name.replace("SelectDevice", "")} name="SelectDevice" />
+      <TrackScreen
+        category={route.name.replace("SelectDevice", "")}
+        name="SelectDevice"
+        {...screenTrackingProperties}
+      />
       <Flex px={16} pb={8} flex={1}>
         <SelectDevice
           onSelect={onSelect}

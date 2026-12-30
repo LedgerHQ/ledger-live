@@ -26,6 +26,8 @@ import type {
   OperationType as OperationTypeLive,
   TokenAccount,
   SyncConfig,
+  AccountId,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { getCeloClient } from "../network/client";
@@ -134,7 +136,7 @@ type SyncedOperation = {
   recipients: string[];
   blockHeight: number;
   blockHash: string;
-  accountId: string;
+  accountId: AnyAccountId;
   date: Date;
   hasFailed: boolean;
   fee: BigNumber;
@@ -156,7 +158,7 @@ const buildTokenFeeOperations = async (
     address,
     currency,
     accountId,
-  }: { address: string; currency: CryptoCurrency; accountId: string },
+  }: { address: string; currency: CryptoCurrency; accountId: AccountId },
   logger: EvmContext["logger"],
 ): Promise<SyncedOperation[]> => {
   const sources = new Map<string, { item: Operation; feeAsset: string }>();
@@ -212,7 +214,7 @@ const getOperationsList = async ({
   config: SyncConfig;
   celoConfig: CeloCoinConfig;
   evmContext: EvmContext;
-  accountId: string;
+  accountId: AccountId;
   contracts: {
     locked: string;
     election: string;
@@ -293,7 +295,7 @@ const getSubAccounts = async ({
 }: {
   list: SyncedOperation[];
   blacklistedTokenIds: string[];
-  accountId: string;
+  accountId: AccountId;
   info: Parameters<GetAccountShape<CeloAccount>>[0];
   evmContext: EvmContext;
 }) => {

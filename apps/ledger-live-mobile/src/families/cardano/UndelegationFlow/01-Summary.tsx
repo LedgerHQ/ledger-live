@@ -1,5 +1,6 @@
 import { TrackScreen } from "@shared/analytics-react";
-import { useTheme } from "@react-navigation/native";
+import { useFeature } from "@features/platform-feature-flags";
+import { useIsFocused, useTheme } from "@react-navigation/native";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import React, { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -7,6 +8,11 @@ import { Trans, useTranslation } from "~/context/Locale";
 import { StyleSheet, View } from "react-native";
 import SafeAreaView from "~/components/SafeAreaView";
 import { getAccountCurrency, getMainAccount } from "@ledgerhq/live-common/account/index";
+import {
+  getDeregistrationKind,
+  getVoteDelegationEffect,
+  type DeregistrationKind,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { formatCurrencyUnit, getCurrencyColor } from "@ledgerhq/live-common/currencies/index";
@@ -26,6 +32,7 @@ import LText from "~/components/LText";
 import { ScreenName } from "~/const";
 import { rgba } from "../../../colors";
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
+import { COPY, getDeviceTrackingParams, getTrackingProperties } from "./deregistration";
 import { CardanoUndelegationFlowParamList } from "./types";
 import TranslatedError from "~/components/TranslatedError";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
@@ -40,39 +47,59 @@ type Props = StackNavigatorProps<
   ScreenName.CardanoUndelegationSummary
 >;
 
+const VOTE_DISCLOSURE_KEYS = {
+  effective: "cardano.undelegation.voteEnds",
+  unknown: "cardano.undelegation.voteMayEnd",
+  notEffective: undefined,
+} as const;
+
 export default function UndelegationSummary({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { account, parentAccount } = useAccountScreen(route);
   invariant(account, "account must be defined");
+  const { kind = "undelegate", replaceUnknownVote } = route.params;
 
   const { cardanoResources } = account as CardanoAccount;
-  const currentDelegation = cardanoResources.delegation as CardanoDelegation;
+  const currentDelegation = cardanoResources.delegation;
   const mainAccount = getMainAccount(account, parentAccount);
   const bridge = useAccountBridge<CardanoTransaction>(account, undefined);
 
-  const { transaction, status, bridgePending, bridgeError, setTransaction } = useBridgeTransaction(
-    bridge,
-    () => {
-      const tx = route.params.transaction;
+  const {
+    transaction,
+    status,
+    bridgePending,
+    bridgeError,
+    setTransaction,
+    account: checkedAccount,
+    updateAccount,
+    updateTransaction,
+  } = useBridgeTransaction<CardanoTransaction>(bridge, () => {
+    const tx = route.params.transaction;
 
-      if (!tx) {
-        const t = bridge.createTransaction(mainAccount);
+    if (!tx) {
+      const t = bridge.createTransaction(mainAccount);
 
-        return {
-          account,
-          transaction: bridge.updateTransaction(t, {
-            mode: "undelegate",
-          }),
-        };
-      }
+      return {
+        account,
+        transaction: bridge.updateTransaction(t, {
+          mode: "undelegate",
+        }),
+      };
+    }
 
-      return { account, transaction: tx };
-    },
-  );
+    return { account, transaction: tx };
+  });
 
-  const displayError = useMemo(() => {
-    return status.errors.amount ? status.errors.amount : "";
-  }, [status]);
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (!isFocused || checkedAccount === account) return;
+    updateAccount(account);
+    updateTransaction(tx => ({ ...tx, protocolParams: undefined }));
+  }, [account, checkedAccount, isFocused, updateAccount, updateTransaction]);
+
+  const hasNotEnoughtBalanceError =
+    (bridgeError ?? status.errors.amount)?.name === "CardanoNotEnoughFunds";
+  const displayError = bridgeError || hasNotEnoughtBalanceError ? undefined : status.errors.amount;
   const displayWarning = useMemo(() => {
     return status.warnings.feeTooHigh ? status.warnings.feeTooHigh : "";
   }, [status]);
@@ -81,13 +108,30 @@ export default function UndelegationSummary({ navigation, route }: Props) {
   const color = getCurrencyColor(currency);
 
   const onContinue = useCallback(async () => {
+    if (!currentDelegation) return;
     navigation.navigate(ScreenName.CardanoUndelegationSelectDevice, {
       accountId: account.id,
       parentId: parentAccount?.id || undefined,
+      kind,
+      replaceUnknownVote,
+      reviewed: {
+        rewards: currentDelegation.rewards.toFixed(),
+        poolId: currentDelegation.poolId,
+      },
       transaction: transaction ?? undefined,
       status,
+      ...getDeviceTrackingParams(kind),
     });
-  }, [status, account, parentAccount, navigation, transaction]);
+  }, [
+    status,
+    account,
+    currentDelegation,
+    kind,
+    parentAccount,
+    navigation,
+    replaceUnknownVote,
+    transaction,
+  ]);
 
   const [bridgeErr, setBridgeErr] = useState(bridgeError);
   useEffect(() => setBridgeErr(bridgeError), [bridgeError]);
@@ -103,15 +147,13 @@ export default function UndelegationSummary({ navigation, route }: Props) {
     setTransaction(bridge.updateTransaction(transaction, {}));
   }, [setTransaction, bridge, transaction]);
 
-  const hasNotEnoughtBalanceError = bridgeError?.name === "CardanoNotEnoughFunds";
-
   return (
     <SafeAreaView
       edges={["left", "right", "bottom"]}
       style={[styles.root, { backgroundColor: colors.background }]}
       testID="Cardano-Undelegation-Summary"
     >
-      <TrackScreen category="DelegationFlow" name="Summary" />
+      <TrackScreen category="DelegationFlow" name="Summary" {...getTrackingProperties(kind)} />
 
       <View style={styles.body}>
         <View style={styles.delegatingAccount}>
@@ -122,7 +164,12 @@ export default function UndelegationSummary({ navigation, route }: Props) {
         </View>
 
         <View style={styles.summary}>
-          <SummaryWords currentDelegation={currentDelegation} account={account} status={status} />
+          <SummaryWords
+            currentDelegation={currentDelegation}
+            account={account as CardanoAccount}
+            status={status}
+            kind={kind}
+          />
         </View>
       </View>
       <View style={styles.footer}>
@@ -151,7 +198,12 @@ export default function UndelegationSummary({ navigation, route }: Props) {
           title={<Trans i18nKey="common.continue" />}
           containerStyle={styles.continueButton}
           onPress={onContinue}
-          disabled={bridgePending || !!bridgeError || Object.keys(status.errors).length > 0}
+          disabled={
+            !currentDelegation ||
+            bridgePending ||
+            !!bridgeError ||
+            Object.keys(status.errors).length > 0
+          }
           pending={bridgePending}
           testID="delegation-undelegate-continue"
         />
@@ -255,20 +307,27 @@ const styles = StyleSheet.create({
 
 function SummaryWords({
   account,
+  currentDelegation,
   status,
+  kind,
 }: {
-  account: AccountLike;
-  currentDelegation: CardanoDelegation;
+  account: CardanoAccount;
+  currentDelegation?: CardanoDelegation;
   status: TransactionStatus;
+  kind: DeregistrationKind;
 }) {
   const unit = useAccountUnit(account);
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const isVoteDelegationEnabled = useFeature("cardanoVoteDelegation")?.enabled === true;
 
-  invariant((account as CardanoAccount).cardanoResources.delegation, "delegation must be defined");
-  const depositRefundAmount = new BigNumber(
-    (account as CardanoAccount).cardanoResources.delegation!.deposit,
-  );
+  if (!currentDelegation) return null;
+  const { rewards } = currentDelegation;
+  const { messageKey } = COPY[getDeregistrationKind(account) ?? kind];
+  const depositRefundAmount = new BigNumber(currentDelegation.deposit);
+  const voteDisclosureKey = isVoteDelegationEnabled
+    ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
+    : undefined;
 
   const formatConfig = {
     disableRounding: true,
@@ -280,8 +339,13 @@ function SummaryWords({
     <>
       <View style={styles.summarySection}>
         <LText style={styles.labelText} color="smoke" testID="undelegation-message">
-          {t("cardano.undelegation.undelegationMessage")}
+          {t(messageKey)}
         </LText>
+        {voteDisclosureKey ? (
+          <LText style={styles.labelText} color="smoke">
+            {t(voteDisclosureKey)}
+          </LText>
+        ) : null}
         <View
           style={[
             {
@@ -309,6 +373,17 @@ function SummaryWords({
             </LText>
           }
         />
+
+        {rewards.gt(0) ? (
+          <DataField
+            label={t("cardano.undelegation.withdrawnRewards")}
+            Component={
+              <LText numberOfLines={1} semiBold ellipsizeMode="middle" style={[styles.valueText]}>
+                {formatCurrencyUnit(unit, rewards, formatConfig)}
+              </LText>
+            }
+          />
+        ) : null}
       </View>
     </>
   );

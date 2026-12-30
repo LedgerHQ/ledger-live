@@ -35,7 +35,7 @@ import type {
   TransactionStatus as KaspaTransactionStatus,
 } from "@ledgerhq/live-common/families/kaspa/types";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { Account, Operation, SignedOperation } from "@ledgerhq/types-live";
+import { Account, Operation, SignedOperation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ScreenName } from "~/const";
 
@@ -48,8 +48,8 @@ type SharedParams = {
 
 export type SignTransactionNavigatorParamList = {
   [ScreenName.SignTransactionSummary]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId?: string;
     transaction?: Transaction;
     operation?: Operation;
@@ -71,7 +71,7 @@ export type SignTransactionNavigatorParamList = {
   } & SharedParams;
   [ScreenName.SignTransactionConnectDevice]: {
     device: Device;
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -83,8 +83,8 @@ export type SignTransactionNavigatorParamList = {
   } & SharedParams;
 
   [ScreenName.AlgorandEditMemo]: {
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     account: AlgorandAccount;
     transaction: AlgorandTransaction;
     status?: AlgorandTransactionStatus;
@@ -98,8 +98,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.BitcoinEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: BitcoinTransaction;
     status?: BitcoinTransactionStatus;
     currentNavigation:
@@ -114,8 +114,8 @@ export type SignTransactionNavigatorParamList = {
     setSatPerByte?: (_: BigNumber) => void;
   };
   [ScreenName.CardanoEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: CardanoAccount;
     transaction: CardanoTransaction;
     currentNavigation:
@@ -128,8 +128,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.EvmCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: EvmTransaction;
     gasOptions?: GasOptions;
     currentNavigation:
@@ -144,7 +144,7 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.EvmEditGasLimit]: {
-    accountId: string;
+    accountId: AnyAccountId;
     setGasLimit: (_: BigNumber) => void;
     gasLimit?: BigNumber | null;
     transaction: EvmTransaction;
@@ -160,8 +160,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.KaspaEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: KaspaTransaction;
     status?: KaspaTransactionStatus;
     currentNavigation:
@@ -176,8 +176,8 @@ export type SignTransactionNavigatorParamList = {
     setSompiPerByte?: (_: BigNumber) => void;
   };
   [ScreenName.StellarEditMemoValue]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: StellarTransaction;
     memoType?: string;
@@ -191,8 +191,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.StellarEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: StellarTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -204,8 +204,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.StacksEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: StacksTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -217,8 +217,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.CosmosFamilyEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: CosmosAccount;
     transaction: CosmosTransaction;
     currentNavigation:
@@ -231,8 +231,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.HederaEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: HederaGenericTransaction;
     currentNavigation:
@@ -245,8 +245,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.XrpEditTag]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: RippleTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -258,8 +258,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.SolanaEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: SolanaAccount;
     transaction: SolanaTransaction;
     currentNavigation:
@@ -272,8 +272,8 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.StellarEditMemoType]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: StellarTransaction;
     memoType?: string;
@@ -287,9 +287,9 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.InternetComputerEditMemo]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: ICPTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -301,9 +301,9 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.MinaEditMemo]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: MinaTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -315,9 +315,9 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.CasperEditTransferId]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: CasperTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary
@@ -329,9 +329,9 @@ export type SignTransactionNavigatorParamList = {
       | ScreenName.SwapForm;
   };
   [ScreenName.TonEditComment]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: TonTransaction;
     currentNavigation:
       | ScreenName.SignTransactionSummary

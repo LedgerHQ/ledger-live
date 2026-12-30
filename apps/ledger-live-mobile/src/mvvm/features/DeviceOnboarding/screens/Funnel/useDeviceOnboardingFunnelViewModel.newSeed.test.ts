@@ -455,7 +455,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(setupOf(result.current).stage.kind).toBe("pin");
   });
 
-  it("should come back to the setup screen, not the intro, after an OS update", () => {
+  it("should keep the checks stage throughout the reboot after an OS update", () => {
     const unseeded = unseededContext();
     useSession.mockReturnValue(
       session({ state: "checks.firmwareUpdateDelegated", context: unseeded }),
@@ -465,17 +465,15 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
 
     expect(setupOf(result.current).stage.kind).toBe("checks");
 
-    useSession.mockReturnValue(
-      session({ state: "awaitingSessionAfterFirmwareUpdate", context: unseeded }),
-    );
-    rerender(undefined);
-    expect(result.current.status).toBe("connecting");
-
-    for (const state of ["readingState", "checks.firmwareCheck"]) {
-      useSession.mockReturnValue(session({ state, context: unseeded }));
+    const returning = unseededContext({ returningFromFirmwareUpdate: true });
+    for (const state of ["awaitingSessionAfterFirmwareUpdate", "readingState", "routing"]) {
+      useSession.mockReturnValue(session({ state, context: returning }));
       rerender(undefined);
-      expect(result.current.status).not.toBe("karaoke");
+      expect(setupOf(result.current).stage).toMatchObject({ kind: "checks", indicator: "loading" });
+      expect(setupOf(result.current).connection).toBeNull();
     }
+    useSession.mockReturnValue(session({ state: "checks.firmwareCheck", context: unseeded }));
+    rerender(undefined);
     expect(setupOf(result.current).stage.kind).toBe("checks");
 
     useSession.mockReturnValue(session({ state: "checks.checksSucceeded", context: unseeded }));

@@ -6,9 +6,6 @@ import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/type
 import type { AccountLike } from "@ledgerhq/types-live";
 import AccountDetailDelegations from "./AccountDetailDelegations";
 
-// The drawer suspends on its first render, which unmounts the synchronous test renderer.
-jest.mock("./Delegations/DRepDelegationSelfTransactionInfoDrawer", () => () => null);
-
 const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
   ({
     ...genAccount("cardano-delegations", {
@@ -32,12 +29,20 @@ describe("Cardano AccountDetailDelegations", () => {
     expect(screen.getByText("Always No Confidence")).toBeVisible();
   });
 
-  it("should show the vote delegation empty state without action when there is none", () => {
+  it("should show the vote delegation empty state with its start action when there is none", () => {
     renderDelegations(cardanoAccount(undefined));
 
     expect(screen.getByTestId("account-detail-cardano-vote-delegation-empty")).toBeVisible();
-    expect(screen.queryByTestId("account-detail-cardano-vote-delegation-empty-action")).toBeNull();
+    expect(screen.getByText("Start vote delegation")).toBeVisible();
     expect(screen.getByText("How vote delegation works")).toBeVisible();
+  });
+
+  it("should explain the current target in full when its row is pressed", async () => {
+    const { user } = renderDelegations(cardanoAccount({ dRepHex: "2" }));
+
+    await user.press(screen.getByTestId("delegation-row-abstain"));
+
+    expect(screen.getByText(/counted as abstaining on every governance action/)).toBeVisible();
   });
 
   it("should hide the vote delegation when the flag is off", () => {

@@ -205,13 +205,15 @@ export type DeviceOnboardingContext = Omit<
   /** Session whose success screen the user already left. A new session asks again. */
   successAcknowledgedOnSession: DeviceSessionId | null;
   firmware: FirmwareCheck | null;
+  /** Firmware version the user declined or skipped the update on. A device read on another version is checked again. */
+  dismissedFirmwareVersion: string | null;
   returningFromFirmwareUpdate: boolean;
   /**
    * The user left the update screen without updating: the next offer asks to confirm the skip.
    * It stays until the update is answered.
    */
   skipNeedsConfirmation: boolean;
-  /** Survives a new session, unlike `firmware`: the update still runs once the device is set up. */
+  /** Survives a new session, unlike a deferred firmware check: the update still runs once the device is set up. */
   updateAfterSetup: boolean;
   currentSetupStep: OnboardingStep | null;
   seedPath: SeedPath | null;

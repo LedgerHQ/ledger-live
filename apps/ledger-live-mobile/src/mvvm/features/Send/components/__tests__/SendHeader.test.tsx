@@ -31,7 +31,7 @@ jest.mock("@features/platform-contacts", () => ({
   }: {
     name: string;
     testID?: string;
-    meAvatarUrl?: string;
+    meAvatarUrl: string;
   }) => {
     const RN = jest.requireActual<typeof import("react-native")>("react-native");
     return (
@@ -65,7 +65,7 @@ const baseViewModel = {
   recipientSearch: { value: "", setValue: jest.fn(), clear: jest.fn() },
   formattedAddress: "0x123456...12345678",
   recipientContact: undefined,
-  meAvatarUrl: undefined,
+  meAvatarUrl: "https://cdn.test/me.png",
   recipientPlaceholder: "placeholder",
   handleBackPress: jest.fn(),
   handleClose: jest.fn(),

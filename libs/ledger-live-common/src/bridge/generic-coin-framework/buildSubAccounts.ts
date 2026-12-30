@@ -5,7 +5,7 @@ import {
   encodeTokenAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { SyncConfig, TokenAccount } from "@ledgerhq/types-live";
+import type { SyncConfig, TokenAccount, AccountId, TokenAccountId } from "@ledgerhq/types-live";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { AssetInfo, Balance } from "@ledgerhq/coin-module-framework/api/types";
 import type { FamilyAccountShape } from "@ledgerhq/ledger-wallet-framework/api/types";
@@ -20,8 +20,8 @@ function buildTokenAccount({
   token,
   operations,
 }: {
-  id: string;
-  parentAccountId: string;
+  id: TokenAccountId;
+  parentAccountId: AccountId;
   assetBalance: Balance;
   token: TokenCurrency;
   operations: OperationCommon[];
@@ -122,7 +122,7 @@ export async function buildSubAccounts({
   familyShapes,
   exactAssetMatch,
 }: {
-  accountId: string;
+  accountId: AccountId;
   allTokenAssetsBalances: Balance[];
   syncConfig: SyncConfig;
   operations: OperationCommon[];

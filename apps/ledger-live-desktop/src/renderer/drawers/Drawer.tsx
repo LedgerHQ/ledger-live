@@ -1,6 +1,7 @@
 import React, { useContext, useCallback, useEffect, useState, useRef, Suspense } from "react";
 import { analyticsDrawerContext, context, State } from "./Provider";
 import { SideDrawer } from "~/renderer/components/SideDrawer";
+import { ExecutorDialogOpenMarker } from "~/renderer/components/DeviceAction/ExecutorDialogOpen";
 import styled from "styled-components";
 import { Transition, TransitionGroup, TransitionStatus } from "react-transition-group";
 import { track } from "@shared/analytics";
@@ -94,6 +95,10 @@ const Drawer = () => {
     }
   }, [queue]);
 
+  const concealUntilContentMounts = state.options.hideWhileExecutorDialogOpen ? (
+    <ExecutorDialogOpenMarker />
+  ) : null;
+
   return (
     <SideDrawer
       isOpen={!!state.open}
@@ -102,6 +107,7 @@ const Drawer = () => {
       direction="left"
       {...state.options}
     >
+      {state.open && queue.length === 0 ? concealUntilContentMounts : null}
       <TransitionGroup key={transitionKey}>
         {queue.map(({ Component, props, id }, index) => {
           const refsMap = refsMapRef.current;
@@ -129,7 +135,7 @@ const Drawer = () => {
                   }
                 >
                   {Component && (
-                    <Suspense fallback={null}>
+                    <Suspense fallback={concealUntilContentMounts}>
                       <Component
                         onClose={state.options.onRequestClose || onRequestClose}
                         {...props}

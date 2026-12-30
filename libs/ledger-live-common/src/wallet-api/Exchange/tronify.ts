@@ -1,6 +1,12 @@
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
-import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  TokenAccount,
+  WalletApiAccountId,
+  AccountId,
+} from "@ledgerhq/types-live";
 import { createAccountNotFound, ServerError } from "@ledgerhq/wallet-api-core";
 import {
   TRONIFY_CREATE_RENT_RECORD_METHOD,
@@ -65,7 +71,7 @@ const POSITIVE_INTEGER = /^[1-9]\d*$/;
 type TronSender = { payer: Account; tokenAccount: TokenAccount };
 
 /** The TRC-20 token account that sends, and the TRON account behind it that holds the energy. */
-function resolveTronSender(fromAccountId: string, accounts: AccountLike[]): TronSender {
+function resolveTronSender(fromAccountId: WalletApiAccountId, accounts: AccountLike[]): TronSender {
   const accountId = getAccountIdFromWalletAccountId(fromAccountId);
   if (!accountId) throw new ExchangeError(createAccounIdNotFound(fromAccountId));
 
@@ -213,7 +219,7 @@ export async function getTronifyQuote(
 export type TronifyRentOrder = {
   orderId: string;
   /** The TRON account: energy and pending rents are per TRON account, not per token. */
-  mainAccountId: string;
+  mainAccountId: AccountId;
   payerAddress: string;
   receiverAddress: string;
   transaction: unknown;
@@ -238,9 +244,9 @@ export function getTronifyRentOrder(orderId: string): TronifyRentOrder | undefin
   return rentOrders.get(orderId);
 }
 
-const latestRentRequestByAccount = new Map<string, object>();
+const latestRentRequestByAccount = new Map<AccountId, object>();
 
-function startRentRequest(mainAccountId: string): () => boolean {
+function startRentRequest(mainAccountId: AccountId): () => boolean {
   const request = {};
   latestRentRequestByAccount.set(mainAccountId, request);
   return () => latestRentRequestByAccount.get(mainAccountId) === request;

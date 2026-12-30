@@ -24,6 +24,7 @@ import type {
 import { CreateSigner, createResolver, executeWithSigner } from "../../bridge/setup";
 import type { Resolver } from "../../hw/getAddress/types";
 import signerSerializer from "./signerSerializer";
+import { getCardanoCoinConfig } from "./config";
 import type { CardanoCoinConfig } from "@ledgerhq/coin-cardano/config";
 import { buildContext } from "../../bridge/generic-coin-framework/api/context";
 import { createDeriveAccountDescriptor } from "./deriveAccountDescriptor";
@@ -88,13 +89,23 @@ const createSigner: CreateSigner<CardanoSigner> = (transport: Transport) => {
   };
 };
 
-const bridge: Bridge<Transaction, CardanoAccount, TransactionStatus> = createBridges(
-  executeWithSigner(createSigner),
-  buildContext<CardanoCoinConfig>("cardano"),
-);
-
 const resolver: Resolver = createResolver(createSigner, cardanoResolver);
 
 const deriveAccountDescriptor = createDeriveAccountDescriptor(resolver, createSigner);
 
-export { bridge, resolver, deriveAccountDescriptor };
+function createSetup(getKeychainObservableRange?: () => number | undefined) {
+  const context = buildContext<CardanoCoinConfig>("cardano");
+  const bridge: Bridge<Transaction, CardanoAccount, TransactionStatus> = createBridges(
+    executeWithSigner(createSigner),
+    {
+      ...context,
+      config: async (currencyId?: string) =>
+        getCardanoCoinConfig(await context.config(currencyId), getKeychainObservableRange?.()),
+    },
+  );
+  return { bridge, resolver, deriveAccountDescriptor };
+}
+
+const { bridge } = createSetup();
+
+export { bridge, resolver, deriveAccountDescriptor, createSetup };

@@ -1,3 +1,4 @@
+import type { TokenCurrencyId } from "@ledgerhq/types-live";
 import React, { useCallback } from "react";
 import Button from "~/renderer/components/Button";
 import { Trans } from "react-i18next";
@@ -9,7 +10,7 @@ import { TokenCurrency } from "@domain/entity-currency-token";
 const Footer = ({ onClose, token }: { onClose?: () => void; token: TokenCurrency }) => {
   const dispatch = useDispatch();
   const confirmBlacklistToken = useCallback(
-    (tokenId: string) => {
+    (tokenId: TokenCurrencyId) => {
       dispatch(blacklistToken(tokenId));
     },
     [dispatch],

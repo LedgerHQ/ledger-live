@@ -132,24 +132,71 @@ describe("AvatarPickerView", () => {
     expect(props.onApply).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a spinner instead of the options while the catalogue loads", () => {
+  it("shows skeletons instead of the options while the catalogue loads", () => {
     renderPicker({ status: "loading", iconRows: [], colors: [] });
 
+    expect(screen.getAllByTestId("avatar-picker-placeholder")).toHaveLength(18);
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the title, the preview and the caption while the catalogue loads", () => {
+    renderPicker({ status: "loading", iconRows: [], colors: [] });
+
+    expect(screen.getByText("Choose your icon")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Avatar preview" })).toBeInTheDocument();
+    expect(screen.getByText("Icons designed by Susan Kare for Ledger")).toBeInTheDocument();
+  });
+
+  it("exposes a single busy progress indicator and hides the skeletons from assistive tech", () => {
+    renderPicker({ status: "loading", iconRows: [], colors: [] });
+
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
     expect(screen.getByRole("progressbar", { name: "Loading the icons" })).toHaveAttribute(
       "aria-busy",
       "true",
     );
-    expect(screen.queryByRole("group")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(
+      screen.getAllByTestId("avatar-picker-placeholder")[0]?.closest("[aria-hidden]"),
+    ).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("button", { name: "beer" })).toBeNull();
   });
 
-  it("offers to retry when the catalogue could not be loaded", async () => {
+  it("shows one error banner and no caption when the catalogue could not be loaded", () => {
+    renderPicker({ status: "error", iconRows: [], colors: [] });
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("The icons could not be loaded");
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(screen.queryByText("Icons designed by Susan Kare for Ledger")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("Choose your icon")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Avatar preview" })).toBeInTheDocument();
+  });
+
+  it("retries from the banner", async () => {
     const { user, props } = renderPicker({ status: "error", iconRows: [], colors: [] });
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(screen.getByText("The icons could not be loaded")).toBeInTheDocument();
     expect(props.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces the banner with the options and the caption once the catalogue is ready", () => {
+    const { props, rerender } = renderPicker({ status: "error" });
+
+    rerender(<AvatarPickerView {...props} status="loading" />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("progressbar", { name: "Loading the icons" })).toBeInTheDocument();
+
+    rerender(<AvatarPickerView {...props} status="ready" />);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("button", { name: "beer" })).toBeInTheDocument();
+    expect(screen.getByText("Icons designed by Susan Kare for Ledger")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeEnabled();
   });
 
   it.each(["loading", "error"] as const)("disables Apply while the status is %s", status => {

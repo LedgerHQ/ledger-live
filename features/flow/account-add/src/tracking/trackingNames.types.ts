@@ -7,7 +7,5 @@ export type AddAccountTrackingNames = Readonly<{
   buttons: Readonly<{
     stop: string;
     continue: string;
-    back: string;
-    rescan: string;
   }>;
 }>;

@@ -7,7 +7,13 @@ import { isAccountEmpty, emptyHistoryCache } from "../account";
 import { generateHistoryFromOperations } from "../account/balanceHistoryCache";
 import { getDerivationScheme, runDerivationScheme } from "../derivation";
 import { genHex, genAddress } from "./helpers";
-import type { Account, AccountLike, Operation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  TokenAccount,
+  TokenCurrencyId,
+} from "@ledgerhq/types-live";
 import { createFixtureNFT, genNFTOperation } from "./fixtures/nfts";
 import { inferSubOperations } from "../serialization";
 
@@ -67,7 +73,6 @@ const hardcodedMarketcap = [
   "ethereum/erc20/paxos_standard__pax_",
   "ethereum/erc20/trueusd",
   "ethereum/erc20/omg",
-  "lisk",
   "nano",
   "waves",
   "ethereum/erc20/holotoken",
@@ -92,7 +97,6 @@ const hardcodedMarketcap = [
   "ethereum/erc20/enjin",
   "ethereum/erc20/walton",
   "ethereum/erc20/gxc",
-  "zcoin",
   "ethereum/erc20/synthetix_network_token",
   "ethereum/erc20/wax",
   "ethereum/erc20/nexo",
@@ -241,7 +245,7 @@ export type GenAccountOptions = {
   subAccountsCount?: number;
   swapHistorySize?: number;
   withNft?: boolean;
-  tokenIds?: string[];
+  tokenIds?: TokenCurrencyId[];
   bandwidth?: boolean;
   tokensData?: TokenCurrency[];
 };

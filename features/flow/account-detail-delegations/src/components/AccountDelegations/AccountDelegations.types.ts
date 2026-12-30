@@ -37,6 +37,8 @@ export type DelegationRow = Readonly<{
   validator: DelegationValidator;
   status?: DelegationStatus;
   cells: Readonly<Record<string, DelegationCell>>;
+  /** @platform native Text of the row sheet, shown in full. */
+  details?: string;
   actions: readonly DelegationAction[];
 }>;
 

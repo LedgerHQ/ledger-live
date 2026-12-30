@@ -1,7 +1,13 @@
 import type { AccountComparator } from "@ledgerhq/live-common/account/ordering";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
-import type { Account, AccountUserData, DeviceInfo, DeviceModelInfo } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountUserData,
+  DeviceInfo,
+  DeviceModelInfo,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import type {
   AppState,
@@ -43,7 +49,7 @@ export enum AccountsActionTypes {
 
 export type AccountsReorderPayload = AccountComparator;
 export type AccountsUpdateAccountWithUpdaterPayload = {
-  accountId: string;
+  accountId: AnyAccountId;
   updater: (arg0: Account) => Account;
 };
 export type AccountsDeleteAccountPayload = Account;

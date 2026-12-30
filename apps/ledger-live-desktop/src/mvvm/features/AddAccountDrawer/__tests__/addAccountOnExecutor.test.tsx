@@ -185,6 +185,39 @@ describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () 
     );
   });
 
+  it("opens the warning screen for an empty scan and tracks why", async () => {
+    setup();
+
+    act(() => flowProps().onCannotAdd?.("No accounts to add", "NO_ASSOCIATED_ACCOUNTS"));
+
+    await waitFor(() =>
+      expect(screen.getByText("We couldn't add a new Arbitrum account")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("No accounts to add")).toBeInTheDocument();
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "cant add new account",
+        props: expect.objectContaining({
+          reason: "NO_ASSOCIATED_ACCOUNTS",
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        }),
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("opens the warning screen for a failed scan without tracking the cannot add page", async () => {
+    setup();
+
+    act(() => flowProps().onCannotAdd?.("The scan could not finish"));
+
+    await waitFor(() => expect(screen.getByText("The scan could not finish")).toBeInTheDocument());
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "cant add new account" }),
+      expect.anything(),
+    );
+  });
+
   it("lets the step scroll so the actions stay reachable", () => {
     setup();
 
@@ -206,7 +239,7 @@ describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () 
   it("closes the drawer when the user leaves the flow", () => {
     setup();
 
-    act(() => flowProps().onCancel("back"));
+    act(() => flowProps().onCancel());
 
     expect(setDrawer).toHaveBeenCalledTimes(1);
   });
@@ -216,7 +249,7 @@ describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () 
     const { onCancel } = flowProps();
 
     unmount();
-    onCancel("close");
+    onCancel();
 
     expect(setDrawer).not.toHaveBeenCalled();
   });

@@ -9,11 +9,7 @@ import { expectFormattedAmount, expectWithinTolerance } from "@e2e/utils/amountU
 import type { NumberSeparators } from "@ledgerhq/live-e2e-shared/data/numberFormat";
 import { INTERVAL, TIMEOUT } from "@e2e/utils/timeouts";
 import { floatNumberRegex } from "@ledgerhq/live-e2e-shared/data/regexes";
-import {
-  COUNTDOWN_STABLE_TIMEOUT,
-  PROVIDER_LIST_SETTLE_TIMEOUT,
-  QUOTES_FETCH_TIMEOUT,
-} from "@e2e/utils/constants";
+import { COUNTDOWN_STABLE_TIMEOUT, QUOTES_FETCH_TIMEOUT } from "@e2e/utils/constants";
 
 // Uniswap's Permit2 "Approve token access" step can take 1-5 min to confirm on-chain
 // before the sign-permit button (Step 2) appears (the app shows a "1-5 mins" estimate).
@@ -261,7 +257,7 @@ export default class SwapLiveAppPage {
 
         return names;
       },
-      timeout: PROVIDER_LIST_SETTLE_TIMEOUT,
+      timeout: TIMEOUT.xxlarge,
       interval: INTERVAL.medium,
     });
 
@@ -581,7 +577,7 @@ export default class SwapLiveAppPage {
 
   @Step("Expect TwoStepApprovalScreen")
   async expectTwoStepApprovalScreen() {
-    await this.giveApprovalButton.waitVisible();
+    await this.giveApprovalButton.waitVisible(APPROVAL_PROCESSING_TIMEOUT);
     await this.giveApprovalButton.expectExist();
   }
 

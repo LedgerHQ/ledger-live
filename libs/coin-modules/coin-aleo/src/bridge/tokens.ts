@@ -2,7 +2,13 @@ import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, OperationType, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  OperationType,
+  TokenAccount,
+  AccountId,
+  TokenAccountId,
+} from "@ledgerhq/types-live";
 import { encodeTokenAccountId, emptyHistoryCache } from "@ledgerhq/ledger-wallet-framework/account";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
@@ -38,7 +44,7 @@ function promoteCoinOpToFees({
 }: {
   coinOp: AleoOperation;
   fee: BigNumber;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   txHash: string;
 }): void {
   coinOp.id = encodeOperationId(ledgerAccountId, txHash, "FEES");
@@ -54,7 +60,7 @@ function getAleoSubAccounts({
   ledgerAccountId,
   calTokens,
 }: {
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   calTokens: Map<string, TokenCurrency>;
 }): TokenAccount[] {
   return [...calTokens.values()].map(token =>
@@ -65,7 +71,7 @@ function getAleoSubAccounts({
 type CoinOperationWithSubOps = AleoOperation & Required<Pick<AleoOperation, "subOperations">>;
 
 function buildNoneParentOp(
-  ledgerAccountId: string,
+  ledgerAccountId: AccountId,
   tokenOp: AleoOperation,
 ): CoinOperationWithSubOps {
   return {
@@ -118,15 +124,15 @@ export async function prepareTokenOperations({
   calTokens,
 }: {
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   publicOperations: AleoOperation[];
   tokenOperations: AleoOperation[];
   calTokens: Map<string, TokenCurrency>;
 }): Promise<{
   updatedCoinOperations: AleoOperation[];
-  tokenOperationsBySubAccountId: Map<string, AleoOperation[]>;
+  tokenOperationsBySubAccountId: Map<TokenAccountId, AleoOperation[]>;
 }> {
-  const tokenOperationsBySubAccountId = new Map<string, AleoOperation[]>();
+  const tokenOperationsBySubAccountId = new Map<TokenAccountId, AleoOperation[]>();
 
   if (tokenOperations.length === 0) {
     return {
@@ -199,8 +205,8 @@ export async function prepareTokenOperations({
 }
 
 function buildTokenAccount(
-  id: string,
-  parentId: string,
+  id: TokenAccountId,
+  parentId: AccountId,
   token: TokenCurrency,
   balance: BigNumber = new BigNumber(0),
   creationDate: Date = new Date(),
@@ -290,7 +296,7 @@ export const mergeSubAccounts = (
 /** Merges transparent + private balances into a sub-account, picking fresh transparent from the API map. */
 export function applyTransparentBalance(
   subAccount: TokenAccount,
-  freshTransparentById: Map<string, BigNumber>,
+  freshTransparentById: Map<TokenAccountId, BigNumber>,
 ): AleoTokenAccount {
   const aleoSubAccount = subAccount as AleoTokenAccount;
   const transparentBalance =
@@ -333,7 +339,7 @@ export async function resolveTokenSubAccounts({
   enableTokens: boolean;
   config: AleoCoinConfig;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   publicOperations: AleoOperation[];
   tokenOperations: AleoOperation[];
   calTokens: Map<string, TokenCurrency>;
@@ -369,7 +375,7 @@ export async function resolveTokenSubAccounts({
   // Covers both newly discovered accounts (in calTokens) and pre-existing ones with no
   // recent operations. On failure the entry is omitted and applyTransparentBalance falls
   // back to the previously stored transparentBalance.
-  const freshTransparentById = new Map<string, BigNumber>();
+  const freshTransparentById = new Map<TokenAccountId, BigNumber>();
   await promiseAllBatched(4, merged, async subAccount => {
     try {
       freshTransparentById.set(
@@ -418,7 +424,7 @@ export function isOutgoingTokenRecord(record: AleoPrivateRecord, address: string
 
 /** Builds a single private AleoOperation from a per-transaction accumulator entry. */
 export function buildPrivateTokenOp(
-  tokenAccountId: string,
+  tokenAccountId: TokenAccountId,
   txId: string,
   { amount, record, programId, recipient, fee }: TxOpEntry,
   address: string,
@@ -462,8 +468,8 @@ export function buildPrivateTokenOp(
 }
 
 export function getOrCreateBalanceEntry(
-  balanceEntriesById: Map<string, AleoPrivateTokenBalance>,
-  id: string,
+  balanceEntriesById: Map<TokenAccountId, AleoPrivateTokenBalance>,
+  id: TokenAccountId,
   contractAddress: string,
 ): AleoPrivateTokenBalance {
   let entry = balanceEntriesById.get(id);
@@ -482,8 +488,8 @@ export function withPrivateBalance({
 }: {
   subAccount: TokenAccount;
   isExisting: boolean;
-  balanceEntriesById: Map<string, AleoPrivateTokenBalance>;
-  privateTokenOpsByAccountId: Map<string, AleoOperation[]>;
+  balanceEntriesById: Map<TokenAccountId, AleoPrivateTokenBalance>;
+  privateTokenOpsByAccountId: Map<TokenAccountId, AleoOperation[]>;
 }): AleoTokenAccount {
   const entry = balanceEntriesById.get(subAccount.id);
   const privateBalance = entry?.balance ?? new BigNumber(0);
@@ -591,7 +597,7 @@ function ensureFeesParentCoinOp({
   privateOp: AleoOperation;
   coinOpsByHash: Map<string, AleoOperation>;
   operations: AleoOperation[];
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   address: string;
 }): AleoOperation {
   let coinOp = coinOpsByHash.get(privateOp.hash);
@@ -639,8 +645,8 @@ export function attachPrivateTokenOpsToParent({
   address,
 }: {
   operations: AleoOperation[];
-  privateTokenOpsByAccountId: Map<string, AleoOperation[]>;
-  ledgerAccountId: string;
+  privateTokenOpsByAccountId: Map<TokenAccountId, AleoOperation[]>;
+  ledgerAccountId: AccountId;
   address: string;
 }): AleoOperation[] {
   const updatedOperations = operations.map(op => ({ ...op }));
@@ -676,8 +682,8 @@ function upsertTxEntry({
   txId,
   entry,
 }: {
-  txEntriesByToken: Map<string, Map<string, TxOpEntry>>;
-  tokenAccountId: string;
+  txEntriesByToken: Map<TokenAccountId, Map<string, TxOpEntry>>;
+  tokenAccountId: TokenAccountId;
   txId: string;
   entry: TxOpEntry;
 }): void {
@@ -702,7 +708,7 @@ export async function buildSubAccountsFromPrivateRecords({
   calTokens,
 }: {
   config: AleoCoinConfig;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   allPrivateRecords: AleoPrivateRecord[];
   unspentPrivateRecords: AleoPrivateRecord[];
   baseSubAccounts: TokenAccount[];
@@ -711,13 +717,13 @@ export async function buildSubAccountsFromPrivateRecords({
   calTokens: Map<string, TokenCurrency>;
 }): Promise<{
   subAccounts: AleoTokenAccount[];
-  privateTokenOpsByAccountId: Map<string, AleoOperation[]>;
+  privateTokenOpsByAccountId: Map<TokenAccountId, AleoOperation[]>;
 }> {
   // Per-token operations built from all historical records (including spent).
   // Keyed by token account id → operations sorted descending by date.
-  const privateTokenOpsByAccountId = new Map<string, AleoOperation[]>();
+  const privateTokenOpsByAccountId = new Map<TokenAccountId, AleoOperation[]>();
   const existingSubAccountIds = new Set(baseSubAccounts.map(sa => sa.id));
-  const balanceEntriesById = new Map<string, AleoPrivateTokenBalance>();
+  const balanceEntriesById = new Map<TokenAccountId, AleoPrivateTokenBalance>();
 
   // ── Phase 1: private balances from unspent records ───────────────────────────
 
@@ -755,10 +761,10 @@ export async function buildSubAccountsFromPrivateRecords({
     };
   }
 
-  const newSubAccountMeta = new Map<string, { token: TokenCurrency; creationDate: Date }>();
+  const newSubAccountMeta = new Map<TokenAccountId, { token: TokenCurrency; creationDate: Date }>();
 
   // Multiple records in the same tx are summed into one entry -> one operation per (token, tx).
-  const txEntriesByToken = new Map<string, Map<string, TxOpEntry>>();
+  const txEntriesByToken = new Map<TokenAccountId, Map<string, TxOpEntry>>();
   const historyRecords = filterHistoryRecords(allPrivateRecords);
 
   await promiseAllBatched(4, historyRecords, async record => {

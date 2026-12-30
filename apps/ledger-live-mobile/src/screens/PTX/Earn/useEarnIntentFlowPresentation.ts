@@ -5,7 +5,7 @@ import { useTranslation } from "~/context/Locale";
 import { BASE_NAVIGATOR_ID, NavigatorName } from "~/const";
 import { getEarnScreenOptions } from "~/components/RootNavigator/getEarnScreenOptions";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
-import { getIntentFlowState, getWebviewIntent } from "./getWebviewIntent";
+import { getIntentFlowState, getWebviewIntent, isDepositProviderStep } from "./getWebviewIntent";
 
 /** Debounce before leaving the Base-stack intent presentation — avoids bouncing to the Earn tab
  * when the webview briefly reports a dashboard URL while transitioning (e.g. simulate → deposit). */
@@ -45,6 +45,7 @@ export function useEarnIntentFlowPresentation({
 
   const intentFlowState = getIntentFlowState(webviewUrl);
   const webviewIntent = getWebviewIntent(webviewUrl);
+  const isProviderStep = isDepositProviderStep(webviewUrl);
 
   useEffect(() => {
     if (!hideMainNavigator) return;
@@ -62,14 +63,16 @@ export function useEarnIntentFlowPresentation({
 
     // Still in an intent flow → keep the Base native header in sync with the webview intent.
     if (webviewIntent) {
+      const options = getEarnScreenOptions(webviewIntent, t, canvasColor, isSwapToEarnEnabled);
       navigation
         .getParent(BASE_NAVIGATOR_ID)
-        ?.setOptions(getEarnScreenOptions(webviewIntent, t, canvasColor, isSwapToEarnEnabled));
+        ?.setOptions(isProviderStep ? { ...options, headerTitle: "" } : options);
     }
   }, [
     hideMainNavigator,
     intentFlowState,
     webviewIntent,
+    isProviderStep,
     navigation,
     t,
     canvasColor,

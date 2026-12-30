@@ -9,7 +9,5 @@ export const TRACKING_NAMES: AddAccountTrackingNames = {
   buttons: {
     stop: "Stop scanning",
     continue: "Continue",
-    back: "Back",
-    rescan: "Rescan",
   },
 };

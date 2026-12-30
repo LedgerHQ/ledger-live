@@ -19,6 +19,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-account": "workspace:*",
     "@ledgerhq/wallet-api-server": "catalog:",
     "zod": "catalog:"
   },

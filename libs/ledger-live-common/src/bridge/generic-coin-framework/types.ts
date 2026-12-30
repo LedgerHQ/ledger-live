@@ -189,6 +189,8 @@ export type GenericTransactionRaw = TransactionCommonRaw & {
   additionalFees?: string | null;
   gasOptions?: GasOptionsRaw;
   sponsored?: boolean;
+  /** What a sponsored transaction still burns from the account, in native base units. */
+  sponsoredBurn?: string;
   valAddress?: string;
   valId?: string;
   withdrawId?: string;

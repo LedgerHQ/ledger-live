@@ -62,12 +62,6 @@ jest.mock("../Row", () => {
   );
 });
 
-jest.mock("../DRepDelegationSelfTransactionInfoDrawer", () => {
-  const { View } = jest.requireActual("react-native");
-  return ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <View testID="drep-self-tx-drawer" /> : null;
-});
-
 jest.mock("LLM/hooks/useAccountUnit", () => ({
   useAccountUnit: () => ({ code: "ADA", magnitude: 6 }),
 }));
@@ -179,13 +173,14 @@ describe("CardanoDelegations", () => {
     });
   });
 
-  it("handles undelegate action (Standard)", () => {
+  it.each([0, 100])("opens the undelegation with rewards of %s and no DRep", rewards => {
     const delegatedAccount = {
       ...mockAccountBase,
       cardanoResources: {
         delegation: {
           poolId: "pool123",
-          rewards: new BigNumber(0),
+          rewards: new BigNumber(rewards),
+          dRepHex: undefined,
         },
       },
     } as unknown as CardanoAccount;
@@ -193,40 +188,11 @@ describe("CardanoDelegations", () => {
     render(<CardanoDelegations account={delegatedAccount} />);
 
     fireEvent.press(screen.getByTestId("delegation-row"));
-
-    const undelegateBtn = screen.getByTestId("drawer-action-delegation.actions.undelegate");
-    fireEvent.press(undelegateBtn);
+    fireEvent.press(screen.getByTestId("drawer-action-delegation.actions.undelegate"));
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoUndelegationFlow, {
       screen: ScreenName.CardanoUndelegationSummary,
-      params: {
-        accountId: delegatedAccount.id,
-        delegation: expect.objectContaining({ poolId: "pool123" }),
-      },
+      params: { accountId: delegatedAccount.id },
     });
-  });
-
-  it("opens DRep self-tx drawer when undelegating with rewards and no DRep", () => {
-    const accountWithRewards = {
-      ...mockAccountBase,
-      cardanoResources: {
-        delegation: {
-          poolId: "pool123",
-          rewards: new BigNumber(100),
-          dRepHex: undefined,
-        },
-      },
-    } as unknown as CardanoAccount;
-
-    render(<CardanoDelegations account={accountWithRewards} />);
-
-    fireEvent.press(screen.getByTestId("delegation-row"));
-
-    const undelegateBtn = screen.getByTestId("drawer-action-delegation.actions.undelegate");
-    fireEvent.press(undelegateBtn);
-
-    expect(screen.getByTestId("drep-self-tx-drawer")).toBeTruthy();
-    // Should NOT navigate
-    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

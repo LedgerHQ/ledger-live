@@ -72,6 +72,11 @@ export function subscribeToRemoteFlags(callback: Subscriber): () => void {
   };
 }
 
+/** Whether a remote-flag fetch has succeeded in this session. */
+export function hasFetchedRemoteFlags(): boolean {
+  return lastFetchedAt !== null;
+}
+
 /**
  * Reads the config the platform SDK activated in an earlier session and kept on disk, with no
  * network access. Wired into `createFeatureFlagsMiddleware` as `readCachedFlags` so boot

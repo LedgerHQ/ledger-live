@@ -1,11 +1,17 @@
+import { SplitIcon } from "../SplitIcon";
+
 export const IN_SPLIT = "(open in split)";
 
-/** The sidebar's dot for a tool open in the other pane, so the two surfaces mark it the same way. */
-export function SplitMarker() {
+type SplitMarkerProps = Readonly<{ side?: "left" | "right"; isInSplit?: boolean }>;
+
+/** The icon of a tool shown in a pane, filled on the side of its pane, so a tab matches its pane. The tab carries the tooltip. */
+export function SplitMarker({ side, isInSplit = true }: SplitMarkerProps) {
   return (
     <>
-      <span aria-hidden className="size-6 shrink-0 rounded-full bg-active" />
-      <span className="sr-only">{IN_SPLIT}</span>
+      <span className="flex shrink-0 text-muted">
+        <SplitIcon aria-hidden size={14} filledSide={side} />
+      </span>
+      {isInSplit && <span className="sr-only">{IN_SPLIT}</span>}
     </>
   );
 }

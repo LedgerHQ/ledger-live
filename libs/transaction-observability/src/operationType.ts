@@ -18,7 +18,7 @@ const FAMILY_OPERATION_TYPES: Record<
   string,
   Partial<Record<OperationType, EarnTransactionType>>
 > = {
-  cardano: { DELEGATE: "delegate", UNDELEGATE: "undelegate" },
+  cardano: { DELEGATE: "delegate", UNDELEGATE: "undelegate", WITHDRAW_UNBONDED: "claimReward" },
   celo: {
     LOCK: "deposit",
     VOTE: "delegate",

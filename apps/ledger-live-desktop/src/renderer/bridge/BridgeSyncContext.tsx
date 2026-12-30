@@ -8,13 +8,13 @@ import { recentlyChangedExperimental } from "~/renderer/experimental";
 import { track } from "@shared/analytics";
 import { prepareCurrency, hydrateCurrency } from "./cache";
 import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 export const BridgeSyncProvider = ({ children }: { children: React.ReactNode }) => {
   const accounts = useSelector(accountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const dispatch = useDispatch();
   const updateAccount = useCallback(
-    (accountId: string, updater: (a: Account) => Account) =>
+    (accountId: AnyAccountId, updater: (a: Account) => Account) =>
       dispatch(updateAccountWithUpdater(accountId, updater)),
     [dispatch],
   );

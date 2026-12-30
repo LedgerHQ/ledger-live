@@ -5,6 +5,7 @@ import type { AccountLike } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { PORTFOLIO_VIEW_ID, TOP_CHAINS } from "~/utils/constants";
 import { ddAddViewLoadingTime } from "LLM/utils/ddAddViewLoadingTime";
+import { tagApplicationLaunchView } from "LLM/utils/tagApplicationLaunchView";
 import { buildFeatureFlagTags } from "~/utils/datadogUtils";
 import { ScreenName } from "~/const";
 
@@ -18,6 +19,7 @@ export function usePortfolioRumView(accounts: AccountLike[], enabled: boolean): 
         if (TOP_CHAINS.includes(currencyName.toLowerCase())) acc.push(currencyName);
         return acc;
       }, []);
+      tagApplicationLaunchView();
       DdRum.startView(
         PORTFOLIO_VIEW_ID,
         ScreenName.Portfolio,

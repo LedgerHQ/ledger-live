@@ -274,6 +274,38 @@ describe("account persistence predicates", () => {
         accountPersistedStateChanged(before, withResources({ [field]: structuredClone(value) })),
       ).toBe(false);
     });
+
+    describe("Cardano", () => {
+      const delegation = {
+        dRepHex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab",
+        dRepRetired: false,
+        dRepRegisteredAt: "2026-08-11T12:33:00.000Z",
+      };
+      const base = genAccount("seed", { currency: Ethereum });
+      const withResources = (resources: Record<string, unknown> = {}) => ({
+        ...base,
+        cardanoResources: { utxos: [], delegation, utxoModelVersion: 2, ...resources },
+      });
+
+      it.each([
+        ["the DRep retired", { delegation: { ...delegation, dRepRetired: true } }],
+        [
+          "the DRep registered again",
+          { delegation: { ...delegation, dRepRegisteredAt: "2026-12-01T00:00:00.000Z" } },
+        ],
+        ["the vote delegation moved", { delegation: { ...delegation, dRepHex: "2" } }],
+        ["the delegation ended", { delegation: undefined }],
+        ["the history was replayed", { utxoModelVersion: 3 }],
+      ])("returns true when only %s", (_name, change) => {
+        expect(accountPersistedStateChanged(withResources(), withResources(change))).toBe(true);
+      });
+
+      it("returns false when a sync brings the same delegation", () => {
+        const resynced = withResources({ delegation: { ...delegation } });
+
+        expect(accountPersistedStateChanged(withResources(), resynced)).toBe(false);
+      });
+    });
   });
 
   describe("accountsPersistedStateChanged", () => {

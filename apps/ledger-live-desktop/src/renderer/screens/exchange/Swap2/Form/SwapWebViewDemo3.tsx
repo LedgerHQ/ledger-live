@@ -16,7 +16,7 @@ import {
   getCustomFeesPerFamily,
 } from "@ledgerhq/live-common/exchange/swap/webApp/utils";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { Account, TokenAccount, SwapOperation } from "@ledgerhq/types-live";
+import { Account, TokenAccount, SwapOperation, WalletApiAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -77,9 +77,9 @@ export class UnableToLoadSwapLiveError extends Error {
 
 export type SwapProps = {
   provider: string;
-  fromAccountId: string;
-  fromParentAccountId?: string;
-  toAccountId: string;
+  fromAccountId: WalletApiAccountId;
+  fromParentAccountId?: WalletApiAccountId;
+  toAccountId: WalletApiAccountId;
   fromAmount: string;
   toAmount?: string;
   finalAmount?: string;
@@ -159,8 +159,6 @@ const SwapWebView = ({
   const state = initialState ?? (isSwapLocationState(location.state) ? location.state : null);
 
   const {
-    rawFromAccountId,
-    rawToAccountId,
     resolvedDefaultFromAccount,
     resolvedDefaultFromParentAccount,
     resolvedDefaultToAccount,
@@ -185,7 +183,7 @@ const SwapWebView = ({
         params,
       }: {
         params: {
-          fromAccountId: string;
+          fromAccountId: WalletApiAccountId;
           fromAmount: string;
           feeStrategy: string;
           openDrawer: boolean;
@@ -347,7 +345,7 @@ const SwapWebView = ({
       }: {
         params: {
           transactionHash: string;
-          fromAccountId: string;
+          fromAccountId: WalletApiAccountId;
           SWAP_VERSION: string;
         };
       }): Promise<
@@ -417,7 +415,8 @@ const SwapWebView = ({
         const fromAccount = accounts.find(acc => acc.id === fromId);
         const toAccount = accounts.find(acc => acc.id === toId);
         if (!fromAccount || !toAccount) {
-          return Promise.reject(new Error(`accountId ${fromId} unknown`));
+          const unknownAccountId = fromAccount ? swap.toAccountId : swap.fromAccountId;
+          throw new Error(`accountId ${unknownAccountId} unknown`);
         }
         const accountId =
           fromAccount.type === "TokenAccount" ? getParentAccount(fromAccount, accounts).id : fromId;
@@ -427,7 +426,7 @@ const SwapWebView = ({
           operationId,
           swapId: swap.swapId,
           receiverAccountId: toId,
-          tokenId: toId,
+          tokenId: toAccount.type === "TokenAccount" ? toAccount.token.id : undefined,
           fromAmount: convertToAtomicUnit({
             amount: new BigNumber(swap.fromAmount),
             account: fromAccount,
@@ -468,8 +467,6 @@ const SwapWebView = ({
       buildSwapWebViewHash({
         state,
         defaultAccounts: {
-          rawFromAccountId,
-          rawToAccountId,
           resolvedDefaultFromAccount,
           resolvedDefaultFromParentAccount,
           resolvedDefaultToAccount,
@@ -480,8 +477,6 @@ const SwapWebView = ({
       }),
     [
       isOffline,
-      rawFromAccountId,
-      rawToAccountId,
       resolvedDefaultFromAccount,
       resolvedDefaultFromParentAccount,
       resolvedDefaultToAccount,

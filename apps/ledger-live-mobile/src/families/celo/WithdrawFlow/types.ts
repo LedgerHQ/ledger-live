@@ -1,24 +1,24 @@
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/celo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type CeloWithdrawFlowParamList = {
   [ScreenName.CeloWithdrawAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     amount?: number;
   };
   [ScreenName.CeloWithdrawSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.CeloWithdrawConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -29,13 +29,13 @@ export type CeloWithdrawFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CeloWithdrawValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.CeloWithdrawValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

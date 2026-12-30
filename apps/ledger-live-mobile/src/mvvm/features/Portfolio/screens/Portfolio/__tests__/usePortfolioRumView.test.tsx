@@ -6,12 +6,14 @@ import type { AccountLike } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { ddAddViewLoadingTime } from "LLM/utils/ddAddViewLoadingTime";
+import { tagApplicationLaunchView } from "LLM/utils/tagApplicationLaunchView";
 import { PORTFOLIO_VIEW_ID } from "~/utils/constants";
 import { ScreenName } from "~/const";
 import { usePortfolioRumView } from "../usePortfolioRumView";
 
 jest.mock("@datadog/mobile-react-native", () => ({ DdRum: { startView: jest.fn() } }));
 jest.mock("LLM/utils/ddAddViewLoadingTime", () => ({ ddAddViewLoadingTime: jest.fn() }));
+jest.mock("LLM/utils/tagApplicationLaunchView", () => ({ tagApplicationLaunchView: jest.fn() }));
 jest.mock("~/utils/datadogUtils", () => ({ buildFeatureFlagTags: () => ({}) }));
 
 const bitcoin = genAccount("bitcoin-account", { currency: getCryptoCurrencyById("bitcoin") });
@@ -61,6 +63,14 @@ describe("usePortfolioRumView", () => {
     );
   });
 
+  it("tags Datadog's launch view before the Portfolio view ends it", () => {
+    renderPortfolioRumView([bitcoin], true);
+
+    expect(jest.mocked(tagApplicationLaunchView).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(DdRum.startView).mock.invocationCallOrder[0],
+    );
+  });
+
   it("restarts the view when the screen regains focus but records its loading time once", () => {
     const { blur, focus } = renderPortfolioRumView([bitcoin], true);
 
@@ -79,5 +89,6 @@ describe("usePortfolioRumView", () => {
 
     expect(DdRum.startView).not.toHaveBeenCalled();
     expect(ddAddViewLoadingTime).not.toHaveBeenCalled();
+    expect(tagApplicationLaunchView).not.toHaveBeenCalled();
   });
 });

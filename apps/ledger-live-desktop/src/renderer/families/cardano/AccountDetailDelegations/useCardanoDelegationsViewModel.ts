@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { track } from "@shared/analytics";
 import { useTranslation } from "react-i18next";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
@@ -10,6 +11,7 @@ import { openModal } from "~/renderer/actions/modals";
 import { useDiscreetMode } from "~/renderer/components/Discreet";
 import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { openURL } from "~/renderer/linking";
+import { CLAIM_PROPERTIES } from "../claimAnalytics";
 
 const REDELEGATE = "redelegate";
 const UNDELEGATE = "undelegate";
@@ -26,25 +28,31 @@ export const useCardanoDelegationsViewModel = (
   const onSelectRowAction = useCallback(
     (_rowId: string, actionId: string) => {
       if (actionId === REDELEGATE) dispatch(openModal("MODAL_CARDANO_DELEGATE", { account }));
-      if (actionId === UNDELEGATE) {
-        const hasRewardsWithNoDrepDelegation =
-          delegation?.rewards.isGreaterThan(0) && delegation.dRepHex === undefined;
-        dispatch(
-          openModal(
-            hasRewardsWithNoDrepDelegation
-              ? "MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO"
-              : "MODAL_CARDANO_UNDELEGATE",
-            { account },
-          ),
-        );
-      }
+      if (actionId === UNDELEGATE) dispatch(openModal("MODAL_CARDANO_UNDELEGATE", { account }));
     },
-    [account, delegation, dispatch],
+    [account, dispatch],
   );
 
   const onStartDelegating = useCallback(() => {
     dispatch(openModal("MODAL_CARDANO_REWARDS_INFO", { account }));
   }, [account, dispatch]);
+
+  const onClaimRewards = useCallback(() => {
+    track("button_clicked2", {
+      ...CLAIM_PROPERTIES,
+      page: "Page Account",
+      button: "claim rewards",
+    });
+    dispatch(openModal("MODAL_CARDANO_UNDELEGATE", { account, kind: "claimRewards" }));
+  }, [account, dispatch]);
+
+  const hasRewards = !!delegation?.rewards.gt(0);
+  let claimDisabledReason: string | undefined;
+  if (account.pendingOperations.length > 0) {
+    claimDisabledReason = t("cardano.claimRewards.pending");
+  } else if (!hasRewards) {
+    claimDisabledReason = t("cardano.claimRewards.noRewards");
+  }
 
   const rows: AccountDelegationsProps["rows"] = delegation?.poolId
     ? [
@@ -75,6 +83,16 @@ export const useCardanoDelegationsViewModel = (
       { id: "rewards", label: t("delegation.rewards") },
     ],
     rows,
+    headerActions:
+      delegation?.poolId || hasRewards
+        ? [
+            {
+              id: "claim",
+              label: t("cardano.claimRewards.title"),
+              disabledReason: claimDisabledReason,
+            },
+          ]
+        : [],
     emptyState: {
       description: t("delegation.delegationEarn", { name: account.currency.name }),
       learnMoreLabel: t("delegation.howItWorks"),
@@ -83,7 +101,7 @@ export const useCardanoDelegationsViewModel = (
     discreet,
     rowActionsLabel: t("common.manage"),
     onSelectRowAction,
-    onSelectHeaderAction: onStartDelegating,
+    onSelectHeaderAction: onClaimRewards,
     onStartDelegating,
     onLearnMore: () => openURL(urls.cardanoStakingRewards),
     testID: "account-detail-cardano-delegations",

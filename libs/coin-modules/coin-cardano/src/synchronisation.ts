@@ -7,13 +7,13 @@ import {
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type { Operation, OperationType, TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, OperationType, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import uniqBy from "lodash/uniqBy";
 import { APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
-import { withDRepRetirement } from "./logic/dReps";
+import { withDRepStatus } from "./logic/dReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
@@ -166,7 +166,7 @@ export const makeGetAccountShape =
         }).getBech32(),
       }));
     const getDelegation = async () =>
-      withDRepRetirement(config, await getDelegationInfo(config, stakeCredential.key));
+      withDRepStatus(config, await getDelegationInfo(config, stakeCredential.key));
     const [cardanoNetworkInfo, delegationInfo] = await Promise.all([
       fetchNetworkInfo(config),
       getDelegation(),
@@ -225,7 +225,7 @@ export const makeGetAccountShape =
 
 export function mapTxToAccountOperation(
   tx: APITransaction,
-  accountId: string,
+  accountId: AccountId,
   accountCredentialsMap: Record<string, PaymentCredential>,
   stakeCredential: StakeCredential,
   subAccounts: Array<TokenAccount>,
@@ -308,6 +308,7 @@ export function mapTxToAccountOperation(
     mainOperationType = getOperationType({
       valueChange: operationValue,
       fees: new BigNumber(tx.fees),
+      withdrawsRewards: Number(rewards) > 0 && !isFailedTransaction(tx),
     });
   }
 

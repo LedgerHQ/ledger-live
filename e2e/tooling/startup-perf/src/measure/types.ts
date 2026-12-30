@@ -41,6 +41,8 @@ export interface Platform {
   /** What the JavaScript of the app process `pid` wrote to the device log, its lines with `text`. */
   jsLog(device: string, pid: number, text: string): Promise<string>;
   diagnostics(device: string, file: string): Promise<void>;
+  /** Saves the screen as a PNG, and on Android its view hierarchy as XML next to it. */
+  screenshot(device: string, file: string): Promise<void>;
 }
 
 /** The userdata files of a scenario, merged. */

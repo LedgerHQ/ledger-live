@@ -1,7 +1,9 @@
 import BigNumber from "bignumber.js";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import type { AccountLike, SwapOperation } from "@ledgerhq/types-live";
+import type { AccountLike, SwapOperation, OperationId } from "@ledgerhq/types-live";
 import { accountWithMandatoryTokens, getAccountCurrency } from "../../../account";
+import { getHashFromOperationId } from "../../../exchange/swap/getHashFromOperationId";
+import { getSavedTokenId } from "../../../exchange/swap/getSavedTokenId";
 import type { SwapStatus } from "../../../exchange/swap/types";
 import type { GetTransactionStatusResponse } from "./types";
 
@@ -44,7 +46,7 @@ export async function mapSwapHistoryEntry(
     receivedAmount: finalAmount ?? entry.toAmount.toFixed(),
     feesAmount: entry.feesAmount,
     payoutFeesAmount: entry.payoutFeesAmount,
-    operationHash: getOperationHash(entry, remoteStatus),
+    operationHash: getOperationHash(entry, holder, remoteStatus),
     createdAt: entry.createdAt,
   };
 }
@@ -54,13 +56,14 @@ async function getReceivingAccount(
   entry: SwapOperation,
   savedReceiver: AccountLike,
 ): Promise<AccountLike> {
-  if (!entry.tokenId || savedReceiver.type !== "Account") return savedReceiver;
+  const tokenId = getSavedTokenId(entry);
+  if (!tokenId || savedReceiver.type !== "Account") return savedReceiver;
   const existingTokenAccount = savedReceiver.subAccounts?.find(
-    subAccount => getAccountCurrency(subAccount).id === entry.tokenId,
+    subAccount => getAccountCurrency(subAccount).id === tokenId,
   );
   if (existingTokenAccount) return existingTokenAccount;
   const token = await getCryptoAssetsStore()
-    .findTokenById(entry.tokenId)
+    .findTokenById(tokenId)
     .catch(() => undefined);
   if (!token) return savedReceiver;
   const tokenAccount = accountWithMandatoryTokens(savedReceiver, [token]).subAccounts?.find(
@@ -69,8 +72,13 @@ async function getReceivingAccount(
   return tokenAccount ?? savedReceiver;
 }
 
-export function getSenderOperation(entry: SwapOperation): { id: string; hash: string } | undefined {
-  const hash = isPerpsWithdrawEntry(entry) ? undefined : getHashFromOperationId(entry.operationId);
+export function getSenderOperation(
+  entry: SwapOperation,
+  holder?: AccountLike,
+): { id: OperationId; hash: string } | undefined {
+  const hash = isPerpsWithdrawEntry(entry)
+    ? undefined
+    : getHashFromOperationId(entry.operationId, holder);
   return hash ? { id: entry.operationId, hash } : undefined;
 }
 
@@ -80,15 +88,12 @@ function isPerpsWithdrawEntry(entry: SwapOperation): boolean {
 
 function getOperationHash(
   entry: SwapOperation,
+  holder: AccountLike,
   remoteStatus: SwapStatus | undefined,
 ): string | undefined {
-  if (!isPerpsWithdrawEntry(entry)) return getSenderOperation(entry)?.hash;
+  if (!isPerpsWithdrawEntry(entry)) return getSenderOperation(entry, holder)?.hash;
   // The payout tx, for the explorer link: anchored already, or returned by the swap status.
   return entry.operationId || remoteStatus?.txHash;
-}
-
-function getHashFromOperationId(operationId: string): string | undefined {
-  return /-([^-]+)-[A-Z_]+(?:-i\d+)?$/.exec(operationId)?.[1];
 }
 
 function getFinalAmountInSmallestUnits(

@@ -1,7 +1,16 @@
-import { DeviceModelId, UserInteractionRequired } from "@ledgerhq/device-management-kit";
+import {
+  AlreadySendingApduError,
+  ApduResponse,
+  DeviceBusyError,
+  DeviceModelId,
+  GetOsVersionCommand,
+  UserInteractionRequired,
+} from "@ledgerhq/device-management-kit";
+import { waitFor } from "xstate";
 import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
 import { settle } from "./__tests__/actorHarness";
 import {
+  deviceDisconnected,
   deviceRefusal,
   exitOf,
   expectChecksPassed,
@@ -116,6 +125,124 @@ describe("routing", () => {
     await settleRetries();
 
     expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
+  });
+
+  it("should resume after a Stax returns 0x6901 on consecutive OS reads", async () => {
+    const busy = new GetOsVersionCommand().parseResponse(
+      new ApduResponse({ data: new Uint8Array(), statusCode: Uint8Array.of(0x69, 0x01) }),
+      DeviceModelId.STAX,
+    );
+    const { actor, fake } = await launch(
+      { osVersion: [busy, busy, os(unseeded)] },
+      { deviceModelId: DeviceModelId.STAX },
+    );
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    await waitFor(actor, state => state.matches("awaitingStart"), { timeout: 3000 });
+    expect(actor.getSnapshot().context.onboardedOnEntry).toBe(false);
+    expect(fake.genuineCheckRuns()).toBe(0);
+  });
+
+  it("should read the replacement session immediately when the previous one was busy", async () => {
+    const { actor, fake } = await launch({
+      osVersion: [{ throws: new DeviceBusyError() }, os(seeded)],
+    });
+    expect(stateOf(actor)).toBe("deviceBusy");
+    fake.sendCommand.mockClear();
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    expect(stateOf(actor)).toBe("readingState");
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("awaitingStart");
+    expect(fake.sendCommand.mock.calls.map(([input]) => input.sessionId)).toEqual([
+      "session-2",
+      "session-2",
+    ]);
+  });
+
+  it("should resume a busy first read on the replacement session after a disconnect", async () => {
+    const { actor } = await launch({
+      osVersion: [
+        { throws: new DeviceBusyError() },
+        { throws: { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" } },
+        os(seeded),
+      ],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "TRANSPORT_LOST" });
+    expect(stateOf(actor)).toBe("awaitingSession");
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    expect(stateOf(actor)).toBe("readingState");
+    await settle();
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    expect(actor.getSnapshot().context.onboardedOnEntry).toBeNull();
+    await waitFor(actor, state => state.matches("awaitingStart"), { timeout: 3000 });
+    expect(actor.getSnapshot().context).toMatchObject({
+      sessionId: "session-2",
+      onboardedOnEntry: true,
+    });
+  });
+
+  it("should read a replacement session while the busy device's disconnect is pending", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: new DeviceBusyError() }, os(seeded)],
+    });
+    actor.send({ type: "DEVICE_STATE_FAILED", output: deviceDisconnected.fails });
+    expect(stateOf(actor)).toBe("deviceBusyFailurePending");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("awaitingStart");
+    expect(actor.getSnapshot().context.sessionId).toBe("session-2");
+  });
+
+  it("should fall back if the busy device's disconnect is never confirmed", async () => {
+    const { actor } = await launch(
+      { osVersion: [{ throws: new DeviceBusyError() }] },
+      { sessionSettleMs: 50 },
+    );
+    actor.send({ type: "DEVICE_STATE_FAILED", output: deviceDisconnected.fails });
+    expect(stateOf(actor)).toBe("deviceBusyFailurePending");
+
+    await waitFor(actor, state => state.matches("legacyFallback"), { timeout: 1000 });
+    expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
+  });
+
+  it("should allow quitting while a wrapped busy error blocks the first read", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: { originalError: new AlreadySendingApduError() } }],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "QUIT" });
+    expect(exitOf(actor)).toMatchObject({ reason: "userQuit" });
+  });
+
+  it("should fall back after normal retries when a busy device becomes unreadable", async () => {
+    const { actor } = await launch({
+      osVersion: [
+        { throws: new AlreadySendingApduError() },
+        { throws: new Error("transport failed") },
+      ],
+    });
+
+    await waitFor(actor, state => state.matches("legacyFallback"), { timeout: 3500 });
+    expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
+  });
+
+  it("should switch to the PIN prompt if the busy device locks", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: new AlreadySendingApduError() }, lockedDevice],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "LOCKED" });
+    expect(stateOf(actor)).toBe("deviceLocked");
   });
 
   it.each([

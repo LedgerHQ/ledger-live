@@ -121,6 +121,7 @@ import { setTronLdmkEnabled } from "@ledgerhq/live-common/families/tron/setup";
 import { resolveSuiTransport, setSuiTransport } from "@ledgerhq/live-common/families/sui/setup";
 import useCheckAccountWithFunds from "./logic/postOnboarding/useCheckAccountWithFunds";
 import { useAutoFinishPostOnboarding } from "LLM/features/PostOnboarding/hooks/useAutoFinishPostOnboarding";
+import { useZcashShieldedMirror } from "./hooks/useZcashShieldedMirror";
 logStartupEvent("After js imports");
 
 if (Config.DISABLE_YELLOW_BOX) {
@@ -260,6 +261,8 @@ function App() {
   useEffect(() => {
     setSuiTransport(resolveSuiTransport(suiTransportFeatureFlag));
   }, [suiTransportFeatureFlag]);
+
+  useZcashShieldedMirror();
 
   useEffect(() => {
     if (providerNumber) {

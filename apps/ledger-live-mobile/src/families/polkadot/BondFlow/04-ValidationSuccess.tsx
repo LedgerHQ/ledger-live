@@ -4,7 +4,7 @@ import { View, StyleSheet } from "react-native";
 import { Trans } from "~/context/Locale";
 import invariant from "invariant";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { isFirstBond } from "@ledgerhq/live-common/families/polkadot/logic";
 import { usePolkadotBondLoading } from "@ledgerhq/live-common/families/polkadot/react";
 import { useTheme } from "@react-navigation/native";
@@ -25,7 +25,7 @@ type Props = {
   };
 };
 type RouteParams = {
-  accountId: string;
+  accountId: AnyAccountId;
   deviceId: string;
   transaction: Transaction;
   result: Operation;

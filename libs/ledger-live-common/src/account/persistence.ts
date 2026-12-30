@@ -36,6 +36,20 @@ const cantonPersistedResources = (account: Account): string | undefined =>
     ? JSON.stringify(account.cantonResources, CANTON_PERSISTED_KEYS)
     : undefined;
 
+const CARDANO_PERSISTED_KEYS = [
+  "delegation",
+  "dRepHex",
+  "dRepRetired",
+  "dRepRegisteredAt",
+  "utxoModelVersion",
+];
+
+/** Cardano: the status of the delegated DRep, and the version of the last full history replay. */
+const cardanoPersistedResources = (account: Account): string | undefined =>
+  "cardanoResources" in account
+    ? JSON.stringify(account.cardanoResources, CARDANO_PERSISTED_KEYS)
+    : undefined;
+
 /**
  * As many operations, one replaced or re-read with a new fee or outcome: the counts do not tell, so
  * the id and the two fields a re-read can change are compared by index. The same list, unchanged,
@@ -113,6 +127,7 @@ export function accountPersistedStateChanged(prev: Account, next: Account): bool
   }
 
   if (cantonPersistedResources(prev) !== cantonPersistedResources(next)) return true;
+  if (cardanoPersistedResources(prev) !== cardanoPersistedResources(next)) return true;
 
   // sub accounts
   if ((prev.subAccounts?.length ?? 0) !== (next.subAccounts?.length ?? 0)) return true;

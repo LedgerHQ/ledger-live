@@ -1,4 +1,4 @@
-import type { AccountLike, Operation } from "@ledgerhq/types-live";
+import type { AccountLike, Operation, AnyAccountId, OperationId } from "@ledgerhq/types-live";
 import type { Currency } from "@domain/entity-currency";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account";
 import { initialCostBasisState, reduceCostBasis } from "./costBasis";
@@ -10,7 +10,7 @@ type CacheEntry = { internalInflowsSignature: string; state: CostBasisState };
 
 const cache = new Map<string, CacheEntry>();
 
-function getLastOpBookmark(ops: Operation[]): { id: string; date: Date | null } {
+function getLastOpBookmark(ops: Operation[]): { id: OperationId; date: Date | null } {
   if (ops.length === 0) return { id: "_", date: null };
 
   let best = ops[0];
@@ -65,7 +65,7 @@ export function getCostBasis(
 }
 
 function rememberCostBasis(
-  accountId: string,
+  accountId: AnyAccountId,
   fiatKey: string,
   key: string,
   entry: CacheEntry,
@@ -77,7 +77,7 @@ function rememberCostBasis(
   cache.set(key, entry);
 }
 
-export function invalidatePnLCache(accountId?: string): void {
+export function invalidatePnLCache(accountId?: AnyAccountId): void {
   if (!accountId) {
     cache.clear();
     return;

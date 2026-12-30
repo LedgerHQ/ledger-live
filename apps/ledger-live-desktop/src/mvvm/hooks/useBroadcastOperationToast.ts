@@ -1,3 +1,4 @@
+import type { AccountId, AnyAccountId, OperationId } from "@ledgerhq/types-live";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@ledgerhq/lumen-ui-react";
@@ -5,9 +6,9 @@ import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { setDrawer } from "~/renderer/drawers/Provider";
 
 export type BroadcastedOperationToast = {
-  operationId: string;
-  accountId: string;
-  parentId?: string;
+  operationId: OperationId;
+  accountId: AnyAccountId;
+  parentId?: AccountId;
   onDetailsClick: () => void;
 };
 

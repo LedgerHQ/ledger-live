@@ -19,7 +19,7 @@ import {
   decodeTokenAccountIdSync,
   getAccountCurrency,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import { ScreenName } from "./const";
 import type {
@@ -42,7 +42,11 @@ import {
   toDatadogSettlementLog,
   type LogEvent as TransactionLogEvent,
 } from "@ledgerhq/transaction-observability";
-import { containsIdentifiers, scrubResourceUrl } from "@features/platform-observability-redaction";
+import {
+  containsIdentifiers,
+  scrubAccountIdentifiers,
+  scrubResourceUrl,
+} from "@features/platform-observability-redaction";
 
 type DatadogRemoteParams = NonNullable<Features["llmDatadog"]["params"]>;
 type ErrorEventMapper = NonNullable<RumConfigurationOptions["errorEventMapper"]>;
@@ -192,6 +196,12 @@ const isExcludedErrorDescription = (errorDescription: string): boolean => {
   });
 };
 
+// The SDK's own copy of an uncaught error, with its raw message, stack, cause and properties.
+const RAW_ERROR_ATTRIBUTE = "_dd.error.raw";
+
+const withoutRawError = (context: object): object =>
+  Object.fromEntries(Object.entries(context).filter(([key]) => key !== RAW_ERROR_ATTRIBUTE));
+
 /**
  * The custom errorEventMapper function for Datadog RUM.
  * This function is called for every RUM error event before it is sent to Datadog.
@@ -210,8 +220,10 @@ export const customErrorEventMapper: (disableErrorTracking: boolean) => ErrorEve
 
     return {
       ...event,
+      message: scrubAccountIdentifiers(event.message),
+      stacktrace: scrubAccountIdentifiers(event.stacktrace),
       context: {
-        ...event.context,
+        ...withoutRawError(event.context),
         featureFlags: buildFeatureFlagTags(),
       },
     };
@@ -246,8 +258,12 @@ export const customActionEventMapper: ActionEventMapper = event => {
  */
 export const customLogEventMapper: LogEventMapper = event => {
   if (!event) return null;
+  const { message, errorMessage, stacktrace } = event;
   return {
     ...event,
+    message: scrubAccountIdentifiers(message),
+    ...(errorMessage && { errorMessage: scrubAccountIdentifiers(errorMessage) }),
+    ...(stacktrace && { stacktrace: scrubAccountIdentifiers(stacktrace) }),
     context: {
       ...event.context,
       featureFlags: buildFeatureFlagTags(),
@@ -390,7 +406,7 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
 export const viewTrackingPredicate: ViewTrackingPredicate = ({ name }) =>
   name !== ScreenName.Portfolio;
 
-const currencyIdOfAccountId = (accountId: string): string =>
+const currencyIdOfAccountId = (accountId: AnyAccountId): string =>
   accountId.includes("+")
     ? decodeTokenAccountIdSync(accountId).tokenId
     : decodeAccountId(accountId).currencyId;

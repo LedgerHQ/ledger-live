@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { useSelector } from "~/context/hooks";
@@ -50,7 +51,7 @@ export const WebPTXPlayer = ({
   onAccountRequestSuccess,
 }: {
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   disableHeader?: boolean;
   config?: BackConfig;
   softExit?: boolean;

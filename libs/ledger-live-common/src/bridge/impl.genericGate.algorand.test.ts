@@ -30,16 +30,10 @@ describe("generic coin-framework routing gate (Algorand)", () => {
     clearBridgeCache();
   });
 
-  test("ships defaulting to the legacy bridge, with no override set", async () => {
+  test("ships on the generic bridge, with no override set", async () => {
     setKey(undefined);
 
-    expect(algorandConfig[KEY].default).toBe(false);
-    await expect(isGenericBridge()).resolves.toBe(false);
-  });
-
-  test("routes Algorand through the generic bridge once the key is on", async () => {
-    setKey(true);
-
+    expect(algorandConfig[KEY].default).toBe(true);
     await expect(isGenericBridge()).resolves.toBe(true);
   });
 

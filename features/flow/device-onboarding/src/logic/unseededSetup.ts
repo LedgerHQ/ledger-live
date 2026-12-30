@@ -106,6 +106,7 @@ export function holdsStageAfterSetup(
 export function holdsUnseededStage(
   machineState: string | null,
   options: Readonly<{
+    resumingSetupChecks?: boolean;
     currentStep: string | null;
     seeded: boolean;
     hasSetupProgress: boolean;
@@ -114,6 +115,7 @@ export function holdsUnseededStage(
   }>,
 ): boolean {
   return (
+    options.resumingSetupChecks === true ||
     waitsForUpdatedDevice(machineState, options.seeded, options.updateAfterSetup) ||
     holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck) ||
     holdsPreviousStage(machineState, options.currentStep)

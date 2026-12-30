@@ -7,6 +7,7 @@ import type {
   AccountLike,
   MaxSpendableFilters,
   TokenAccount,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { UnsupportedMaxSpendableFilter } from "../errors";
 
@@ -54,7 +55,7 @@ const hasBalances = (account: AccountLike): boolean =>
 function pickRows(
   account: AccountLike,
   produced: AccountBalance[] | undefined,
-  accountId: string,
+  accountId: AnyAccountId,
 ): AccountBalance[] {
   if (produced) {
     if (isValidAccountBalances(account.balance, produced)) return produced;

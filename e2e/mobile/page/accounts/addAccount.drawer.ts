@@ -35,11 +35,6 @@ export default class AddAccountDrawer extends CommonPage {
     await openDeeplink(this.baseLink);
   }
 
-  @Step("Click on 'Import with your Ledger' button")
-  async importWithYourLedger() {
-    await this.modalButton.tap();
-  }
-
   /**
    * The aggregated-assets portfolio opens the asset selector straight from its add-account CTA,
    * with no intermediate modal to import from, so the step only exists in the other variant.

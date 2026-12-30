@@ -11,6 +11,7 @@ import CounterfeitWarningDialog from "LLD/features/Onboarding/components/Counter
 import {
   SyncOfferScreen,
   RecoverNewSeedScreen,
+  RecoverRestoreScreen,
   SetupScreen,
   UnseededIntroScreen,
 } from "@features/flow-device-onboarding/web";
@@ -98,6 +99,7 @@ export function SetupPreviewView({
   recoverDetail,
   onRecoverDetailChange,
   recover,
+  restore,
   recoverLastAction,
   onRecoverReplay,
   success,
@@ -120,14 +122,12 @@ export function SetupPreviewView({
       renderSkipLedgerSync={renderSkipLedgerSync}
     />
   );
-  const recoverScreen =
-    recoverLastAction === null ? (
-      <RecoverNewSeedScreen {...recover} />
-    ) : (
+  const recoverResult =
+    recoverLastAction === null ? null : (
       <div className="flex h-full flex-col items-center justify-center gap-16">
         <p className="body-1 text-base">{recoverLastAction}</p>
         <Button size="md" appearance="base" onClick={onRecoverReplay}>
-          {PREVIEW_COPY.recoverReplay}
+          {screen === "restore" ? PREVIEW_COPY.restoreReplay : PREVIEW_COPY.recoverReplay}
         </Button>
       </div>
     );
@@ -145,7 +145,8 @@ export function SetupPreviewView({
   const screenElements = {
     intro: <UnseededIntroScreen {...intro} />,
     setup: setupScreen,
-    recover: recoverScreen,
+    recover: recoverResult ?? <RecoverNewSeedScreen {...recover} />,
+    restore: recoverResult ?? <RecoverRestoreScreen {...restore} />,
     syncOffer: syncOfferScreen,
     success: finishReplay ?? <SuccessScreen {...success} />,
     unseededSuccess: finishReplay ?? <UnseededSuccessScreen {...unseededSuccess} />,
@@ -204,14 +205,16 @@ export function SetupPreviewView({
           options={checkOptions}
           onChange={onCheckChange}
         />
-        {screen === "recover" ? (
+        {screen === "recover" || screen === "restore" ? (
           <>
-            <PreviewOptions
-              label={PREVIEW_COPY.recoverDetail}
-              value={recoverDetail}
-              options={toggleOptions}
-              onChange={onRecoverDetailChange}
-            />
+            {screen === "recover" ? (
+              <PreviewOptions
+                label={PREVIEW_COPY.recoverDetail}
+                value={recoverDetail}
+                options={toggleOptions}
+                onChange={onRecoverDetailChange}
+              />
+            ) : null}
             <p className="body-2 text-base" data-testid="device-onboarding-qa-recover-last-action">
               {PREVIEW_COPY.recoverLastAction}: {recoverLastAction ?? PREVIEW_COPY.recoverNoAction}
             </p>
