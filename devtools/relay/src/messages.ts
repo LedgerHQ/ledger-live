@@ -6,7 +6,7 @@ export const msg = {
   tokenRejected: (from: string | undefined) =>
     `[relay] connection rejected — invalid or missing token (from ${from})`,
   originRejected: (origin: string | undefined) =>
-    `[relay] connection rejected — web page "${origin}" is not local, allow it with --allow-origin`,
+    `[relay] connection rejected — web page "${origin}" is not allowed, accept it with --allow-origin`,
   invalidIdentity: (url: string | undefined) =>
     `[relay] connection without valid identity (url=${url}) — closing`,
   sessionless: (id: string) =>
