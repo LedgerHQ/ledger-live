@@ -35,7 +35,10 @@ const RESOURCES = {
           retry: "Try again",
         },
         hub: {
-          register: "Register a new agent",
+          register: {
+            title: "Register a new agent",
+            description: "Use this prompt to enroll a new agent",
+          },
           existingAgents: {
             link: "Already have agents? Connect your Ledger",
             title: "Already have agents?",
@@ -56,7 +59,6 @@ const RESOURCES = {
             intro:
               "You can onboard any agent to analyse your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
             copy: "Copy prompt",
-            copyHint: "Copy and paste this prompt to your agent chat.",
             howItWorks: "See how it works",
             showMore: "Show more",
             showLess: "Show less",

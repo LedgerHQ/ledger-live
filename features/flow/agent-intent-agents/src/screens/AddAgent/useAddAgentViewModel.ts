@@ -1,20 +1,19 @@
-import { useTranslation } from "@shared/i18n";
-import type { AddAgentProps } from "./types";
+import type { AddAgentProps, AddAgentViewProps } from "./types";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
-import type { AgentSetupPromptViewProps } from "../../AgentSetupPromptView";
 
 export function useAddAgentViewModel({
+  isOpen,
+  onClose,
   agentAppUrl,
   onCopyPrompt,
-  onHowItWorks,
-}: AddAgentProps): AgentSetupPromptViewProps {
-  const { t } = useTranslation();
+}: AddAgentProps): AddAgentViewProps {
   const prompt = buildAgentSetupPrompt(agentAppUrl);
   return {
-    title: t("agentIntent.hub.register"),
+    isOpen,
+    onClose,
     prompt,
-    onCopyPrompt: () => onCopyPrompt(prompt),
-    onHowItWorks,
-    testID: "agent-intent-add-agent-prompt",
+    onCopyPrompt: async () => {
+      if (await onCopyPrompt(prompt)) onClose();
+    },
   };
 }

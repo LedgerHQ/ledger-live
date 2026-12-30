@@ -28,7 +28,16 @@ The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for
 
 A user who already has agents loads them from the empty state: its link opens a sheet, then `onConnectLedger` adds this wallet on the Ledger and resolves to the outcome. When connected, the page loads that Ledger's agents. When it has none, a sheet offers the prompt or another Ledger, which calls `onConnectLedger` again. A failure shows the error page, and `wrong-ledger` the Ledger Sync text for another seed: both offer another attempt, with the keys of the failed one, and Close goes back to the empty state. A cancel stays on the empty state. `isLoadingIdentity` shows the loading page from the confirmation on the Ledger until the identity is stored.
 
-`AddAgent` shows the same prompt behind the list's "+" button.
+`AddAgent` is the sheet behind the list's "+" button, with the same prompt. The sheet closes once `onCopyPrompt` resolves to `true`, and stays open when the copy failed:
+
+```tsx
+<AddAgent
+  isOpen={isAddAgentOpen}
+  onClose={closeAddAgent}
+  agentAppUrl="https://app.agents.ledger.com"
+  onCopyPrompt={copy}
+/>
+```
 
 `AgentEnrollment` reviews the agent of an enrollment or recovery link, then runs its steps one by one: reach the agent, approve on the device, save its profile and deliver the result:
 

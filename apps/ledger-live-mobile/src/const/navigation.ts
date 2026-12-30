@@ -154,7 +154,6 @@ export enum ScreenName {
   AgentIntentAgent = "AgentIntentAgent",
   AgentIntentAgentHistory = "AgentIntentAgentHistory",
   AgentIntentRequest = "AgentIntentRequest",
-  AgentIntentAddAgent = "AgentIntentAddAgent",
   AgentIntentEnrollment = "AgentIntentEnrollment",
   BackupHub = "BackupHub",
   NotificationsSettings = "NotificationsSettings",

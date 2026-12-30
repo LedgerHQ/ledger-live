@@ -68,7 +68,8 @@ function renderAgents(overrides: Partial<AgentsProps> = {}) {
 
 type ConnectLedger = AgentsProps["onConnectLedger"];
 
-const noAgentsFound = () => screen.queryByText("No agents found");
+const introSheet = () => screen.getByTestId("agent-intent-existing-agents-sheet");
+const noAgentsFoundSheet = () => screen.getByTestId("agent-intent-no-agents-found-sheet");
 
 /** Like the app: the wallet can list the agents once the Ledger is connected. */
 function renderWithoutIdentity(outcomes: readonly ConnectLedgerOutcome[]) {
@@ -198,7 +199,8 @@ describe("Agents (Native)", () => {
     type User = ReturnType<typeof userEvent.setup>;
     const openIntro = async (user: User) => {
       await user.press(screen.getByText("Already have agents? Connect your Ledger"));
-      expect(await screen.findByText("Already have agents?")).toBeVisible();
+      expect(introSheet()).toBeExpanded();
+      expect(screen.getByText("Already have agents?")).toBeVisible();
     };
     const connectDevice = (user: User) => user.press(screen.getByText("Connect device"));
 
@@ -210,7 +212,7 @@ describe("Agents (Native)", () => {
 
       expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
       expect(connect).toHaveBeenCalledTimes(1);
-      expect(noAgentsFound()).toBeNull();
+      expect(screen.queryByText("No agents found")).toBeNull();
     });
 
     it("should stay on the landing page with Not now", async () => {
@@ -219,7 +221,7 @@ describe("Agents (Native)", () => {
       await openIntro(user);
       await user.press(screen.getByText("Not now"));
 
-      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(introSheet()).toBeCollapsed();
       expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
       expect(connect).not.toHaveBeenCalled();
     });
@@ -279,7 +281,7 @@ describe("Agents (Native)", () => {
       await connectDevice(user);
 
       expect(connect).toHaveBeenCalledTimes(1);
-      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(introSheet()).toBeCollapsed();
       expect(screen.getByText("Use your agents in Ledger Wallet")).toBeVisible();
       expect(listProfiles).not.toHaveBeenCalled();
     });
@@ -294,7 +296,7 @@ describe("Agents (Native)", () => {
       await user.press(screen.getByTestId("agent-intent-no-agents-found-copy"));
 
       expect(onCopyPrompt).toHaveBeenCalledWith(buildAgentSetupPrompt(AGENT_APP_URL));
-      expect(noAgentsFound()).toBeNull();
+      expect(noAgentsFoundSheet()).toBeCollapsed();
     });
 
     it("should connect another Ledger when the first one has no agents", async () => {
@@ -306,7 +308,7 @@ describe("Agents (Native)", () => {
       await user.press(await screen.findByText("Try another Ledger"));
 
       expect(connect.mock.calls).toEqual([["new"], ["new"]]);
-      expect(noAgentsFound()).toBeNull();
+      expect(noAgentsFoundSheet()).toBeCollapsed();
     });
 
     it("should not say that no agents were found when no Ledger was connected", async () => {
@@ -314,7 +316,7 @@ describe("Agents (Native)", () => {
       renderAgents();
 
       expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
-      expect(noAgentsFound()).toBeNull();
+      expect(noAgentsFoundSheet()).toBeCollapsed();
     });
 
     it("should not say that no agents were found once the last loaded agent is removed", async () => {
@@ -346,7 +348,7 @@ describe("Agents (Native)", () => {
 
       await user.press(screen.getByTestId("agent-intent-existing-agents-sheet-dismiss"));
 
-      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(introSheet()).toBeCollapsed();
       await openIntro(user);
     });
 
@@ -359,7 +361,7 @@ describe("Agents (Native)", () => {
 
       await user.press(screen.getByTestId("agent-intent-no-agents-found-sheet-dismiss"));
 
-      expect(noAgentsFound()).toBeNull();
+      expect(noAgentsFoundSheet()).toBeCollapsed();
     });
 
     it("should close the sheet, not the page, with the Android back button", async () => {
@@ -375,7 +377,7 @@ describe("Agents (Native)", () => {
       });
 
       expect(isHandled).toBe(true);
-      expect(screen.queryByText("Already have agents?")).toBeNull();
+      expect(introSheet()).toBeCollapsed();
       addEventListener.mockRestore();
     });
 

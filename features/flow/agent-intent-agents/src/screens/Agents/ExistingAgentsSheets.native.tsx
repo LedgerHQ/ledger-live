@@ -1,26 +1,10 @@
 import React from "react";
-import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
 import { Copy, LedgerDevices, LedgerLogo, Search } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
 import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
-import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
-import { useAndroidBack } from "@features/platform-agent-intent/native";
 import type { ExistingAgentsProps } from "./types";
-
-const CONTENT_BOTTOM_SPACING = 24;
-
-function SheetContent({ info }: Readonly<{ info: InfoStateProps }>) {
-  const bottomInset = useBottomSheetBottomInset();
-  return (
-    <BottomSheetScrollView
-      contentContainerStyle={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}
-      showsVerticalScrollIndicator={false}
-    >
-      <BottomSheetHeader density="compact" />
-      <InfoState {...info} />
-    </BottomSheetScrollView>
-  );
-}
+import { AgentsSheet } from "../../components/AgentsSheet";
 
 function InfoSheet({
   isOpen,
@@ -28,18 +12,11 @@ function InfoSheet({
   info,
   testID,
 }: Readonly<{ isOpen: boolean; onClose: () => void; info: InfoStateProps; testID: string }>) {
-  useAndroidBack(isOpen, onClose);
   return (
-    <QueuedBottomSheet
-      isRequestingToBeOpened={isOpen}
-      onClose={onClose}
-      enableDynamicSizing
-      maxDynamicContentSize="fullWithOffset"
-      contentHasBottomSpace
-      testID={testID}
-    >
-      {isOpen ? <SheetContent info={info} /> : null}
-    </QueuedBottomSheet>
+    <AgentsSheet isOpen={isOpen} onClose={onClose} testID={testID}>
+      <BottomSheetHeader density="compact" />
+      <InfoState {...info} />
+    </AgentsSheet>
   );
 }
 

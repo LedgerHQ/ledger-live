@@ -12708,14 +12708,16 @@
     },
     "hub": {
       "addAgent": "Add an agent",
-      "register": "Register a new agent",
+      "register": {
+        "title": "Register a new agent",
+        "description": "Use this prompt to enroll a new agent"
+      },
       "promptCopied": "Prompt copied",
       "empty": {
         "title": "Use your agents in Ledger Wallet",
         "description": "Ensure your agent never moves your funds without your approval.",
         "intro": "You can onboard any agent to analyse your portfolio, prepare swaps and pay invoices. Nothing moves until you approve it on your Ledger.",
         "copy": "Copy prompt",
-        "copyHint": "Copy and paste this prompt to your agent chat.",
         "howItWorks": "See how it works",
         "showMore": "Show more",
         "showLess": "Show less",
