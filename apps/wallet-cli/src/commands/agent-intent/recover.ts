@@ -12,8 +12,8 @@ import { loadProfileIdentity } from "../../agent-intent/profile-identity";
 import { authenticateRecoveryCompletion } from "../../agent-intent/completion-auth";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
+import { assertAppUrl, storedAppUrl } from "../../agent-intent/app-url";
 import {
-  assertServiceUrl,
   assertStoredServiceUrl,
   createRelayHost,
   keycloakOverride,
@@ -80,8 +80,9 @@ export default defineCommand({
     }),
     "app-url": option(z.string().url().optional(), {
       description:
-        "Agent Intent frontend origin used for the recovery handoff (default: the profile " +
-        "environment's own frontend).",
+        "Agent Intent frontend origin, or ledgerwallet://agent-intent/ for Ledger Wallet, used for " +
+        "the recovery handoff (default: Ledger Wallet for a profile enrolled with it, else the " +
+        "profile environment's own frontend).",
     }),
     "expires-in": option(z.string().default("30m"), {
       description: "Recovery link validity: 45s, 30m, 2h, or 1d (default: 30m).",
@@ -99,8 +100,9 @@ export default defineCommand({
       const profileId = flags.profile;
       const profile = requireRecoverableProfile(await Session.read(), profileId);
       const { environment } = profile;
-      const appUrl = flags["app-url"] ?? AGENT_INTENT_FRONTEND_URLS[environment];
-      assertServiceUrl(appUrl, "app-url");
+      const appUrl =
+        flags["app-url"] ?? storedAppUrl(profile) ?? AGENT_INTENT_FRONTEND_URLS[environment];
+      assertAppUrl(appUrl, "app-url");
       const identity = await loadProfileIdentity(profile);
       const expiresAt = new Date(Date.now() + expiresInMs).toISOString();
 
