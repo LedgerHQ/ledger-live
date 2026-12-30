@@ -78,7 +78,7 @@ export function useContextInitializerViewModel({
               apps,
             },
             latestFirmware,
-            source: sourceFlow === "ledger_sync" ? "wallet_sync" : "device_connection",
+            sourceFlow,
           }),
         );
         dispatch(addNewDeviceModel({ deviceModelId: modelId }));

@@ -151,4 +151,59 @@ describe("readOnlyModeAnalyticsMiddleware (LWD)", () => {
     expect(track).not.toHaveBeenCalled();
     expect(updateIdentify).not.toHaveBeenCalled();
   });
+
+  it("should map sourceFlow ledger_sync to wallet_sync on LAST_SEEN_DEVICE_INFO", () => {
+    const store = createTestStore();
+
+    store.dispatch(
+      setLastSeenDeviceInfo({
+        lastSeenDevice: VALID_LAST_SEEN_DEVICE,
+        latestFirmware: null,
+        sourceFlow: "ledger_sync",
+      }),
+    );
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(READ_ONLY_MODE_EXITED_EVENT, {
+      source: "wallet_sync",
+    });
+    expect(updateIdentify).toHaveBeenCalledTimes(1);
+  });
+
+  it("should map non-ledger_sync sourceFlow to device_connection on LAST_SEEN_DEVICE_INFO", () => {
+    const store = createTestStore();
+
+    store.dispatch(
+      setLastSeenDeviceInfo({
+        lastSeenDevice: VALID_LAST_SEEN_DEVICE,
+        latestFirmware: null,
+        sourceFlow: "send",
+      }),
+    );
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(READ_ONLY_MODE_EXITED_EVENT, {
+      source: "device_connection",
+    });
+    expect(updateIdentify).toHaveBeenCalledTimes(1);
+  });
+
+  it("should prefer explicit source over sourceFlow when both are provided", () => {
+    const store = createTestStore();
+
+    store.dispatch(
+      setLastSeenDeviceInfo({
+        lastSeenDevice: VALID_LAST_SEEN_DEVICE,
+        latestFirmware: null,
+        source: "sync_onboarding",
+        sourceFlow: "ledger_sync",
+      }),
+    );
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(READ_ONLY_MODE_EXITED_EVENT, {
+      source: "sync_onboarding",
+    });
+    expect(updateIdentify).toHaveBeenCalledTimes(1);
+  });
 });
