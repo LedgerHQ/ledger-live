@@ -38,5 +38,3 @@ export default defineConfig({
     "tools/**/build/**",
   ],
 });
-
-// CI test, do not merge
