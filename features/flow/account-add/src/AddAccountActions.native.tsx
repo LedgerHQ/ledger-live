@@ -12,6 +12,8 @@ export function AddAccountActions({
   busy,
   onContinue,
 }: AddAccountActionsProps) {
+  const disabled = !canContinue || busy;
+
   return (
     <Box lx={{ padding: "s16" }}>
       <Button
@@ -19,8 +21,8 @@ export function AddAccountActions({
         size="lg"
         isFull
         onPress={onContinue}
-        disabled={!canContinue || busy}
-        testID="add-account-continue"
+        disabled={disabled}
+        testID={`${disabled ? "disabled" : "enabled"}-add-account-continue`}
       >
         {continueLabel}
       </Button>

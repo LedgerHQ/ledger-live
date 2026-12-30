@@ -8,6 +8,7 @@ import {
   disposeMockServerSession,
   provisionMockServerSession,
 } from "@ledgerhq/live-e2e-shared/mockServer/session";
+import { getDeviceFirmwareVersion } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
 import { device } from "detox";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { describeIfNotNanoS, launchApp } from "@e2e/helpers/commonHelpers";
@@ -32,7 +33,9 @@ export function runAddAccountMockServerTest(options: TestMetaOptions) {
         if (!version) throw new Error(`App "${name}" has no version`);
         return { name, version, hash };
       });
-      session = await provisionMockServerSession([{ ...deviceConfig, apps }]);
+      // Without a firmware version the mock device answers 6d00 to the OS version query.
+      const firmware_version = await getDeviceFirmwareVersion(modelId);
+      session = await provisionMockServerSession([{ ...deviceConfig, firmware_version, apps }]);
       mockServer = new MockServerDevicePage(session);
 
       const port = await launchApp({

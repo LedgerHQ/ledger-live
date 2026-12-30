@@ -8,7 +8,7 @@ const ACCOUNT_DISCOVERY_TIMEOUT = 240_000;
 // The scan and the swipe hint animate forever: sync stays off until the success screen.
 export default class AddAccountFlowPage extends CommonPage {
   private readonly selectionScreen = byId("add-account-selection");
-  private readonly continueButton = byId("add-account-continue");
+  private readonly continueButton = byId("enabled-add-account-continue");
   private readonly viewKeyApproval = byId("account-completion-scanning");
   private readonly addedAccountsList = byId("added-accounts-list");
   private readonly foundAccountRow = (index: number) => byId(/add-account-row-.*/, index);
@@ -21,7 +21,7 @@ export default class AddAccountFlowPage extends CommonPage {
   @Step("Wait for the found accounts to be ready")
   async waitForAccountsReady() {
     await this.disableSynchronization();
-    await this.continueButton.waitEnabled(ACCOUNT_DISCOVERY_TIMEOUT);
+    await this.continueButton.waitVisible(ACCOUNT_DISCOVERY_TIMEOUT);
   }
 
   @Step("Keep only the first found account selected")
