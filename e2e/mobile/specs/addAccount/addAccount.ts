@@ -40,6 +40,7 @@ async function addOnExecutor(currency: CurrencyType) {
   await app.addAccountFlow.waitForAccountsReady();
   await app.addAccountFlow.confirmSelection();
   await app.addAccountFlow.waitForAccountsAdded();
+  await app.addAccountFlow.enableSynchronization();
   return app.addAccount.expectAccountDiscovery(firstAccountOf(currency));
 }
 
@@ -53,6 +54,7 @@ async function addOnExecutorWithViewKey(currency: CurrencyType) {
   await app.addAccountFlow.waitForViewKeyApproval();
   await app.speculos.shareViewKey();
   await app.addAccountFlow.waitForAccountsAdded();
+  await app.addAccountFlow.enableSynchronization();
   return app.addAccount.expectAccountDiscovery(firstAccountOf(currency));
 }
 

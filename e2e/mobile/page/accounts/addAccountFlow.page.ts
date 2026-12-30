@@ -5,7 +5,7 @@ import CommonPage from "@e2e/page/common.page";
 // Full discovery on a fresh currency, dominated by the derivation scan.
 const ACCOUNT_DISCOVERY_TIMEOUT = 240_000;
 
-// The scan and the swipe hint animate forever: sync stays off until the success screen.
+// The scan and the swipe hint animate forever: callers keep sync off until the success screen.
 export default class AddAccountFlowPage extends CommonPage {
   private readonly selectionScreen = byId("add-account-selection");
   private readonly continueButton = byId("enabled-add-account-continue");
@@ -46,6 +46,5 @@ export default class AddAccountFlowPage extends CommonPage {
   @Step("Wait for the accounts to be added")
   async waitForAccountsAdded() {
     await this.addedAccountsList.waitVisible();
-    await this.enableSynchronization();
   }
 }
