@@ -75,7 +75,7 @@ function RestrictedContent({
   closeLabel,
   onLearnMore,
   onPressClose,
-}: RestrictedContentProps) {
+}: Readonly<RestrictedContentProps>) {
   return (
     <>
       <Content title={title} description={description} />

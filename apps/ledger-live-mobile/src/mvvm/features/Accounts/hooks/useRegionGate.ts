@@ -78,7 +78,7 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
       const currency = toCryptoCurrency(params.currency);
       const proceed = (hasCheck: boolean) => (hasCheck ? check(params, currency) : open(params));
       const settled = getSettledCurrencyRegionCheck(currency);
-      if (settled === undefined) hasCurrencyRegionCheck(currency).then(proceed);
+      if (settled === undefined) void hasCurrencyRegionCheck(currency).then(proceed);
       else proceed(settled);
     },
     [check, open],

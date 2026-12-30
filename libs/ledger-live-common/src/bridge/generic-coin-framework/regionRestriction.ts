@@ -26,7 +26,7 @@ const regionCheckByCurrencyId = new Map<string, Promise<boolean>>();
 
 // React's use() reads these fields to return a settled promise's value without suspending.
 function annotateForUse(promise: Promise<boolean>): Promise<boolean> {
-  promise.then(value => {
+  void promise.then(value => {
     Object.assign(promise, { status: "fulfilled", value });
   });
   return promise;
@@ -53,7 +53,7 @@ export function hasCurrencyRegionCheck(currency: CryptoCurrency): Promise<boolea
       },
     ),
   );
-  check.then(hasCheck => settledRegionCheckByCurrencyId.set(currency.id, hasCheck));
+  void check.then(hasCheck => settledRegionCheckByCurrencyId.set(currency.id, hasCheck));
   regionCheckByCurrencyId.set(currency.id, check);
   return check;
 }
