@@ -559,21 +559,7 @@ jobs:
           INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          export GITHUB_STEP_SUMMARY=/dev/null
-          generated=e2e/userdata/generated
-          mkdir -p "$generated"
-          cp -R "$generated" "$RUNNER_TEMP/userdata"
-          code=0
-          for round in 1 2 3; do
-            echo "=== Round $round"
-            find "$generated" -mindepth 1 -delete
-            cp -R "$RUNNER_TEMP/userdata/." "$generated/"
-            e2e/mobile-v2/scripts/device-farm/run-android.sh ${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} "${SPEC_FILES[@]}" || code=$?
-            [ "$code" -lt 128 ] || break
-            mkdir -p "$MOBILE_ARTIFACTS_ROOT/rounds"
-            cp -R "$MOBILE_ARTIFACTS_ROOT/allure/results" "$MOBILE_ARTIFACTS_ROOT/rounds/$round" || true
-          done
-          exit "$code"
+          GITHUB_STEP_SUMMARY=/dev/null e2e/mobile-v2/scripts/device-farm/run-android.sh ${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
