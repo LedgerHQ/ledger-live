@@ -1,6 +1,9 @@
 import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import type { State } from "~/reducers/types";
 import { usePerpsHandlers } from "../usePerpsHandlers";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { HYPERCORE_CURRENCY_ID } from "@ledgerhq/live-common/wallet-api/Perps/constants";
 import { handlers as perpsHandlers } from "@ledgerhq/live-common/wallet-api/Perps/server";
 import { track } from "@shared/analytics";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
@@ -51,6 +54,9 @@ const renderWithFlag = () =>
   });
 
 const signingExecute = () => mockedPerpsHandlers.mock.lastCall![0].uiHooks["signing.execute"];
+
+// The add account opener acts at once when the region answer for the currency is already known.
+beforeAll(() => hasCurrencyRegionCheck(getCryptoCurrencyById(HYPERCORE_CURRENCY_ID)));
 
 describe("usePerpsHandlers", () => {
   beforeEach(() => jest.clearAllMocks());

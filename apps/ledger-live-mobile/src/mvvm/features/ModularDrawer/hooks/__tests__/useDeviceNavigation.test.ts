@@ -1,5 +1,6 @@
 import { renderHook, act, withFlagOverrides } from "@tests/test-renderer";
 import { useDeviceNavigation } from "../useDeviceNavigation";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import {
   arbitrumToken,
   mockBtcCryptoCurrency,
@@ -30,6 +31,15 @@ const withDevice = (state: State): State => ({
   ...state,
   settings: { ...state.settings, readOnlyModeEnabled: false },
 });
+
+// The add account opener acts at once when the region answer for the currency is already known.
+beforeAll(() =>
+  Promise.all(
+    [mockBtcCryptoCurrency, ...["arbitrum", "aleo"].map(getCryptoCurrencyById)].map(
+      hasCurrencyRegionCheck,
+    ),
+  ),
+);
 
 describe("useDeviceNavigation", () => {
   beforeEach(() => {

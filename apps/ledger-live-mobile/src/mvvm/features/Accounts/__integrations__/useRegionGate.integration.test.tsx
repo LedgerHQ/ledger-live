@@ -187,6 +187,7 @@ describe("useRegionGate", () => {
     expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
   });
 
+  // A longer limit: stepping the clock past the probe timeout also runs every frame of the loader.
   it("keeps the loader until the probe timeout, then opens the flow", async () => {
     jest.useFakeTimers({ advanceTimers: true });
     mockAdi(async () => {
@@ -205,7 +206,7 @@ describe("useRegionGate", () => {
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
     expect(onCloseNavigation).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("opens at once, with no loader and no request to the ADI hosts, for another currency", async () => {
     mockAdi(status(403), rpcAnswers);

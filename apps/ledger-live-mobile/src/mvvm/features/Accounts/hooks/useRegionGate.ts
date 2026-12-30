@@ -4,6 +4,7 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   assertCurrencyNotRegionRestricted,
+  getSettledCurrencyRegionCheck,
   hasCurrencyRegionCheck,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { CurrencyRegionRestrictedError } from "@ledgerhq/live-common/errors";
@@ -75,9 +76,10 @@ export function useRegionGate<Params extends RegionGateParams>(open: (params: Pa
   return useCallback(
     (params: Params) => {
       const currency = toCryptoCurrency(params.currency);
-      hasCurrencyRegionCheck(currency).then(hasCheck =>
-        hasCheck ? check(params, currency) : open(params),
-      );
+      const proceed = (hasCheck: boolean) => (hasCheck ? check(params, currency) : open(params));
+      const settled = getSettledCurrencyRegionCheck(currency);
+      if (settled === undefined) hasCurrencyRegionCheck(currency).then(proceed);
+      else proceed(settled);
     },
     [check, open],
   );
