@@ -13,6 +13,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { device } from "detox";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { launchApp, waitForIosTransitionEnd } from "@e2e/helpers/commonHelpers";
+import type { TestMetaOptions } from "@e2e/models/testOptions";
 import { MockServerDevicePage } from "@e2e/page/mockServerDevice.page";
 import type { PartialFeatures } from "@shared/feature-flags";
 
@@ -111,27 +112,19 @@ function setupDeviceList({ deviceInSession, deviceKnown }: DeviceListSetup) {
   };
 }
 
-type DeviceListTestOptions = {
-  tmsLinks: string[];
-  tags: string[];
-};
-
-function tagDeviceListScenario({ tmsLinks, tags }: DeviceListTestOptions) {
+function tagDeviceListScenario({ tmsLinks, tags }: TestMetaOptions) {
   tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
   tags.forEach(tag => $Tag(tag));
 }
 
-/**
- * The device list polls the mock server, so the app never goes idle on iOS. The list also ignores
- * taps until the transition to My Wallet ends: it pauses while its screen is not focused.
- */
+// The device list polls the mock server, so the app never goes idle on iOS.
 async function openMyWalletDeviceList() {
   await app.common.disableSynchronizationForiOS();
   await app.mainNavigation.openMyWallet();
   await waitForIosTransitionEnd();
 }
 
-export function runOpenMyLedgerFromKnownDeviceTest(options: DeviceListTestOptions) {
+export function runOpenMyLedgerFromKnownDeviceTest(options: TestMetaOptions) {
   setTeamOwner(Team.MY_LEDGER_ONBOARDING);
   describeIfBluetoothModel("Device list - open My Ledger from a known device", () => {
     const setup = setupDeviceList({ deviceInSession: true, deviceKnown: true });
@@ -148,7 +141,7 @@ export function runOpenMyLedgerFromKnownDeviceTest(options: DeviceListTestOption
   });
 }
 
-export function runAddDeviceFromEmptyListTest(options: DeviceListTestOptions) {
+export function runAddDeviceFromEmptyListTest(options: TestMetaOptions) {
   setTeamOwner(Team.MY_LEDGER_ONBOARDING);
   describeIfBluetoothModel("Device list - add a device from the empty list", () => {
     const setup = setupDeviceList({ deviceInSession: true, deviceKnown: false });
@@ -167,7 +160,7 @@ export function runAddDeviceFromEmptyListTest(options: DeviceListTestOptions) {
   });
 }
 
-export function runKnownDeviceNotAroundTest(options: DeviceListTestOptions) {
+export function runKnownDeviceNotAroundTest(options: TestMetaOptions) {
   setTeamOwner(Team.MY_LEDGER_ONBOARDING);
   describeIfBluetoothModel("Device list - known device that is not around", () => {
     const setup = setupDeviceList({ deviceInSession: false, deviceKnown: true });
