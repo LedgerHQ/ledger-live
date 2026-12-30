@@ -11,6 +11,11 @@ on:
         required: false
         default: "false"
         type: string
+      should_download_native_coverage:
+        description: "Kotlin and Swift coverage of the mobile native unit tests"
+        required: false
+        default: "false"
+        type: string
       should_download_libs_coverage:
         required: false
         default: "false"
@@ -80,6 +85,13 @@ jobs:
         with:
           name: coverage-mobile
           path: coverage-mobile
+
+      - name: Download mobile native unit test coverage
+        if: ${{ inputs.should_download_native_coverage == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-native-*
+          path: coverage-native
 
       - name: Download libs unit test coverage
         if: ${{ inputs.should_download_libs_coverage == 'true' }}
@@ -181,6 +193,20 @@ jobs:
             echo '<testExecutions version="1"></testExecutions>' > ./sonar-executionTests-report.xml
           fi
 
+      - name: Point Sonar at the native coverage
+        id: native-coverage
+        run: |
+          args=()
+          if compgen -G "coverage-native/coverage-native-android/*.xml" > /dev/null; then
+            args+=("-Dsonar.coverage.jacoco.xmlReportPaths=coverage-native/coverage-native-android/*.xml")
+          fi
+          if [ -f coverage-native/coverage-native-ios/sonar-generic-coverage.xml ]; then
+            args+=("-Dsonar.coverageReportPaths=coverage-native/coverage-native-ios/sonar-generic-coverage.xml")
+          fi
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
       - uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: ${{ steps.native-coverage.outputs.args }}

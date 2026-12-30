@@ -73,6 +73,12 @@ on:
       mobile_e2e_plan:
         description: "build_plan for test-mobile-e2e-reusable.yml"
         value: ${{ jobs.nx-affected.outputs.mobile_e2e_plan }}
+      mobile_native_android:
+        description: "JSON array of the shared/ package folders whose Kotlin unit tests must run"
+        value: ${{ jobs.nx-affected.outputs.mobile_native_android }}
+      mobile_native_ios:
+        description: "JSON array of the shared/ package folders whose Swift unit tests must run"
+        value: ${{ jobs.nx-affected.outputs.mobile_native_ios }}
 
 permissions:
   contents: read
@@ -93,6 +99,8 @@ jobs:
       mobile_native_fingerprint_ios: ${{ steps.mobile-e2e-hashes.outputs.native_fingerprint_ios }}
       mobile_native_fingerprint_android: ${{ steps.mobile-e2e-hashes.outputs.native_fingerprint_android }}
       mobile_e2e_plan: ${{ steps.mobile-e2e-plan.outputs.plan }}
+      mobile_native_android: ${{ steps.native-tests.outputs.android }}
+      mobile_native_ios: ${{ steps.native-tests.outputs.ios }}
     steps:
       - name: Checkout head branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -162,6 +170,40 @@ jobs:
         with:
           base: ${{ steps.merge-parent.outputs.sha || steps.clean-refs.outputs.base_ref }}
           head: HEAD
+
+      # Native files of a package pick their platform; a dependency (react-native bump) or the native test tooling picks both.
+      - name: Select the native unit tests
+        id: native-tests
+        env:
+          BASE: ${{ steps.merge-parent.outputs.sha || steps.clean-refs.outputs.base_ref }}
+          AFFECTED_PATHS: ${{ steps.nx-affected.outputs.paths }}
+        run: |
+          changed=$(git diff --name-only "$BASE" HEAD)
+          tooling='^(\.github/workflows/test-mobile-native-reusable\.yml|tools/native-tests/|apps/ledger-live-mobile/android/([^/]+|gradle/.*)$)'
+          tooling_changed=false
+          if grep -qE "$tooling" <<<"$changed"; then tooling_changed=true; fi
+
+          lockfile_changed=false
+          if grep -qx "pnpm-lock.yaml" <<<"$changed"; then lockfile_changed=true; fi
+
+          android="" ios=""
+          for dir in shared/*/; do
+            dir=${dir%/}
+            both=$tooling_changed
+            if grep -qxF "$dir" <<<"$AFFECTED_PATHS"; then
+              if [[ "$lockfile_changed" == true ]] || grep -qx "$dir/package.json" <<<"$changed" || ! grep -q "^$dir/" <<<"$changed"; then
+                both=true
+              fi
+            fi
+            if [[ -d "$dir/android/src/test" ]] && { [[ "$both" == true ]] || grep -q "^$dir/android/" <<<"$changed"; }; then
+              android+="\"$dir\","
+            fi
+            if [[ -f "$dir/Package.swift" ]] && { [[ "$both" == true ]] || grep -qE "^$dir/(ios/|Tests/|Package\.swift$)" <<<"$changed"; }; then
+              ios+="\"$dir\","
+            fi
+          done
+          echo "android=[${android%,}]" | tee -a "$GITHUB_OUTPUT"
+          echo "ios=[${ios%,}]" | tee -a "$GITHUB_OUTPUT"
 
       - name: Compute mobile e2e hashes
         id: mobile-e2e-hashes
