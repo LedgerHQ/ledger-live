@@ -1,7 +1,7 @@
 import { Balance } from "@ledgerhq/coin-module-framework/api/index";
 import type { CosmosCoinConfig } from "../../config";
 import { CosmosAPI } from "../../network/Cosmos";
-import { buildStakes } from "../staking/toStakes";
+import { buildStakes, stakePrincipal } from "../staking/toStakes";
 
 /**
  * Native balance plus one stake-carrying balance per delegation/unbonding. `value` = liquid +
@@ -18,7 +18,7 @@ export async function getBalance(
   ]);
 
   const stakes = buildStakes(address, positions);
-  const locked = stakes.reduce((acc, s) => acc + s.amount, 0n);
+  const locked = stakes.reduce((acc, s) => acc + stakePrincipal(s), 0n);
 
   const native: Balance = {
     value: BigInt(liquid.toFixed()) + locked,
@@ -26,7 +26,7 @@ export async function getBalance(
     locked,
   };
   const stakeBalances: Balance[] = stakes.map(stake => ({
-    value: stake.amount,
+    value: stakePrincipal(stake),
     asset: { type: "native" },
     stake,
   }));

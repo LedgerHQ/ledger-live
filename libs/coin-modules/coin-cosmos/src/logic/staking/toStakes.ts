@@ -1,6 +1,10 @@
 import { Stake, StakeAction } from "@ledgerhq/coin-module-framework/api/index";
 import { CosmosDelegation, CosmosUnbonding } from "../../types";
 
+export function stakePrincipal(stake: Stake): bigint {
+  return stake.amountDeposited ?? stake.amount;
+}
+
 export function buildStakes(
   address: string,
   positions: { delegations: CosmosDelegation[]; unbondings: CosmosUnbonding[] },
@@ -21,7 +25,7 @@ export function buildStakes(
       state: "active",
       actions,
       asset: { type: "native" },
-      amount: deposited, // principal only — framework sums this into delegatedBalance
+      amount: deposited + rewarded,
       amountDeposited: deposited,
       amountRewarded: rewarded,
       details: { status: d.status },

@@ -67,5 +67,6 @@ describe("logic/account/getBalance", () => {
     expect(stakeBalances).toHaveLength(2);
     expect(stakeBalances[0].stake?.delegate).toBe("cosmosvaloper1v");
     expect(stakeBalances[0].value).toBe(1_000_000n); // principal
+    expect(stakeBalances[0].stake?.amount).toBe(1_002_500n);
   });
 });
