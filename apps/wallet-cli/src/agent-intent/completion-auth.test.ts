@@ -390,6 +390,38 @@ describe("authenticateEnrollmentCompletion over the SDK's own sign-in", () => {
     },
   );
 
+  it.each([200, 401])(
+    "names a host that sends HTTP %p and then stalls, as a timeout without that status",
+    async status => {
+      answerWith((_url, init) =>
+        init?.method === "POST"
+          ? new Response(
+              new ReadableStream({
+                start: body =>
+                  init.signal?.addEventListener("abort", () => body.error(init.signal?.reason)),
+              }),
+              { status, headers: { "content-type": "application/json" } },
+            )
+          : Response.json(CHALLENGE),
+      );
+
+      expect(findFailedRequest(await signIn(50))).toEqual({
+        host: TRUSTCHAIN_HOST,
+        status: undefined,
+        noAnswerCause: { kind: "timeout", code: "TimeoutError" },
+      });
+    },
+  );
+
+  it("names no host for a complete answer it can't read", async () => {
+    answerWith(() => new Response("not json"));
+
+    const error = await signIn();
+
+    expect(error).toBeInstanceOf(Error);
+    expect(findFailedRequest(error)).toBeUndefined();
+  });
+
   it("names the service that fails while checking the agent", async () => {
     answerWith((_url, init) =>
       init?.method === "POST"

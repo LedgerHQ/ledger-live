@@ -138,6 +138,10 @@ function withRequest(error: unknown, request: { url: string; status?: number }):
   return Object.assign(new Error(errMessage(error), { cause: error }), request);
 }
 
+async function waitForWholeBody(response: Response): Promise<void> {
+  await response.clone().arrayBuffer();
+}
+
 function trackSignInRequests(signal: AbortSignal) {
   let last: SignInRequest | undefined;
   const trackedFetch = async (input: string | URL, init?: RequestInit) => {
@@ -147,6 +151,7 @@ function trackSignInRequests(signal: AbortSignal) {
     };
     last = request;
     const response = await fetch(input, { ...init, signal });
+    await waitForWholeBody(response);
     request.status = response.status;
     request.isJsonAnswer = response.headers.get("content-type")?.includes("json");
     return response;
