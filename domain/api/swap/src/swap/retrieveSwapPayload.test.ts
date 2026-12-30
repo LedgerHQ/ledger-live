@@ -140,6 +140,16 @@ describe("retrieveSwapPayload", () => {
     });
   });
 
+  it("should accept an atomic amount that JSON transport turned into a string", async () => {
+    const amountInAtomicUnit = JSON.parse(JSON.stringify(new BigNumber("1000000000000000000000")));
+
+    await retrieveSwapPayload(context, { ...payloadData, amountInAtomicUnit });
+
+    expect(await swapRequest().json()).toMatchObject({
+      amountFromInSmallestDenomination: "1000000000000000000000",
+    });
+  });
+
   it("should omit the rate id when there is no quote id", async () => {
     await retrieveSwapPayload(context, payloadData);
 
