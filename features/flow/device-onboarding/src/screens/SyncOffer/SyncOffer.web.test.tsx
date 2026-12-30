@@ -72,6 +72,14 @@ describe("SyncOfferScreen (web)", () => {
     },
   );
 
+  it("fades in the screen unless motion is reduced", () => {
+    renderOffer();
+
+    expect(screen.getByTestId(syncOfferTestIds.screen).parentElement).toHaveClass(
+      "motion-safe:[animation:fade-in_150ms_ease-out]",
+    );
+  });
+
   it("offers the Figma wording without a learn more link", () => {
     renderOffer();
 
