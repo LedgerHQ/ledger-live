@@ -4,6 +4,7 @@ import { parseIdentity } from "@devtools/transport";
 import { createSessionRegistry } from "./sessionRegistry.ts";
 import { getLanIp as defaultGetLanIp } from "./ip.ts";
 import { generateToken, isLoopback, validateToken } from "./token.ts";
+import { isAllowedOrigin } from "./origin.ts";
 import { createLogger } from "./log.ts";
 import type { Logger, LanIpResolver } from "./types.ts";
 import { msg } from "./messages.ts";
@@ -16,6 +17,8 @@ export type RelayHubOptions = {
   port?: number;
   /** Enable token-based auth for non-loopback connections. Defaults to true. Set to false only on trusted networks (e.g. USB localhost). */
   secure?: boolean;
+  /** Extra web page origins to accept, such as `https://tools.example`. */
+  allowedOrigins?: readonly string[];
   /** Stop the relay once no tool has been connected for this long. Hosts do not count, because apps always reconnect. Defaults to never. */
   idleTimeoutMs?: number;
   /** Log per-message events. Defaults to true. Set to false to reduce noise. */
@@ -100,6 +103,12 @@ export function createRelayHub(options: RelayHubOptions = {}) {
 
   ws.on("connection", (socket, req) => {
     const remoteAddress = req.socket.remoteAddress;
+
+    if (isLoopback(remoteAddress) && !isAllowedOrigin(req.headers.origin, options.allowedOrigins)) {
+      warn(msg.originRejected(req.headers.origin));
+      socket.terminate();
+      return;
+    }
 
     if (token && !isLoopback(remoteAddress)) {
       if (!validateToken(req.url, token)) {
