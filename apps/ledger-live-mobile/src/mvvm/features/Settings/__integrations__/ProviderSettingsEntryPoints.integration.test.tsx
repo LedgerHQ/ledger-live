@@ -1,7 +1,6 @@
 import React from "react";
 import { Text } from "react-native";
 import { FirmwareNotRecognized } from "@ledgerhq/live-common/errors";
-import { setEnv } from "@shared/env";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { BlockingStateType } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -22,6 +21,16 @@ jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ navigate: mockNavigate, addListener: () => () => {} }),
 }));
+
+let mockEnv: Record<string, unknown> = {};
+jest.mock("@features/platform-env", () => {
+  const actual = jest.requireActual("@features/platform-env");
+  const useEnv = (name: string) => {
+    const value = actual.useEnv(name);
+    return name in mockEnv ? mockEnv[name] : value;
+  };
+  return { ...actual, __esModule: true, useEnv, default: useEnv };
+});
 
 const error = new FirmwareNotRecognized();
 
@@ -76,7 +85,10 @@ const settingsRoute = (params: object) => [
 ];
 
 describe("Entry points to the My Ledger provider setting", () => {
-  beforeEach(() => mockNavigate.mockClear());
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    mockEnv = {};
+  });
 
   it.each(ENTRY_POINTS)(
     "GIVEN newSettings on, WHEN the button of the $name is pressed, THEN it should unlock and open Debug",
@@ -158,11 +170,6 @@ describe("Entry points to the My Ledger provider setting", () => {
   );
 
   describe("My Ledger warning", () => {
-    afterEach(() => {
-      setEnv("FORCE_PROVIDER", 1);
-      setEnv("MANAGER_DEV_MODE", false);
-    });
-
     const debugRoute = {
       screen: ScreenName.SettingsSection,
       params: { section: "debug", debugSection: "configuration" },
@@ -201,8 +208,7 @@ describe("Entry points to the My Ledger provider setting", () => {
       "GIVEN newSettings enabled is $enabled and $active active, WHEN the button is pressed, THEN it should open the matching settings",
       async ({ provider, devMode, enabled, route }) => {
         // GIVEN
-        setEnv("FORCE_PROVIDER", provider);
-        setEnv("MANAGER_DEV_MODE", devMode);
+        mockEnv = { FORCE_PROVIDER: provider, MANAGER_DEV_MODE: devMode };
         const { user } = render(<ProviderWarning />, {
           overrideInitialState: withFlagOverrides({ newSettings: { enabled } }),
         });

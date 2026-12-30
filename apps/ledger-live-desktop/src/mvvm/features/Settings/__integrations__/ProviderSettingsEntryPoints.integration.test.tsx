@@ -1,7 +1,6 @@
 import React from "react";
 import { useLocation } from "react-router";
 import { FirmwareNotRecognized } from "@ledgerhq/live-common/errors";
-import { setEnv } from "@shared/env";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { BlockingStateType } from "@ledgerhq/live-dmk-shared";
 import { DeviceIntentTrackingProvider } from "@ledgerhq/live-dmk-shared/react";
@@ -13,6 +12,16 @@ import { renderError } from "~/renderer/components/DeviceAction/rendering";
 import ErrorDrawer from "~/renderer/components/SyncOnboarding/Manual/EarlySecurityChecks/ErrorDrawer";
 import ProviderWarning from "~/renderer/screens/manager/DeviceDashboard/ProviderWarning";
 import { developerModeSelector } from "~/renderer/reducers/settings";
+
+let mockEnv: Record<string, unknown> = {};
+jest.mock("@features/platform-env", () => {
+  const actual = jest.requireActual("@features/platform-env");
+  const useEnv = (name: string) => {
+    const value = actual.useEnv(name);
+    return name in mockEnv ? mockEnv[name] : value;
+  };
+  return { ...actual, __esModule: true, useEnv, default: useEnv };
+});
 
 const error = new FirmwareNotRecognized();
 
@@ -74,11 +83,7 @@ function renderEntryPoint(ui: React.JSX.Element, enabled: boolean) {
 describe("Entry points to the My Ledger provider setting", () => {
   beforeEach(() => {
     closeDeviceIntentExecutor.mockClear();
-    setEnv("FORCE_PROVIDER", 4);
-  });
-  afterEach(() => {
-    setEnv("FORCE_PROVIDER", 1);
-    setEnv("MANAGER_DEV_MODE", false);
+    mockEnv = { FORCE_PROVIDER: 4 };
   });
 
   it.each(ENTRY_POINTS)(
@@ -117,8 +122,7 @@ describe("Entry points to the My Ledger provider setting", () => {
     "GIVEN newSettings $newSettings and only developer mode active, WHEN the button of the My Ledger warning is clicked, THEN it should open $path",
     async ({ enabled, path }) => {
       // GIVEN
-      setEnv("FORCE_PROVIDER", 1);
-      setEnv("MANAGER_DEV_MODE", true);
+      mockEnv = { FORCE_PROVIDER: 1, MANAGER_DEV_MODE: true };
       const { user } = renderEntryPoint(<ProviderWarning />, enabled);
 
       // WHEN
