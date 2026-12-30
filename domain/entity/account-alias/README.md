@@ -64,3 +64,5 @@ throwing — callers must handle the miss, the same way they handle an id that m
 ## Related
 
 - `libs/ledger-live-common/src/wallet-api/converters.ts` — same `uuidv5` scheme, other namespace
+
+<!-- CI test, do not merge -->
