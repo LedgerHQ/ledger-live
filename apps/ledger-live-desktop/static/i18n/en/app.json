@@ -4449,6 +4449,10 @@
     "networkFees": "Network fees are automatically set by the Polkadot consensus, you won't be able to review them on your device",
     "bondedBalanceBelowMinimum": "As a nominator, a minimum of {{minimumBondBalance}} is required to submit an intention to nominate",
     "nomination": {
+      "viewAddress": "View address",
+      "externalControllerText": "This stash account is controlled by {{address}}. Set it as its own controller to stake with Ledger Wallet.",
+      "externalStashText": "This account controls the stash account {{address}}. Set that account as its own controller to stake.",
+      "nominateUnavailable": "You cannot nominate with this account yet.",
       "emptyState": {
         "description": "You can earn rewards by bonding assets and then nominating your validator(s).",
         "info": "How nominations work"
@@ -4487,6 +4491,7 @@
       "hideAllUnlockings": "Hide unbonding amounts"
     },
     "unlockings": {
+      "withdrawPending": "A withdrawal is still pending confirmation.",
       "header": "Unbonding",
       "headerTooltip": "Available after the 28-day unbonding period",
       "withdrawUnbonded": "Withdraw ({{amount}})",
