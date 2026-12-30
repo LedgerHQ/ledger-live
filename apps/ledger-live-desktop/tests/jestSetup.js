@@ -204,21 +204,41 @@ global.enableConsole = () => CONSOLE_METHODS.forEach(m => (console[m] = ORIGINAL
 global.disableConsole();
 
 if (process.env.PID_LOG) {
+  const workerState = require("os");
+  workerState.heapProbe ??= {
+    files: 0,
+    gcPauseTotalMs: require("vm").runInThisContext(`(perfHooks => {
+      let total = 0;
+      new perfHooks.PerformanceObserver(list => {
+        for (const entry of list.getEntries()) total += entry.duration;
+      }).observe({ entryTypes: ["gc"] });
+      return () => total;
+    })`)(require("perf_hooks")),
+    lastGcMs: 0,
+    lastCpu: process.cpuUsage(),
+    lastWall: process.hrtime.bigint(),
+  };
   afterAll(() => {
-    const workerState = require("os");
-    workerState.heapProbeFiles = (workerState.heapProbeFiles ?? 0) + 1;
-    const files = workerState.heapProbeFiles;
+    const probe = workerState.heapProbe;
+    probe.files += 1;
     const toMb = bytes => Math.round(bytes / 2 ** 20);
+    const gcMs = probe.gcPauseTotalMs() - probe.lastGcMs;
+    const cpu = process.cpuUsage(probe.lastCpu);
+    const cpuMs = (cpu.user + cpu.system) / 1000;
+    const wallMs = Number(process.hrtime.bigint() - probe.lastWall) / 1e6;
     const beforeGc = toMb(process.memoryUsage().heapUsed);
     let afterGc = "-";
-    if (files % 10 === 1) {
+    if (probe.files % 10 === 1) {
       require("v8").setFlagsFromString("--expose-gc");
       require("vm").runInNewContext("gc")();
       afterGc = toMb(process.memoryUsage().heapUsed);
     }
     require("fs").appendFileSync(
       process.env.PID_LOG,
-      `${process.pid} ${files} ${beforeGc} ${afterGc}\n`,
+      `${process.pid} ${probe.files} ${beforeGc} ${afterGc} ${Math.round(gcMs)} ${Math.round(cpuMs)} ${Math.round(wallMs)}\n`,
     );
+    probe.lastGcMs = probe.gcPauseTotalMs();
+    probe.lastCpu = process.cpuUsage();
+    probe.lastWall = process.hrtime.bigint();
   });
 }

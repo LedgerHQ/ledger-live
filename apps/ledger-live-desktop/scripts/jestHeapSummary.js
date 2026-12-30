@@ -6,35 +6,44 @@ const rows = fs
   .trim()
   .split("\n")
   .map(line => {
-    const [pid, files, beforeGc, afterGc] = line.split(" ");
+    const [pid, files, beforeGc, afterGc, gcMs, cpuMs, wallMs] = line.split(" ");
     return {
       pid,
       files: Number(files),
       beforeGc: Number(beforeGc),
       afterGc: afterGc === "-" ? null : Number(afterGc),
+      gcMs: Number(gcMs),
+      cpuMs: Number(cpuMs),
+      wallMs: Number(wallMs),
     };
   });
 
+const median = values => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+const bucketOf = files => Math.min(Math.floor((files - 1) / 10) * 10 + 1, 121);
 const byWorker = new Map();
 for (const row of rows) byWorker.set(row.pid, [...(byWorker.get(row.pid) ?? []), row]);
 const filesPerWorker = [...byWorker.values()].map(list => list.length).sort((a, b) => a - b);
-const median = values => values[Math.floor(values.length / 2)];
-const afterGcByPosition = new Map();
+
+const buckets = new Map();
 for (const row of rows) {
-  if (row.afterGc === null) continue;
-  const bucket = Math.min(Math.floor((row.files - 1) / 10) * 10 + 1, 91);
-  afterGcByPosition.set(bucket, [...(afterGcByPosition.get(bucket) ?? []), row.afterGc]);
+  const bucket = bucketOf(row.files);
+  buckets.set(bucket, [...(buckets.get(bucket) ?? []), row]);
 }
-const positions = [...afterGcByPosition.keys()]
-  .sort((a, b) => a - b)
-  .map(bucket => {
-    const values = afterGcByPosition.get(bucket).sort((a, b) => a - b);
-    return `${bucket}:${median(values)}/${values[values.length - 1]}MB(n=${values.length})`;
-  });
+const sum = (list, key) => list.reduce((total, row) => total + row[key], 0);
 
 console.log(
-  `jest-heap-${label} workers=${byWorker.size} files=${rows.length} files-per-worker min/median/max=${filesPerWorker[0]}/${median(filesPerWorker)}/${filesPerWorker[filesPerWorker.length - 1]} max-before-gc=${Math.max(...rows.map(row => row.beforeGc))}MB`,
+  `jest-heap-${label} workers=${byWorker.size} files=${rows.length} files-per-worker min/median/max=${filesPerWorker[0]}/${median(filesPerWorker)}/${filesPerWorker[filesPerWorker.length - 1]} max-before-gc=${Math.max(...rows.map(row => row.beforeGc))}MB total gc=${Math.round(sum(rows, "gcMs") / 1000)}s cpu=${Math.round(sum(rows, "cpuMs") / 1000)}s`,
 );
 console.log(
-  `jest-heap-${label} after-gc median/max by file position in worker: ${positions.join(" ")}`,
+  `jest-heap-${label} position: files | after-gc median MB | per file median gc ms, cpu ms, wall ms | bucket gc share of cpu`,
 );
+for (const bucket of [...buckets.keys()].sort((a, b) => a - b)) {
+  const list = buckets.get(bucket);
+  const afterGc = list.filter(row => row.afterGc !== null).map(row => row.afterGc);
+  console.log(
+    `jest-heap-${label} ${bucket}+: n=${list.length} | ${afterGc.length ? median(afterGc) : "-"} | gc ${median(list.map(row => row.gcMs))}, cpu ${median(list.map(row => row.cpuMs))}, wall ${median(list.map(row => row.wallMs))} | ${Math.round((100 * sum(list, "gcMs")) / sum(list, "cpuMs"))}%`,
+  );
+}
