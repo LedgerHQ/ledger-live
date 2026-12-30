@@ -29,7 +29,9 @@ sorting and error digestion of quotes stay with the caller.
   calls in this package use these helpers. live-common keeps its own copy until
   the callers move here.
   - `SwapRequestContext` is the config that each swap request function gets from
-    its caller: `baseUrl`, `userIP` and `useMocks`.
+    its caller: `baseUrl`, `userIP` and `useMocks`. Build it for each request and
+    do not keep it: `baseUrl` is a fixed value, and testers can change
+    `SWAP_API_BASE` while the app runs.
   - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
     `undefined` when the IP is empty.
   - `DEFAULT_SWAP_TIMEOUT_MS` is the request timeout.
@@ -67,10 +69,14 @@ because the groups do not use the same mock rule.
 `@shared/api-services`: `swapApi`, `swapService`, `swapApiExtra`, the schema,
 the types and the constants. Nothing uses this copy yet. The package root does
 not export it. The apps and `swapQuotesApi` still use the base in
-`@shared/api-services`. A later change moves each consumer to the copy and
+`@shared/api-services`. A later change moves all the consumers to the copy and
 then deletes the original. Until then, a change to the original base must also
 go into the copy. Never register both in one store: they share the reducer path
 `swapApi`.
+
+Move `src/quotes/api.ts` and the desktop, mobile and wallet-cli stores in the
+same PR. If only one side moves, `swapQuotesApi` injects into a base that the
+store does not register. Then quotes can come back empty with no error.
 
 ## Schema first
 
