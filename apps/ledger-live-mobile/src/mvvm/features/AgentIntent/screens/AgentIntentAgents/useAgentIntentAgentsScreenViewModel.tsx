@@ -1,8 +1,8 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { AgentsProps } from "@features/flow-agent-intent-agents";
+import type { AddAgentProps, AgentsProps } from "@features/flow-agent-intent-agents";
 import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
 import { App18IdentitySeedMismatchError } from "@features/platform-agent-intent";
 import { ScreenName } from "~/const";
@@ -16,9 +16,9 @@ import type { AgentIntentNavigatorParamList } from "../../types";
 
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntent>;
 
-const renderAddAgentButton = () => <AddAgentHeaderButton />;
+type AgentIntentAgentsScreenViewModel = Readonly<{ agents: AgentsProps; addAgent: AddAgentProps }>;
 
-export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
+export function useAgentIntentAgentsScreenViewModel(): AgentIntentAgentsScreenViewModel {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const isTabRoot = params?.source === AGENT_INTENT_SOURCE.navBar;
@@ -42,26 +42,33 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
     [navigation],
   );
   const { agentAppUrl, onCopyPrompt, onHowItWorks } = useAgentSetupPromptActions();
+  const [isAddAgentOpen, setIsAddAgentOpen] = useState(false);
+  const onOpenAddAgent = useCallback(() => setIsAddAgentOpen(true), []);
+  const onCloseAddAgent = useCallback(() => setIsAddAgentOpen(false), []);
   const onStatusChange = useCallback<AgentsProps["onStatusChange"]>(
     status =>
       navigation.setOptions({
         title: status === "empty" ? "" : t("agentIntent.title"),
-        headerRight: status === "ready" ? renderAddAgentButton : undefined,
+        headerRight:
+          status === "ready" ? () => <AddAgentHeaderButton onPress={onOpenAddAgent} /> : undefined,
       }),
-    [navigation, t],
+    [navigation, onOpenAddAgent, t],
   );
   const onClose = useCallback(() => navigation.goBack(), [navigation]);
 
   return {
-    canListAgents,
-    isLoadingIdentity: identityState.status === "completing",
-    onConnectLedger,
-    agentAppUrl,
-    onOpenAgent,
-    onCopyPrompt,
-    onHowItWorks,
-    onStatusChange,
-    onClose: isTabRoot ? undefined : onClose,
-    headerHeight,
+    agents: {
+      canListAgents,
+      isLoadingIdentity: identityState.status === "completing",
+      onConnectLedger,
+      agentAppUrl,
+      onOpenAgent,
+      onCopyPrompt,
+      onHowItWorks,
+      onStatusChange,
+      onClose: isTabRoot ? undefined : onClose,
+      headerHeight,
+    },
+    addAgent: { isOpen: isAddAgentOpen, onClose: onCloseAddAgent, agentAppUrl, onCopyPrompt },
   };
 }

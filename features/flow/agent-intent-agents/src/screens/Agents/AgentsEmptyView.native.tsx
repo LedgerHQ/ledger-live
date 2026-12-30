@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Image, Pressable, RefreshControl, ScrollView } from "react-native";
 import {
   Box,
   Button,
@@ -24,12 +24,11 @@ import { Copy, Flex, QrCodeScanner, ShieldCheck } from "@ledgerhq/lumen-ui-rnati
 import { useTranslation } from "@shared/i18n";
 import { AgentPromptExamples, HeaderBackdrop } from "@features/platform-agent-intent/native";
 import type { AgentsEmptyViewProps } from "./types";
-import { AgentLogoCollage } from "./AgentLogoCollage";
 import { ExistingAgentsSheets } from "./ExistingAgentsSheets";
+import { AgentLogoCollage } from "../../components/AgentLogoCollage";
 import halftoneSource from "../../assets/agentsHalftone.webp";
 
 const COLLAPSED_PROMPT_LINES = 3;
-const COLLAGE_PADDING = 10.5;
 
 const GUIDE_ROWS = [
   { key: "approval", icon: Flex },
@@ -79,9 +78,7 @@ function Hero({
           {t("agentIntent.hub.empty.intro")}
         </Text>
       </Box>
-      <View style={{ paddingVertical: COLLAGE_PADDING }}>
-        <AgentLogoCollage />
-      </View>
+      <AgentLogoCollage />
       <Box lx={{ gap: "s16" }}>
         <Box
           lx={{

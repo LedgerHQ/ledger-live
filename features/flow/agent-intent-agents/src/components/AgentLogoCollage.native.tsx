@@ -3,11 +3,12 @@ import { Image } from "react-native";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { AgentSourceLogo } from "@features/platform-agent-intent/native";
-import blurredClaudeCode from "../../assets/blurred-claude-code.webp";
-import blurredHermes from "../../assets/blurred-hermes.webp";
-import blurredOpenaiDots from "../../assets/blurred-openai-dots.webp";
+import blurredClaudeCode from "../assets/blurred-claude-code.webp";
+import blurredHermes from "../assets/blurred-hermes.webp";
+import blurredOpenaiDots from "../assets/blurred-openai-dots.webp";
 
 const COLLAGE = { width: 332, height: 124 } as const;
+const VERTICAL_MARGIN = 10.5;
 const TILE_RADIUS_RATIO = 0.27;
 const LOGO_RATIO = 0.62;
 
@@ -40,7 +41,7 @@ export function AgentLogoCollage() {
   const { theme } = useTheme();
   return (
     <Box
-      style={COLLAGE}
+      style={{ ...COLLAGE, marginVertical: VERTICAL_MARGIN }}
       lx={{ alignSelf: "center" }}
       pointerEvents="none"
       accessibilityElementsHidden

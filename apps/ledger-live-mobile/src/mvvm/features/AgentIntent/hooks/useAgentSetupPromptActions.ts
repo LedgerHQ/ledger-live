@@ -10,13 +10,14 @@ export function useAgentSetupPromptActions() {
   const { pushToast } = useToastsActions();
   const onCopyPrompt = useCallback(
     async (prompt: string) => {
-      if (!(await copyToClipboard(prompt))) return;
+      if (!(await copyToClipboard(prompt))) return false;
       pushToast({
         id: "agent-intent-prompt-copied",
         type: "success",
         icon: "success",
         title: t("agentIntent.hub.promptCopied"),
       });
+      return true;
     },
     [pushToast, t],
   );

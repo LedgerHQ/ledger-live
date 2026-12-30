@@ -258,13 +258,14 @@ describe("Agent Intent", () => {
       expect(screen.getByText("with 1inch")).toBeVisible();
     });
 
-    it("should copy the setup prompt and open the guide from the add agent screen", async () => {
+    it("should copy the setup prompt from the sheet over the agents list", async () => {
       const { user, store } = render(<AgentIntentNavigator />);
       const [addAgent] = await screen.findAllByRole("button", { name: "Add an agent" });
 
       await user.press(addAgent);
-      await user.press(await screen.findByTestId("agent-intent-copy-prompt"));
-      await user.press(screen.getByText("See how it works"));
+      expect(await screen.findByText("Register a new agent")).toBeVisible();
+      expect(screen.getByText("Use this prompt to enroll a new agent")).toBeVisible();
+      await user.press(screen.getByText("Copy prompt"));
 
       expect(copyToClipboard).toHaveBeenCalledWith(
         expect.stringContaining(new URL(urls.agentIntentApp).host),
@@ -272,7 +273,8 @@ describe("Agent Intent", () => {
       expect(store.getState().toasts.toasts).toEqual([
         expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
       ]);
-      expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
+      await waitFor(() => expect(screen.queryByText("Register a new agent")).toBeNull());
+      expect(screen.getByText("Oscar\u2019s agent")).toBeVisible();
     });
   });
 });
