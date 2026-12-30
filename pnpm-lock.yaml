@@ -846,6 +846,7 @@ overrides:
   csstype: 3.2.3
   stellar-base>sodium-native: ^3.2.1
   ed25519-hd-key>bip39: 3.1.2
+  '@testing-library/jest-dom>aria-query': 5.3.0
   near-hd-key>bip39: 3.1.2
   '@ledgerhq/devices': 8.19.1
   '@ledgerhq/hw-transport': 6.37.1
@@ -26577,6 +26578,9 @@ importers:
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
+      expo-device:
+        specifier: 'catalog:'
+        version: 57.0.2(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(730736bfb72939f37c3c1f3208dd79c0))
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -59783,7 +59787,7 @@ snapshots:
   '@testing-library/jest-dom@6.9.1':
     dependencies:
       '@adobe/css-tools': 4.4.1
-      aria-query: 5.3.2
+      aria-query: 5.3.0
       css.escape: 1.5.1
       dom-accessibility-api: 0.6.3
       picocolors: 1.1.1

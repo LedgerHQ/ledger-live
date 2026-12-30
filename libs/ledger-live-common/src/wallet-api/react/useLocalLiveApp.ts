@@ -1,5 +1,5 @@
 import { useEffect, useCallback } from "react";
-import { INITIAL_PLATFORM_STATE } from "../constants";
+import { INITIAL_PLATFORM_STATE } from "../initialPlatformState";
 import type { LiveAppManifest } from "../../platform/types";
 import type { LocalLiveApp, LocalLiveAppDB } from "./types";
 

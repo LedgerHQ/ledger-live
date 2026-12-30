@@ -1,5 +1,4 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
-import { getHederaValidators } from "@ledgerhq/coin-hedera/network/utils";
 import { HEDERA_VALIDATORS_CACHE_MINUTES } from "@ledgerhq/coin-hedera/constants";
 import { getCurrencyConfiguration } from "../../../config";
 import type { HederaCoinConfig, HederaValidator } from "../types";
@@ -15,6 +14,8 @@ export const hederaApi = createApi({
         try {
           // Only the legacy bridge fills coin-hedera's config registry, so pass the config in.
           const config = getCurrencyConfiguration<HederaCoinConfig>(currencyId);
+          // Loaded on first query: the Hedera SDK is too heavy to load with the app's store.
+          const { getHederaValidators } = await import("@ledgerhq/coin-hedera/network/utils");
           return { data: await getHederaValidators({ currencyId, config }) };
         } catch (error) {
           return { error: error instanceof Error ? error : new Error(String(error)) };

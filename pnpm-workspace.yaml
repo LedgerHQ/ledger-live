@@ -308,6 +308,8 @@ overrides:
   csstype: "3.2.3"
   "stellar-base>sodium-native": "^3.2.1"
   "ed25519-hd-key>bip39": "catalog:"
+  # @testing-library/dom pins aria-query 5.3.0; one copy instead of two in every Jest suite
+  "@testing-library/jest-dom>aria-query": "5.3.0"
   "near-hd-key>bip39": "catalog:"
   "@ledgerhq/devices": "catalog:"
   "@ledgerhq/hw-transport": "catalog:"
