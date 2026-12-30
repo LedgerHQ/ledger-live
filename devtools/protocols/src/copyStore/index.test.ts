@@ -125,6 +125,19 @@ describe("createCopyStoreProtocol", () => {
     expect(send).toHaveBeenCalledWith("snapshot", { count: 1 });
   });
 
+  it("GIVEN a tool, WHEN another tool requests a snapshot, THEN it should not answer in place of the host", () => {
+    // GIVEN
+    const { protocol, transport, send } = setup("tool");
+    protocol.onOpen?.(transport);
+    send.mockClear();
+
+    // WHEN
+    protocol.onReceive("requestSnapshot", null, env);
+
+    // THEN
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("should stop relaying after close", () => {
     const { protocol, transport, send, store } = setup("host");
     protocol.onOpen?.(transport);
