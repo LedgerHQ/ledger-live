@@ -40,6 +40,7 @@ export type LogEvent = SuccessLogEvent | ErrorLogEvent;
 export type SignTransactionArgs = {
   account?: AccountLike | null;
   parentAccount?: Account | null;
+  beforeBroadcast?: () => void;
   broadcastConfig?: BroadcastConfig;
   logger?: (event: LogEvent) => void;
   transaction?: TransactionCommon | null;
@@ -58,6 +59,7 @@ function toError(err: unknown): Error {
 export const useBroadcast = ({
   account,
   parentAccount,
+  beforeBroadcast,
   broadcastConfig,
   logger,
   transaction,
@@ -69,6 +71,7 @@ export const useBroadcast = ({
       const bridge = await getAccountBridge(account, parentAccount);
 
       if (getEnv("DISABLE_TRANSACTION_BROADCAST")) {
+        beforeBroadcast?.();
         return Promise.resolve(signedOperation.operation);
       }
 
@@ -83,6 +86,7 @@ export const useBroadcast = ({
       };
 
       return execAndWaitAtLeast(3000, async () => {
+        beforeBroadcast?.();
         try {
           const operation = await bridge.broadcast({
             account: mainAccount,
@@ -117,7 +121,7 @@ export const useBroadcast = ({
         }
       });
     },
-    [account, parentAccount, broadcastConfig, logger, transaction],
+    [account, parentAccount, beforeBroadcast, broadcastConfig, logger, transaction],
   );
 
   return broadcast;

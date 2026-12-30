@@ -57,7 +57,13 @@ export type SwapUiRequest = CompleteExchangeUiRequest & {
   willRetryOnSignatureError?: boolean;
 };
 
+export type SwapAttemptHooks = Pick<
+  ExchangeUiHooks,
+  "custom.exchange.start" | "custom.exchange.swap" | "custom.exchange.error"
+>;
+
 export type ExchangeUiHooks = {
+  createSwapAttempt?: () => SwapAttemptHooks;
   "custom.exchange.start": (params: {
     exchangeParams: ExchangeStartParamsUiRequest;
     /**

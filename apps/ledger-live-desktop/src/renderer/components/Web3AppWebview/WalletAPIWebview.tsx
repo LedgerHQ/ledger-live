@@ -49,6 +49,9 @@ import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpen
 import { MessageSignatureDialog } from "LLD/features/WalletApiSignature/components/MessageSignatureDialog";
 import { TransactionSignatureDialog } from "LLD/features/WalletApiSignature/components/TransactionSignatureDialog";
 import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
+import { ExchangeDeviceDialog } from "LLD/features/WalletApiExchange/components/ExchangeDeviceDialog";
+import { useSignatureOwnership } from "LLD/features/WalletApiExchange/hooks/useSignatureOwnership";
+import { deviceOwnership, ExchangeDeviceBusy } from "LLD/features/WalletApiExchange/session";
 import { useFeature } from "@features/platform-feature-flags";
 import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { getTrackingRouteLiveAppSource } from "./analytics";
@@ -147,6 +150,7 @@ function useUiHook({
         onError,
         onCancel,
       }) => {
+        if (deviceOwnership.exchanging) return onError(new ExchangeDeviceBusy());
         app.show();
         if (deviceIntentSignEnabled) {
           requestDeviceIntentSignMessage({
@@ -191,6 +195,7 @@ function useUiHook({
         onSuccess,
         onError,
       }) => {
+        if (deviceOwnership.exchanging) return onError(new ExchangeDeviceBusy());
         app.show();
         if (deviceIntentSignEnabled) {
           requestDeviceIntentSign({
@@ -235,6 +240,7 @@ function useUiHook({
         onSuccess,
         onError,
       }) => {
+        if (deviceOwnership.exchanging) return onError(new ExchangeDeviceBusy());
         app.show();
         dispatch(
           openModal("MODAL_SIGN_RAW_TRANSACTION", {
@@ -366,6 +372,7 @@ function useWebView(
     enqueueMessageSignature,
     closeCurrentSignature,
     clearSignatures,
+    hasPendingSignatures,
     cancelSignatures,
   } = useWalletApiSignatureQueue<
     WalletApiDeviceIntentSignRequest,
@@ -380,6 +387,7 @@ function useWebView(
     [cancelSignatures, customHandlers, deviceIntentSignEnabled],
   );
 
+  useSignatureOwnership(hasPendingSignatures);
   const uiHook = useUiHook({
     manifest,
     tracking,
@@ -500,6 +508,7 @@ function useWebView(
     webviewStyle,
     noAccounts,
     isLoadingAccounts,
+    exchangeSignal: bridge.session.signal,
     currentSignature,
     closeCurrentSignature,
   };
@@ -572,6 +581,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       widgetLoaded,
       noAccounts,
       isLoadingAccounts,
+      exchangeSignal,
       currentSignature,
       closeCurrentSignature,
     } = useWebView(
@@ -635,6 +645,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           {...webviewPartition}
         />
         {!hideLoader ? <Loader manifest={manifest} isLoading={!widgetLoaded} /> : null}
+        <ExchangeDeviceDialog signal={exchangeSignal} />
         {currentSignature?.type === "transaction" && (
           <TransactionSignatureDialog
             key={currentSignature.id}

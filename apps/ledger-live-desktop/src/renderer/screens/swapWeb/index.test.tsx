@@ -53,6 +53,29 @@ describe("SwapWeb screen", () => {
     mockedUseLocalLiveAppManifest.mockReturnValue(undefined);
   });
 
+  it.each([
+    { enabledManifestIds: ["swap-local"], expected: "true" },
+    { enabledManifestIds: ["swapWeb"], expected: "false" },
+  ])(
+    "should pass exchange enabled=$expected for the selected local manifest with $enabledManifestIds",
+    ({ enabledManifestIds, expected }) => {
+      mockedUseLocalLiveAppManifest.mockReturnValue({ ...manifest, id: "swap-local" });
+      render(<Swap />, {
+        initialState: withFlagOverrides({
+          lldWalletApiDeviceIntentExchange: {
+            enabled: true,
+            params: { variantId: "exchange_a", enabledManifestIds },
+          },
+        }),
+      });
+
+      expect(mockWebPlatformPlayer.mock.calls.at(-1)?.[0].inputs).toMatchObject({
+        lldWalletApiDeviceIntentExchangeVariant: "exchange_a",
+        lldWalletApiDeviceIntentExchangeEnabled: expected,
+      });
+    },
+  );
+
   it("should pass lldWalletApiDeviceIntentSign variant and enabled strings in inputs", () => {
     render(<Swap />, {
       initialState: withFlagOverrides({
@@ -67,6 +90,8 @@ describe("SwapWeb screen", () => {
     const lastCall = mockWebPlatformPlayer.mock.calls.at(-1)?.[0];
     expect(lastCall?.inputs.lldWalletApiDeviceIntentSignVariant).toBe("variant_a");
     expect(lastCall?.inputs.lldWalletApiDeviceIntentSignEnabled).toBe("true");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentExchangeVariant).toBe("control");
+    expect(lastCall?.inputs.lldWalletApiDeviceIntentExchangeEnabled).toBe("false");
   });
 
   it("should pass lldWalletApiDeviceIntentSignEnabled=false when the flag is enabled for another manifest", () => {

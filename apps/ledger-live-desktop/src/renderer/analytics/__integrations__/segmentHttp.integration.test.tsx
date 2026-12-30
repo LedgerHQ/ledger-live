@@ -21,7 +21,8 @@ import createStore from "~/state-manager/configureStore";
 import type { State } from "~/renderer/reducers";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { track } from "@shared/analytics";
-import { startAnalytics } from "../segment";
+import { selectFeature, setOverride } from "@shared/feature-flags";
+import { setAnalyticsFeatureFlagMethod, startAnalytics } from "../segment";
 
 process.env.SEGMENT_TEST = "true";
 
@@ -65,6 +66,37 @@ describe("integration with segment.io", () => {
       http.post("https://api.segment.io/v1/i", endpoints.identify),
       http.all("https://cdn.segment.com/:path*", () => HttpResponse.json({})),
     );
+  });
+
+  afterEach(() => {
+    setAnalyticsFeatureFlagMethod(null);
+  });
+
+  it("should report the global desktop exchange flag even when no manifest is active", async () => {
+    const store = createStoreWithTracking(true);
+    store.dispatch(
+      setOverride({
+        key: "lldWalletApiDeviceIntentExchange",
+        value: { enabled: true, params: { variantId: "exchange_a", enabledManifestIds: [] } },
+      }),
+    );
+    setAnalyticsFeatureFlagMethod(key => selectFeature(store.getState(), key));
+    await startAnalytics(store);
+
+    await track("Exchange event");
+
+    await waitFor(async () => {
+      expect(await collectedTrackBodies()).toContainEqual(
+        expect.objectContaining({
+          event: "Exchange event",
+          properties: expect.objectContaining({
+            lldWalletApiDeviceIntentExchangeEnabled: true,
+            lldWalletApiDeviceIntentExchangeVariant: "exchange_a",
+            lldWalletApiDeviceIntentSignEnabled: false,
+          }),
+        }),
+      );
+    });
   });
 
   it("configures @shared/analytics to send tracking events to Segment", async () => {
