@@ -590,6 +590,7 @@ describe("createTronifyRentRecord", () => {
     payerAddress: TRON_ADDRESS,
     receiverAddress: TRON_ADDRESS,
     energy: 64_285n,
+    rentedEnergy: 64_285n,
     durationSeconds: 3600,
     maxPayCoinAmt: "2.541",
     maxPayCoinCode: "USDT",
@@ -634,12 +635,14 @@ describe("createTronifyRentRecord", () => {
       checkEligibility,
       listFeeOptions,
       buildEnergyRentRequest,
+      isEnergyDelivered,
       craftEnergyRentTransaction,
       classifyRentOrderError,
       getEnergyRentSignaturePayload,
       readRentDelivery,
       readRentSettlement,
     } as never);
+    isEnergyDelivered.mockResolvedValue(false);
     readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
     readRentSettlement.mockResolvedValue("open");
     checkEligibility.mockResolvedValue("allowed");
@@ -839,6 +842,28 @@ describe("createTronifyRentRecord", () => {
     });
     expect(listFeeOptions).toHaveBeenCalledWith(INTENT);
     expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
+  });
+
+  it("refuses a transfer the account already has the energy for, before ordering", async () => {
+    isEnergyDelivered.mockResolvedValue(true);
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_UNSUPPORTED_TRANSFER",
+    });
+    expect(isEnergyDelivered).toHaveBeenCalledWith({
+      receiverAddress: TRON_ADDRESS,
+      energyNeeded: REQUEST.energy,
+    });
+    expectNoOrder();
+  });
+
+  it("refuses an order smaller than the transfer's need, before ordering", async () => {
+    buildEnergyRentRequest.mockResolvedValue({ ...REQUEST, rentedEnergy: 15_000n });
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_UNSUPPORTED_TRANSFER",
+    });
     expectNoOrder();
   });
 
@@ -1180,6 +1205,7 @@ describe("uploadTronifyHash", () => {
         energy: ENERGY_NEEDED,
         durationSeconds: 3600,
       }),
+      isEnergyDelivered: async () => false,
       craftEnergyRentTransaction: async () => ({
         orderId,
         transaction: TRANSACTION,
