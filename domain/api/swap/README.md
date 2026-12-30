@@ -29,7 +29,9 @@ sorting and error digestion of quotes stay with the caller.
   caller uses them yet: live-common keeps its own copy until the callers move
   here.
   - `SwapRequestContext` is the config that each swap request function gets from
-    its caller: `baseUrl`, `userIP` and `useMocks`.
+    its caller: `baseUrl`, `userIP` and `useMocks`. Build it for each request and
+    do not keep it: `baseUrl` is a fixed value, and testers can change
+    `SWAP_API_BASE` while the app runs.
   - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
     `undefined` when the IP is empty.
   - `DEFAULT_SWAP_TIMEOUT_MS` is the request timeout.
