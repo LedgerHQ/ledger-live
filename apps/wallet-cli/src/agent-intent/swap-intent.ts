@@ -29,6 +29,7 @@ export type SwapIntentSummary = {
   /** False when `--to-amount` replaced the quote. */
   quoted: boolean;
   needsTokenApproval: boolean;
+  needsAllowanceReset: boolean;
   description?: string;
 };
 

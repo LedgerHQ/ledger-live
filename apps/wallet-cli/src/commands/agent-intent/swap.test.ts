@@ -290,6 +290,7 @@ describe("agent-intent swap", () => {
       provider: "oneinch",
       receiveAmount: 1234.5678919,
       needsTokenApproval: false,
+      needsAllowanceReset: false,
     });
     quoteRequests = [];
     createSwapIntentImpl = async () => DEEPLINK;
@@ -358,7 +359,12 @@ describe("agent-intent swap", () => {
     });
 
     it("quotes a token sale with its contract and proposes a quote that needs its approval", async () => {
-      quoteImpl = async () => ({ provider: "okx", receiveAmount: 0.03, needsTokenApproval: true });
+      quoteImpl = async () => ({
+        provider: "okx",
+        receiveAmount: 0.03,
+        needsTokenApproval: true,
+        needsAllowanceReset: false,
+      });
 
       await runSwap({ from: USDC.id, to: ETH.id, amount: "100", output: "json" });
 
@@ -370,6 +376,25 @@ describe("agent-intent swap", () => {
       expect(stderr.join("")).toContain(
         "⚠ Swapping USDC through okx needs an approval first. The reviewer approves it in " +
           "Agent Intent, in a separate transaction with its own network fee, then reviews the swap.\n",
+      );
+    });
+
+    it("names both transactions on stderr when the quote resets the allowance first", async () => {
+      quoteImpl = async () => ({
+        provider: "velora",
+        receiveAmount: 0.0005,
+        needsTokenApproval: true,
+        needsAllowanceReset: true,
+      });
+
+      await runSwap({ from: USDC.id, to: ETH.id, amount: "1.5", output: "json" });
+
+      expect(jsonResult()).toMatchObject({ provider: "velora", needsTokenApproval: true });
+      expect(jsonResult()).not.toHaveProperty("needsAllowanceReset");
+      expect(stderr.join("")).toContain(
+        "⚠ Swapping USDC through velora needs an allowance reset and an approval first. The " +
+          "reviewer resets the allowance to 0, then approves the token in Agent Intent, in two " +
+          "separate transactions, each with its own network fee, then reviews the swap.\n",
       );
     });
 
@@ -404,6 +429,7 @@ describe("agent-intent swap", () => {
         provider: "lifi",
         receiveAmount: 0.0000001,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await expect(runSwap()).rejects.toThrow(
@@ -441,6 +467,7 @@ describe("agent-intent swap", () => {
         provider: "velora",
         receiveAmount: 1234.5,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1250.50", output: "json" });
@@ -456,7 +483,12 @@ describe("agent-intent swap", () => {
     });
 
     it("says the sold token needs an approval without calling the typed amount a quote", async () => {
-      quoteImpl = async () => ({ provider: "okx", receiveAmount: 0.03, needsTokenApproval: true });
+      quoteImpl = async () => ({
+        provider: "okx",
+        receiveAmount: 0.03,
+        needsTokenApproval: true,
+        needsAllowanceReset: false,
+      });
 
       await runSwap({ from: USDC.id, to: ETH.id, amount: "100", "to-amount": "0.03" });
 
@@ -469,6 +501,7 @@ describe("agent-intent swap", () => {
         provider: "velora",
         receiveAmount: 1000,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1050.01", output: "json" });
@@ -488,6 +521,7 @@ describe("agent-intent swap", () => {
         provider: "velora",
         receiveAmount: 1000,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1050" });
@@ -500,6 +534,7 @@ describe("agent-intent swap", () => {
         provider: "velora",
         receiveAmount: 1000.000000999,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1050.000001" });
@@ -512,6 +547,7 @@ describe("agent-intent swap", () => {
         provider: "lifi",
         receiveAmount: 0.0000001,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1" });
@@ -527,6 +563,7 @@ describe("agent-intent swap", () => {
         provider: "velora",
         receiveAmount: 1000,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
 
       await runSwap({ "to-amount": "1050.01", "dry-run": true });
@@ -577,7 +614,12 @@ describe("agent-intent swap", () => {
     });
 
     it("says a dry run's quote needs a token approval, in human output too", async () => {
-      quoteImpl = async () => ({ provider: "okx", receiveAmount: 0.03, needsTokenApproval: true });
+      quoteImpl = async () => ({
+        provider: "okx",
+        receiveAmount: 0.03,
+        needsTokenApproval: true,
+        needsAllowanceReset: false,
+      });
 
       await runSwap({ from: USDC.id, to: ETH.id, amount: "100", "dry-run": true });
 
