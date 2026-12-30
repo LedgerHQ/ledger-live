@@ -154,6 +154,7 @@ export default React.memo(function DebugFetchCustomImage() {
                 onResult={onResult}
                 onSkip={onSkip}
                 source={imageSource}
+                keepReadOnlyMode
               />
             ) : null
           ) : null}

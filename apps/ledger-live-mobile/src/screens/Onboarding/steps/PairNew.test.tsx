@@ -127,12 +127,12 @@ describe("PairNew", () => {
     expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
   });
 
-  it("should let pairing clear read-only mode", async () => {
+  it("should keep read-only mode when a device is only selected", async () => {
     const { user, store } = renderPairNew(true);
 
     await user.press(screen.getByLabelText("select device"));
 
-    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
   });
 
   it("should go back to the welcome screen it was opened on", async () => {

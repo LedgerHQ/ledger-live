@@ -447,7 +447,7 @@ describe("useConnectKnownOrNewDeviceViewModel", () => {
       expect(jest.mocked(track)).not.toHaveBeenCalledWith("device_connected", expect.anything());
     });
 
-    it("GIVEN a running flow, WHEN the flow connects a device, THEN it should turn off the read-only mode", () => {
+    it("GIVEN a running flow, WHEN the flow connects a device, THEN it should keep read-only mode until the device is validated", () => {
       // GIVEN
       const { store } = setup();
 
@@ -455,7 +455,7 @@ describe("useConnectKnownOrNewDeviceViewModel", () => {
       act(() => lastInput().onConnected(makeConnectionResult()));
 
       // THEN
-      expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+      expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
     });
 
     it("GIVEN known devices in the store, WHEN a connection changes them, THEN it should give the known devices of the store to the flow, and their changes", () => {

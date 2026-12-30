@@ -68,6 +68,7 @@ const SecondStepSyncOnboarding = ({
                 onResult={handleExit}
                 dependencies={initialAppsToInstall}
                 seedConfiguration={analyticsSeedConfiguration.current ?? undefined}
+                readOnlyModeExitSource="sync_onboarding"
               />
             )}
           </Box>

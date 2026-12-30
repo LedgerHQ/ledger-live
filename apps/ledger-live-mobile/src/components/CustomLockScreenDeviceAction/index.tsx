@@ -8,6 +8,7 @@ import { useTranslation } from "~/context/Locale";
 import withRemountableWrapper from "@ledgerhq/live-common/hoc/withRemountableWrapper";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { setLastSeenCustomImage, clearLastSeenCustomImage } from "~/actions/settings";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import { DeviceActionDefaultRendering } from "../DeviceAction";
 import { ImageSourceContext } from "../CustomImage/FramedPicture";
 import { renderError } from "../DeviceAction/rendering";
@@ -34,6 +35,8 @@ type Props = {
   onStart?: () => void;
   onResult?: ({ imageHash, imageSize }: { imageHash: string; imageSize: number }) => void;
   onSkip?: () => void;
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
+  keepReadOnlyMode?: boolean;
 };
 
 const analyticsScreenNameRefusedOnStax = "Lock screen cancelled on device";
@@ -57,6 +60,8 @@ const CustomImageDeviceAction: React.FC<Props & { remountMe: () => void }> = ({
   source,
   remountMe,
   referral,
+  readOnlyModeExitSource,
+  keepReadOnlyMode,
 }) => {
   const action = useLoadImageDeviceAction();
   const commandRequest = useMemo(() => ({ hexImage, deviceModelId }), [hexImage, deviceModelId]);
@@ -196,6 +201,9 @@ const CustomImageDeviceAction: React.FC<Props & { remountMe: () => void }> = ({
             request={commandRequest}
             payload={payload}
             onResult={handleResult}
+            allowSuccessFallback={!!status.imageLoaded}
+            readOnlyModeExitSource={readOnlyModeExitSource}
+            keepReadOnlyMode={keepReadOnlyMode}
           />
         )}
       </Flex>

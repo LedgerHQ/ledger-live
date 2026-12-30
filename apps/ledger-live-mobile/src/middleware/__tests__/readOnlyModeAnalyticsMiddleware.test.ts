@@ -3,8 +3,10 @@ import { track } from "@shared/analytics";
 import { READ_ONLY_MODE_EXITED_EVENT } from "@features/platform-device-onboarding-analytics";
 import {
   exitReadOnlyMode,
+  exitReadOnlyModeFromSourceFlow,
   forceSetReadOnlyMode,
   importSettings,
+  setIsOnboardingFlow,
   setReadOnlyMode,
 } from "~/actions/settings";
 import reducers from "~/reducers";
@@ -101,5 +103,43 @@ describe("readOnlyModeAnalyticsMiddleware (LWM)", () => {
     expect(readOnlyModeEnabledSelector(store.getState())).toBe(false);
     expect(track).not.toHaveBeenCalled();
     expect(mockIdentify).not.toHaveBeenCalled();
+  });
+
+  it("should map ledger_sync sourceFlow to wallet_sync on exitReadOnlyModeFromSourceFlow", () => {
+    const store = createTestStore();
+
+    store.dispatch(exitReadOnlyModeFromSourceFlow("ledger_sync"));
+
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(false);
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(READ_ONLY_MODE_EXITED_EVENT, {
+      source: "wallet_sync",
+    });
+    expect(mockIdentify).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep read-only mode enabled and not track when sourceFlow is debug or onboarding", () => {
+    const store = createTestStore();
+
+    store.dispatch(exitReadOnlyModeFromSourceFlow("debug"));
+    store.dispatch(exitReadOnlyModeFromSourceFlow("onboarding"));
+
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(true);
+    expect(track).not.toHaveBeenCalled();
+    expect(mockIdentify).not.toHaveBeenCalled();
+  });
+
+  it("should attribute sync_onboarding when isOnboardingFlow is true on exitReadOnlyModeFromSourceFlow", () => {
+    const store = createTestStore();
+    store.dispatch(setIsOnboardingFlow(true));
+
+    store.dispatch(exitReadOnlyModeFromSourceFlow("receive"));
+
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(false);
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(READ_ONLY_MODE_EXITED_EVENT, {
+      source: "sync_onboarding",
+    });
+    expect(mockIdentify).toHaveBeenCalledTimes(1);
   });
 });

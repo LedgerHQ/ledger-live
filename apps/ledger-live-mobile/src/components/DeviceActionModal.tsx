@@ -8,6 +8,7 @@ import { PartialNullable } from "~/types/helpers";
 import QueuedDrawer from "./QueuedDrawer";
 import DeviceAction from "./DeviceAction";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import { isCounterfeitError } from "@ledgerhq/live-common/hw/isCounterfeitError";
 
 const DeviceActionContainer = styled(Flex).attrs({
@@ -29,6 +30,9 @@ type Props<Req, Stt, Res> = {
   registerDeviceSelection?: (onDeviceUpdated: () => void) => void;
   noCloseButton?: boolean;
   preventBackdropClick?: boolean;
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
+  keepReadOnlyMode?: boolean;
+  allowSuccessFallback?: boolean;
 };
 
 export default function DeviceActionModal<Req, Stt, Res>({
@@ -46,6 +50,9 @@ export default function DeviceActionModal<Req, Stt, Res>({
   registerDeviceSelection,
   noCloseButton,
   preventBackdropClick,
+  readOnlyModeExitSource,
+  keepReadOnlyMode,
+  allowSuccessFallback,
 }: Props<Req, Stt, Res>) {
   const { t } = useTranslation();
   const defaultShowInfo = !device?.wired;
@@ -105,6 +112,9 @@ export default function DeviceActionModal<Req, Stt, Res>({
                   analyticsPropertyFlow={analyticsPropertyFlow}
                   location={location}
                   onClose={handleClose}
+                  readOnlyModeExitSource={readOnlyModeExitSource}
+                  keepReadOnlyMode={keepReadOnlyMode}
+                  allowSuccessFallback={allowSuccessFallback}
                 />
               </DeviceActionContainer>
               {showInfo && <Alert type="info" title={t("DeviceAction.stayInTheAppPlz")} />}

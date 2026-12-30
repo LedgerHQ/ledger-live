@@ -118,6 +118,7 @@ export default function DeviceConnect({ navigation, route }: NavigationProps) {
         onClose={resetDevice}
         request={request}
         analyticsPropertyFlow={"device connect"}
+        allowSuccessFallback={!allowNonOnboardedDevice}
       />
     </SafeAreaView>
   );

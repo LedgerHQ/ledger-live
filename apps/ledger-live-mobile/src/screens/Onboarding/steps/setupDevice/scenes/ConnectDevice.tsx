@@ -41,11 +41,10 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
       const isUsbDevice = device.wired;
       trace({ type: "onboarding", message: "Selected device", data: { isUsbDevice } });
       dispatch(setLastConnectedDevice(device));
-      leaveReadOnlyMode();
       dispatch(setHasOrderedNano(false));
       setDevice(device);
     },
-    [dispatch, leaveReadOnlyMode],
+    [dispatch],
   );
 
   const onResult = useCallback(
@@ -76,8 +75,6 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
           stopBleScanning={!!device}
           requestToSetHeaderOptions={requestToSetHeaderOptions}
           isChoiceDrawerDisplayedOnAddDevice={false}
-          keepReadOnlyMode={keepReadOnlyMode}
-          readOnlyModeExitSource="seeded_onboarding"
         />
       </Flex>
       {device ? (
@@ -88,6 +85,8 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
           action={action}
           request={null}
           location={HOOKS_TRACKING_LOCATIONS.onboardingFlow}
+          readOnlyModeExitSource="seeded_onboarding"
+          keepReadOnlyMode={keepReadOnlyMode}
         />
       ) : null}
       {__DEV__ ? (

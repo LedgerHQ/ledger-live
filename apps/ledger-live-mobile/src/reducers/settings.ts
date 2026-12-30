@@ -1,3 +1,4 @@
+import { mapSourceFlowToReadOnlyModeExitSource } from "./mapSourceFlowToReadOnlyModeExitSource";
 import {
   selectBlacklistedTokenIds,
   selectCurrenciesSettings,
@@ -65,6 +66,7 @@ import type {
   SettingsSetPairsPayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
+  SettingsExitReadOnlyModeFromSourceFlowPayload,
   SettingsSetReadOnlyModePayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
@@ -319,6 +321,15 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
 
   [SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE]: state =>
     state.readOnlyModeEnabled ? { ...state, readOnlyModeEnabled: false } : state,
+
+  [SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE_FROM_SOURCE_FLOW]: (state, action) => {
+    if (!state.readOnlyModeEnabled) {
+      return state;
+    }
+    const sourceFlow = (action as Action<SettingsExitReadOnlyModeFromSourceFlowPayload>).payload;
+    const exitSource = mapSourceFlowToReadOnlyModeExitSource(sourceFlow, state.isOnboardingFlow);
+    return exitSource === null ? state : { ...state, readOnlyModeEnabled: false };
+  },
 
   [SettingsActionTypes.SETTINGS_FORCE_SET_READONLY_MODE]: (state, action) => ({
     ...state,

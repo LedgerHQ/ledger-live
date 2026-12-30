@@ -2,6 +2,7 @@ import { trackPage } from "@shared/analytics";
 import React, { useEffect } from "react";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { getSendFlowTrackingProperties } from "LLM/features/Send/utils/tracking";
+import { useExitReadOnlyModeOnDeviceConnected } from "~/hooks/useExitReadOnlyModeOnDeviceConnected";
 import type { RecipientType } from "../../../../../utils/contactTracking";
 import { SimplifiedTransactionConfirm } from "../../SimplifiedTransactionConfirm";
 import { SignatureCancelledState } from "./SignatureCancelledState";
@@ -35,9 +36,16 @@ export function SigningBody({
 }: SigningBodyProps) {
   const status = action.useHook(device, request);
   const payload = action.mapResult(status);
-
   const signedOperation =
     payload && "signedOperation" in payload ? payload.signedOperation : undefined;
+
+  // A signature or an opened app means the device is in use. A rejected or failed signature does not.
+  useExitReadOnlyModeOnDeviceConnected({
+    device,
+    deviceInfo: status.deviceInfo,
+    isSuccess: Boolean(signedOperation) || Boolean(status.opened),
+    readOnlyModeExitSource: "device_connection",
+  });
 
   useEffect(() => {
     if (signedOperation) {

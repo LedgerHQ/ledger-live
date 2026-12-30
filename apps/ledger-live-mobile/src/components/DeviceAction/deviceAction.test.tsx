@@ -306,3 +306,16 @@ describe("DeviceAction - Nano S deprecation by currency", () => {
     expect(screen.queryByText("Ledger Nano S™ does not support this feature")).toBeNull();
   });
 });
+
+describe("DeviceAction - read-only mode", () => {
+  it("GIVEN the action fails to open the transport WHEN it returns an error result THEN it keeps read-only mode", () => {
+    const mockAction = {
+      useHook: jest.fn(() => ({ device: nanoS })),
+      mapResult: jest.fn(() => ({ completeExchangeError: new Error("transport") })),
+    };
+
+    const { store } = render(<DeviceAction action={mockAction} request={{}} device={nanoS} />);
+
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+});

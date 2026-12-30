@@ -14,7 +14,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenName } from "~/const";
 import SelectDevice2, { SetHeaderOptionsRequest } from "~/components/SelectDevice2";
-import { readOnlyModeEnabledSelector } from "~/reducers/settings";
+import { isOnboardingFlowSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import ReadOnlyWarning from "./ReadOnlyWarning";
 import NotSyncedWarning from "./NotSyncedWarning";
@@ -45,6 +45,7 @@ export default function ConnectDevice({
 }: StackNavigatorProps<ReceiveFundsStackParamList, ScreenName.ReceiveConnectDevice>) {
   const { account, parentAccount } = useAccountScreen(route);
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
+  const isOnboardingFlow = useSelector(isOnboardingFlowSelector);
   const [device, setDevice] = useState<Device | undefined>();
   const [isPairingFlowShown, setIsPairingFlowShown] = useState(false);
   const action = useAppDeviceAction();
@@ -160,7 +161,7 @@ export default function ConnectDevice({
   const CustomConnectDevice = byFamily[currency.family as keyof typeof byFamily];
   if (CustomConnectDevice) return <CustomConnectDevice {...{ navigation, route }} />;
 
-  if (readOnlyModeEnabled) {
+  if (readOnlyModeEnabled && !isOnboardingFlow) {
     return <ReadOnlyWarning continue={onSkipDevice} />;
   }
 
@@ -195,6 +196,7 @@ export default function ConnectDevice({
         onSelectDeviceLink={() => setDevice(undefined)}
         analyticsPropertyFlow="receive"
         location={HOOKS_TRACKING_LOCATIONS.receiveFlow}
+        readOnlyModeExitSource={isOnboardingFlow ? "sync_onboarding" : "device_connection"}
       />
     </>
   );

@@ -16,6 +16,7 @@ export function IntentWalletSyncExecutor({ run, onUserCancel }: IntentWalletSync
           key={run.intent.uuid}
           intent={run.intent}
           onUserCancel={onUserCancel}
+          sourceFlow="debug"
         />
       );
     case "remove-member":
@@ -24,6 +25,7 @@ export function IntentWalletSyncExecutor({ run, onUserCancel }: IntentWalletSync
           key={run.intent.uuid}
           intent={run.intent}
           onUserCancel={onUserCancel}
+          sourceFlow="debug"
         />
       );
     default:

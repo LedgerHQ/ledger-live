@@ -17,7 +17,7 @@ import {
 } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "../utils/DeviceIntentTrackingContext";
 import { identitiesSlice } from "@domain/entity-client-identity";
-import { setLastSeenDeviceInfo } from "~/actions/settings";
+import { exitReadOnlyModeFromSourceFlow, setLastSeenDeviceInfo } from "~/actions/settings";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { settingsStoreSelector } from "~/reducers/settings";
 import type { InitializationInput } from "../types";
@@ -52,13 +52,17 @@ export function useContextInitializerViewModel({
     useSelector(settingsStoreSelector).deprecationDoNotRemind;
   const [state, setState] = useState<EnsureAppReadyState>(LOADING_STATE);
   const completedRef = useRef(false);
+  const observedDeviceInfoRef = useRef(false);
   const onContextInitializedRef = useRef(onContextInitialized);
   const onDeviceDisconnectedRef = useRef(onDeviceDisconnected);
-  const { reportFailure } = useDeviceIntentTracking();
+  const { reportFailure, sourceFlow } = useDeviceIntentTracking();
+  // Read from a ref so that the side effects keep a stable identity and do not restart the flow.
+  const sourceFlowRef = useRef(sourceFlow);
 
   useEffect(() => {
     onContextInitializedRef.current = onContextInitialized;
     onDeviceDisconnectedRef.current = onDeviceDisconnected;
+    sourceFlowRef.current = sourceFlow;
   });
 
   const device = useMemo(() => buildInitializerDevice(connectionResult), [connectionResult]);
@@ -69,6 +73,7 @@ export function useContextInitializerViewModel({
         dispatch(identitiesSlice.actions.addDeviceId(deviceId));
       },
       onLastSeenDeviceInfoObserved: ({ modelId, deviceInfo, apps }) => {
+        observedDeviceInfoRef.current = true;
         dispatch(
           setLastSeenDeviceInfo({
             modelId,
@@ -76,6 +81,10 @@ export function useContextInitializerViewModel({
             apps,
           }),
         );
+        // Bootloader and unseeded devices do not end read-only mode.
+        if (deviceInfo.onboarded && !deviceInfo.isBootloader) {
+          dispatch(exitReadOnlyModeFromSourceFlow(sourceFlowRef.current));
+        }
       },
     }),
     [dispatch],
@@ -93,6 +102,7 @@ export function useContextInitializerViewModel({
       reportFailure(getEnsureAppReadyFailure(nextState, trackingDevice));
     };
     completedRef.current = false;
+    observedDeviceInfoRef.current = false;
     handleState(LOADING_STATE);
 
     const subscription = ensureAppReadyUseCase({
@@ -108,6 +118,10 @@ export function useContextInitializerViewModel({
 
         if (nextState.type === FinalStateType.Success && !completedRef.current) {
           completedRef.current = true;
+          // When the requested app is already open, metadata fetching can be skipped.
+          if (!observedDeviceInfoRef.current) {
+            dispatch(exitReadOnlyModeFromSourceFlow(sourceFlowRef.current));
+          }
           onContextInitializedRef.current(nextState.extractedContext);
         }
       },
@@ -122,6 +136,7 @@ export function useContextInitializerViewModel({
     deprecationDismissedCurrencyNames,
     dependencies,
     deviceInitializationInput,
+    dispatch,
     reportFailure,
     sideEffects,
   ]);

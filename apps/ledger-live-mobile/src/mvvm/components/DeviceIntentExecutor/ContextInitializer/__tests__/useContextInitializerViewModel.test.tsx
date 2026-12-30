@@ -56,7 +56,10 @@ function setupObservable() {
   return subject;
 }
 
-function withDeprecationDoNotRemind(deprecationDoNotRemind = ["Ethereum"]) {
+function withDeprecationDoNotRemind(
+  deprecationDoNotRemind = ["Ethereum"],
+  sourceFlow: "my_ledger" | "debug" = "my_ledger",
+) {
   return {
     overrideInitialState: (state: State): State => ({
       ...state,
@@ -66,9 +69,7 @@ function withDeprecationDoNotRemind(deprecationDoNotRemind = ["Ethereum"]) {
       },
     }),
     innerWrapper: ({ children }: { children?: React.ReactNode }) => (
-      <DeviceIntentTrackingProvider
-        value={{ sourceFlow: "my_ledger", reportFailure: mockReportFailure }}
-      >
+      <DeviceIntentTrackingProvider value={{ sourceFlow, reportFailure: mockReportFailure }}>
         {children}
       </DeviceIntentTrackingProvider>
     ),
@@ -79,10 +80,12 @@ function renderViewModel({
   onContextInitialized = jest.fn(),
   onDeviceDisconnected = jest.fn(),
   deprecationDoNotRemind,
+  sourceFlow = "my_ledger",
 }: {
   onContextInitialized?: jest.Mock;
   onDeviceDisconnected?: jest.Mock;
   deprecationDoNotRemind?: string[];
+  sourceFlow?: "my_ledger" | "debug";
 } = {}) {
   return {
     ...renderHook(
@@ -93,7 +96,7 @@ function renderViewModel({
           onContextInitialized,
           onDeviceDisconnected,
         }),
-      withDeprecationDoNotRemind(deprecationDoNotRemind),
+      withDeprecationDoNotRemind(deprecationDoNotRemind, sourceFlow),
     ),
     onContextInitialized,
     onDeviceDisconnected,
@@ -264,5 +267,124 @@ describe("useContextInitializerViewModel", () => {
     expect(onDeviceDisconnected).toHaveBeenCalledWith(disconnectionError);
     expect(result.current.state).toEqual({ type: LoadingStateType.Loading });
     expect(mockReportFailure).not.toHaveBeenCalled();
+  });
+
+  it("GIVEN metadata fetching was skipped (app already open) WHEN initialization succeeds THEN it exits read-only mode", () => {
+    // GIVEN
+    const subject = setupObservable();
+    const { store } = renderViewModel();
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+
+    // WHEN
+    act(() => {
+      subject.next({
+        type: FinalStateType.Success,
+        extractedContext: {
+          connectedDevice: { modelId: "stax" } as never,
+          sessionId: "session-1",
+          dmk: {} as never,
+        } as never,
+      });
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+  });
+
+  it("GIVEN an onboarded device WHEN its metadata is observed THEN it exits read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: true, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+  });
+
+  it("GIVEN an unseeded device WHEN its metadata is observed THEN it keeps read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: false, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("GIVEN a device in bootloader mode WHEN its metadata is observed THEN it keeps read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: true, isBootloader: true } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("GIVEN an unseeded device whose metadata was observed WHEN initialization succeeds THEN it keeps read-only mode", () => {
+    // GIVEN
+    const subject = setupObservable();
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: false, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // WHEN
+    act(() => {
+      subject.next({
+        type: FinalStateType.Success,
+        extractedContext: {
+          connectedDevice: { modelId: "stax" } as never,
+          sessionId: "session-1",
+          dmk: {} as never,
+        } as never,
+      });
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("GIVEN a debug sourceFlow WHEN an onboarded device is observed THEN it keeps read-only mode", () => {
+    // GIVEN
+    setupObservable();
+    const { store } = renderViewModel({ sourceFlow: "debug" });
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: true, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
   });
 });

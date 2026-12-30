@@ -44,6 +44,7 @@ const ChangeDeviceLanguageAction: React.FC<Props> = ({
           request={request}
           device={device}
           onError={onError}
+          allowSuccessFallback={false}
           renderOnResult={() => (
             <DeviceLanguageInstalled
               onContinue={onContinue}
