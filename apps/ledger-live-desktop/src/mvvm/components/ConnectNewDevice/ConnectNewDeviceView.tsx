@@ -33,11 +33,13 @@ function NonErrorStateView({
   isBehindErrorDialog,
   checkIsNewDevice,
   onDeviceNotFound,
+  skipsSuccessView,
 }: Readonly<{
   state: ConnectNewDeviceNonErrorUIState;
   isBehindErrorDialog: boolean;
   checkIsNewDevice: ConnectNewDeviceViewProps["checkIsNewDevice"];
   onDeviceNotFound?: () => void;
+  skipsSuccessView?: boolean;
 }>): React.ReactNode {
   switch (state.type) {
     case ConnectNewDeviceUIStateTypes.Discovering:
@@ -59,9 +61,19 @@ function NonErrorStateView({
           isNewDevice={checkIsNewDevice(state.device)}
         />
       );
-    // Done keeps the success view until the caller shows its next screen.
-    case ConnectNewDeviceUIStateTypes.Connected:
+    // Done keeps its view until the caller shows its next screen.
     case ConnectNewDeviceUIStateTypes.Done:
+      if (skipsSuccessView) {
+        return (
+          <ConnectingView
+            device={state.device}
+            isBehindErrorDialog={isBehindErrorDialog}
+            isNewDevice={checkIsNewDevice(state.device)}
+          />
+        );
+      }
+    // falls through
+    case ConnectNewDeviceUIStateTypes.Connected:
       return (
         <ConnectedView
           device={state.device}
@@ -103,16 +115,18 @@ export function ConnectNewDeviceView({
   onDeviceNotFound,
   onCloseErrorDialog,
   checkIsNewDevice,
+  skipsSuccessView,
 }: Readonly<ConnectNewDeviceViewProps>) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const errorState = isErrorState(state) ? state : null;
   const nonErrorState = isErrorState(state) ? lastNonErrorState : state;
   const errorTitleId = useId();
-  // Done shows the same success view as Connected, which must not restart its animation.
+  // Done shows the same view as the state before it, which must not restart its animation.
+  const stateBeforeDone = skipsSuccessView
+    ? ConnectNewDeviceUIStateTypes.Connecting
+    : ConnectNewDeviceUIStateTypes.Connected;
   const viewKey =
-    nonErrorState.type === ConnectNewDeviceUIStateTypes.Done
-      ? ConnectNewDeviceUIStateTypes.Connected
-      : nonErrorState.type;
+    nonErrorState.type === ConnectNewDeviceUIStateTypes.Done ? stateBeforeDone : nonErrorState.type;
 
   // The header close button, Escape and a click outside all close through onOpenChange.
   const onUserClosesErrorDialog = () => {
@@ -136,6 +150,7 @@ export function ConnectNewDeviceView({
         isBehindErrorDialog={errorState !== null}
         checkIsNewDevice={checkIsNewDevice}
         onDeviceNotFound={onDeviceNotFound}
+        skipsSuccessView={skipsSuccessView}
       />
       <Dialog
         open={errorState !== null}
