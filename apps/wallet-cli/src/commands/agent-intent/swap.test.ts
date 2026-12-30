@@ -353,6 +353,7 @@ describe("agent-intent swap", () => {
         provider: "oneinch",
         quoted: true,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
         submitted: true,
       });
       expect(stderr.join("")).not.toContain("approval");
@@ -372,7 +373,11 @@ describe("agent-intent swap", () => {
         expect.objectContaining({ from: USDC.id, fromContract: USDC.contract, to: ETH.id }),
       ]);
       expect(submittedIntents).toEqual([expect.objectContaining({ provider: "okx" })]);
-      expect(jsonResult()).toMatchObject({ provider: "okx", needsTokenApproval: true });
+      expect(jsonResult()).toMatchObject({
+        provider: "okx",
+        needsTokenApproval: true,
+        needsAllowanceReset: false,
+      });
       expect(stderr.join("")).toContain(
         "⚠ Swapping USDC through okx needs an approval first. The reviewer approves it in " +
           "Agent Intent, in a separate transaction with its own network fee, then reviews the swap.\n",
@@ -389,8 +394,11 @@ describe("agent-intent swap", () => {
 
       await runSwap({ from: USDC.id, to: ETH.id, amount: "1.5", output: "json" });
 
-      expect(jsonResult()).toMatchObject({ provider: "velora", needsTokenApproval: true });
-      expect(jsonResult()).not.toHaveProperty("needsAllowanceReset");
+      expect(jsonResult()).toMatchObject({
+        provider: "velora",
+        needsTokenApproval: true,
+        needsAllowanceReset: true,
+      });
       expect(stderr.join("")).toContain(
         "⚠ Swapping USDC through velora needs an allowance reset and an approval first. The " +
           "reviewer resets the allowance to 0, then approves the token in Agent Intent, in two " +
@@ -494,6 +502,31 @@ describe("agent-intent swap", () => {
 
       expect(stderr.join("")).toContain("⚠ Swapping USDC through okx needs an approval first.");
       expect(stderr.join("")).not.toContain("quote needs");
+    });
+
+    it("keeps the quote's allowance reset when the typed amount replaces the quoted one", async () => {
+      quoteImpl = async () => ({
+        provider: "velora",
+        receiveAmount: 0.0005,
+        needsTokenApproval: true,
+        needsAllowanceReset: true,
+      });
+
+      await runSwap({
+        from: USDC.id,
+        to: ETH.id,
+        amount: "1.5",
+        "to-amount": "0.0005",
+        output: "json",
+      });
+
+      expect(jsonResult()).toMatchObject({
+        toAmount: "0.0005",
+        quoted: false,
+        needsTokenApproval: true,
+        needsAllowanceReset: true,
+      });
+      expect(stderr.join("")).toContain("needs an allowance reset and an approval first.");
     });
 
     it("warns on stderr, and still submits, when the amount is more than 5% above the quote", async () => {
@@ -612,6 +645,32 @@ describe("agent-intent swap", () => {
         dryRun: true,
       });
     });
+
+    it.each([true, false])(
+      "reports needsAllowanceReset %p in a dry run's JSON",
+      async needsAllowanceReset => {
+        quoteImpl = async () => ({
+          provider: "velora",
+          receiveAmount: 0.0005,
+          needsTokenApproval: true,
+          needsAllowanceReset,
+        });
+
+        await runSwap({
+          from: USDC.id,
+          to: ETH.id,
+          amount: "1.5",
+          "dry-run": true,
+          output: "json",
+        });
+
+        expect(jsonResult()).toMatchObject({
+          needsTokenApproval: true,
+          needsAllowanceReset,
+          dryRun: true,
+        });
+      },
+    );
 
     it("says a dry run's quote needs a token approval, in human output too", async () => {
       quoteImpl = async () => ({

@@ -1740,6 +1740,7 @@ function swapIntentSummaryJson(summary: SwapIntentSummary): Record<string, unkno
     provider: summary.provider,
     quoted: summary.quoted,
     needsTokenApproval: summary.needsTokenApproval,
+    needsAllowanceReset: summary.needsAllowanceReset,
     ...(summary.description ? { description: summary.description } : {}),
   };
 }
