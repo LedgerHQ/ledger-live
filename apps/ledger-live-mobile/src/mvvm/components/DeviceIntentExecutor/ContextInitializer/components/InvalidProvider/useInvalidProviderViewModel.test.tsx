@@ -40,7 +40,9 @@ describe("useInvalidProviderViewModel", () => {
   });
 
   it("GIVEN a device WHEN invoking go to settings THEN it tracks Go To Settings and opens experimental settings", () => {
-    const { result } = renderHook(() => useInvalidProviderViewModel({ device }), { wrapper });
+    const { result } = renderHook(() => useInvalidProviderViewModel({ device }), {
+      innerWrapper: wrapper,
+    });
 
     act(() => {
       result.current.onGoToSettings();

@@ -14,7 +14,9 @@ import {
   PowerOnSheet,
 } from "@features/flow-device-onboarding/web";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
 import { useFeature } from "@features/platform-feature-flags";
+import { useOpenMyLedgerSetting } from "LLD/features/Settings/hooks/useOpenMyLedgerSetting";
 import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import { urls } from "~/config/urls";
 import { deviceOnboardingDeviceModel } from "../utils/deviceOnboardingDeviceModel";
@@ -73,7 +75,6 @@ function renderQuitConfirmation(props: QuitConfirmationModel) {
   return <QuitConfirmation {...props} />;
 }
 
-const noop = () => undefined;
 const renderNull = () => null;
 const alwaysFalse = () => false;
 const alwaysTrue = () => true;
@@ -83,6 +84,8 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
   const counterfeitWarningEnabled = useFeature("lwdOnboardingCounterfeitWarning")?.enabled === true;
   const touchscreenCounterfeitWarningEnabled =
     useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
+  const onOpenExperimentalSettings = useOpenMyLedgerSetting("provider");
+  const isNewSettingsEnabled = useIsNewSettingsEnabled();
   return useMemo(
     () => ({
       getDeviceModel: deviceOnboardingDeviceModel,
@@ -96,13 +99,19 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderUnsupportedUpdate: renderNull,
       renderSkipLedgerSync: renderNull,
       hasExperimentalHeader: false,
-      onOpenExperimentalSettings: noop,
+      onOpenExperimentalSettings,
+      isNewSettingsEnabled,
       counterfeitWarningEnabled,
       touchscreenCounterfeitWarningEnabled,
       renderDeviceUnlockSheet,
       renderPowerOnSheet,
       renderQuitConfirmation,
     }),
-    [counterfeitWarningEnabled, touchscreenCounterfeitWarningEnabled],
+    [
+      counterfeitWarningEnabled,
+      touchscreenCounterfeitWarningEnabled,
+      onOpenExperimentalSettings,
+      isNewSettingsEnabled,
+    ],
   );
 }

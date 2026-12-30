@@ -29,7 +29,8 @@ import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/Devi
 import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
 import { useOnboardingOsUpdateEnabled } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
 import { useFeature } from "@features/platform-feature-flags";
 import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { urls } from "~/utils/urls";
@@ -127,7 +128,8 @@ function renderQuitConfirmation(props: QuitConfirmationModel) {
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
   const osUpdateEnabled = useOnboardingOsUpdateEnabled();
   const hasExperimentalHeader = useIsExperimentalHeaderVisible();
-  const onOpenExperimentalSettings = useOpenExperimentalSettings();
+  const onOpenExperimentalSettings = useOpenMyLedgerSetting("provider");
+  const isNewSettingsEnabled = useIsNewSettingsEnabled();
   const counterfeitWarningEnabled = useFeature("lwmOnboardingCounterfeitWarning")?.enabled === true;
 
   return useMemo(
@@ -147,11 +149,18 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderSkipLedgerSync,
       hasExperimentalHeader,
       onOpenExperimentalSettings,
+      isNewSettingsEnabled,
       counterfeitWarningEnabled,
       renderDeviceUnlockSheet,
       renderPowerOnSheet,
       renderQuitConfirmation,
     }),
-    [osUpdateEnabled, hasExperimentalHeader, onOpenExperimentalSettings, counterfeitWarningEnabled],
+    [
+      osUpdateEnabled,
+      hasExperimentalHeader,
+      onOpenExperimentalSettings,
+      counterfeitWarningEnabled,
+      isNewSettingsEnabled,
+    ],
   );
 }

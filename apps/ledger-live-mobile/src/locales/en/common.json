@@ -1858,11 +1858,13 @@
     },
     "FirmwareNotRecognized": {
       "title": "Invalid Provider",
-      "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then select a different provider."
+      "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then select a different provider.",
+      "descriptionNewSettings": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then select a different provider."
     },
     "InvalidGetFirmwareMetadataResponseError": {
       "title": "Invalid Provider",
       "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Live \"Settings\", select \"Experimental features\", and then select a different provider.",
+      "descriptionNewSettings": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then select a different provider.",
       "openSettings": "Go to settings"
     },
     "GasLessThanEstimate": {
@@ -3811,6 +3813,7 @@
       "notFoundEntity": {
         "title": "Initiate Ledger Genuine Check again",
         "description": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then toggle off \"My Ledger provider\".",
+        "descriptionNewSettings": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then set \"My Ledger provider\" back to 1.",
         "settingsCta": "Go to settings"
       }
     },
@@ -7446,7 +7449,8 @@
         },
         "invalidProvider": {
           "title": "Invalid Provider",
-          "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Live \"Settings\", select \"Experimental features\", and then select a different provider."
+          "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Live \"Settings\", select \"Experimental features\", and then select a different provider.",
+          "descriptionNewSettings": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then select a different provider."
         }
       },
       "cta": {

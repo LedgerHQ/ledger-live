@@ -1,6 +1,6 @@
-import React, { useCallback } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useOpenMyLedgerSetting } from "LLD/features/Settings/hooks/useOpenMyLedgerSetting";
 import Alert from "~/renderer/components/Alert";
 import useEnv from "@features/platform-env";
 
@@ -10,11 +10,7 @@ const ProviderWarning = () => {
   const oddProvider = forcedProvider !== 1;
 
   const { t } = useTranslation();
-  const navigate = useNavigate();
-
-  const onLearnMore = useCallback(() => {
-    navigate("/settings/experimental");
-  }, [navigate]);
+  const openSetting = useOpenMyLedgerSetting(oddProvider ? "provider" : "developerMode");
 
   return oddProvider || devMode ? (
     <Alert
@@ -28,7 +24,7 @@ const ProviderWarning = () => {
       }
       learnMoreLabel={t("settings.experimental.providerCTA")}
       learnMoreIsInternal
-      onLearnMore={onLearnMore}
+      onLearnMore={openSetting}
     />
   ) : null;
 };
