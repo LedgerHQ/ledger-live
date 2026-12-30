@@ -42,6 +42,7 @@ export type SwapStatusRequest = {
   swapId: string;
   transactionId?: string;
   operationId?: NonAccountString;
+  // Needed by 1inch Fusion to find the order
   network?: string;
 };
 
@@ -50,7 +51,9 @@ export type SwapStatus = {
   swapId: string;
   status: TransactionStatusValue;
   finalAmount?: string;
+  /** The payout transaction hash, returned once known (e.g. perps withdraw). */
   txHash?: string;
+  /** The payin transaction hash (swapkit_hyperliquid), returned once known. */
   payinTxHash?: string;
 };
 

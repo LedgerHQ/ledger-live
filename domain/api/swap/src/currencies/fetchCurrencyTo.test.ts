@@ -73,8 +73,7 @@ describe("fetchCurrencyTo", () => {
       { currencyFromId: "bitcoin", providers },
     );
 
-    expect(result.length).toBeGreaterThan(0);
-    expect(result).not.toContain("to-btc");
+    expect(result).toContain("ethereum/erc20/wings");
     expect(endpoints.currenciesTo).not.toHaveBeenCalled();
   });
 });
