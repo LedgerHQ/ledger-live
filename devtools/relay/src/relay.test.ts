@@ -229,3 +229,51 @@ describe("relay hub — idle timeout", () => {
     expect(isStopped).toBe(true);
   });
 });
+
+describe("relay hub — web page origin", () => {
+  let hub: Hub;
+  let base: string;
+
+  beforeEach(async () => {
+    hub = createRelayHub({
+      port: 0,
+      host: "127.0.0.1",
+      logger: createMockLogger(),
+      getLanIp: nullLanIp,
+      allowedOrigins: ["https://tools.example"],
+    });
+    await waitForListening(hub);
+    base = `ws://127.0.0.1:${(hub.ws.address() as AddressInfo).port}/?role=tool&id=web-tools`;
+  });
+
+  afterEach(async () => {
+    await hub.close();
+  });
+
+  it("GIVEN a foreign web page, WHEN it connects, THEN it should be closed without any message", async () => {
+    // GIVEN
+    const page = new WebSocket(base, { origin: "https://evil.example" });
+    const onMessage = jest.fn();
+    page.on("message", onMessage);
+
+    // WHEN
+    await waitForClose(page);
+
+    // THEN
+    expect(onMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(["http://localhost:3000", "https://tools.example"])(
+    "GIVEN a page from %s, WHEN it connects, THEN it should receive the connected apps",
+    async origin => {
+      // GIVEN
+      const page = new WebSocket(base, { origin });
+
+      // WHEN
+      const devices = await waitForMessage(page);
+
+      // THEN
+      expect(devices).toContain("RetrieveConnectedDevicesMessages:devices");
+    },
+  );
+});

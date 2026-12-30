@@ -21,4 +21,15 @@ if (idleMinutes !== undefined && !(idleMinutes > 0)) {
 
 const idleTimeoutMs = idleMinutes === undefined ? undefined : idleMinutes * 60_000;
 
-createRelayHub({ secure: !insecure, verbose, logFile, idleTimeoutMs });
+const allowOriginIndex = argv.indexOf("--allow-origin");
+const allowedUrl = allowOriginIndex !== -1 ? argv[allowOriginIndex + 1] : undefined;
+const isWebUrl = /^https?:\/\//.test(allowedUrl ?? "") && URL.canParse(allowedUrl ?? "");
+
+if (allowOriginIndex !== -1 && !isWebUrl) {
+  console.error("Error: --allow-origin option requires an http(s) URL.");
+  process.exit(1);
+}
+
+const allowedOrigins = allowedUrl ? [new URL(allowedUrl).origin] : [];
+
+createRelayHub({ secure: !insecure, verbose, logFile, idleTimeoutMs, allowedOrigins });
