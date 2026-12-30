@@ -38,6 +38,7 @@ import {
   COSMOS_MAX_REDELEGATIONS,
   COSMOS_MAX_UNBONDINGS,
 } from "../../logic";
+import { stakePrincipal } from "../staking/toStakes";
 import { validateAddress } from "../validateAddress";
 
 function clampPositive(value: bigint): bigint {
@@ -171,7 +172,7 @@ function validateAccountStakingRules(
     const delegation = stakes.find(
       stake => isDelegation(stake) && stake.delegate === intent.valAddress,
     );
-    if (delegation && delegation.amount < intent.amount) {
+    if (delegation && stakePrincipal(delegation) < intent.amount) {
       errors[intent.mode === "undelegate" ? "unbonding" : "redelegation"] =
         new NotEnoughDelegationBalance();
     }

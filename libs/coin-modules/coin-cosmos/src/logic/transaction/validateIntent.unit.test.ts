@@ -581,6 +581,24 @@ describe("logic/transaction/validateIntent account staking rules", () => {
     expect(res.errors[field]?.name).toBe("NotEnoughDelegationBalance");
   });
 
+  it.each([
+    ["undelegate", "unbonding"],
+    ["redelegate", "redelegation"],
+  ])("flags a %s that only the pending rewards would cover", async (mode, field) => {
+    const intent = stakingIntent({
+      type: mode,
+      mode,
+      amount: 501_000n,
+      dstValAddress: "cosmosvaloper1destination",
+    });
+    const rewardBearing = delegationTo("cosmosvaloper1source", 502_500n);
+    Object.assign(rewardBearing.stake!, { amountDeposited: 500_000n, amountRewarded: 2_500n });
+
+    const res = await validateIntent("cosmos", intent, withStakes(rewardBearing), fees);
+
+    expect(res.errors[field]?.name).toBe("NotEnoughDelegationBalance");
+  });
+
   it.each(["undelegate", "redelegate"])(
     "accepts a %s of exactly the delegated amount",
     async mode => {
