@@ -212,6 +212,10 @@ export async function overrideUserId(userId: string) {
   await postAndAwaitAck({ type: "overrideUserId", id: uniqueId(), payload: userId });
 }
 
+export async function advanceAppClock(ms: number) {
+  await postAndAwaitAck({ type: "advanceClock", id: uniqueId(), payload: ms });
+}
+
 export async function importLocalManifests(manifests: LiveAppManifest[]) {
   const importedIds = await fetchData({
     message: { type: "importLocalManifests", id: uniqueId(), payload: manifests },

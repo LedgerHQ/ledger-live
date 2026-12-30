@@ -274,6 +274,11 @@ async function onMessage(event: WebSocketMessageEvent) {
         LiveConfig.setAllOverrides(msg.payload);
         break;
       }
+      case "advanceClock": {
+        const readClock = Date.now;
+        Date.now = () => readClock() + msg.payload;
+        break;
+      }
       case "navigate":
         navigate(msg.payload, {});
         break;
