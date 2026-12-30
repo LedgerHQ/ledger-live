@@ -10,7 +10,7 @@ import {
   PROFILE_ID_MESSAGE,
   agentIntentProfileStatus,
 } from "../../agent-intent/profile-format";
-import { parseDurationMs } from "../../agent-intent/relay";
+import { parseDurationMs, UNVERIFIED_APPROVAL } from "../../agent-intent/relay";
 import {
   enrollListenerPaths,
   ErrorLineSchema,
@@ -136,6 +136,16 @@ function exitReason({ lastError, unverified }: LoggedEnrollment): string {
   return ".";
 }
 
+function expiryReason({ lastError, unverified }: LoggedEnrollment): string {
+  if (unverified) {
+    return (
+      ` before its approval could be verified (${unverified.message}).` + hintSuffix(unverified)
+    );
+  }
+  if (lastError?.message.includes(UNVERIFIED_APPROVAL)) return exitReason({ lastError });
+  return " without an approval.";
+}
+
 function hintSuffix({ hint }: { hint?: string }): string {
   return hint === undefined ? "" : ` ${hint}`;
 }
@@ -152,14 +162,10 @@ function assertListenerAlive(
   if (listenerPid !== undefined) return;
   const { profileId } = profile;
   if (status === "expired") {
-    const { unverified } = logged;
     throw new CodedCommandError(
       "enrollment_expired",
       `The enrollment link of profile "${profileId}" expired at ` +
-        `${profile.enrollmentExpiresAt} ` +
-        (unverified
-          ? `before its approval could be verified (${unverified.message}).${hintSuffix(unverified)}`
-          : "without an approval.") +
+        `${profile.enrollmentExpiresAt}${expiryReason(logged)}` +
         " Start a fresh enrollment with a new --profile id.",
     );
   }

@@ -45,6 +45,7 @@ afterAll(() => {
 
 const { default: waitCommand, pollEnrollment } = await import("./wait");
 const { enrollListenerPaths, withEnrollListenerLock } = await import("../../agent-intent/detach");
+const { UNVERIFIED_APPROVAL } = await import("../../agent-intent/relay");
 
 // Resolved per test: the state dir only points at the temp dir once `beforeAll` has run.
 let logPath: string;
@@ -297,6 +298,26 @@ describe("agent-intent wait", () => {
           message: expect.stringContaining(
             `before its approval could be verified (${unverified.message}). ${unverified.hint} Start`,
           ),
+        },
+      });
+    });
+
+    it("says so when only the last error of an expired enrollment has the reason", async () => {
+      const profile = pendingProfile(-1_000);
+      profileReads = [profile];
+      const message = `Enrollment completion timed out. ${UNVERIFIED_APPROVAL}: blocked`;
+      const { hint } = unverified;
+      writeLog([
+        pendingLogLine(profile.enrollmentExpiresAt),
+        JSON.stringify({ ok: false, error: { message, hint } }),
+      ]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "enrollment_expired",
+          message: expect.stringContaining(`(last error: ${message}). ${hint} Start`),
         },
       });
     });

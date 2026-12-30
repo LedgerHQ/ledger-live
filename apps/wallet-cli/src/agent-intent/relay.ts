@@ -104,10 +104,11 @@ export function keycloakOverride(
     : { keycloak: { ...AGENT_KEYCLOAK_ENVIRONMENTS[environment], baseUrl: keycloakBaseUrl } };
 }
 
+export const UNVERIFIED_APPROVAL = "The approval arrived but could not be verified";
+
 function withUnverifiedApproval(relayError: unknown, checkError: unknown): Error {
   return new Error(
-    `${errMessage(relayError)} The approval arrived but could not be verified: ` +
-      redactServiceText(errMessage(checkError)),
+    `${errMessage(relayError)} ${UNVERIFIED_APPROVAL}: ${redactServiceText(errMessage(checkError))}`,
     { cause: checkError },
   );
 }
@@ -129,7 +130,9 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
 ): Promise<AgentEnrollmentChannelCompletion<Request>> {
   let persisted: AgentEnrollmentChannelCompletion<Request> | undefined;
   let persisting: Promise<void> | undefined;
+  let checking: Promise<void> | undefined;
   let unverified: { error: unknown } | undefined;
+  let ended = false;
   let rejectInterrupted!: (reason: Error) => void;
   const interrupted = new Promise<never>((_, reject) => {
     rejectInterrupted = reject;
@@ -144,12 +147,17 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
     host.waitForCompletion({
       request: input.request,
       authenticate: candidate => {
-        unverified = undefined;
-        return input.authenticate(candidate).catch(error => {
-          unverified = { error };
-          input.onUnverified(error);
-          throw error;
-        });
+        checking = input.authenticate(candidate).then(
+          () => {
+            unverified = undefined;
+          },
+          error => {
+            unverified = { error };
+            if (!ended) input.onUnverified(error);
+            throw error;
+          },
+        );
+        return checking;
       },
       persist: candidate => {
         persisting = input.persist(candidate).then(() => {
@@ -160,12 +168,13 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
     }),
   );
   return Promise.race([completion, interrupted])
-    .catch(e =>
-      Promise.resolve(persisting?.catch(() => undefined)).then(() => {
-        if (persisted) return persisted;
-        throw unverified ? withUnverifiedApproval(e, unverified.error) : e;
-      }),
-    )
+    .catch(async e => {
+      ended = true;
+      await Promise.race([checking, interrupted]).catch(() => undefined);
+      await persisting?.catch(() => undefined);
+      if (persisted) return persisted;
+      throw unverified ? withUnverifiedApproval(e, unverified.error) : e;
+    })
     .finally(() => {
       process.off("SIGINT", onSignal);
       process.off("SIGTERM", onSignal);
