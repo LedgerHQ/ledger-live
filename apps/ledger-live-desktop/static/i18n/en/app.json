@@ -3196,6 +3196,12 @@
     "no": "I prefer not to"
   },
   "deviceOnboarding": {
+    "osUpdate": {
+      "multipleDevices": "Disconnect the other Ledger devices",
+      "multipleDevicesDescription": "Keep only the Ledger you want to update connected by USB. The update will resume automatically.",
+      "unsupported": "This Ledger OS version can’t be updated over USB",
+      "unsupportedDescription": "Go back to the update offer to continue setup without updating."
+    },
     "connection": {
       "connecting": "Connecting to your device",
       "failed": "Connection failed"

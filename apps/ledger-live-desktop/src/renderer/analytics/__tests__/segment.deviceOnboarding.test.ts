@@ -61,6 +61,16 @@ describe("segment deviceOnboarding traits", () => {
     setAnalyticsFeatureFlagMethod(null);
   });
 
+  it("should report the OS update rollout independently of the onboarding flag", async () => {
+    setAnalyticsFeatureFlagMethod(<T extends FeatureId>(key: T) =>
+      key === "deviceOnboardingOsUpdate" ? ({ enabled: true } as never) : null,
+    );
+
+    await startAnalytics(createStoreWithAnalytics());
+
+    expect(lastIdentifyTraits().deviceOnboardingOsUpdate).toBe(true);
+  });
+
   it("sends the flag and each param when the flag is enabled", async () => {
     stubDeviceOnboardingFlag({
       enabled: true,
@@ -96,6 +106,7 @@ describe("segment deviceOnboarding traits", () => {
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
+        deviceOnboardingOsUpdate: false,
         deviceOnboarding: {
           enabled: false,
           offerLedgerSync: false,

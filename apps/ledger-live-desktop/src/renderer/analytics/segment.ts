@@ -439,6 +439,8 @@ const extraProperties = (store: ReduxStore) => {
     accountDetailAnalyticsBanner,
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
+    deviceOnboardingOsUpdate:
+      analyticsFeatureFlagMethod?.("deviceOnboardingOsUpdate")?.enabled ?? false,
     ...lldWalletApiDeviceIntentSignAttributes,
   };
 };

@@ -1,13 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { selectHasOsUpdates } from "@domain/entity-device-os-update";
-import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import type { OsUpdateDevice } from "@features/flow-device-os-update";
+import { selectHasOsUpdates, type DeviceBackup } from "@domain/entity-device-os-update";
+import type { OsUpdateOnboarding } from "@features/flow-device-os-update";
+import type { DeviceBackupStorage } from "@features/platform-device-os-update";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useStore } from "LLD/hooks/redux";
+import { toOsUpdateDevice } from "../../ports/osUpdateDevice";
 import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
+
+function createSessionBackupStorage(): DeviceBackupStorage {
+  let backup: DeviceBackup | undefined;
+  return {
+    getBackup: async () => backup,
+    saveBackup: async (_, value) => {
+      backup = value;
+    },
+    removeBackup: async () => {
+      backup = undefined;
+    },
+  };
+}
 
 export type OnboardingOsUpdateProps = Readonly<{
   device: Device;
+  onboarding?: OsUpdateOnboarding;
+  onStart?: () => void;
   /** Leaves the flow. `completed` tells whether the OS update went through. */
   onLeave: (completed: boolean) => void;
   /** The flow is gone, however it ended: the caller must not wait for it any longer. */
@@ -16,6 +32,8 @@ export type OnboardingOsUpdateProps = Readonly<{
 
 export function useOnboardingOsUpdateViewModel({
   device,
+  onboarding,
+  onStart,
   onLeave,
   onDismiss,
 }: OnboardingOsUpdateProps) {
@@ -27,23 +45,32 @@ export function useOnboardingOsUpdateViewModel({
 
   const store = useStore();
   const ports = useOsUpdatePortsAdapter();
-  const osUpdateDevice = useMemo<OsUpdateDevice>(
-    () => ({
-      id: device.deviceId,
-      name: device.deviceName ?? null,
-      modelId: ledgerToDmkDeviceIdMap[device.modelId],
-      wired: true,
-    }),
-    [device],
+  const osUpdateDevice = useMemo(() => toOsUpdateDevice(device), [device]);
+  const [sessionStorage] = useState(createSessionBackupStorage);
+  const updatePorts = useMemo(
+    () =>
+      onboarding?.phase === "beforeSetup" ? { ...ports, backupStorage: sessionStorage } : ports,
+    [onboarding?.phase, ports, sessionStorage],
   );
 
-  const [hadOsUpdates] = useState(() => selectHasOsUpdates(store.getState()));
+  const [hadOsUpdates] = useState(() => !onboarding && selectHasOsUpdates(store.getState()));
+  const completed = useRef(false);
+  const onCompleted = useCallback(() => {
+    completed.current = true;
+  }, []);
 
   const onClose = useCallback(() => onLeave(false), [onLeave]);
-  // The flow clears the resolved OS updates once the update completed.
   const onReconnect = useCallback(() => {
-    onLeave(hadOsUpdates && !selectHasOsUpdates(store.getState()));
-  }, [onLeave, store, hadOsUpdates]);
+    onLeave(onboarding ? completed.current : hadOsUpdates && !selectHasOsUpdates(store.getState()));
+  }, [onboarding, onLeave, store, hadOsUpdates]);
 
-  return { ports, device: osUpdateDevice, onClose, onReconnect };
+  return {
+    ports: updatePorts,
+    device: osUpdateDevice,
+    onboarding,
+    onStart,
+    onCompleted,
+    onClose,
+    onReconnect,
+  };
 }
