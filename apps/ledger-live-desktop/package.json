@@ -46,7 +46,7 @@
     "test:jest": "NODE_OPTIONS=--max-old-space-size=3072 jest",
     "test:jest:watch": "pnpm test:jest --watch",
     "test:jest:debug": "node --inspect-brk ./node_modules/jest/bin/jest.js --runInBand",
-    "test:jest:coverage": "rm -rf /tmp/jest-cache-study /tmp/jest-pids-*.log && echo jest-run-1-cold && PID_LOG=/tmp/jest-pids-cold.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && echo jest-workers-cold=$(sort -u /tmp/jest-pids-cold.log | wc -l) && echo jest-run-2-warm && PID_LOG=/tmp/jest-pids-warm.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && echo jest-workers-warm=$(sort -u /tmp/jest-pids-warm.log | wc -l)",
+    "test:jest:coverage": "rm -rf /tmp/jest-cache-study /tmp/jest-pids-*.log && echo jest-run-1-cold && PID_LOG=/tmp/jest-pids-cold.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && node scripts/jestHeapSummary.js /tmp/jest-pids-cold.log cold && echo jest-run-2-warm && PID_LOG=/tmp/jest-pids-warm.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && node scripts/jestHeapSummary.js /tmp/jest-pids-warm.log warm",
     "test:playwright:setup": "playwright install chromium",
     "test:playwright": "playwright test --config=tests/playwright.config.ts --project=mocked_tests",
     "test:playwright:smoke": "pnpm test:playwright --grep @smoke",

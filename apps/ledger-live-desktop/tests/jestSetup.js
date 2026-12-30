@@ -205,6 +205,20 @@ global.disableConsole();
 
 if (process.env.PID_LOG) {
   afterAll(() => {
-    require("fs").appendFileSync(process.env.PID_LOG, `${process.pid}\n`);
+    const workerState = require("os");
+    workerState.heapProbeFiles = (workerState.heapProbeFiles ?? 0) + 1;
+    const files = workerState.heapProbeFiles;
+    const toMb = bytes => Math.round(bytes / 2 ** 20);
+    const beforeGc = toMb(process.memoryUsage().heapUsed);
+    let afterGc = "-";
+    if (files % 10 === 1) {
+      require("v8").setFlagsFromString("--expose-gc");
+      require("vm").runInNewContext("gc")();
+      afterGc = toMb(process.memoryUsage().heapUsed);
+    }
+    require("fs").appendFileSync(
+      process.env.PID_LOG,
+      `${process.pid} ${files} ${beforeGc} ${afterGc}\n`,
+    );
   });
 }
