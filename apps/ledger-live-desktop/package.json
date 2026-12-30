@@ -43,7 +43,7 @@
     "pre-build:mas": "node ./tools/dist --pre --mas --dirty -v",
     "nightly:mas": "node ./tools/dist --nightly --mas --dirty -v",
     "test": "pnpm test:jest:coverage && pnpm test:playwright",
-    "test:jest": "NODE_OPTIONS=--max-old-space-size=8192 jest",
+    "test:jest": "NODE_OPTIONS=--max-old-space-size=3072 jest",
     "test:jest:watch": "pnpm test:jest --watch",
     "test:jest:debug": "node --inspect-brk ./node_modules/jest/bin/jest.js --runInBand",
     "test:jest:coverage": "rm -rf /tmp/jest-cache-study /tmp/jest-pids-*.log && echo jest-run-1-cold && PID_LOG=/tmp/jest-pids-cold.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && echo jest-workers-cold=$(sort -u /tmp/jest-pids-cold.log | wc -l) && echo jest-run-2-warm && PID_LOG=/tmp/jest-pids-warm.log JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && echo jest-workers-warm=$(sort -u /tmp/jest-pids-warm.log | wc -l)",
