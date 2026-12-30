@@ -178,10 +178,9 @@ export function useFirmwareUpdateHandoverAdapter({
     [connector],
   );
 
+  const sessionDevice = currentSessionId !== null ? device : null;
   const updateFlow = useFirmwareUpdateWithAppsRestore({
-    device: deviceXpEnabled
-      ? null
-      : (restoredDevice ?? (currentSessionId !== null ? device : null)),
+    device: deviceXpEnabled ? null : (restoredDevice ?? sessionDevice),
     connect: reconnect,
   });
   const { reset: resetUpdateFlow, openFirmwareUpdate: openUpdate } = updateFlow;

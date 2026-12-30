@@ -10,12 +10,14 @@ import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
 function createSessionBackupStorage(): DeviceBackupStorage {
   let backup: DeviceBackup | undefined;
   return {
-    getBackup: async () => backup,
-    saveBackup: async (_, value) => {
+    getBackup: () => Promise.resolve(backup),
+    saveBackup: (_, value) => {
       backup = value;
+      return Promise.resolve();
     },
-    removeBackup: async () => {
+    removeBackup: () => {
       backup = undefined;
+      return Promise.resolve();
     },
   };
 }

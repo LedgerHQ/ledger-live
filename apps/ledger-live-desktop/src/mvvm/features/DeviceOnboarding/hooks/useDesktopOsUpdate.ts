@@ -74,6 +74,41 @@ function useUsbTarget(offer: OsUpdateOffer | undefined): UsbTarget {
   return supported ? target : "unsupported";
 }
 
+function toLatestFirmware(
+  offer: OsUpdateOffer | undefined,
+  osUpdates: OsUpdateOnboarding["osUpdates"] | null,
+): LatestFirmware<OsUpdateOnboarding> {
+  if (osUpdates === null) return { status: "pending" };
+  if (!offer || osUpdates.length === 0) return { status: "unavailable" };
+  return {
+    status: "available",
+    update: {
+      sessionId: offer.sessionId,
+      phase: offer.isOnboarded ? "afterSetup" : "beforeSetup",
+      osVersionFrom: offer.firmwareVersion ?? undefined,
+      osUpdates,
+    },
+  };
+}
+
+function useOsUpdatePreflight(offer: OsUpdateOffer | undefined, shouldResolve: boolean) {
+  const target = useUsbTarget(offer);
+  const { osUpdates, unlockRequired } = useResolveOsUpdatesForSession({
+    enabled: shouldResolve && (target === "ready" || target === "unavailable"),
+    dmk: offer?.dmk,
+    sessionId: target === "ready" && offer ? offer.sessionId : null,
+    unlockTimeout: DEFAULT_UNLOCK_TIMEOUT_MS,
+  });
+  const blocked: Blocked | null =
+    target === "multipleDevices" || target === "unsupported" ? target : null;
+  return {
+    latestFirmware: toLatestFirmware(offer, osUpdates),
+    blocked,
+    unlockRequired,
+    unavailable: target === "unavailable",
+  };
+}
+
 type Input = Readonly<{
   enabled: boolean;
   device: Device | null;
@@ -84,14 +119,11 @@ type Input = Readonly<{
 export function useDesktopOsUpdate({ enabled, device, currentSessionId, offer }: Input) {
   const [active, setActive] = useState<OnboardingOsUpdateProps | null>(null);
   const [started, setStarted] = useState(false);
-  const selected = enabled && offer?.sessionId === currentSessionId ? offer : undefined;
-  const target = useUsbTarget(started ? undefined : selected);
-  const { osUpdates, unlockRequired } = useResolveOsUpdatesForSession({
-    enabled: enabled && !active && (target === "ready" || target === "unavailable"),
-    dmk: selected?.dmk,
-    sessionId: target === "ready" && selected ? selected.sessionId : null,
-    unlockTimeout: DEFAULT_UNLOCK_TIMEOUT_MS,
-  });
+  const selected = enabled && !started && offer?.sessionId === currentSessionId ? offer : undefined;
+  const { latestFirmware, blocked, unlockRequired, unavailable } = useOsUpdatePreflight(
+    selected,
+    enabled && !active,
+  );
 
   if (!enabled && active) {
     setActive(null);
@@ -111,27 +143,8 @@ export function useDesktopOsUpdate({ enabled, device, currentSessionId, offer }:
     [device],
   );
 
-  let latestFirmware: LatestFirmware<OsUpdateOnboarding> = { status: "pending" };
-  if (osUpdates !== null) {
-    latestFirmware =
-      selected && osUpdates.length
-        ? {
-            status: "available",
-            update: {
-              sessionId: selected.sessionId,
-              phase: selected.isOnboarded ? "afterSetup" : "beforeSetup",
-              osVersionFrom: selected.firmwareVersion ?? undefined,
-              osUpdates,
-            },
-          }
-        : { status: "unavailable" };
-  }
-  const blocked: Blocked | null =
-    selected && !started && (target === "multipleDevices" || target === "unsupported")
-      ? target
-      : null;
   let flow: DesktopOsUpdateFlow | null = null;
-  const lostTarget = enabled && active && !started && target === "unavailable";
+  const lostTarget = enabled && active && !started && unavailable;
   if (enabled && active && !lostTarget) flow = { phase: "osUpdate", props: active };
   else if (unlockRequired) flow = { phase: "unlock" };
   return { latestFirmware, open, flow, blocked, onTargetLost: lostTarget ? active.onLeave : null };
