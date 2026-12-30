@@ -1,7 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { swapService } from "@domain/api-swap";
 import { setSwapQuotesStore } from "@domain/api-swap/store";
-import { defineApiServices } from "@shared/api-services";
+import { defineApiServices, swapService } from "@shared/api-services";
 import { getEnv } from "@shared/env";
 import { ledgerClientVersion } from "../shared/client-version";
 import { createWalletCliAuthMiddleware } from "./middleware/auth";
