@@ -2,7 +2,6 @@ const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const WEB_TOOLS_ORIGIN = "https://web-tools.ledgerlabs.net";
 const WEB_TOOLS_PREVIEW_ORIGIN = /^https:\/\/web-tools-pr-\d+\.aws\.sbx\.ldg-tech\.com$/;
 
-/** Stops web pages only: other programs can send any `Origin`. */
 export function isAllowedOrigin(
   origin: string | undefined,
   allowedOrigins: readonly string[] = [],
