@@ -1,3 +1,4 @@
+import { parseAllowedOrigins } from "./origin.ts";
 import { createRelayHub } from "./relay.ts";
 
 const argv = process.argv;
@@ -21,15 +22,11 @@ if (idleMinutes !== undefined && !(idleMinutes > 0)) {
 
 const idleTimeoutMs = idleMinutes === undefined ? undefined : idleMinutes * 60_000;
 
-const allowOriginIndex = argv.indexOf("--allow-origin");
-const allowedUrl = allowOriginIndex !== -1 ? argv[allowOriginIndex + 1] : undefined;
-const isWebUrl = /^https?:\/\//.test(allowedUrl ?? "") && URL.canParse(allowedUrl ?? "");
+const allowedOrigins = parseAllowedOrigins(argv);
 
-if (allowOriginIndex !== -1 && !isWebUrl) {
+if (!allowedOrigins) {
   console.error("Error: --allow-origin option requires an http(s) URL.");
   process.exit(1);
 }
-
-const allowedOrigins = allowedUrl ? [new URL(allowedUrl).origin] : [];
 
 createRelayHub({ secure: !insecure, verbose, logFile, idleTimeoutMs, allowedOrigins });

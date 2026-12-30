@@ -17,7 +17,7 @@ export type RelayHubOptions = {
   port?: number;
   /** Enable token-based auth for non-loopback connections. Defaults to true. Set to false only on trusted networks (e.g. USB localhost). */
   secure?: boolean;
-  /** Web pages allowed to connect without the token, besides local ones and the deployed web-tools. Exact origins, such as `https://tools.example`. */
+  /** Web pages allowed to connect without the token, besides local ones and the deployed web-tools and its previews. Exact origins, such as `https://tools.example`. */
   allowedOrigins?: readonly string[];
   /** Stop the relay once no tool has been connected for this long. Hosts do not count, because apps always reconnect. Defaults to never. */
   idleTimeoutMs?: number;
