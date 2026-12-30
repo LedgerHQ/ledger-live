@@ -26577,6 +26577,9 @@ importers:
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
+      expo-device:
+        specifier: 'catalog:'
+        version: 57.0.2(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(730736bfb72939f37c3c1f3208dd79c0))
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
