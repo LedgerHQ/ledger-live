@@ -69,8 +69,10 @@ requests are plain asynchronous functions. They use the `@ledgerhq/live-network`
 client directly, with no `Authorization` header and with the 10 second timeout.
 
 `postSwapAccepted` and `postSwapCancelled` send only the approved fields in the
-request body. They log an HTTP failure with `log` and resolve `null`. They do
-not call `console.error`, so one failure does not make a duplicate error event.
+request body. They log a request failure with `log` and resolve `null`. The log
+contains only the name, the message and the status of the error, because the raw
+error can contain the request body. They do not call `console.error`, so one
+failure does not make a duplicate error event.
 
 The package reads no env: callers pass the base URL, the user IP and the mock
 flag in `SwapRequestContext`. Callers set `useMocks` for each endpoint group,
