@@ -18,19 +18,24 @@ sorting and error digestion of quotes stay with the caller.
 
 ## Main exports
 
-- `swapApi` and its type `SwapApi` — the endpoint-less RTK Query base for the
-  swap backend, in `src/base/`. Swap endpoints inject into it. Its reducer path
-  is `swapApi`.
-- `swapService` — the descriptor for `defineApiServices` in the apps.
-- `swapApiExtra`, `getSwapExtra`, `SwapApiExtraSchema`, `SwapApiExtra` — the
-  thunk `extraArgument` contract of the base.
-- `swapQuotesApi` — `swapApi` with the `fetchQuotes` query injected. Apps
-  register `swapService`. Import `swapQuotesApi` to inject the endpoint.
+- `swapQuotesApi` — RTK Query API with a single `fetchQuotes` query. Register it
+  in the app's `rtkQueryApi.ts` so its reducer and middleware are wired up.
 - `buildQuotesParams`, `splitQuotes`, `transformFetchQuotesResponse` — the pure
   pieces of the request/response mapping, exported for testing and reuse.
 - The zod schemas, and the `Raw*` payload types inferred from them.
 - `./store` — `setSwapQuotesStore` / `getSwapQuotesDispatch`, the dispatch holder
   the endpoint runs against.
+
+## Swap base copy
+
+`src/base/` holds a copy of the swap RTK Query base from
+`@shared/api-services`: `swapApi`, `swapService`, `swapApiExtra`, the schema,
+the types and the constants. Nothing uses this copy yet. The package root does
+not export it. The apps and `swapQuotesApi` still use the base in
+`@shared/api-services`. A later change moves each consumer to the copy and
+then deletes the original. Until then, a change to the original base must also
+go into the copy. Never register both in one store: they share the reducer path
+`swapApi`.
 
 ## Schema first
 
