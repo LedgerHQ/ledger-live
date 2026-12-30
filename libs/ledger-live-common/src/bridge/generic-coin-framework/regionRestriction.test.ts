@@ -4,6 +4,7 @@ import { CurrencyRegionRestrictedError } from "../../errors";
 import { getBridgeApi } from "./bridge";
 import {
   assertCurrencyNotRegionRestricted,
+  getSettledCurrencyRegionCheck,
   hasCurrencyRegionCheck,
   isRegionRestrictedFailure,
 } from "./regionRestriction";
@@ -117,6 +118,19 @@ describe("hasCurrencyRegionCheck", () => {
     await check;
 
     expect(check).toMatchObject({ status: "fulfilled", value: true });
+  });
+
+  it("gives the settled answer synchronously, and nothing before it settles", async () => {
+    const avalanche = getCryptoCurrencyById("avalanche_c_chain");
+    const adi = getCryptoCurrencyById("adi");
+
+    const pending = hasCurrencyRegionCheck(avalanche);
+    expect(getSettledCurrencyRegionCheck(avalanche)).toBeUndefined();
+    await pending;
+    await hasCurrencyRegionCheck(adi);
+
+    expect(getSettledCurrencyRegionCheck(avalanche)).toBe(false);
+    expect(getSettledCurrencyRegionCheck(adi)).toBe(true);
   });
 
   it("counts a bridge that fails to load as no check, and keeps that answer", async () => {

@@ -53,8 +53,16 @@ export function hasCurrencyRegionCheck(currency: CryptoCurrency): Promise<boolea
       },
     ),
   );
+  check.then(hasCheck => settledRegionCheckByCurrencyId.set(currency.id, hasCheck));
   regionCheckByCurrencyId.set(currency.id, check);
   return check;
+}
+
+const settledRegionCheckByCurrencyId = new Map<string, boolean>();
+
+/** The answer of `hasCurrencyRegionCheck` once it has settled, so a caller can act at once. */
+export function getSettledCurrencyRegionCheck(currency: CryptoCurrency): boolean | undefined {
+  return settledRegionCheckByCurrencyId.get(currency.id);
 }
 
 /**
