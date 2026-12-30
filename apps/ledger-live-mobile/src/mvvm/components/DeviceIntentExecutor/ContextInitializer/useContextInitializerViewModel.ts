@@ -17,12 +17,11 @@ import {
 } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "../utils/DeviceIntentTrackingContext";
 import { identitiesSlice } from "@domain/entity-client-identity";
-import { exitReadOnlyMode, setLastSeenDeviceInfo } from "~/actions/settings";
+import { exitReadOnlyModeFromSourceFlow, setLastSeenDeviceInfo } from "~/actions/settings";
 import { useDispatch, useSelector } from "~/context/hooks";
-import { isOnboardingFlowSelector, settingsStoreSelector } from "~/reducers/settings";
+import { settingsStoreSelector } from "~/reducers/settings";
 import type { InitializationInput } from "../types";
 import { getConnectedDeviceTrackingProperties } from "../utils/trackDeviceIntent";
-import { mapSourceFlowToReadOnlyModeExitSource } from "../utils/mapSourceFlowToReadOnlyModeExitSource";
 import { buildInitializerDevice } from "./utils/buildInitializerDevice";
 import type { InitializerDevice } from "./types";
 
@@ -57,14 +56,13 @@ export function useContextInitializerViewModel({
   const onContextInitializedRef = useRef(onContextInitialized);
   const onDeviceDisconnectedRef = useRef(onDeviceDisconnected);
   const { reportFailure, sourceFlow } = useDeviceIntentTracking();
-  const isOnboardingFlow = useSelector(isOnboardingFlowSelector);
   // Read from a ref so that the side effects keep a stable identity and do not restart the flow.
-  const readOnlyModeContextRef = useRef({ sourceFlow, isOnboardingFlow });
+  const sourceFlowRef = useRef(sourceFlow);
 
   useEffect(() => {
     onContextInitializedRef.current = onContextInitialized;
     onDeviceDisconnectedRef.current = onDeviceDisconnected;
-    readOnlyModeContextRef.current = { sourceFlow, isOnboardingFlow };
+    sourceFlowRef.current = sourceFlow;
   });
 
   const device = useMemo(() => buildInitializerDevice(connectionResult), [connectionResult]);
@@ -84,14 +82,8 @@ export function useContextInitializerViewModel({
           }),
         );
         // Bootloader and unseeded devices do not end read-only mode.
-        const { sourceFlow: currentSourceFlow, isOnboardingFlow: currentIsOnboardingFlow } =
-          readOnlyModeContextRef.current;
-        const readOnlyModeExitSource = mapSourceFlowToReadOnlyModeExitSource(
-          currentSourceFlow,
-          currentIsOnboardingFlow,
-        );
-        if (deviceInfo.onboarded && !deviceInfo.isBootloader && readOnlyModeExitSource !== null) {
-          dispatch(exitReadOnlyMode(readOnlyModeExitSource));
+        if (deviceInfo.onboarded && !deviceInfo.isBootloader) {
+          dispatch(exitReadOnlyModeFromSourceFlow(sourceFlowRef.current));
         }
       },
     }),
@@ -128,15 +120,7 @@ export function useContextInitializerViewModel({
           completedRef.current = true;
           // When the requested app is already open, metadata fetching can be skipped.
           if (!observedDeviceInfoRef.current) {
-            const { sourceFlow: currentSourceFlow, isOnboardingFlow: currentIsOnboardingFlow } =
-              readOnlyModeContextRef.current;
-            const readOnlyModeExitSource = mapSourceFlowToReadOnlyModeExitSource(
-              currentSourceFlow,
-              currentIsOnboardingFlow,
-            );
-            if (readOnlyModeExitSource !== null) {
-              dispatch(exitReadOnlyMode(readOnlyModeExitSource));
-            }
+            dispatch(exitReadOnlyModeFromSourceFlow(sourceFlowRef.current));
           }
           onContextInitializedRef.current(nextState.extractedContext);
         }

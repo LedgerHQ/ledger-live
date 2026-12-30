@@ -1,5 +1,6 @@
 import type { AccountComparator } from "@ledgerhq/live-common/account/ordering";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import type {
   Account,
@@ -242,6 +243,7 @@ export enum SettingsActionTypes {
   SETTINGS_SET_HAS_INSTALLED_ANY_APP = "SETTINGS_SET_HAS_INSTALLED_ANY_APP",
   SETTINGS_SET_READONLY_MODE = "SETTINGS_SET_READONLY_MODE",
   SETTINGS_EXIT_READONLY_MODE = "SETTINGS_EXIT_READONLY_MODE",
+  SETTINGS_EXIT_READONLY_MODE_FROM_SOURCE_FLOW = "SETTINGS_EXIT_READONLY_MODE_FROM_SOURCE_FLOW",
   SETTINGS_FORCE_SET_READONLY_MODE = "SETTINGS_FORCE_SET_READONLY_MODE",
   SETTINGS_SWITCH_COUNTERVALUE_FIRST = "SETTINGS_SWITCH_COUNTERVALUE_FIRST",
   SETTINGS_SET_SIMULATE_APOLLO_DEVICE = "SETTINGS_SET_SIMULATE_APOLLO_DEVICE",
@@ -293,6 +295,7 @@ export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRan
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
 export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"];
 export type SettingsExitReadOnlyModePayload = ReadOnlyModeExitSource;
+export type SettingsExitReadOnlyModeFromSourceFlowPayload = SourceFlow;
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
 export type SettingsSetHideExperimentalHeaderPayload = SettingsState["hideExperimentalHeader"];
 export type SettingsDismissBannerPayload = string;
@@ -362,6 +365,7 @@ export type SettingsPayload =
   | SettingsSetHasInstalledAnyAppPayload
   | SettingsSetReadOnlyModePayload
   | SettingsExitReadOnlyModePayload
+  | SettingsExitReadOnlyModeFromSourceFlowPayload
   | SettingsSetSimulateApolloDevicePayload
   | SettingsSetHideExperimentalHeaderPayload
   | SettingsDismissBannerPayload

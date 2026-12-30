@@ -20,6 +20,7 @@ import {
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
   SettingsExitReadOnlyModePayload,
+  SettingsExitReadOnlyModeFromSourceFlowPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
   SettingsActionTypes,
@@ -73,6 +74,10 @@ export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
 export const exitReadOnlyMode = createAction<SettingsExitReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE,
 );
+export const exitReadOnlyModeFromSourceFlow =
+  createAction<SettingsExitReadOnlyModeFromSourceFlowPayload>(
+    SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE_FROM_SOURCE_FLOW,
+  );
 export const forceSetReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_FORCE_SET_READONLY_MODE,
 );
