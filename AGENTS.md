@@ -36,6 +36,10 @@ Before committing, read the [git-conventions](./.agents/skills/git-conventions/S
 
 Before changing the minimum OS version or the supported devices of Ledger Wallet Mobile, read the [mobile-compatibility-change](./.agents/skills/mobile-compatibility-change/SKILL.md) skill: customer support has to be told.
 
+## Packaging changes
+
+PR CI does not sign or store-package the apps. After changing how an app is built, packaged or signed, read the [test-packaging-changes](./.agents/skills/test-packaging-changes/SKILL.md) skill.
+
 ## Screenshots in pull requests
 
 A pull request that changes something visible needs screenshots. Before capturing or uploading any image, read the [pr-screenshots](./.agents/skills/pr-screenshots/SKILL.md) skill.
