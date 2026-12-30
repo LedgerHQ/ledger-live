@@ -10,10 +10,11 @@ Supported networks: **bitcoin**, **ethereum** and **solana**, including their to
 wallet-cli account discover ethereum        # needs a Ledger on USB; saves accounts as ethereum-1, ethereum-2…
 wallet-cli balances --account ethereum-1    # session label from discover
 wallet-cli send --account ethereum-1 --to 0x… --amount "0.01 ETH" --dry-run
+wallet-cli account discover ethereum --apdu-logs # print APDU exchanges to stderr (may contain sensitive data)
 wallet-cli <command> --help                 # exact flags and defaults
 ```
 
-Most commands accept `--output json`. `send`, `earn deposit`, `earn withdraw`, `agent-intent send` and `agent-intent swap` accept `--dry-run`, which validates without signing or submitting and needs no device. On a first deposit into an Ethereum vault, it validates only the `approve` step: the deposit itself can't be simulated until the allowance is on-chain.
+Most commands accept `--output json`. Pass `--apdu-logs` after the command to print APDU exchanges to stderr; APDU logs can contain sensitive transaction or address data, so they are disabled by default. `send`, `earn deposit`, `earn withdraw`, `agent-intent send` and `agent-intent swap` accept `--dry-run`, which validates without signing or submitting and needs no device. On a first deposit into an Ethereum vault, it validates only the `approve` step: the deposit itself can't be simulated until the allowance is on-chain.
 
 ## Commands
 

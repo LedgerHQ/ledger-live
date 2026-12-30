@@ -1,4 +1,5 @@
 import { GLOBAL_FLAGS, type CLI, type CLIOption } from "@bunli/core";
+import "../device/apdu-logging";
 
 // Whatever `cli.command()` accepts, whatever the command's own option types.
 type LoadedCommand = Parameters<CLI["command"]>[0];
@@ -129,14 +130,15 @@ function argsBeforeSeparator(argv: readonly string[]): readonly string[] {
 
 const globalFlags: Record<string, CLIOption> = GLOBAL_FLAGS;
 
-// Global flag spellings (`--format`, `-h`) mapped to whether the flag takes a value.
-const GLOBAL_FLAG_TAKES_VALUE = new Map(
-  Object.entries(globalFlags).flatMap(([name, flag]) => {
-    const takesValue = flag.argumentKind !== "flag";
-    const spellings = flag.short ? [`--${name}`, `-${flag.short}`] : [`--${name}`];
-    return spellings.map(spelling => [spelling, takesValue] as const);
-  }),
-);
+function globalFlagsTakeValue(): Map<string, boolean> {
+  return new Map(
+    Object.entries(globalFlags).flatMap(([name, flag]) => {
+      const takesValue = flag.argumentKind !== "flag";
+      const spellings = flag.short ? [`--${name}`, `-${flag.short}`] : [`--${name}`];
+      return spellings.map(spelling => [spelling, takesValue] as const);
+    }),
+  );
+}
 
 /**
  * The command `argv` invokes and its position. Like bunli, skips the global flags and their
@@ -148,12 +150,13 @@ export function findInvokedCommand(
   entries: readonly CommandEntry[] = COMMANDS,
 ): { entry: CommandEntry; index: number } | undefined {
   const args = argsBeforeSeparator(argv);
+  const flagsTakeValue = globalFlagsTakeValue();
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     // bunli skips empty words too (`wallet-cli "$UNSET" swap`).
     if (!arg) continue;
     const flag = arg.startsWith("--") ? arg.split("=")[0] : arg;
-    const takesValue = GLOBAL_FLAG_TAKES_VALUE.get(flag);
+    const takesValue = flagsTakeValue.get(flag);
     if (takesValue === undefined) {
       const entry = entries.find(candidate => candidate.name === arg);
       return entry ? { entry, index } : undefined;
