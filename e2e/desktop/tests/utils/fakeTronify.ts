@@ -80,6 +80,12 @@ export class FakeTronifyChecks {
       .toBe(true);
   }
 
+  @step("End the energy delivery wait of every paid rent")
+  endDeliveryWait(): Promise<void> {
+    this.fake.endDeliveryWait();
+    return Promise.resolve();
+  }
+
   /** Delivers the energy of every paid rent, as a rent landing late. */
   @step("Land the energy of every paid rent")
   landPaidRents(): Promise<void> {
