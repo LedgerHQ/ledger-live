@@ -70,7 +70,7 @@ function setupDeviceList({ deviceInSession, deviceKnown }: DeviceListSetup) {
       firmware_version: await getLatestFirmwareVersion(modelId),
     };
     session = await provisionMockServerSession(deviceInSession ? [bluetoothDevice] : []);
-    mockServer = new MockServerDevicePage(session.baseUrl, session.token);
+    mockServer = new MockServerDevicePage(session);
     const deviceId = deviceInSession ? await mockServer.deviceId() : LATE_DEVICE_ID;
     mockDevice = { ...bluetoothDevice, id: deviceId };
 
@@ -90,7 +90,7 @@ function setupDeviceList({ deviceInSession, deviceKnown }: DeviceListSetup) {
   afterAll(async () => {
     if (!session) return;
     try {
-      await disposeMockServerSession(session.baseUrl, session.token);
+      await disposeMockServerSession(session);
     } catch {
       // The session expires on its own. A failed dispose must not hide the spec result.
     }
