@@ -46,7 +46,7 @@
     "test:jest": "NODE_OPTIONS=--max-old-space-size=8192 jest",
     "test:jest:watch": "pnpm test:jest --watch",
     "test:jest:debug": "node --inspect-brk ./node_modules/jest/bin/jest.js --runInBand",
-    "test:jest:coverage": "echo jest-run-1-cold && pnpm test:jest --ci --coverage && echo jest-run-2-warm && pnpm test:jest --ci --coverage",
+    "test:jest:coverage": "rm -rf /tmp/jest-cache-study && echo jest-run-1-cold && JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage && echo jest-run-2-warm && JEST_CACHE_DIRECTORY=/tmp/jest-cache-study pnpm test:jest --ci --coverage",
     "test:playwright:setup": "playwright install chromium",
     "test:playwright": "playwright test --config=tests/playwright.config.ts --project=mocked_tests",
     "test:playwright:smoke": "pnpm test:playwright --grep @smoke",
