@@ -47,8 +47,8 @@ export default class DeviceListPage {
     await app.manager.expectDeviceInfoVisible();
   }
 
-  @Step("Tap the device {{0}} and wait for it")
-  async waitForDevice(deviceKey: string) {
+  @Step("Tap the unavailable device {{0}}")
+  async tapUnavailableDevice(deviceKey: string) {
     await this.deviceRow(deviceKey).tap();
     await this.stateDrawer.waitForPowerOnPrompt();
   }
