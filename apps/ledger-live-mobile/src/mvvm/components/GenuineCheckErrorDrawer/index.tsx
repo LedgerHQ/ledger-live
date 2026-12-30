@@ -6,19 +6,9 @@ import { useTranslation } from "~/context/Locale";
 import QueuedDrawer from "~/components/QueuedDrawer";
 import GenericErrorView from "~/components/GenericErrorView";
 import { GenericInformationBody } from "~/components/GenericInformationBody";
-import { useNavigation } from "@react-navigation/native";
-import { NavigatorName, ScreenName } from "~/const";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
 import { DmkError, isDmkError } from "@ledgerhq/live-dmk-mobile";
-
-type ExperimentalSettingsNavigation = {
-  navigate: (
-    navigator: typeof NavigatorName.Base,
-    params: {
-      screen: typeof NavigatorName.Settings;
-      params: { screen: typeof ScreenName.ExperimentalSettings };
-    },
-  ) => void;
-};
 
 export type Props = {
   isOpen: boolean;
@@ -40,7 +30,8 @@ const GenuineCheckErrorDrawer: React.FC<Props> = ({
   showProviderSettings = false,
 }) => {
   const { t } = useTranslation();
-  const navigation = useNavigation<ExperimentalSettingsNavigation>();
+  const openProviderSettings = useOpenMyLedgerSetting("provider");
+  const isNewSettings = useIsNewSettingsEnabled();
   const eName = (error as { name?: string })?.name;
 
   const isNotFoundEntity =
@@ -56,13 +47,8 @@ const GenuineCheckErrorDrawer: React.FC<Props> = ({
       button: "Go to settings",
       page: "Error: Ledger Stax OS version not recognized",
     });
-    navigation.navigate(NavigatorName.Base, {
-      screen: NavigatorName.Settings,
-      params: {
-        screen: ScreenName.ExperimentalSettings,
-      },
-    });
-  }, [navigation]);
+    openProviderSettings();
+  }, [openProviderSettings]);
 
   let content;
 
@@ -97,10 +83,10 @@ const GenuineCheckErrorDrawer: React.FC<Props> = ({
           <GenericInformationBody
             title={t("earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title")}
             description={t(
-              "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.description",
-              {
-                productName,
-              },
+              isNewSettings
+                ? "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.descriptionNewSettings"
+                : "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.description",
+              { productName },
             )}
           />
         </Flex>

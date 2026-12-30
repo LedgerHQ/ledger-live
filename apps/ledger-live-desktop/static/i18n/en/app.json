@@ -1661,7 +1661,8 @@
           "contactSupportCTA": "Contact Ledger support",
           "notFoundEntityError": {
             "title": "Initiate Ledger Genuine Check again",
-            "description": "You must first disable “My Ledger Provider ({{providerNumber}})” setting. To disable it, open Ledger Wallet “Settings”, select “Experimental features”, and then toggle off “My Ledger provider”."
+            "description": "You must first disable “My Ledger Provider ({{providerNumber}})” setting. To disable it, open Ledger Wallet “Settings”, select “Experimental features”, and then toggle off “My Ledger provider”.",
+            "descriptionNewSettings": "You must first disable “My Ledger Provider ({{providerNumber}})” setting. To disable it, open Ledger Wallet “Settings”, select “Debug”, then “Configuration”, and then set “My Ledger provider” back to 1."
           },
           "deviceNotGenuineError": {
             "title": "This {{productName}} failed the Genuine Check",
@@ -3516,6 +3517,7 @@
       "notFoundEntity": {
         "title": "Initiate Ledger Genuine Check again",
         "description": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then toggle off \"My Ledger provider\".",
+        "descriptionNewSettings": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then set \"My Ledger provider\" back to 1.",
         "settingsCta": "Go to settings"
       }
     },
@@ -8528,6 +8530,7 @@
     "FirmwareNotRecognized": {
       "title": "Invalid Provider",
       "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then select a different provider.",
+      "descriptionNewSettings": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then select a different provider.",
       "goToSettingsCTA": "Go to settings"
     },
     "HardResetFail": {
@@ -12436,7 +12439,8 @@
         },
         "invalidProvider": {
           "title": "Invalid Provider",
-          "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then select a different provider."
+          "description": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then select a different provider.",
+          "descriptionNewSettings": "You have to change \"My Ledger provider\" setting. To change it, open Ledger Wallet \"Settings\", select \"Debug\", then \"Configuration\", and then select a different provider."
         }
       },
       "cta": {

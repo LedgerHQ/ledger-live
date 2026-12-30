@@ -20,6 +20,7 @@ import { Transaction } from "@ledgerhq/live-common/generated/types";
 import { AppRequest } from "@ledgerhq/live-common/hw/actions/app";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import firmwareUpdateRepair from "@ledgerhq/live-common/hw/firmwareUpdate-repair";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
 import { isInvalidGetFirmwareMetadataResponseError } from "@ledgerhq/live-dmk-mobile";
 import { WalletState } from "~/reducers/wallet";
 import { BoxedIcon, Flex, Icons, IconsLegacy, Link, Log, Tag, Text } from "@ledgerhq/native-ui";
@@ -573,6 +574,24 @@ export function CounterfeitDeviceError({ device }: { device?: Device }) {
   );
 }
 
+function OpenProviderSettingsButton() {
+  const { t } = useTranslation();
+  const openProviderSettings = useOpenMyLedgerSetting("provider");
+
+  return (
+    <Flex alignSelf="stretch" mb={0} mt={0}>
+      <StyledButton
+        event="DeviceActionErrorRetry"
+        type="main"
+        size="large"
+        outline={false}
+        title={t("errors.InvalidGetFirmwareMetadataResponseError.openSettings")}
+        onPress={openProviderSettings}
+      />
+    </Flex>
+  );
+}
+
 export function renderError({
   t,
   error,
@@ -617,13 +636,13 @@ export function renderError({
     );
   } else {
     const renderErrorButtons = (error: Error, managerAppName?: string) => {
-      type CTA = "OpenExperimentalSettings" | "Retry" | "None";
+      type CTA = "OpenProviderSettings" | "Retry" | "None";
       const getCTA = (error: Error, hasRetry: boolean): CTA => {
         if (
           isInvalidGetFirmwareMetadataResponseError(error) ||
           error?.name === "FirmwareNotRecognized"
         ) {
-          return "OpenExperimentalSettings";
+          return "OpenProviderSettings";
         } else if (error?.name !== "PeerRemovedPairing" && hasRetry) {
           return "Retry";
         }
@@ -634,30 +653,8 @@ export function renderError({
       const cta = getCTA(error, hasRetry);
 
       switch (cta) {
-        case "OpenExperimentalSettings": {
-          const onPressGoToExperimentalSettings = () => {
-            if (navigation) {
-              navigation.navigate(NavigatorName.Base, {
-                screen: NavigatorName.Settings,
-                params: {
-                  screen: ScreenName.ExperimentalSettings,
-                },
-              });
-            }
-          };
-          return (
-            <Flex alignSelf="stretch" mb={0} mt={0}>
-              <StyledButton
-                event="DeviceActionErrorRetry"
-                type="main"
-                size="large"
-                outline={false}
-                title={t("errors.InvalidGetFirmwareMetadataResponseError.openSettings")}
-                onPress={onPressGoToExperimentalSettings}
-              />
-            </Flex>
-          );
-        }
+        case "OpenProviderSettings":
+          return <OpenProviderSettingsButton />;
         case "Retry": {
           const onPressRetry = () => {
             if (managerAppName && navigation) {

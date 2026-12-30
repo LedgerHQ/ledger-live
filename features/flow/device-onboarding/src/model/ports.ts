@@ -96,6 +96,8 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   /** The app's experimental header already takes the top inset of the screens. */
   hasExperimentalHeader: boolean;
   onOpenExperimentalSettings: () => void;
+  /** Whether the new Settings are on, which decides where the error copy sends the user. */
+  isNewSettingsEnabled: boolean;
   /** The `lwmOnboardingCounterfeitWarning` flag: legacy Nanos then see a warning first. */
   counterfeitWarningEnabled: boolean;
   /** Sheets that the funnel shows over any screen, built from app device states. */

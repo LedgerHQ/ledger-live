@@ -6,7 +6,9 @@ import { InvalidProviderView } from "./InvalidProviderView";
 describe("InvalidProviderView", () => {
   const renderView = () => {
     const onGoToSettings = jest.fn();
-    const { user } = render(<InvalidProviderView onGoToSettings={onGoToSettings} />);
+    const { user } = render(
+      <InvalidProviderView isNewSettingsEnabled={false} onGoToSettings={onGoToSettings} />,
+    );
     return { user, onGoToSettings };
   };
 

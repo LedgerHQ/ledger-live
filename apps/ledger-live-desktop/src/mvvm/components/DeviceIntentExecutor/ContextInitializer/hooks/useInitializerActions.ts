@@ -1,5 +1,6 @@
 import { useCallback, useContext } from "react";
 import { useNavigate } from "react-router";
+import { useOpenMyLedgerSetting } from "LLD/features/Settings/hooks/useOpenMyLedgerSetting";
 import { urls } from "~/config/urls";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
@@ -7,11 +8,11 @@ import { CloseDeviceIntentExecutorContext } from "../CloseDeviceIntentExecutorCo
 
 const MANAGER_ROUTE = "/manager";
 const ONBOARDING_ROUTE = "/onboarding/select-device";
-const EXPERIMENTAL_SETTINGS_ROUTE = "/settings/experimental";
 
 export function useInitializerActions() {
   const closeDeviceIntentExecutor = useContext(CloseDeviceIntentExecutorContext);
   const navigate = useNavigate();
+  const openProviderSettings = useOpenMyLedgerSetting("provider");
   const contactSupportUrl = useLocalizedUrl(urls.contactSupport);
 
   const navigateAndClose = useCallback(
@@ -44,8 +45,9 @@ export function useInitializerActions() {
   }, [contactSupportUrl]);
 
   const openExperimentalSettings = useCallback(() => {
-    navigateAndClose(EXPERIMENTAL_SETTINGS_ROUTE);
-  }, [navigateAndClose]);
+    openProviderSettings();
+    closeDeviceIntentExecutor?.();
+  }, [openProviderSettings, closeDeviceIntentExecutor]);
 
   return {
     openMyLedger,

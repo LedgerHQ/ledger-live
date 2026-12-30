@@ -1,4 +1,6 @@
 import React from "react";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
+import { useOpenMyLedgerSetting } from "LLD/features/Settings/hooks/useOpenMyLedgerSetting";
 import { Button, Flex, IconsLegacy, Link } from "@ledgerhq/react-ui";
 import { useTranslation } from "react-i18next";
 import DrawerFooter from "./DrawerFooter";
@@ -26,6 +28,8 @@ const ErrorIcon = ({ size }: { size?: number }) => (
 const ErrorDrawer: React.FC<Props> = ({ error, onClickRetry, closeable = false }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const openProviderSettings = useOpenMyLedgerSetting("provider");
+  const isNewSettings = useIsNewSettingsEnabled();
   const isNotFoundEntityError =
     error.message === "not found entity" ||
     (error as { name?: string })?.name === "FirmwareNotRecognized";
@@ -39,9 +43,9 @@ const ErrorDrawer: React.FC<Props> = ({ error, onClickRetry, closeable = false }
         : error._tag
   }`;
 
-  const goToExperimentalSettings = () => {
+  const goToProviderSettings = () => {
     setDrawer();
-    navigate("/settings/experimental");
+    openProviderSettings();
   };
 
   const exit = () => {
@@ -61,7 +65,9 @@ const ErrorDrawer: React.FC<Props> = ({ error, onClickRetry, closeable = false }
                 "syncOnboarding.manual.softwareCheckContent.genuineCheckErrorDrawer.notFoundEntityError.title",
               )}
               description={t(
-                "syncOnboarding.manual.softwareCheckContent.genuineCheckErrorDrawer.notFoundEntityError.description",
+                isNewSettings
+                  ? "syncOnboarding.manual.softwareCheckContent.genuineCheckErrorDrawer.notFoundEntityError.descriptionNewSettings"
+                  : "syncOnboarding.manual.softwareCheckContent.genuineCheckErrorDrawer.notFoundEntityError.description",
                 { providerNumber },
               )}
             />
@@ -88,7 +94,7 @@ const ErrorDrawer: React.FC<Props> = ({ error, onClickRetry, closeable = false }
             variant="main"
             onClick={() => {
               track("button_clicked2", { button: "Go to settings", drawer: drawerAnalyticsName });
-              goToExperimentalSettings();
+              goToProviderSettings();
             }}
           >
             {t(

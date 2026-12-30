@@ -3,6 +3,7 @@ import { useTranslation, Trans } from "~/context/Locale";
 import { Platform, Text } from "react-native";
 import { useErrorLinks } from "./hooks/useErrorLinks";
 import { DmkError, isDmkError } from "@ledgerhq/live-dmk-mobile";
+import { getProviderErrorName, ProviderErrorDescription } from "./ProviderErrorDescription";
 
 type Props = {
   error: Error | DmkError | null | undefined;
@@ -24,6 +25,9 @@ export function TranslatedError({ error, field = "title" }: Props): React.JSX.El
 
     return null;
   }
+
+  const providerErrorName = field === "description" ? getProviderErrorName(error) : null;
+  if (providerErrorName) return <ProviderErrorDescription errorName={providerErrorName} />;
 
   // Handling DMK errors
   // Not translated for now

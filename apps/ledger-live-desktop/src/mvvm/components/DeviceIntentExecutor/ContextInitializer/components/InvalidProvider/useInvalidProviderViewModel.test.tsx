@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { renderHook } from "tests/testSetup";
 import { DeviceIntentTrackingProvider } from "@ledgerhq/live-dmk-shared/react";
 import React from "react";
 import { useInitializerActions } from "../../hooks/useInitializerActions";
