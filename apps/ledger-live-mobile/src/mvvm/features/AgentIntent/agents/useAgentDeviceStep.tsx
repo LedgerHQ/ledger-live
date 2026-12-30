@@ -94,8 +94,14 @@ export function useAgentDeviceStep(): Readonly<{
               if (jobState.type === "device-rejected" || jobState.type === "failed") {
                 reject(jobState.error);
               }
-              if (jobState.type === "device-rejected") close();
-              if (jobState.type === "failed" || jobState.type === "completed") end();
+              // A sheet unmounted while it still opens never leaves the screen, so it closes first.
+              if (
+                jobState.type === "device-rejected" ||
+                jobState.type === "failed" ||
+                jobState.type === "completed"
+              ) {
+                close();
+              }
             },
           },
         );
@@ -104,7 +110,8 @@ export function useAgentDeviceStep(): Readonly<{
           isOpen: true,
           cancel: closedFailure => {
             reject(refusalOf(closedFailure) ?? new Error("The device step was closed"));
-            end();
+            // The sheet also reports the close asked for above; it unmounts once it is dismissed.
+            setRun(current => (current?.intent === intent && current.isOpen ? undefined : current));
           },
           end,
         });

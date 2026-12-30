@@ -1,4 +1,5 @@
 import React from "react";
+import { BackHandler } from "react-native";
 import { lastValueFrom, tap, toArray, type Subscription } from "rxjs";
 import { AGENT_LEDGER_SYNC_MIN_VERSION } from "@features/platform-agent-intent";
 import type { Intent } from "@features/platform-device-intent";
@@ -61,6 +62,26 @@ function executorProps() {
   return props;
 }
 
+const backPressHandlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+
+function pressAndroidBack() {
+  let handled: boolean | null | undefined;
+  act(() => {
+    handled = backPressHandlers.at(-1)?.({ type: "hardwareBackPress", timeStamp: 0 });
+  });
+  return handled;
+}
+
+function closeSheet(step: ReturnType<typeof renderDeviceStep>["step"]) {
+  const { isRequestingToBeOpened, onUserCancel, onDeviceSheetDismissed } = executorProps();
+  expect(isRequestingToBeOpened).toBe(false);
+  act(() => onUserCancel(null));
+  expect(pressAndroidBack()).toBe(true);
+  expect(step.current?.deviceStep).not.toBeNull();
+  act(() => onDeviceSheetDismissed?.());
+  expect(step.current?.deviceStep).toBeNull();
+}
+
 function runJob<Input, Result>(intent: Intent<LedgerSyncJobState, Input, undefined, Result>) {
   return lastValueFrom(
     intent
@@ -103,9 +124,16 @@ describe("useAgentDeviceStep", () => {
   beforeEach(() => {
     jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mockReset().mockReturnValue(null);
     mockSdkContexts.length = 0;
+    backPressHandlers.length = 0;
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+      backPressHandlers.push(handler);
+      return { remove: () => backPressHandlers.splice(backPressHandlers.indexOf(handler), 1) };
+    });
   });
 
-  it("should run the work on the App-18 SDK of one device session and give its result", async () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("should run the work on the App-18 SDK of one device session, give its result, then unmount the closed device sheet", async () => {
     const { step, result, props } = startOnDevice(
       async session => `${session.deviceId}:${session.connection.sessionId}`,
     );
@@ -117,7 +145,7 @@ describe("useAgentDeviceStep", () => {
     expect(mockSdkContexts).toEqual([
       { applicationId: 18, name: "Mobile instance", apiBaseUrl: appConfig.trustchainApiBaseUrl },
     ]);
-    expect(step.current?.deviceStep).toBeNull();
+    closeSheet(step);
   });
 
   it("should show the removal progress in the device sheet, rendered apart from the hook, while its task runs", async () => {
@@ -163,14 +191,14 @@ describe("useAgentDeviceStep", () => {
     await expect(result).resolves.toBe("removed");
   });
 
-  it("should fail with the error of the work and close the device step", async () => {
+  it("should fail with the error of the work, then unmount the closed device sheet", async () => {
     const expired = namedError("AgentRequestExpiredError");
     const { step, result, props } = startOnDevice(() => Promise.reject(expired));
 
     await act(() => runJob(props.intent));
 
     await expect(result).rejects.toBe(expired);
-    expect(step.current?.deviceStep).toBeNull();
+    closeSheet(step);
   });
 
   it("should fail with the refusal without waiting for Close, then unmount the closed device sheet", async () => {
@@ -197,10 +225,7 @@ describe("useAgentDeviceStep", () => {
 
     await expect(result).rejects.toBe(refused);
     const closingProps = executorProps();
-    expect(closingProps.isRequestingToBeOpened).toBe(false);
-
-    act(() => closingProps.onDeviceSheetDismissed?.());
-    expect(step.current?.deviceStep).toBeNull();
+    closeSheet(step);
 
     const shownSheets = jest.mocked(LedgerSyncDeviceIntentExecutorLWM).mock.calls.length;
     act(() => closingProps.onUserCancel(null));
