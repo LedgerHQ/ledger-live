@@ -15,6 +15,9 @@ import { COUNTDOWN_STABLE_TIMEOUT, QUOTES_FETCH_TIMEOUT } from "@e2e/utils/const
 // before the sign-permit button (Step 2) appears (the app shows a "1-5 mins" estimate).
 const APPROVAL_PROCESSING_TIMEOUT = TIMEOUT.xxxxlarge;
 
+// A quote refresh replaces the execute button, and a tap can take about 10s on Android CI.
+const MIN_SECONDS_LEFT_TO_TAP_QUOTE = 10;
+
 // Provider UI names (e.g. "Swaps.xyz", "LI.FI") can contain regex metacharacters. Escape them
 // before embedding in a RegExp so they match literally instead of altering the pattern.
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -182,7 +185,7 @@ export default class SwapLiveAppPage {
   }
 
   @Step("Wait for quotes countdown to be stable")
-  async waitForQuotesStable(timeout: number = COUNTDOWN_STABLE_TIMEOUT) {
+  async waitForQuotesStable(minSecondsLeft = 2) {
     await retryUntilTimeout({
       fn: async () => {
         const countdownText = await this.quotesCountDown.getText();
@@ -191,18 +194,21 @@ export default class SwapLiveAppPage {
         if (Number.isNaN(currentSeconds)) {
           throw new TypeError(`Could not parse countdown value: ${countdownText}`);
         }
-        if (currentSeconds < 2 || currentSeconds > 19) {
-          throw new Error(`Countdown is ${currentSeconds}s, needs to be between 2 and 19`);
+        if (currentSeconds < minSecondsLeft || currentSeconds > 19) {
+          throw new Error(
+            `Countdown is ${currentSeconds}s, needs to be between ${minSecondsLeft} and 19`,
+          );
         }
 
         return currentSeconds;
       },
-      timeout,
+      timeout: COUNTDOWN_STABLE_TIMEOUT,
     });
   }
 
   @Step("Tap execute swap button {{{0}}}")
   async tapExecuteSwap(provider: string) {
+    await this.waitForQuotesStable(MIN_SECONDS_LEFT_TO_TAP_QUOTE);
     await this.providerExecuteButton(provider).tap();
   }
 
