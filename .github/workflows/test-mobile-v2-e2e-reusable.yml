@@ -309,7 +309,7 @@ jobs:
           event_name: ${{ github.event_name }}
           test_filter: ${{ inputs.test_filter }}
           team: ${{ inputs.team }}
-          max_shards: ${{ inputs.max_shards || 0 }}
+          max_shards: ${{ inputs.max_shards || 1 }}
           tests_type: ${{ inputs.tests_type }}
           production_firebase: ${{ inputs.production_firebase }}
           feature_flags_json: ${{ inputs.feature_flags_json }}
@@ -559,7 +559,21 @@ jobs:
           INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          GITHUB_STEP_SUMMARY=/dev/null e2e/mobile-v2/scripts/run-on-device-farm.sh ${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} "${SPEC_FILES[@]}"
+          export GITHUB_STEP_SUMMARY=/dev/null
+          generated=e2e/userdata/generated
+          mkdir -p "$generated"
+          cp -R "$generated" "$RUNNER_TEMP/userdata"
+          code=0
+          for round in 1 2 3; do
+            echo "=== Round $round"
+            find "$generated" -mindepth 1 -delete
+            cp -R "$RUNNER_TEMP/userdata/." "$generated/"
+            e2e/mobile-v2/scripts/device-farm/run-android.sh ${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} "${SPEC_FILES[@]}" || code=$?
+            [ "$code" -lt 128 ] || break
+            mkdir -p "$MOBILE_ARTIFACTS_ROOT/rounds"
+            cp -R "$MOBILE_ARTIFACTS_ROOT/allure/results" "$MOBILE_ARTIFACTS_ROOT/rounds/$round" || true
+          done
+          exit "$code"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
@@ -698,10 +712,9 @@ jobs:
         run: |
           host="${SPECULINHO_URL#*://}"
           echo "::add-mask::${host%%[:/]*}"
-          node e2e/mobile-v2/scripts/device-farm-ios/check-speculinho.cjs "CI machine" <(echo "$SPECULINHO_URL")
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           pnpm nx run lwm-e2e-tests:run:ios-staging --output-style=static -- --help
-          node e2e/mobile-v2/scripts/device-farm-ios/pack.cjs "$RUNNER_TEMP/ios-tests" "${SPEC_FILES[@]}"
+          node e2e/mobile-v2/scripts/device-farm/ios-pack.cjs "$RUNNER_TEMP/ios-tests" "${SPEC_FILES[@]}"
           ls -l "$RUNNER_TEMP/ios-tests"
 
       - name: Sign in to the Device Farm account
@@ -727,7 +740,7 @@ jobs:
         env:
           AWS_PROFILE: device-farm
           DEVICE_FARM_PROJECT: qaa-1927-poc
-        run: e2e/mobile-v2/scripts/run-ios-on-device-farm.sh "$IOS_NATIVE_PATH/ledgerlivemobile.app" "$RUNNER_TEMP/ios-tests/tests.zip"
+        run: e2e/mobile-v2/scripts/device-farm/run-ios.sh "$IOS_NATIVE_PATH/ledgerlivemobile.app" "$RUNNER_TEMP/ios-tests/tests.zip"
 
       - name: Name the timing file after the shard
         if: ${{ !cancelled() && hashFiles('e2e/mobile-v2/artifacts/e2e-spec-timings.json') != '' }}

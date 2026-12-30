@@ -2,26 +2,21 @@ import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import {
   AWS_BRIDGE_HOST,
-  AWS_CONNECTION_RETRY_TIMEOUT,
+  ensureAwsDeviceAttached,
   forwardDevicePortToHost,
   getAttachedDeviceSerial,
-  getAwsAppiumCapabilities,
   getAwsDeviceCapabilities,
   getDeviceConnectPort,
   pointAdbAtDeviceConnect,
-  usesAwsAppium,
 } from "@e2e-mobile/utils/AwsDeviceFarm";
-import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
+import { isAwsDevice } from "@e2e-mobile/utils/DeviceProvider";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
 const INSTANCES_COUNT = Number(process.env.E2E_WDIO_INSTANCES) || 1;
-const isAwsDevice = getDeviceProvider() === "aws";
-const isAwsAppium = isAwsDevice && usesAwsAppium;
-if (isAwsDevice) pointAdbAtDeviceConnect(getDeviceConnectPort(0));
 
 const getAppPath = () => {
-  const architecture = process.env.CI || isAwsDevice ? "x86_64" : "arm64-v8a";
+  const architecture = process.env.CI ? "x86_64" : "arm64-v8a";
   const basePath = "../../apps/ledger-live-mobile/android/app/build/outputs/apk";
   const paths = {
     e2e: `${basePath}/e2e/app-${architecture}-e2e.apk`,
@@ -33,29 +28,22 @@ const getAppPath = () => {
   return paths.e2e;
 };
 
-const getLocalAppiumCapabilities = (index: number) => ({
+const getEmulatorCapabilities = (index: number) => ({
   port: 4723 + index,
-  ...getDeviceCapabilities(index),
+  // first emulator has no suffix
+  "appium:avd": index === 0 ? "Android_Emulator" : `Android_Emulator_${index + 1}`,
   "appium:systemPort": 8201 + index,
   "appium:chromedriverPort": 8210 + index,
+  "appium:adbExecTimeout": 30_000,
   "appium:app": getAppPath(),
 });
-
-const getDeviceCapabilities = (index: number) =>
-  isAwsDevice
-    ? getAwsDeviceCapabilities(index)
-    : {
-        // first emulator has no suffix
-        "appium:avd": index === 0 ? "Android_Emulator" : `Android_Emulator_${index + 1}`,
-        "appium:adbExecTimeout": 30_000,
-      };
 
 const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
   { length: INSTANCES_COUNT },
   (_, i) =>
     ({
       platformName: "Android",
-      ...(isAwsAppium ? getAwsAppiumCapabilities(i) : getLocalAppiumCapabilities(i)),
+      ...(isAwsDevice ? getAwsDeviceCapabilities(i) : getEmulatorCapabilities(i)),
       "custom:capa": {
         websocketPort: 8098 + i,
         wsToken: createBridgeToken(),
@@ -74,6 +62,12 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
     }) satisfies WebdriverIO.Capabilities,
 );
 
+const ensureAwsDevicesAttached = async () => {
+  for (let i = 0; i < INSTANCES_COUNT; i++) {
+    await ensureAwsDeviceAttached(getDeviceConnectPort(i));
+  }
+};
+
 const adoptAwsDevice = async (capabilities: WebdriverIO.Capabilities) => {
   const { deviceConnectPort = getDeviceConnectPort(0) } = capabilities["custom:capa"];
   pointAdbAtDeviceConnect(deviceConnectPort);
@@ -81,12 +75,9 @@ const adoptAwsDevice = async (capabilities: WebdriverIO.Capabilities) => {
   driver.capabilities.deviceUDID = await getAttachedDeviceSerial(deviceConnectPort);
 };
 
-const awsDeviceConfig = {
-  connectionRetryTimeout: AWS_CONNECTION_RETRY_TIMEOUT,
+const awsConfig = {
+  onPrepare: [ensureAwsDevicesAttached, baseConfig.onPrepare ?? []].flat(),
   before: [baseConfig.before ?? [], adoptAwsDevice].flat(),
-} satisfies Partial<WebdriverIO.Config>;
-
-const awsAppiumConfig = {
   services: baseConfig.services?.filter(
     service => !(Array.isArray(service) && service[0] === "appium"),
   ),
@@ -98,8 +89,7 @@ const workerPool = new WorkerPool(workerConfigs);
 
 export const config: WebdriverIO.Config = {
   ...baseConfig,
-  ...(isAwsDevice ? awsDeviceConfig : {}),
-  ...(isAwsAppium ? awsAppiumConfig : {}),
+  ...(isAwsDevice ? awsConfig : {}),
   // ============
   // Capabilities
   // ============

@@ -49,21 +49,48 @@ For example, to run specs with 3 emulators in parallel follow these steps:
 
 ## Running on AWS Device Farm
 
-Set `E2E_DEVICE_PROVIDER=aws` to run on an Android device in AWS Device Farm instead of a local emulator. The default is `local`.
+The tests can use the virtual devices of [AWS Device Farm](https://docs.aws.amazon.com/devicefarm/latest/developerguide/welcome.html) instead of a local emulator or simulator. They are billed per device minute, and the scripts stop what they started, also after a failure or Ctrl+C.
 
-[Device Connect](https://docs.aws.amazon.com/devicefarm/latest/developerguide/device-connect.html) exposes the device of a remote access session to the local `adb`:
+| | Android | iOS |
+| --- | --- | --- |
+| Where the tests run | On your machine or the CI runner | On a Mac of AWS, next to the simulator |
+| Script | [`run-android.sh`](./scripts/device-farm/run-android.sh) | [`run-ios.sh`](./scripts/device-farm/run-ios.sh) |
+| **Speculos** | Yes, through your machine | Not yet: Speculinho refuses the addresses of AWS |
 
-1. Build the app for the emulator's CPU: `E2E_ANDROID_ABI=x86_64 pnpm nx run live-mobile:e2e:build:android`
-2. Start a remote access session on an Android emulator, in `us-west-2`.
-3. Start Device Connect: `devicefarm-connect bridge start --port 5038 --allow-adb-reverse`
-4. Attach the session: `devicefarm-connect device add --session-arn "<session ARN>"`
-5. Run a spec: `E2E_DEVICE_PROVIDER=aws pnpm nx run lwm-e2e-tests:run:android-staging -- --spec specs/languageChange.spec.ts`
-6. Stop Device Connect and the session, which is billed per minute.
+Both scripts need the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), a signed-in profile (`aws sso login --profile <profile>`) and a Device Farm project in `us-west-2`:
 
-Limits:
+```bash
+export AWS_PROFILE=<profile> DEVICE_FARM_PROJECT=<project name>
+```
 
-- Android only, with one device at a time.
-- Device Connect refuses `localabstract:` sockets, which Appium uses to reach **Webviews**.
+`DEVICE_FARM_DEVICE` and `DEVICE_FARM_OS` select another virtual device.
+
+### Android
+
+Install [Device Connect](https://docs.aws.amazon.com/devicefarm/latest/developerguide/device-connect.html), which gives the local `adb` access to the remote device. Then build the app for the CPU of the AWS emulators and run the specs:
+
+```bash
+E2E_ANDROID_ABI=x86_64 pnpm nx run live-mobile:e2e:build:android
+e2e/mobile-v2/scripts/device-farm/run-android.sh staging specs/languageChange.spec.ts
+```
+
+`DEVICE_FARM_DEVICES=3` runs the specs on 3 devices in parallel. The script sets `E2E_DEVICE_PROVIDER=aws`, which switches the WDIO config from the local emulator (`local`, the default) to AWS.
+
+Swap specs need the `prerelease` mode: the staging swap API refuses the addresses of AWS.
+
+### iOS
+
+Pack the specs with everything they import, then send the package and the simulator app to AWS:
+
+```bash
+pnpm nx run live-mobile:e2e:build:ios
+# Build the libraries that the specs import
+pnpm nx run lwm-e2e-tests:run:ios-staging -- --help
+node e2e/mobile-v2/scripts/device-farm/ios-pack.cjs <new output dir> specs/languageChange.spec.ts
+e2e/mobile-v2/scripts/device-farm/run-ios.sh \
+  apps/ledger-live-mobile/ios/build/e2e/Build/Products/Release-iphonesimulator/ledgerlivemobile.app \
+  <output dir>/tests.zip
+```
 
 ## Running app under test in debug mode
 

@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const [outputDir, ...specs] = process.argv.slice(2);
 if (!outputDir || !specs.length) {
-  console.error("Usage: pack.cjs <new output dir> <spec>...");
+  console.error("Usage: ios-pack.cjs <new output dir> <spec>...");
   process.exit(2);
 }
 
@@ -122,21 +122,11 @@ function copyLocales() {
   }
 }
 
-function addSpeculinhoCheck() {
-  if (!process.env.SPECULINHO_URL) return;
-  fs.copyFileSync(
-    path.join(__dirname, "check-speculinho.cjs"),
-    path.join(packedE2eDir, "check-speculinho.cjs"),
-  );
-  fs.writeFileSync(path.join(packedE2eDir, "speculinho-url"), process.env.SPECULINHO_URL);
-}
-
 async function main() {
   fs.mkdirSync(path.join(packedE2eDir, "userdata"), { recursive: true });
   await bundleSpecs();
   installRunner();
   copyLocales();
-  addSpeculinhoCheck();
   const { name, version } = manifest;
   fs.writeFileSync(
     path.join(packageDir, "package.json"),

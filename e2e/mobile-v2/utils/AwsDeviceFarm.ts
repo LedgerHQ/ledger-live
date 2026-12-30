@@ -13,46 +13,29 @@ export const getDeviceConnectPort = (index: number) => FIRST_DEVICE_CONNECT_PORT
 
 export const AWS_BRIDGE_HOST = "127.0.0.1";
 
-const awsDeviceCapabilities = {
-  "appium:deviceName": "AWS Device Farm",
-  "appium:suppressKillServer": true,
-  // AWS refuses the `dumpsys power` call behind the lock screen check
-  "appium:skipUnlock": true,
-  "appium:adbExecTimeout": 120_000,
-  "appium:androidInstallTimeout": 600_000,
-  "appium:uiautomator2ServerInstallTimeout": 120_000,
-  "appium:uiautomator2ServerLaunchTimeout": 120_000,
-} satisfies Partial<WebdriverIO.Capabilities>;
-
-export const getAwsDeviceCapabilities = (index: number) => ({
-  ...awsDeviceCapabilities,
-  "appium:adbPort": getDeviceConnectPort(index),
-});
-
 /**
- * Addresses of the Appium servers AWS runs next to the devices, one per device, separated by spaces.
- * Anyone who has one controls the session.
+ * One Appium address per device, separated by spaces. AWS runs these servers next to the devices.
+ * Anyone who has an address controls the session.
  */
-const awsAppiumUrls = process.env.E2E_AWS_APPIUM_URL?.split(/\s+/).filter(Boolean) ?? [];
+const getAppiumUrls = () => process.env.E2E_AWS_APPIUM_URL?.split(/\s+/).filter(Boolean) ?? [];
 
-export const usesAwsAppium = awsAppiumUrls.length > 0;
-
-export function getAwsAppiumCapabilities(index: number) {
-  const awsAppiumUrl = awsAppiumUrls[index];
-  if (!awsAppiumUrl || !URL.canParse(awsAppiumUrl)) {
-    throw new Error(`E2E_AWS_APPIUM_URL has no valid URL for device ${index + 1}`);
+export function getAwsDeviceCapabilities(index: number) {
+  const appiumUrl = getAppiumUrls()[index];
+  if (!appiumUrl || !URL.canParse(appiumUrl)) {
+    throw new Error(
+      `E2E_AWS_APPIUM_URL has no valid URL for device ${index + 1}. Use scripts/device-farm/run-android.sh, which sets it`,
+    );
   }
-  const { protocol, hostname, port, pathname } = new URL(awsAppiumUrl);
+  const { protocol, hostname, port, pathname } = new URL(appiumUrl);
   return {
     protocol: protocol.replace(":", ""),
     hostname,
     port: Number(port) || 443,
     path: pathname,
+    // AWS refuses the `dumpsys power` call behind the lock screen check
     "appium:skipUnlock": true,
   } satisfies Partial<WebdriverIO.Capabilities>;
 }
-
-export const AWS_CONNECTION_RETRY_TIMEOUT = 900_000;
 
 /** Points every later `adb` call of this process at the device behind the port. */
 export function pointAdbAtDeviceConnect(port: number): void {

@@ -1,12 +1,14 @@
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
-import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
+import { isAwsDevice } from "@e2e-mobile/utils/DeviceProvider";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
-if (getDeviceProvider() === "aws") {
-  throw new Error("E2E_DEVICE_PROVIDER=aws supports Android only");
+if (isAwsDevice) {
+  throw new Error(
+    "E2E_DEVICE_PROVIDER=aws is for Android. For iOS use scripts/device-farm/run-ios.sh",
+  );
 }
 
 const getAppPath = () => {

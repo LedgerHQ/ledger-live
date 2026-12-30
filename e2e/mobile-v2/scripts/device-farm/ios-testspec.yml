@@ -36,7 +36,6 @@ phases:
         for archive in $(find . -maxdepth 2 -name "*.tgz"); do tar -xzf "$archive"; done
         cd "$(find . -type d -path "*/e2e/mobile-v2" -not -path "*/node_modules/*" | head -n 1)"
         export CI=true
-        [ ! -f speculinho-url ] || node check-speculinho.cjs "AWS Mac" speculinho-url
         node node_modules/@wdio/cli/bin/wdio.js run ./dist/wdio.conf.js 2>&1 | tee "$DEVICEFARM_LOG_DIR/wdio.log"
         code="${PIPESTATUS[0]}"
         cp -R artifacts "$DEVICEFARM_LOG_DIR/e2e-artifacts"

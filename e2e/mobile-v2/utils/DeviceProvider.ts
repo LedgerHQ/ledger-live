@@ -1,8 +1,8 @@
 const DEVICE_PROVIDERS = ["local", "aws"] as const;
 
-export type DeviceProvider = (typeof DEVICE_PROVIDERS)[number];
+type DeviceProvider = (typeof DEVICE_PROVIDERS)[number];
 
-export function getDeviceProvider(): DeviceProvider {
+function getDeviceProvider(): DeviceProvider {
   const requested = process.env.E2E_DEVICE_PROVIDER || "local";
   const provider = DEVICE_PROVIDERS.find(name => name === requested);
   if (!provider) {
@@ -12,3 +12,5 @@ export function getDeviceProvider(): DeviceProvider {
   }
   return provider;
 }
+
+export const isAwsDevice = getDeviceProvider() === "aws";

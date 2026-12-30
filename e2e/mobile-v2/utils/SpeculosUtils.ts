@@ -26,7 +26,7 @@ import {
   waitForSpeculosWithinBudget,
 } from "@e2e-mobile/utils/SpeculosSetupBudget";
 import { relaySpeculosToAwsDevice } from "@e2e-mobile/utils/AwsDeviceFarm";
-import { getDeviceProvider } from "@e2e-mobile/utils/DeviceProvider";
+import { isAwsDevice } from "@e2e-mobile/utils/DeviceProvider";
 import { trackSpeculos, untrackSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
 import logger from "@wdio/logger";
 
@@ -468,7 +468,7 @@ export class SpeculosUtils {
 
   static readonly registerKnownSpeculos = async (speculosPort: number) => {
     const hostAddress = SpeculosUtils.getKnownSpeculosAddress(speculosPort);
-    if (getDeviceProvider() === "aws" && SpeculosUtils.isSpeculosRemote()) {
+    if (isAwsDevice && SpeculosUtils.isSpeculosRemote()) {
       SpeculosUtils.relayedAddress = await relaySpeculosToAwsDevice(hostAddress);
     }
     const address = SpeculosUtils.relayedAddress ?? hostAddress;

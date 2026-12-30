@@ -15,7 +15,9 @@ case "$mode" in
   *) usage ;;
 esac
 
-package_dir="$(cd "$(dirname "$0")/.." && pwd)"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+source "$script_dir/common.sh"
+package_dir="$(cd "$script_dir/../.." && pwd)"
 repo_dir="$(cd "$package_dir/../.." && pwd)"
 apk="$repo_dir/apps/ledger-live-mobile/android/app/build/outputs/apk/$variant/app-x86_64-$variant.apk"
 device_name="${DEVICE_FARM_DEVICE:-Google Pixel 10 Emulator}"
@@ -25,34 +27,13 @@ devices="${DEVICE_FARM_DEVICES:-1}"
 session_name="e2e-$(date +%Y%m%d-%H%M%S)-$$"
 log="$package_dir/artifacts/device-farm/$session_name.log"
 first_adb_port=5038
-poll_seconds="${DEVICE_FARM_POLL_SECONDS:-3}"
 
-export AWS_PAGER=""
 export PATH="$PATH:${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools:$HOME/.local/bin"
 
-project_arn=""
 session_arns=()
 sessions_requested=0
 sessions_requested_at=0
 bridges_started=0
-step_name=""
-step_started_at=0
-timings=""
-
-fail() {
-  echo "ERROR: $*" >&2
-  exit 1
-}
-
-# A CI job holds the keys of its cache role in these variables, which win over AWS_PROFILE.
-with_device_farm_account() {
-  env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN AWS_REGION=us-west-2 "$@"
-}
-
-device_farm() { with_device_farm_account aws devicefarm "$@" --output text; }
-
-# With text output the AWS CLI applies --query to each page, so a match can be on any line.
-first_match() { awk '$1 != "" && $1 != "None" && match_ == "" { match_ = $1 } END { print match_ }'; }
 
 adb_port() { echo $((first_adb_port + $1)); }
 
@@ -70,30 +51,6 @@ device_connect() {
   dir="$(bridge_dir "$1")"
   shift
   TMPDIR="$dir" XDG_RUNTIME_DIR="$dir" with_device_farm_account devicefarm-connect "$@"
-}
-
-finish_step() {
-  [ -n "$step_name" ] || return 0
-  timings+="$(printf '%5ss  %s' $((SECONDS - step_started_at)) "$step_name")"$'\n'
-  step_name=""
-}
-
-step() {
-  step_name="$1"
-  step_started_at=$SECONDS
-  shift
-  echo "→ $step_name"
-  "$@"
-  finish_step
-}
-
-wait_until() {
-  local deadline=$((SECONDS + $1))
-  shift
-  until "$@"; do
-    [ $SECONDS -lt $deadline ] || return 1
-    sleep "$poll_seconds"
-  done
 }
 
 session_status() {
@@ -128,25 +85,19 @@ stop_requested_session() {
   echo "✓ Session $((index + 1)) stopped"
 }
 
-report_cost() {
-  awk -v n="$sessions_requested" -v s=$((SECONDS - sessions_requested_at)) \
-    'BEGIN { printf "Sessions: %d x %ds, about $%.2f\n", n, s, n * s / 60 * 0.17 }'
-}
-
 cleanup() {
   local code=$? index
   trap - EXIT
   trap '' INT TERM HUP
   set +e
-  finish_step
   for ((index = 0; index < sessions_requested; index++)); do
     stop_requested_session "$index" || [ $code -ne 0 ] || code=1
   done
   for ((index = 0; index < bridges_started; index++)); do
     device_connect "$index" bridge stop >/dev/null 2>&1
   done
-  printf '\n%s' "$timings"
-  [ $sessions_requested -eq 0 ] || report_cost
+  [ $sessions_requested -eq 0 ] ||
+    print_cost "$(awk -v s=$((SECONDS - sessions_requested_at)) -v n="$sessions_requested" 'BEGIN { print n * s / 60 }')"
   [ ! -f "$log" ] || echo "Log: $log"
   exit $code
 }
@@ -154,10 +105,8 @@ cleanup() {
 is_port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 check_prerequisites() {
-  local tool index port
-  for tool in aws adb curl devicefarm-connect node pnpm; do
-    command -v "$tool" >/dev/null || fail "$tool is not installed"
-  done
+  local index port
+  check_tools aws adb curl devicefarm-connect node pnpm
   [ -f "$apk" ] || fail "No APK at $apk"
   [ -n "${SEED:-}" ] || fail "SEED is not exported"
   if [ "${REMOTE_SPECULOS:-}" = true ]; then
@@ -174,38 +123,15 @@ check_prerequisites() {
         "devicefarm-connect bridge stop, or TMPDIR=$(bridge_dir "$index") devicefarm-connect bridge stop"
     fi
   done
-  with_device_farm_account aws sts get-caller-identity >/dev/null 2>&1 ||
-    fail "Not signed in to AWS. Run: aws sso login --profile $AWS_PROFILE"
+  find_account
 }
 
 find_project_and_device() {
-  project_arn="$(device_farm list-projects \
-    --query "projects[?name=='$DEVICE_FARM_PROJECT'].arn" | first_match)"
-  [ -n "$project_arn" ] || fail "No Device Farm project named $DEVICE_FARM_PROJECT"
-  device_arn="$(device_farm list-devices --query "devices[?name=='$device_name'].arn" --filters \
-    attribute=PLATFORM,operator=EQUALS,values=ANDROID \
-    attribute=DEVICE_TYPE,operator=EQUALS,values=VIRTUAL \
-    "attribute=OS_VERSION,operator=EQUALS,values=$device_os" | first_match)"
-  [ -n "$device_arn" ] || fail "No virtual device named $device_name with OS $device_os"
+  find_project
+  find_device ANDROID "$device_name" "$device_os"
 }
 
-is_upload_processed() {
-  case "$(device_farm get-upload --arn "$app_arn" --query upload.status)" in
-    SUCCEEDED) return 0 ;;
-    FAILED) fail "AWS rejected the APK" ;;
-    *) return 1 ;;
-  esac
-}
-
-upload_app() {
-  local created upload_url
-  created="$(device_farm create-upload --project-arn "$project_arn" --name "$(basename "$apk")" \
-    --type ANDROID_APP --content-type application/octet-stream --query 'upload.[arn,url]')"
-  read -r app_arn upload_url <<<"$created"
-  curl --fail --silent --show-error --output /dev/null \
-    --header 'Content-Type: application/octet-stream' --upload-file "$apk" "$upload_url"
-  wait_until 300 is_upload_processed || fail "The APK was not processed in time"
-}
+upload_app() { app_arn="$(upload "$apk" ANDROID_APP)" || fail "AWS rejected the APK"; }
 
 is_session_running() {
   case "$(session_status "$1")" in
@@ -277,7 +203,7 @@ build_test_dependencies() {
 }
 
 show_results() {
-  grep --line-buffered -E 'passing|failing|✓|✖|Spec Files:|Error:' || true
+  grep --line-buffered -E '\] (RUNNING|PASSED|FAILED|RETRYING) in|passing|failing|✓|✖|Spec Files:|Error:' || true
 }
 
 appium_url() {
