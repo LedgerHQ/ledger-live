@@ -30,6 +30,7 @@ type OnboardParams = {
   navigation: AddAccountOnExecutorProps["navigation"];
   accountsToAdd: Account[];
   currency: CryptoOrTokenCurrency;
+  renamings?: Record<string, string>;
 };
 
 type AddAccountExecutorSlot = {

@@ -14,6 +14,7 @@
       "continueShareViewKey_other": "Share view keys",
       "stop": "Stop scanning",
       "newAccount": "New account",
+      "editName": "Edit name",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -60,7 +61,7 @@
       "stakedBalance": "Staked Balance",
       "stakedBalanceTooltip": "The total amount of ICP tokens currently staked in neurons. Staked ICP earns voting rewards and can be used for governance.",
       "totalMaturity": "Total Maturity",
-      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be either staked again or claimed as liquid ICP."
+      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be staked again or spawned into a new neuron. Maturity is not ICP: the amount of ICP a spawned neuron receives depends on maturity modulation."
     },
     "duration": {
       "years_one": "{{count}} year",
@@ -1537,6 +1538,17 @@
     },
     "CardanoMinAmountError": {
       "title": "Minimum sendable amount is {{amount}} ADA"
+    },
+    "CardanoNoRewardsToClaim": {
+      "title": "There are no rewards to claim"
+    },
+    "CardanoClaimChangeTooLow": {
+      "title": "Not enough ADA to claim your rewards",
+      "description": "The claim must leave at least {{amount}} ADA in your account. Add funds, then try again."
+    },
+    "CardanoVoteDelegationUnknown": {
+      "title": "The network may reject this claim",
+      "description": "Your account does not show whether your vote delegation is in effect. If it is not, the network rejects the claim."
     },
     "CardanoNotEnoughFunds": {
       "title": "Please ensure you have enough funds to pay for fees"
@@ -4373,6 +4385,7 @@
       "delegatedTo": "Delegated to",
       "delegatedAmount": "Delegated amount",
       "deposit": "Deposit",
+      "refund": "Refunded deposit",
       "voteDelegatedTo": "Vote delegated to",
       "redelegated": "Redelegated ({{amount}})",
       "redelegatedFrom": "Redelegated from",
@@ -8273,6 +8286,9 @@
     }
   },
   "cardano": {
+    "operationTypes": {
+      "WITHDRAW_UNBONDED": "Rewards claimed"
+    },
     "voteTarget": {
       "abstain": "Always Abstain",
       "noConfidence": "Always No Confidence"
@@ -8288,6 +8304,8 @@
       "noConfidenceDetails": "Your ADA counts as a Yes vote on motions of no-confidence in the constitutional committee, and as a No vote on every other governance action.",
       "start": "Start vote delegation",
       "change": "Change vote delegation",
+      "stop": "Stop vote delegation",
+      "recoverDeposit": "Recover deposit",
       "current": "Current",
       "flow": {
         "target": {
@@ -8330,10 +8348,59 @@
         "description": "Not enough available balance in your account to start a new delegation."
       }
     },
+    "claimRewards": {
+      "title": "Claim rewards",
+      "noRewards": "There are no rewards to claim.",
+      "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, you can claim your rewards.",
+      "success": {
+        "title": "Reward claim sent",
+        "description": "Your account will be updated when the network confirms the transaction."
+      },
+      "prepare": {
+        "title": "Prepare reward claim",
+        "reason": "Cardano lets you claim rewards only when your vote delegation is in effect, so first set it to Always Abstain.",
+        "transaction": "This is a separate transaction. It sets your vote delegation to Always Abstain, replaces any vote delegation you have and costs the network fee. Once it is confirmed, come back to claim your rewards.",
+        "pending": {
+          "description": "Once it is confirmed and your account is synced, come back to claim your rewards."
+        },
+        "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the claim, then try again.",
+        "success": {
+          "title": "Reward claim prepared",
+          "description": "Once the blockchain confirms the transaction and your account is synced, come back to claim your rewards."
+        }
+      }
+    },
     "undelegation": {
       "undelegate": "Undelegate",
       "undelegationMessage": "By un-delegating you will not receive any rewards for current and upcoming epochs",
       "verificationSuccessTitle": "You have successfully undelegated your assets",
+      "withdrawnRewards": "Withdrawn rewards",
+      "voteEnds": "This also ends your vote delegation.",
+      "voteMayEnd": "If your vote delegation is still in effect, this also ends it.",
+      "deposit": {
+        "message": "This deregisters your stake key and returns the deposit to your balance.",
+        "stopVoteSuccess": {
+          "title": "Transaction sent",
+          "description": "When the network confirms it, any vote delegation ends and your deposit returns to your balance."
+        },
+        "recoverDepositSuccess": {
+          "title": "Deposit recovery sent",
+          "description": "Your deposit returns to your balance when the network confirms the transaction."
+        },
+        "prepare": {
+          "title": "Prepare deposit recovery",
+          "reason": "Recovering your deposit withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+          "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can stop the vote delegation to recover your deposit.",
+          "pending": {
+            "description": "Once it is confirmed and your account is synced, come back to recover your deposit."
+          },
+          "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the deposit recovery, then try again.",
+          "success": {
+            "title": "Deposit recovery prepared",
+            "description": "Once the blockchain confirms the transaction and your account is synced, come back and stop the vote delegation to recover your deposit."
+          }
+        }
+      },
       "prepare": {
         "title": "Prepare undelegation",
         "reason": "Undelegating withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
@@ -8729,6 +8796,10 @@
       }
     },
     "delegation": {
+      "redelegateAvailableDate": "You can redelegate again {{date}}",
+      "redelegateMaxReached": "You cannot redelegate more than 7 validators at a time",
+      "undelegateMaxReached": "You cannot undelegate more than 7 validators at a time",
+      "redelegateBannerTitle": "Redelegate to Ledger",
       "delegationEarn": "You can earn {{ticker}} rewards by delegating your assets.",
       "info": "How Delegation works",
       "claimRewards": "Claim rewards",
@@ -9789,6 +9860,10 @@
       "notEnoughBonded": "Not enough bonded"
     },
     "nomination": {
+      "viewAddress": "View address",
+      "nominateUnavailable": "You cannot nominate with this account yet.",
+      "externalControllerText": "This stash account is controlled by {{address}}. Set it as its own controller to stake with Ledger Wallet.",
+      "externalStashText": "This account controls the stash account {{address}}. Set that account as its own controller to stake.",
       "emptyState": {
         "title": "Earn rewards",
         "description": "You can earn rewards by bonding assets and then nominating your validator(s).",
@@ -9828,6 +9903,7 @@
       "hideAllUnlockings": "Hide unbonding amounts"
     },
     "unlockings": {
+      "withdrawPending": "A withdrawal is still pending confirmation.",
       "header": "Unbonding",
       "withdrawUnbonded": "Withdraw Unbonded",
       "rebond": "Rebond"
@@ -10581,6 +10657,8 @@
     }
   },
   "delegation": {
+    "amount": "Amount",
+    "completionDate": "Completion date",
     "overdelegated": "Overdelegated",
     "delegationSendWarnDesc": "The amount to be sent will be deducted from your delegated account.",
     "delegationReceiveWarnDesc": "The amount received in a delegated account will be added to the total staked amount. Choose another account if you want to avoid this.",

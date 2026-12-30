@@ -40,7 +40,7 @@ import { prepareCurrency } from "~/bridge/cache";
 import { useLocale } from "~/context/Locale";
 import { addExtraSessionTrackingPair } from "~/reducers/countervaluesExtraSessionTracking";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import {
   counterValueCurrencySelector,
   discreetModeSelector,
@@ -51,7 +51,7 @@ import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/walle
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
-import { leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
+import { closeExecutorScreen, leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
@@ -159,12 +159,28 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       if (synced.some(onboarding.needsOnboarding)) {
         if (unmounted.current) throw new Error("The screen closed before the onboarding handoff");
         handedOffToOnboarding.current = true;
-        onboarding.onboard({ navigation, accountsToAdd: synced, currency });
+        const renamings: Record<string, string> = {};
+        synced.forEach((account, index) => {
+          const { name } = accounts[index];
+          if (name) renamings[account.id] = name;
+        });
+        onboarding.onboard({ navigation, accountsToAdd: synced, currency, renamings });
         return { added: 0 };
       }
       return addDiscoveredAccounts(accounts, store.getState, dispatch, synced);
     },
     [currency, dispatch, navigation, onboarding, store],
+  );
+
+  const editAccountName = useCallback<NonNullable<FlowProps["editAccountName"]>>(
+    (draftName, onDraftNameChange) => {
+      track("EditAccountNameFromSlideAction", { addAccountFlow: NEW_ADD_ACCOUNT_FLOW });
+      navigation.navigate(NavigatorName.AccountSettings, {
+        screen: ScreenName.EditAccountName,
+        params: { draftName, onDraftNameChange },
+      });
+    },
+    [navigation],
   );
 
   const buildSetupInput = useCallback(
@@ -180,7 +196,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
   const leave = useCallback(() => {
     onCloseNavigation?.();
     if (unmounted.current) return;
-    navigation.goBack();
+    closeExecutorScreen(navigation);
   }, [navigation, onCloseNavigation]);
 
   useFocusEffect(
@@ -283,6 +299,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       scanRules: legacyScanRules,
       readAccount,
       formatAccount,
+      editAccountName,
     }),
     [
       add,
@@ -290,6 +307,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       createTokenAccount,
       currency,
       device,
+      editAccountName,
       executorSlot,
       formatAccount,
       handleAlreadyEmpty,

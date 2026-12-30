@@ -2,11 +2,14 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Banner } from "@ledgerhq/lumen-ui-react";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { TrackScreen } from "@shared/analytics-react";
 import { useSelector } from "LLD/hooks/redux";
 import ErrorBanner from "~/renderer/components/ErrorBanner";
 import NotEnoughFundsToUnstake from "~/renderer/components/NotEnoughFundsToUnstake";
 import { useMaybeAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { localeSelector } from "~/renderer/reducers/settings";
+import { CLAIM_CATEGORIES, CLAIM_SCREEN_PROPERTIES } from "../../claimAnalytics";
+import { COPY } from "../copy";
 import type { StepProps } from "../types";
 
 function StepPrepareSummary({
@@ -15,8 +18,10 @@ function StepPrepareSummary({
   error,
   bridgePending,
   preparation,
+  kind,
   onClose,
 }: Readonly<StepProps>) {
+  const { prepareKey } = COPY[kind];
   const { t } = useTranslation();
   const locale = useSelector(localeSelector);
   const unit = useMaybeAccountUnit(account);
@@ -26,12 +31,20 @@ function StepPrepareSummary({
   const blockingError = error ?? statusError;
   const isFeeKnown = !bridgePending && !blockingError;
   const isPending = preparation === "pending";
-  const isMissingFunds = blockingError?.name === "CardanoNotEnoughFunds";
+  // The low-balance block speaks about unstaking.
+  const isMissingFunds = kind !== "claimRewards" && blockingError?.name === "CardanoNotEnoughFunds";
 
   return (
     <div className="mx-40 flex flex-col gap-16" data-testid="cardano-prepare-undelegation">
-      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.reason")}</span>
-      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.transaction")}</span>
+      {kind === "claimRewards" && (
+        <TrackScreen
+          category={CLAIM_CATEGORIES.prepare}
+          name="Step Summary"
+          {...CLAIM_SCREEN_PROPERTIES}
+        />
+      )}
+      <span className="body-2 text-base">{t(`${prepareKey}.reason`)}</span>
+      <span className="body-2 text-base">{t(`${prepareKey}.transaction`)}</span>
       <div className="flex items-center justify-between gap-16">
         <span className="body-2 text-muted">{t("send.steps.details.fees")}</span>
         <span className="body-2-semi-bold text-base" data-testid="cardano-prepare-undelegation-fee">
@@ -44,9 +57,7 @@ function StepPrepareSummary({
             : "-"}
         </span>
       </div>
-      {isPending && (
-        <Banner appearance="info" description={t("cardano.unDelegation.prepare.pending")} />
-      )}
+      {isPending && <Banner appearance="info" description={t(`${prepareKey}.pending`)} />}
       {preparation === "voteNotSynced" && (
         <Banner
           appearance="warning"

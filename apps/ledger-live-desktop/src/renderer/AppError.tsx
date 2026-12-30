@@ -6,9 +6,10 @@ import { MemoryRouter } from "react-router";
 import theme, { colors } from "~/renderer/styles/theme";
 import i18n from "~/renderer/i18n/init";
 import TriggerAppReady from "~/renderer/components/TriggerAppReady";
-import RenderError from "~/renderer/components/RenderError";
+import { CrashScreen } from "LLD/features/CrashScreen";
 import LiveStyleSheetManager from "~/renderer/styles/LiveStyleSheetManager";
 import { palettes as v3Palettes } from "@ledgerhq/react-ui/styles/index";
+import { ThemeProvider as LumenThemeProvider } from "@ledgerhq/lumen-ui-react";
 
 // Like App except it just render an error
 
@@ -24,11 +25,13 @@ const App = ({ error }: { error: Error }) => (
     <ThemeProvider theme={lightLiveTheme}>
       <I18nextProvider i18n={i18n}>
         <I18nProvider i18n={i18n}>
-          <MemoryRouter>
-            <RenderError withoutAppData error={error}>
-              <TriggerAppReady />
-            </RenderError>
-          </MemoryRouter>
+          <LumenThemeProvider colorScheme="light">
+            <MemoryRouter>
+              <CrashScreen withoutAppData error={error}>
+                <TriggerAppReady />
+              </CrashScreen>
+            </MemoryRouter>
+          </LumenThemeProvider>
         </I18nProvider>
       </I18nextProvider>
     </ThemeProvider>

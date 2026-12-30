@@ -1,6 +1,6 @@
 import { CurrencyConfig, CoinConfig, type Context } from "@ledgerhq/coin-module-framework/config";
 import { MissingCoinConfig } from "@ledgerhq/coin-module-framework/errors";
-import { MAINNET_CHAIN_TAG } from "./types";
+import { MAINNET_CHAIN_TAG } from "./types/constants";
 
 /**
  * `node.url` is the Thor REST endpoint. It is part of the coin config, as in coin-stellar and

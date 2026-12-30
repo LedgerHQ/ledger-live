@@ -13,6 +13,7 @@
       "continueShareViewKey_one": "Share view key",
       "continueShareViewKey_other": "Share view keys",
       "stop": "Stop scanning",
+      "editName": "Edit name",
       "newAccount": "New account",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
@@ -2221,6 +2222,7 @@
       "assetId": "Asset ID",
       "rewards": "Earned rewards",
       "deposit": "Deposit",
+      "refund": "Refunded deposit",
       "voteDelegatedTo": "Vote delegated to",
       "autoClaimedRewards": "Auto Claimed Rewards",
       "bondedAmount": "Bonded Amount",
@@ -3298,8 +3300,8 @@
       }
     },
     "skipLedgerSync": {
-      "title": "Skip enabling sync?",
-      "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
+      "title": "Are you sure?",
+      "description": "If you change phone or use Ledger Wallet on another phone or computer, you'll need to sync your accounts manually. Please note that you can always enable or disable it from your settings",
       "confirm": "Yes, skip",
       "goBack": "No, go back",
       "enableSync": "No, enable sync"
@@ -3386,22 +3388,22 @@
         },
         "recoveryKey": {
           "title": "Ledger Recovery Key",
-          "description": "Keep a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
+          "description": "Ledger Recovery Key is a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
           "inTheBox": "A Recovery Key is included in the box of your device.",
           "learnHowToUse": "Learn how to use"
         }
       },
       "title": "Continue on your Ledger device",
       "checks": {
-        "title": "Genuine & OS check",
-        "description": "Verifying your device",
-        "successDescription": "Your device is genuine and safe to use",
-        "notUpToDateDescription": "Your device is not up-to-date"
+        "title": "Ledger Genuine Check",
+        "description": "Verifying your Ledger OS...",
+        "successDescription": "Ledger OS checked and up to date",
+        "notUpToDateDescription": "Ledger OS checked but not up to date"
       },
       "genuine": {
         "title": "Ledger Genuine Check",
-        "description": "Confirming Ledger OS is safe to use.",
-        "successDescription": "Ledger OS is genuine and safe to use."
+        "description": "Verifying your device…",
+        "successDescription": "Ledger OS checked."
       },
       "osCheck": {
         "title": "Ledger OS version check",
@@ -3421,7 +3423,7 @@
       "security": {
         "title": "Security setup",
         "description": "Secret Recovery Phrase",
-        "recoveryKeyDescription": "Recovery Key"
+        "recoveryKeyDescription": "Ledger Recovery Key"
       },
       "restore": {
         "title": "Restore access",
@@ -3430,8 +3432,8 @@
     },
     "selectDevice": {
       "title": "Select your Ledger device",
-      "touchscreen": "Touchscreen signers",
-      "nano": "Ledger Nano classics"
+      "touchscreen": "Touchscreen devices",
+      "nano": "Ledger Nano devices"
     }
   },
   "deviceRename": {
@@ -3698,6 +3700,29 @@
     }
   },
   "cardano": {
+    "operationTypes": {
+      "WITHDRAW_UNBONDED": "Rewards claimed"
+    },
+    "claimRewards": {
+      "title": "Claim rewards",
+      "noRewards": "There are no rewards to claim.",
+      "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, you can claim your rewards.",
+      "success": {
+        "title": "Reward claim sent",
+        "text": "Your account will be updated when the network confirms the transaction."
+      },
+      "prepare": {
+        "title": "Prepare reward claim",
+        "reason": "Cardano lets you claim rewards only when your vote delegation is in effect, so first set it to Always Abstain.",
+        "transaction": "This is a separate transaction. It sets your vote delegation to Always Abstain, replaces any vote delegation you have and costs the network fee. Once it is confirmed, come back to claim your rewards.",
+        "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, come back to claim your rewards.",
+        "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the claim, then try again.",
+        "success": {
+          "title": "Reward claim prepared",
+          "text": "Once the blockchain confirms the transaction and your account is synced, come back to claim your rewards."
+        }
+      }
+    },
     "voteTarget": {
       "abstain": "Always Abstain",
       "noConfidence": "Always No Confidence"
@@ -3711,6 +3736,8 @@
       "noConfidenceDescription": "Votes No, except Yes on no-confidence",
       "start": "Start vote delegation",
       "change": "Change vote delegation",
+      "stop": "Stop vote delegation",
+      "recoverDeposit": "Recover deposit",
       "flow": {
         "select": {
           "title": "Delegate your vote",
@@ -3792,6 +3819,31 @@
     "unDelegation": {
       "message": "By un-delegating you will not receive any rewards for current and upcoming epochs",
       "refund": "Stake Registration Deposit Refund",
+      "withdrawnRewards": "Withdrawn rewards",
+      "voteEnds": "This also ends your vote delegation.",
+      "voteMayEnd": "If your vote delegation is still in effect, this also ends it.",
+      "deposit": {
+        "message": "This deregisters your stake key and returns the deposit to your balance.",
+        "stopVoteSuccess": {
+          "title": "Transaction sent",
+          "text": "When the network confirms it, any vote delegation ends and your deposit returns to your balance."
+        },
+        "recoverDepositSuccess": {
+          "title": "Deposit recovery sent",
+          "text": "Your deposit returns to your balance when the network confirms the transaction."
+        },
+        "prepare": {
+          "title": "Prepare deposit recovery",
+          "reason": "Recovering your deposit withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+          "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can stop the vote delegation to recover your deposit.",
+          "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, come back to recover your deposit.",
+          "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the deposit recovery, then try again.",
+          "success": {
+            "title": "Deposit recovery prepared",
+            "text": "Once the blockchain confirms the transaction and your account is synced, come back and stop the vote delegation to recover your deposit."
+          }
+        }
+      },
       "flow": {
         "title": "Undelegate",
         "steps": {
@@ -4193,6 +4245,12 @@
   },
   "cosmos": {
     "delegation": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "redelegateAvailableDate": "You can redelegate again {{date}}",
+      "redelegateMaxReached": "You cannot redelegate more than 7 validators at a time",
+      "undelegateMaxReached": "You cannot undelegate more than 7 validators at a time",
+      "notEnoughToDelegate": "You do not have enough funds to delegate.",
       "emptyState": {
         "description": "You can earn {{currencyTicker}} rewards by delegating your assets.",
         "info": "How Delegation works",
@@ -4391,6 +4449,10 @@
     "networkFees": "Network fees are automatically set by the Polkadot consensus, you won't be able to review them on your device",
     "bondedBalanceBelowMinimum": "As a nominator, a minimum of {{minimumBondBalance}} is required to submit an intention to nominate",
     "nomination": {
+      "viewAddress": "View address",
+      "externalControllerText": "This stash account is controlled by {{address}}. Set it as its own controller to stake with Ledger Wallet.",
+      "externalStashText": "This account controls the stash account {{address}}. Set that account as its own controller to stake.",
+      "nominateUnavailable": "You cannot nominate with this account yet.",
       "emptyState": {
         "description": "You can earn rewards by bonding assets and then nominating your validator(s).",
         "info": "How nominations work"
@@ -4429,6 +4491,7 @@
       "hideAllUnlockings": "Hide unbonding amounts"
     },
     "unlockings": {
+      "withdrawPending": "A withdrawal is still pending confirmation.",
       "header": "Unbonding",
       "headerTooltip": "Available after the 28-day unbonding period",
       "withdrawUnbonded": "Withdraw ({{amount}})",
@@ -7141,7 +7204,8 @@
     "description": "Please check our support articles for possible solutions. If the problem persists, save the logs using the button below and provide them to Ledger Support.",
     "troubleshooting": "Click here for possible solutions",
     "logs": "Save logs",
-    "dataFolder": "View user data"
+    "dataFolder": "View user data",
+    "details": "Technical details"
   },
   "approve": {
     "title": "Approve token",
@@ -9336,6 +9400,17 @@
     "CardanoMemoExceededSizeError": {
       "title": "Invalid memo size, maximum allowed is 64 characters",
       "description": "Cardano memo have a maximum limited size. Please reduce the size of the memo"
+    },
+    "CardanoNoRewardsToClaim": {
+      "title": "There are no rewards to claim"
+    },
+    "CardanoClaimChangeTooLow": {
+      "title": "Not enough ADA to claim your rewards",
+      "description": "The claim must leave at least {{amount}} ADA in your account. Add funds, then try again."
+    },
+    "CardanoVoteDelegationUnknown": {
+      "title": "The network may reject this claim",
+      "description": "Your account does not show whether your vote delegation is in effect. If it is not, the network rejects the claim."
     },
     "CardanoVoteDelegationRequired": {
       "title": "Vote delegation required",
@@ -12737,7 +12812,7 @@
       "stakedBalance": "Staked Balance",
       "stakedBalanceTooltip": "The total amount of ICP tokens currently staked in neurons. Staked ICP earns voting rewards and can be used for governance.",
       "totalMaturity": "Total Maturity",
-      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be either staked again or claimed as liquid ICP."
+      "totalMaturityTooltip": "The total accumulated rewards from staking, including both staked and liquid maturity. These rewards can be staked again or spawned into a new neuron. Maturity is not ICP: the amount of ICP a spawned neuron receives depends on maturity modulation."
     }
   },
   "perpsReview": {

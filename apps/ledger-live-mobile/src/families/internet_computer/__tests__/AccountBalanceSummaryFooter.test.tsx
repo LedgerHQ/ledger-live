@@ -61,6 +61,14 @@ describe("AccountBalanceSummaryFooter", () => {
     expect(screen.getByText(/^2\b/)).toBeVisible();
   });
 
+  it("shows the ICP unit on the staked balance but not on the total maturity", () => {
+    renderFooter([makeNeuron({ cachedNeuronStakeE8s: 2n * ICP, maturityE8sEquivalent: 5n * ICP })]);
+
+    expect(screen.getByText("2 ICP")).toBeVisible();
+    expect(screen.getByText("5")).toBeVisible();
+    expect(screen.queryByText("5 ICP")).toBeNull();
+  });
+
   it("sums the stake across every neuron", () => {
     renderFooter([
       makeNeuron({ id: 1n, cachedNeuronStakeE8s: 2n * ICP }),

@@ -76,6 +76,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.speculos.resetSpeculosEvents();
         await app.newSendFlow.waitForSponsoredPolling();
         await tronify.expectRentPaidOnce();
+        await tronify.endDeliveryWait();
 
         // TX-C: the user's own transfer, once the rented energy has landed.
         await app.newSendFlow.waitForSignature();
@@ -137,6 +138,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         const payee = await tronify.expectRentOrdered();
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
+        await tronify.endDeliveryWait();
 
         await app.newSendFlow.expectSponsoredFailure("Energy was not delivered.");
         await app.newSendFlow.expectRetryLocked();

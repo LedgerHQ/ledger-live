@@ -42,9 +42,9 @@ export interface RunReport {
   event: string;
   /** A scheduled run's cron: the nightly's or the anchor's; the plan fails on any other. */
   schedule: string;
+  branch: string;
   preset: string;
   thresholdMs: string;
-  /** The pairs per scenario the plan asked for, which the header gives. */
   pairs: string;
   labelA: string;
   labelB: string;
@@ -55,9 +55,10 @@ export interface RunReport {
   measurements: Measurement[];
 }
 
+// Same order as the mobile E2E reports.
 const PLATFORMS = [
-  { key: "android", name: "Android", emoji: "🤖" },
   { key: "ios", name: "iOS", emoji: "🍏" },
+  { key: "android", name: "Android", emoji: "🤖" },
 ] as const;
 
 const UNFINISHED = new Set(["failure", "cancelled"]);
@@ -72,14 +73,16 @@ const signed = (ms: number) => {
 
 const pairsOf = (count: number) => `${count} ${count === 1 ? "pair" : "pairs"}`;
 
-/** B − A, with its own number of pairs when it is not the planned one. */
-function differenceOf({ hl, pairs }: ResultRow, plannedPairs: string): string {
-  if (!hl) return "no pairs";
+/** Pairs shown only when not the planned number. */
+function differenceOf({ hl, pairs }: ResultRow, plannedPairs: string): string[] {
+  if (!hl) return ["no pairs"];
   const interval =
-    hl.low === null || hl.high === null ? "" : ` [${signed(hl.low)}, ${signed(hl.high)}]`;
-  const count = pairs === Number(plannedPairs) ? "" : `, ${pairsOf(pairs)}`;
-  return `${signed(hl.estimate)} ms${interval}${count}`;
+    hl.low === null || hl.high === null ? [] : [`_[${signed(hl.low)}, ${signed(hl.high)}]_`];
+  const count = pairs === Number(plannedPairs) ? [] : [pairsOf(pairs)];
+  return [`\`${signed(hl.estimate)} ms\``, ...interval, ...count];
 }
+
+const SEPARATOR = "  ·  ";
 
 type Mark = "✅" | "⚠️" | "❌";
 
@@ -95,29 +98,36 @@ const markOf = (verdict: string): Mark => {
   return isFailingVerdict(verdict) ? "❌" : "✅";
 };
 
-/** The verdict, or which side of the threshold B − A probably is when its interval holds it. */
+/** Empty for a plain PASS: the ✅ says it. */
 function headlineOf(verdict: string, thresholdMs: string): string {
-  if (!isInconclusiveVerdict(verdict)) return verdict;
-  return isFailingVerdict(verdict)
-    ? `Probably slower by more than ${thresholdMs} ms`
-    : `Probably within ${thresholdMs} ms`;
+  if (verdict === "PASS") return "";
+  if (isInconclusiveVerdict(verdict)) {
+    return isFailingVerdict(verdict)
+      ? `Probably slower by more than ${thresholdMs} ms`
+      : `Probably within ${thresholdMs} ms`;
+  }
+  return verdict.startsWith("FAIL: B is slower by more than ")
+    ? `Slower by more than ${thresholdMs} ms`
+    : verdict;
 }
 
-// The value the manual check reads, and the only measure.
+// summary.json still names the App startup time row "Debug screen".
 const SHOWN_MEASURE = "Debug screen";
+const SHOWN_MEASURE_NAME = "App startup time";
 
 function scenarioLine(
-  platform: (typeof PLATFORMS)[number],
   scenario: string,
   rows: ResultRow[],
   { thresholdMs, pairs }: Pick<RunReport, "thresholdMs" | "pairs">,
 ): Line {
   const row = rows.find(r => r.measure === SHOWN_MEASURE) ?? rows[0];
-  const label = `${platform.emoji} ${platform.name} · ${escaped(scenario)}`;
+  const mark = markOf(row.verdict);
+  const headline = headlineOf(row.verdict, thresholdMs);
+  const parts = [...differenceOf(row, pairs), ...(headline ? [escaped(headline)] : [])];
   return {
-    mark: markOf(row.verdict),
+    mark,
     failing: isFailingVerdict(row.verdict),
-    text: `${label} : ${markOf(row.verdict)} ${escaped(headlineOf(row.verdict, thresholdMs))} · B − A ${differenceOf(row, pairs)}`,
+    text: `${mark} ${escaped(scenario)}: ${parts.join(SEPARATOR)}`,
   };
 }
 
@@ -150,30 +160,30 @@ function stopOf(report: RunReport, platform: string, scenario: string): string |
   return stopped && STOPPED.get(stopped.outcome);
 }
 
+const failure = (text: string): Line => ({ mark: "❌", failing: true, text: `❌ ${text}` });
+
 function platformLines(report: RunReport, platform: (typeof PLATFORMS)[number]): Line[] {
   const jobs = report.jobs[platform.key];
-  const failure = (text: string): Line => ({ mark: "❌", failing: true, text });
   if (UNFINISHED.has(jobs.build)) {
-    return [
-      failure(
-        `${platform.emoji} ${platform.name} : ❌ the build did not finish, so nothing was measured`,
-      ),
-    ];
+    return [failure("the build did not finish, so nothing was measured")];
   }
   if (jobs.build !== "success") return [];
   if (UNFINISHED.has(jobs.snapshot ?? "")) {
-    return [
-      failure(
-        `${platform.emoji} ${platform.name} : ❌ the accounts snapshot could not be made, so nothing was measured`,
-      ),
-    ];
+    return [failure("the accounts snapshot could not be made, so nothing was measured")];
   }
   const scenarioLines = report.scenarios.map(scenario => {
     const rows = report.rows.filter(r => r.platform === platform.key && r.scenario === scenario);
     if (rows.length) {
-      const line = scenarioLine(platform, scenario, rows, report);
+      const line = scenarioLine(scenario, rows, report);
       const stop = stopOf(report, platform.key, scenario);
-      return stop ? failure(`${line.text} · ❌ ${stop}`) : line;
+      return stop
+        ? {
+            ...line,
+            mark: "❌" as const,
+            failing: true,
+            text: `${line.text}${SEPARATOR}❌ ${stop}`,
+          }
+        : line;
     }
     // The scenario's own job when it wrote measurement.txt; Android has one job per scenario.
     const outcome =
@@ -182,8 +192,7 @@ function platformLines(report: RunReport, platform: (typeof PLATFORMS)[number]):
     const unmeasured =
       UNMEASURED.get(outcome) ??
       "the measurement stopped before this scenario finished, see the job log";
-    const label = `${platform.emoji} ${platform.name} · ${escaped(scenario)}`;
-    return failure(`${label} : ❌ no result, ${unmeasured}`);
+    return failure(`${escaped(scenario)}: no result, ${unmeasured}`);
   });
   // A measure job whose failure no line explains, as when it wrote no measurement.txt.
   const unexplained = UNFINISHED.has(jobs.measure) && !scenarioLines.some(line => line.failing);
@@ -192,20 +201,30 @@ function platformLines(report: RunReport, platform: (typeof PLATFORMS)[number]):
     jobs.measure === "cancelled"
       ? "the measurement timed out or was cancelled after enough pairs"
       : "the measurement job failed after enough pairs, see its log";
-  return [...scenarioLines, failure(`${platform.emoji} ${platform.name} : ❌ ${why}`)];
+  return [...scenarioLines, failure(why)];
 }
 
-function linesOf(report: RunReport): Line[] {
-  return report.jobs.plan === "success"
-    ? PLATFORMS.flatMap(platform => platformLines(report, platform))
-    : [{ mark: "❌", failing: true, text: "❌ The plan job could not resolve the builds" }];
+interface Section {
+  /** Empty for the plan's failure. */
+  title: string;
+  lines: Line[];
+}
+
+function sectionsOf(report: RunReport): Section[] {
+  if (report.jobs.plan !== "success") {
+    return [{ title: "", lines: [failure("The plan job could not resolve the builds")] }];
+  }
+  return PLATFORMS.map(platform => ({
+    title: `${platform.emoji} *${platform.name}*`,
+    lines: platformLines(report, platform),
+  })).filter(section => section.lines.length);
 }
 
 export type Outcome = "passed" | "inconclusive" | "failed";
 
 /** Failed when nothing was measured or a line is ❌, else inconclusive when a line is ⚠️. */
 export function outcomeOf(report: RunReport): Outcome {
-  const marks = linesOf(report).map(line => line.mark);
+  const marks = sectionsOf(report).flatMap(section => section.lines.map(line => line.mark));
   if (!marks.length || marks.includes("❌")) return "failed";
   return marks.includes("⚠️") ? "inconclusive" : "passed";
 }
@@ -219,44 +238,59 @@ function gateOf(preset: string, thresholdMs: string): string {
   return `fails when B is slower by more than ${thresholdMs} ms`;
 }
 
-// Slack cuts a plain_text header at this length.
-const HEADER_MAX = 150;
-
 // A scheduled run is named by its cron, which a failed plan, writing no preset, does not lose: the
 // nightly, the anchor against a fixed older release, or a schedule the plan refused.
 const SCHEDULED: Partial<Record<string, string>> = {
-  [NIGHTLY_CRON]: " nightly",
-  [ANCHOR_CRON]: " anchor",
+  [NIGHTLY_CRON]: " (Nightly)",
+  [ANCHOR_CRON]: " (Anchor)",
 };
 
 function headerOf(report: RunReport): string {
-  const kind = report.event === "schedule" ? (SCHEDULED[report.schedule] ?? " scheduled") : "";
-  const run = `:ledger-logo: Ledger Live Mobile startup performance${kind}`;
-  if (report.jobs.plan !== "success") return `${run} results`;
-  const pairs = report.pairs ? ` · ${report.pairs} pairs` : "";
-  // A/A measures one build twice: there is no B to name.
-  if (report.preset === "aa-noise") return `${run} A/A results on ${report.labelA}${pairs}`;
-  return `${run} results on ${report.labelB} - vs ${report.labelA}${pairs}`;
+  const kind = report.event === "schedule" ? (SCHEDULED[report.schedule] ?? " (Scheduled)") : "";
+  return `:ledger-logo: Ledger Live Mobile Startup Perf${kind}`;
+}
+
+const withoutSha = (label: string) => label.replace(/ \([0-9a-f]{10}\)$/, "");
+
+const code = (text: string) => `\`${escaped(text)}\``;
+
+function contextOf(report: RunReport): string {
+  const parts = report.branch ? [`Branch: ${code(report.branch)}`] : [];
+  if (report.jobs.plan === "success") {
+    const labelA = code(withoutSha(report.labelA));
+    // A/A has no B.
+    parts.push(
+      report.preset === "aa-noise"
+        ? `A/A on ${labelA}`
+        : `${code(withoutSha(report.labelB))} (B) vs ${labelA} (A)`,
+    );
+    if (report.pairs) parts.push(`${report.pairs} pairs`);
+  }
+  return parts.join(SEPARATOR);
 }
 
 /** The message in the layout of the E2E reports (tools/actions/composites/e2e-slack-report). */
 export function messageOf(report: RunReport): {
   outcome: Outcome;
   header: string;
-  lines: string[];
+  context: string;
+  sections: Array<{ title: string; lines: string[] }>;
   footer: string;
 } {
-  const planned = report.jobs.plan === "success";
-  const header = headerOf(report);
-  const runLink = `<${report.runUrl}|⚙️ Workflow run>`;
+  const runLink = `<${report.runUrl}|View workflow run>`;
   const gate = gateOf(report.preset, report.thresholdMs);
   return {
     outcome: outcomeOf(report),
-    header: header.length > HEADER_MAX ? `${header.slice(0, HEADER_MAX - 1)}…` : header,
-    lines: linesOf(report).map(line => line.text),
-    footer: planned
-      ? `${escaped(report.preset)} · ${gate} · ${SHOWN_MEASURE} B − A [95% interval]   ·   ${runLink}`
-      : runLink,
+    header: headerOf(report),
+    context: contextOf(report),
+    sections: sectionsOf(report).map(({ title, lines }) => ({
+      title,
+      lines: lines.map(line => line.text),
+    })),
+    footer:
+      report.jobs.plan === "success"
+        ? `${escaped(report.preset)}${SEPARATOR}${gate}\n${SHOWN_MEASURE_NAME} B − A [95% interval]   ·   ${runLink}`
+        : runLink,
   };
 }
 
@@ -267,10 +301,15 @@ const COLORS: Record<Outcome, string> = {
 };
 
 export function payloadOf(report: RunReport, channel: string): object {
-  const { outcome, header, lines, footer } = messageOf(report);
+  const { outcome, header, context, sections, footer } = messageOf(report);
+  const textOf = ({ title, lines }: { title: string; lines: string[] }) =>
+    [title, ...lines].filter(Boolean).join("\n");
+  // For notifications and clients without blocks.
+  const plain = (text: string) => text.replaceAll(/[*`]|_(?=\[)|(?<=\])_/g, "");
   const fallback = [
     `${header.replace(":ledger-logo: ", "")}: ${outcome}`,
-    ...lines,
+    ...(context ? [plain(context)] : []),
+    ...sections.map(section => plain(textOf(section))),
     report.runUrl,
   ].join("\n");
   return {
@@ -283,8 +322,12 @@ export function payloadOf(report: RunReport, channel: string): object {
         fallback,
         blocks: [
           { type: "header", text: { type: "plain_text", text: header, emoji: true } },
+          ...(context ? [{ type: "context", elements: [{ type: "mrkdwn", text: context }] }] : []),
           { type: "divider" },
-          ...lines.map(line => ({ type: "section", text: { type: "mrkdwn", text: line } })),
+          ...sections.map(section => ({
+            type: "section",
+            text: { type: "mrkdwn", text: textOf(section) },
+          })),
           { type: "divider" },
           { type: "context", elements: [{ type: "mrkdwn", text: footer }] },
         ],
@@ -350,6 +393,7 @@ export function reportOf(env: NodeJS.ProcessEnv, { rows, measurements }: Results
   return {
     event: env.GITHUB_EVENT_NAME ?? "",
     schedule: env.SCHEDULE ?? "",
+    branch: env.BRANCH ?? "",
     preset: env.PRESET ?? "",
     thresholdMs: env.THRESHOLD ?? "",
     pairs: env.PAIRS ?? "",

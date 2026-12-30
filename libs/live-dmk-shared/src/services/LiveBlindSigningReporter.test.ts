@@ -4,11 +4,8 @@ import {
   type SignReportParams,
   ContextModuleChainID,
 } from "@ledgerhq/context-module";
-import {
-  LiveBlindSigningReporter,
-  buildDefaultHttpSignReporter,
-  liveBlindSigningReporter,
-} from "./LiveBlindSigningReporter";
+import { LiveBlindSigningReporter, liveBlindSigningReporter } from "./LiveBlindSigningReporter";
+import { buildDefaultHttpSignReporter } from "./buildDefaultHttpSignReporter";
 
 const makeParams = (overrides: Partial<SignReportParams> = {}): SignReportParams =>
   ({

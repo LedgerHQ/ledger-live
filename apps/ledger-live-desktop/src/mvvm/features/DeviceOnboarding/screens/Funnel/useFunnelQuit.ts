@@ -25,7 +25,6 @@ type Input = Readonly<{
 export type FunnelQuit = Readonly<{
   onQuit: () => void;
   quitConfirmation: QuitConfirmationModel | null;
-  retryGenuineCheckOnContinue: boolean;
   /** Whether the user asked to quit, even while the device lock hides the dialog. */
   quitRequested: boolean;
 }>;
@@ -78,6 +77,7 @@ export function useFunnelQuit({
   const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
     useFunnelQuitCore({
       state: run.state,
+      genuineFailureKind: run.context?.genuineFailureKind ?? null,
       confirmsQuit,
       send: run.send,
       leaveFirmwareReconnect,
@@ -90,17 +90,16 @@ export function useFunnelQuit({
     closeFirmwareHandover?.();
   }, [closeFirmwareHandover]);
 
-  const retryGenuineCheckOnContinue =
-    quitConfirmationOpen &&
-    run.state === "checks.checksIdle" &&
-    run.context?.onboardedOnEntry === false &&
-    run.context.checksPaused === true &&
-    run.context.genuineFailureKind === "GENUINE_CHECK_REFUSED";
-
   const onContinueSetup = useCallback(() => {
     continueSetup();
-    if (retryGenuineCheckOnContinue) run.send({ type: "RETRY" });
-  }, [continueSetup, retryGenuineCheckOnContinue, run]);
+    if (
+      run.state === "checks.genuineFailed" &&
+      run.context?.onboardedOnEntry === false &&
+      run.context.genuineFailureKind === "GENUINE_CHECK_REFUSED"
+    ) {
+      run.send({ type: "RETRY" });
+    }
+  }, [continueSetup, run]);
 
   const onQuit = setupQuit({
     confirmsQuit,
@@ -125,7 +124,6 @@ export function useFunnelQuit({
   return {
     onQuit,
     quitConfirmation,
-    retryGenuineCheckOnContinue,
     quitRequested: quitConfirmationOpen,
   };
 }

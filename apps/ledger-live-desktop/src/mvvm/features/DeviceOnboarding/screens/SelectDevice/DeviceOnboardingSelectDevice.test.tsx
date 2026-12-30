@@ -2,6 +2,7 @@ import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { urls } from "~/config/urls";
+import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
 import DeviceOnboardingSelectDevice from "./index";
 
@@ -51,10 +52,12 @@ describe("DeviceOnboardingSelectDevice", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
 
-  it("should open the USB help for Touchscreen signers", async () => {
+  it("should open the USB help for touchscreen devices", async () => {
     const { user } = renderSelectDevice();
 
-    await user.click(screen.getByRole("radio", { name: "Touchscreen signers" }));
+    await user.click(
+      screen.getByRole("radio", { name: t("deviceOnboarding.selectDevice.touchscreen") }),
+    );
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(openURL).toHaveBeenCalledWith(urls.troubleshootingUSB);
@@ -63,7 +66,7 @@ describe("DeviceOnboardingSelectDevice", () => {
   it("should open the Nano selection of the old onboarding for Nano classics", async () => {
     const { user } = renderSelectDevice();
 
-    await user.click(screen.getByRole("radio", { name: "Ledger Nano classics" }));
+    await user.click(screen.getByRole("radio", { name: t("deviceOnboarding.selectDevice.nano") }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByTestId("nano-selection")).toHaveTextContent('{"missingDevice":true}');

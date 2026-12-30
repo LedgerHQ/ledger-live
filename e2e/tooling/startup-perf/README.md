@@ -94,17 +94,14 @@ saved right away, so that it restores them instead of building develop again (se
 develop moving in between only means building it. Its iOS jobs wait behind the nightly's in the
 performance pool's queue.
 
-As for the mobile E2E runs, every run posts its result to their Slack results channel, passed or
-failed, and a scheduled run or a dispatch with `slack_notif` ticked to #live-repo-health too: each
-platform and scenario's Debug screen verdict and B − A, or why it has none (a build that did not
-finish, a measurement that timed out). A scheduled run's header says nightly or anchor, from its
-cron, even when its plan failed. The header gives the pairs per scenario, and a line its own count
-when it has fewer. A measurement that stopped after enough pairs is named on its scenario's line,
-from the `measurement.txt` each measure job adds to its results. A verdict whose interval contains
-the threshold shows as ⚠️ "Probably within" or "Probably slower by more than" the threshold and
-turns the bar yellow, unless another line is ❌; the run still fails on "Probably slower", as the
-gate is on the estimate. A post Slack rejects fails the Slack job; a run cancelled by hand posts
-nothing.
+As for the mobile E2E runs, every run posts to their Slack results channel, passed or failed, and a
+scheduled run or a dispatch with `slack_notif` ticked to #live-repo-health too, in the layout of
+their reports. The header says Nightly or Anchor, from the cron, even when the plan failed. Under
+it: the branch, the refs compared and the pairs per scenario. Then a section per platform, iOS
+first, with each scenario's App startup time B − A: ✅ within the threshold, ❌ slower or no result
+and why, ⚠️ "Probably within" or "Probably slower" when the interval contains the threshold. ⚠️
+turns the bar yellow unless a line is ❌; "Probably slower" still fails the run, as the gate is on
+the estimate. A post Slack rejects fails the Slack job; a run cancelled by hand posts nothing.
 
 Refs are branches or tags only: a raw SHA could be a fork's commit, run with the workflow's secrets.
 A name that is both a branch and a tag is refused: the release tags are lightweight, so git would

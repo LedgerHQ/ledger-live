@@ -39,6 +39,19 @@ describe("Cardano AccountDetailBalanceSummary", () => {
     expect(card("rewards").getByText(`3${NBSP}ADA`)).toBeVisible();
   });
 
+  it("keeps the claimable rewards once the pool is gone", () => {
+    render(<AccountDetailBalanceSummary account={accountWith({ rewards: ADA(3) })} />);
+
+    expect(card("rewards").getByText(`3${NBSP}ADA`)).toBeVisible();
+    expect(screen.queryByTestId("account-detail-cardano-balance-summary-delegated")).toBeNull();
+  });
+
+  it("shows no rewards without a pool once they are zero", () => {
+    render(<AccountDetailBalanceSummary account={accountWith({ rewards: ADA(0) })} />);
+
+    expect(screen.queryByTestId("account-detail-cardano-balance-summary-rewards")).toBeNull();
+  });
+
   it("renders nothing for a token account", () => {
     render(<AccountDetailBalanceSummary account={{ type: "TokenAccount" } as AccountLike} />);
 

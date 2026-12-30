@@ -1,0 +1,30 @@
+name: "Build WDIO AI artifact"
+description: "Filters raw WDIO Allure results down to what an AI analysis needs and uploads them as an artifact"
+inputs:
+  results-path:
+    description: "Path to the raw Allure results"
+    required: true
+  artifact-name:
+    description: "Name of the uploaded artifact"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build AI artifact
+      id: build
+      shell: bash
+      run: |
+        OUT="$(mktemp -d "$RUNNER_TEMP/ai-artifact.XXXXXX")/out"
+        export OUT
+        bash "$GITHUB_ACTION_PATH/build-ai-artifact.sh"
+        if [[ -f "$OUT/summary.json" ]]; then echo "dir=$OUT" >> "$GITHUB_OUTPUT"; fi
+      env:
+        RESULTS: ${{ inputs.results-path }}
+    - name: Upload AI artifact
+      if: steps.build.outputs.dir != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.build.outputs.dir }}
+        retention-days: 7

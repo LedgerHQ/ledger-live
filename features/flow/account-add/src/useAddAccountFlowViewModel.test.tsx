@@ -100,7 +100,9 @@ function renderFlow({
   toDevice,
   continueVariant,
   ConnectedIntro,
+  editAccountName,
 }: {
+  readonly editAccountName?: AddAccountFlowProps<undefined, "swap">["editAccountName"];
   readonly strict?: boolean;
   readonly readAccount?: AddAccountFlowProps<undefined, "swap">["readAccount"];
   readonly formatAccount?: AddAccountFlowProps<undefined, "swap">["formatAccount"];
@@ -147,6 +149,7 @@ function renderFlow({
     buildSetupInput: async () => undefined,
     continueVariant,
     ConnectedIntro,
+    editAccountName,
   };
   const rendered = renderHook(() => useAddAccountFlowViewModel(props), {
     wrapper: ({ children }) => {
@@ -387,6 +390,39 @@ describe("the add account flow", () => {
     unmount();
 
     expect(store.getState().discoveredAccounts[keptId]).toEqual(kept);
+  });
+
+  it("should show a renamed account and add it under that name", async () => {
+    const add = jest.fn(async () => undefined);
+    const onComplete = jest.fn();
+    const editAccountName = jest.fn((_name: string, onRename: (name: string) => void) =>
+      onRename("Savings"),
+    );
+    const { result } = renderFlow({ add, onComplete, editAccountName });
+    const { accountUUID } = publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    const defaultName = rowsOf(result.current.view.sections)[0]?.name;
+    expect(defaultName).toBeDefined();
+
+    act(() => result.current.view.onEditName?.(accountUUID));
+
+    expect(editAccountName).toHaveBeenCalledWith(defaultName, expect.any(Function));
+    expect(rowsOf(result.current.view.sections)[0]?.name).toBe("Savings");
+
+    await act(async () => result.current.view.onContinue());
+
+    const named = [expect.objectContaining({ name: "Savings" })];
+    expect(add).toHaveBeenCalledWith(named);
+    expect(onComplete).toHaveBeenCalledWith(named);
+  });
+
+  it("should not offer renaming without an editor", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+
+    expect(result.current.view.onEditName).toBeUndefined();
   });
 
   it("should keep the selection unchanged while the accounts are being added", () => {
@@ -1173,7 +1209,7 @@ describe("the add account tracking", () => {
     });
 
     await act(async () => {
-      result.current.scan?.gate?.allow();
+      result.current.view.intro?.onAllow();
       await Promise.resolve();
     });
 
@@ -1260,18 +1296,55 @@ describe("the add account tracking", () => {
     );
   });
 
-  it("gates the scan behind the family's intro once the device is connected", () => {
+  it("shows the family's intro on the page, not in the device dialog, once connected", () => {
     const ConnectedIntro = () => null;
     const { result } = renderFlow({ ConnectedIntro });
+    expect(result.current.view.intro).toBeNull();
 
-    expect(result.current.scan?.gate?.Component).toBe(ConnectedIntro);
-    expect(result.current.scan?.gate?.isAllowed()).toBe(false);
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro?.Component).toBe(ConnectedIntro);
+    expect(result.current.scan?.gate).toBeUndefined();
+    expect(result.current.scan?.hidden).toBe(true);
   });
 
-  it("does not gate the scan without an intro", () => {
+  it("replaces the intro with the scanning page once it is allowed", async () => {
+    const { result } = renderFlow({ ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    await act(async () => {
+      result.current.view.intro?.onAllow();
+      await Promise.resolve();
+    });
+
+    expect(result.current.view.intro).toBeNull();
+    expect(result.current.view.scanning).not.toBeNull();
+  });
+
+  it("leaves the flow when the intro is cancelled", () => {
+    const onCancel = jest.fn();
+    const { result } = renderFlow({ onCancel, ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    act(() => result.current.view.intro?.onCancel());
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no intro for a family without one", () => {
     const { result } = renderFlow();
 
-    expect(result.current.scan?.gate).toBeUndefined();
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro).toBeNull();
   });
 
   it("words the continue button after the variant and the selected count", () => {

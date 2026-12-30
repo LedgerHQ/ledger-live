@@ -25,7 +25,7 @@ import type { PartialFeatures } from "@shared/feature-flags";
 import { getCurrencyManagerApp } from "@e2e/models/currencies";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { describeIfNanoSSupports, describeIfNotNanoS } from "@e2e/helpers/commonHelpers";
-import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
+import { declareBroadcastAccounts, declareLiveStateAccounts } from "@e2e/helpers/exclusiveLock";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
 const DELEGATE_FEATURE_FLAGS = new Map<string, PartialFeatures>([
@@ -145,6 +145,7 @@ export function runSuiDelegateTest(options: DelegateTestOptions) {
 export function runSuiUndelegateTest(options: DelegateTestOptions) {
   const { delegation, tmsLinks, tags } = options;
   declareBroadcastAccounts(delegation.account);
+  declareLiveStateAccounts(delegation.account);
   setTeamOwner(coinTeamOwner(delegation.account.currency.id), { folder: TestFolder.DELEGATE });
   tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
   tags.forEach(tag => $Tag(tag));

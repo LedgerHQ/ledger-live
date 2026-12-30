@@ -13,6 +13,7 @@ import { MANAGER_TABS } from "~/const/manager";
 import type { BaseNavigation } from "~/components/RootNavigator/types/helpers";
 import { useManagerDeviceAction } from "~/hooks/deviceActions";
 import { useUnifiedAddDevice } from "LLM/features/DeviceOnboarding/hooks/useUnifiedAddDevice";
+import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import { urls } from "~/utils/urls";
 import type { MyWalletNavigatorStackParamList } from "../../types";
@@ -43,7 +44,9 @@ export function useMyWalletDeviceListViewModel({
   const { params } =
     useRoute<RouteProp<MyWalletNavigatorStackParamList, typeof ScreenName.MyWallet>>();
   const isFocused = useIsFocused();
-  const { top: topInset } = useSafeAreaInsets();
+  const { top, bottom: bottomInset } = useSafeAreaInsets();
+  const hasExperimentalHeader = useIsExperimentalHeaderVisible();
+  const topInset = hasExperimentalHeader ? 0 : top;
   const action = useManagerDeviceAction({ resolveOsUpdates: true });
   const onAddDevice = useUnifiedAddDevice();
   const exploreDevicesUrl = useLocalizedUrl(urls.exploreLedgerDevices);
@@ -141,6 +144,7 @@ export function useMyWalletDeviceListViewModel({
   return {
     isAdding,
     topInset,
+    bottomInset,
     isPaused: deviceToCheck !== null || device !== undefined,
     onConnected,
     onAddModeChange: handleAddModeChange,

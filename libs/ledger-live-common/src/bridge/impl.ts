@@ -28,7 +28,7 @@ import {
 } from "../coin-modules/registry";
 import { defaultBridgeExtensions } from "./defaultBridgeExtensions";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
+import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared/services/LiveBlindSigningReporter";
 import { log } from "@ledgerhq/logs";
 import { throwError } from "rxjs";
 import { catchError, tap } from "rxjs/operators";

@@ -3,7 +3,7 @@ import { firmwareCheck } from "./actors/firmwareCheck";
 import { genuineCheck } from "./actors/genuineCheck";
 import { readDeviceState } from "./actors/readDeviceState";
 import { seedPolling } from "./actors/seedPolling";
-import { toggleEarlyCheck } from "./actors/toggleEarlyCheck";
+import { sendEarlyCheckExit, toggleEarlyCheck } from "./actors/toggleEarlyCheck";
 import { unlockPolling } from "./actors/unlockPolling";
 import {
   contextActions,
@@ -146,6 +146,8 @@ export const deviceOnboardingMachine = setup({
   },
   actions: {
     ...contextActions,
+    // Not awaited: the device can hold its answer until the user acts on it.
+    sendEarlyCheckExit: ({ context }) => sendEarlyCheckExit(context.dmk, context.sessionId),
     // The host provides it: the lib does not know the app's store or navigation.
     leaveOnboarding: (_args, _params: ExitOutput) => undefined,
   },
@@ -277,6 +279,16 @@ export const deviceOnboardingMachine = setup({
 
     checks: {
       entry: "finishReturningFromFirmwareUpdate",
+      on: {
+        SESSION_CHANGED: [
+          {
+            guard: "isReplacementSession",
+            target: "#deviceOnboarding.readingState",
+            actions: "startNewSession",
+          },
+          stopsHere,
+        ],
+      },
       initial: "checksIdle",
       states: {
         enteringEarlyCheckScreen: {
@@ -346,7 +358,6 @@ export const deviceOnboardingMachine = setup({
 
         genuineFailurePending: {
           after: { sessionSettle: "genuineFailed" },
-          on: { SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" } },
         },
 
         genuineFailed: {
@@ -385,7 +396,6 @@ export const deviceOnboardingMachine = setup({
 
         firmwareFailurePending: {
           after: { sessionSettle: "firmwareCheckFailed" },
-          on: { SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" } },
         },
 
         firmwareCheckFailed: {
@@ -439,7 +449,6 @@ export const deviceOnboardingMachine = setup({
             { guard: "successAlreadyAcknowledged", target: "#deviceOnboarding.deviceSetup" },
           ],
           on: {
-            SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" },
             CONTINUE: [
               {
                 guard: "onboardedOnEntry",
@@ -624,24 +633,13 @@ export const deviceOnboardingMachine = setup({
 
     quitting: {
       always: [
-        { guard: "onEarlyCheckScreen", target: "leavingOnQuit" },
+        {
+          guard: "onEarlyCheckScreen",
+          target: "exitOnboarding",
+          actions: ["sendEarlyCheckExit", "leaveEarlyCheckScreen"],
+        },
         { target: "exitOnboarding" },
       ],
-    },
-
-    leavingOnQuit: {
-      invoke: {
-        src: "toggleEarlyCheck",
-        input: ({ context }) => ({
-          dmk: context.dmk,
-          sessionId: context.sessionId,
-          toggle: EarlyCheckToggle.Exit,
-        }),
-      },
-      on: {
-        EARLY_CHECK_TOGGLED: { target: "exitOnboarding", actions: "leaveEarlyCheckScreen" },
-        EARLY_CHECK_UNAVAILABLE: { target: "exitOnboarding", actions: "leaveEarlyCheckScreen" },
-      },
     },
 
     legacyFallback: exitWith("legacyFallback"),

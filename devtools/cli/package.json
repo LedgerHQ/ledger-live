@@ -1,0 +1,43 @@
+{
+  "name": "@devtools/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Command line that controls a running dev app through the DevTools relay: feature flags, theme and language",
+  "main": "src/main.ts",
+  "types": "src/main.ts",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "start": "./src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --config jest.config.cjs",
+    "coverage": "jest --config jest.config.cjs --coverage",
+    "lint": "oxlint src",
+    "format": "oxfmt src",
+    "format:check": "oxfmt --check src"
+  },
+  "dependencies": {
+    "@devtools/protocols": "workspace:*",
+    "@devtools/relay": "workspace:*",
+    "@devtools/transport": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@features/platform-settings-language": "workspace:*",
+    "@features/platform-settings-theme": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "@shared/feature-flags": "workspace:*",
+    "@support/jest": "workspace:*",
+    "@swc/core": "catalog:",
+    "@swc/jest": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/node": "catalog:",
+    "jest": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
+  }
+}
