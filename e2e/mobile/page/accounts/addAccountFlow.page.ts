@@ -1,0 +1,51 @@
+import { Step } from "jest-allure2-reporter/api";
+import { byId } from "@e2e/helpers/elements/native";
+import CommonPage from "@e2e/page/common.page";
+
+// Full discovery on a fresh currency, dominated by the derivation scan.
+const ACCOUNT_DISCOVERY_TIMEOUT = 240_000;
+
+// The scan and the swipe hint animate forever: sync stays off until the success screen.
+export default class AddAccountFlowPage extends CommonPage {
+  private readonly selectionScreen = byId("add-account-selection");
+  private readonly continueButton = byId("add-account-continue");
+  private readonly viewKeyApproval = byId("account-completion-scanning");
+  private readonly addedAccountsList = byId("added-accounts-list");
+  private readonly foundAccountRow = (index: number) => byId(/add-account-row-.*/, index);
+
+  @Step("Check if the found accounts are listed")
+  async isSelectionVisible() {
+    return this.selectionScreen.isVisible();
+  }
+
+  @Step("Wait for the found accounts to be ready")
+  async waitForAccountsReady() {
+    await this.disableSynchronization();
+    await this.continueButton.waitEnabled(ACCOUNT_DISCOVERY_TIMEOUT);
+  }
+
+  @Step("Keep only the first found account selected")
+  async selectOnlyFirstAccount() {
+    // Every found account starts selected.
+    const count = await this.foundAccountRow(0).count();
+    for (let index = 1; index < count; index++) {
+      await this.foundAccountRow(index).tap();
+    }
+  }
+
+  @Step("Add the selected accounts")
+  async confirmSelection() {
+    await this.continueButton.tap();
+  }
+
+  @Step("Wait for the view key approval on the device")
+  async waitForViewKeyApproval() {
+    await this.viewKeyApproval.waitVisible();
+  }
+
+  @Step("Wait for the accounts to be added")
+  async waitForAccountsAdded() {
+    await this.addedAccountsList.waitVisible();
+    await this.enableSynchronization();
+  }
+}

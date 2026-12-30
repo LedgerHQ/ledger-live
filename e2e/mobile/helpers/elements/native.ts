@@ -410,6 +410,15 @@ export class NativeHandle implements ElementHandle {
     jestExpect(enabled).toBe(true);
   }
 
+  /** Waits for visibility, then until the element is enabled. */
+  async waitEnabled(timeout = TIMEOUT.xxlarge): Promise<void> {
+    await retryUntilTimeout({
+      fn: () => this.expectEnabled(timeout),
+      timeout,
+      messageOnError: `${this.description} did not become enabled within ${timeout}ms`,
+    });
+  }
+
   /**
    * Waits for visibility, then asserts the accessibility value (iOS `value`, Android `label`), e.g. a
    * link that carries its URL there. Compares like {@link expectText} with options.
