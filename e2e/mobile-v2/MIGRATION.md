@@ -201,7 +201,7 @@
 | `send/sendInvalid/sendInvalidTokenAmountBSC_BUSD.spec.ts` | — | send | B2CQA-2700 | pending |
 | `send/sendInvalid/sendInvalidTokenAmountETH_USDT_2.spec.ts` | — | send | B2CQA-3043 | pending |
 | `send/sendInvalid/sendInvalidTokenAmountETH_USDT.spec.ts` | — | send | B2CQA-2701 | pending |
-| `send/sendInvalid/sendInvalidTokenAmountSOL_GIGA_4.spec.ts` | — | send | B2CQA-3058 | pending |
+| `send/sendInvalid/sendInvalidTokenAmountSOL_GIGA_5.spec.ts` | — | send | B2CQA-3058 | pending |
 | `send/sendKASPA.spec.ts` | — | send | B2CQA-3840 | pending |
 | `send/sendMINA.spec.ts` | — | send | B2CQA-4778 | pending |
 | `send/sendPOL.spec.ts` | — | send | B2CQA-2807 | pending |
