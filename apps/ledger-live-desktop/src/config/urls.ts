@@ -61,6 +61,7 @@ export const urls = {
   accountPublicKeyUnavailable:
     "https://support.ledger.com/article/Account-needs-to-be-re-added-error",
   contactSupport: "https://support.ledger.com/",
+  adiGeoRestriction: "https://support.ledger.com/article/adi-chain",
   contactSupportWebview: "https://support.ledger.com/article/4423020306705-zd",
   whatIsARecoveryPhrase: "https://www.ledger.com/academy/crypto/what-is-a-recovery-phrase",
   feesMoreInfo: "https://support.ledger.com/article/360021039173-zd",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Linking } from "react-native";
 import { useCurrencyById } from "@features/platform-currencies";
 import useEnv from "@features/platform-env";
 import { useFeature } from "@features/platform-feature-flags";
@@ -19,6 +20,7 @@ import { useAssetActionsAvailability } from "./components/Footer/useFooterViewMo
 import { useAssetCoinOptionsViewModel } from "./components/CoinOptions/useAssetCoinOptionsViewModel";
 import { useAssetMarketData } from "./hooks/useAssetMarketData";
 import { useAssetNewsPageProperties } from "./hooks/useAssetNewsPageProperties";
+import { useShowGeoRestrictionBanner } from "./hooks/useShowGeoRestrictionBanner";
 import { useReceiveNetworkLedgerIds } from "./hooks/useReceiveNetworkLedgerIds";
 import { isRobinhoodExclusiveAsset } from "./utils/isRobinhoodExclusiveAsset";
 
@@ -151,6 +153,11 @@ export function useAssetDetailViewModel() {
     hasPositiveBalance &&
     isRobinhoodExclusiveAsset(receiveLedgerIds);
 
+  const showGeoRestrictionBanner = useShowGeoRestrictionBanner(distributionItem);
+  const onOpenGeoRestrictionLink = useCallback((link: string) => {
+    void Linking.openURL(link);
+  }, []);
+
   const {
     pageProperties: newsPageProperties,
     onNewsContentChange,
@@ -182,6 +189,8 @@ export function useAssetDetailViewModel() {
     hideReceiveInBalanceGraph,
     showFallbackBanner,
     showStockDisclaimerBanner,
+    showGeoRestrictionBanner,
+    onOpenGeoRestrictionLink,
     isAssetNewsEnabled,
     hasPositiveBalance,
     coinOptions,

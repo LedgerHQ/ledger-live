@@ -57,6 +57,28 @@ describe("AccountDetail notices", () => {
     ).toBeVisible();
   });
 
+  it("shows the geo restriction notice with the cached balance and the Learn more action", async () => {
+    const account = { ...accountOf("adi"), readiness: { ready: false, reason: "geoRestricted" } };
+
+    renderAccount(account);
+
+    expect(await screen.findByTestId(notice("geoRestricted"))).toBeVisible();
+    expect(screen.getByText("Limited availability")).toBeVisible();
+    expect(screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.hero)).toBeVisible();
+    expect(screen.getByTestId(`${notice("geoRestricted")}-action`)).toBeVisible();
+  });
+
+  it.each([
+    ["ready", { ready: true }],
+    ["without readiness", undefined],
+    ["waiting for activation", { ready: false, reason: "activationRequired" }],
+  ])("does not show the geo restriction notice on an ADI account %s", async (_label, readiness) => {
+    renderAccount({ ...accountOf("adi"), readiness });
+
+    expect(await screen.findByTestId(ACCOUNT_DETAIL_TEST_IDS.hero)).toBeVisible();
+    expect(screen.queryByTestId(notice("geoRestricted"))).toBeNull();
+  });
+
   it("offers Perps on a Hyperliquid account", async () => {
     renderAccount(accountOf("hypercore"), { ptxPerpsLiveAppMobile: { enabled: true } });
 

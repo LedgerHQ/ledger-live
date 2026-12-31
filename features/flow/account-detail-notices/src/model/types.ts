@@ -10,6 +10,8 @@ export type AccountNoticeSignals = Readonly<{
   customBanner?: Readonly<{ text: string; link?: string }>;
   isRobinhoodDisclaimerEnabled: boolean;
   isPerpsEnabled: boolean;
+  isGeoRestricted: boolean;
+  geoRestrictionLink: string;
 }>;
 
 export type LearnMoreAction = Readonly<{ type: "learnMore"; link: string }>;
@@ -19,6 +21,7 @@ export type OpenPerpsAction = Readonly<{ type: "openPerps" }>;
 export type AccountNoticeAction = LearnMoreAction | OpenPerpsAction;
 
 export type AccountNotice =
+  | Readonly<{ id: "geoRestricted"; action: LearnMoreAction }>
   | Readonly<{ id: "migration"; from: string; to: string; action: LearnMoreAction }>
   | Readonly<{
       id: "willBeDeprecated";

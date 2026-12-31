@@ -18,6 +18,12 @@ import {
 } from "~/renderer/actions/settings";
 import { countervalueFirstSelector } from "~/renderer/reducers/settings";
 import { TrackScreen } from "@shared/analytics-react";
+import {
+  AccountGeoRestrictionBanner,
+  isGeoRestricted,
+} from "@features/flow-account-detail-notices";
+import { urls } from "~/config/urls";
+import { openURL } from "~/renderer/linking";
 import Box from "~/renderer/components/Box";
 import OperationsList from "~/renderer/components/OperationsList";
 import useTheme from "~/renderer/hooks/useTheme";
@@ -161,6 +167,13 @@ const AccountPage = ({
       </AccountHeaderActionsRow>
       <AccountWarningBanner currency={currency} />
       <AccountWarningCustomBanner currency={currency} />
+      {isGeoRestricted(mainAccount.readiness) && (
+        <AccountGeoRestrictionBanner
+          link={urls.adiGeoRestriction}
+          onOpenLink={openURL}
+          testID="account-geo-restriction"
+        />
+      )}
       <PerpsAccountBanner currency={currency} />
       {AccountSubHeader ? (
         <AccountSubHeader account={account} parentAccount={parentAccount} />

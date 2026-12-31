@@ -90,6 +90,28 @@ describe("AccountDetail notices", () => {
     expect(screen.queryByTestId(notice("robinhoodDisclaimer"))).toBeNull();
   });
 
+  it("shows the geo restriction notice with the cached balance and enabled actions", async () => {
+    const account = { ...accountOf("adi"), readiness: { ready: false, reason: "geoRestricted" } };
+
+    renderAccount(account);
+
+    expect(await screen.findByTestId(notice("geoRestricted"))).toBeVisible();
+    expect(screen.getByText("Limited availability")).toBeVisible();
+    expect(screen.getByTestId(HERO)).toBeVisible();
+    expect(screen.getByTestId(`${notice("geoRestricted")}-action`)).toBeEnabled();
+  });
+
+  it.each([
+    ["ready", { ready: true }],
+    ["without readiness", undefined],
+    ["waiting for activation", { ready: false, reason: "activationRequired" }],
+  ])("does not show the geo restriction notice on an ADI account %s", async (_label, readiness) => {
+    renderAccount({ ...accountOf("adi"), readiness });
+
+    expect(await screen.findByTestId(HERO)).toBeVisible();
+    expect(screen.queryByTestId(notice("geoRestricted"))).toBeNull();
+  });
+
   it("opens Perps from a Hyperliquid account", async () => {
     const { user } = renderAccount(accountOf("hypercore"), { ptxPerpsLiveApp: { enabled: true } });
 

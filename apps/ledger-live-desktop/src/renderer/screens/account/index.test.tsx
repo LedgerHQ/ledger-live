@@ -6,6 +6,8 @@ import { useLLDCoinFamily } from "~/renderer/families";
 import { computeAccountAlias } from "@domain/entity-account-alias";
 import { parseAnyAccountId } from "@domain/entity-account";
 import { getAccountUrl } from "~/renderer/utils";
+import { genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import AccountPageWrapper from "./index";
 
 jest.mock("~/renderer/families");
@@ -119,5 +121,55 @@ describe("AccountPage — aliased route params", () => {
     });
 
     expect(screen.queryByTestId("balance-summary")).not.toBeInTheDocument();
+  });
+});
+
+describe("AccountPage — geo restriction banner", () => {
+  const GEO_BANNER = "account-geo-restriction-geoRestricted";
+  const restricted = { ready: false, reason: "geoRestricted" } as const;
+
+  beforeEach(() => {
+    mockFamily.mockReturnValue({} as never);
+  });
+
+  it("shows the banner with the cached balance for a restricted account", () => {
+    render(<AccountPageWrapper />, {
+      initialState: { accounts: [{ ...account, readiness: restricted }] },
+    });
+
+    expect(screen.getByTestId(GEO_BANNER)).toBeInTheDocument();
+    expect(screen.getByText("Limited availability")).toBeInTheDocument();
+    expect(screen.getByTestId("balance-summary")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["ready", { ready: true }],
+    ["without readiness", undefined],
+    ["waiting for activation", { ready: false, reason: "activationRequired" }],
+  ])("does not show the banner for an account %s", (_label, readiness) => {
+    render(<AccountPageWrapper />, {
+      initialState: { accounts: [{ ...account, readiness }] },
+    });
+
+    expect(screen.getByTestId("balance-summary")).toBeInTheDocument();
+    expect(screen.queryByTestId(GEO_BANNER)).not.toBeInTheDocument();
+  });
+
+  it("shows the banner on a token account of a restricted parent", () => {
+    const parent = genAccount("test-account-eth", {
+      currency: getCryptoCurrencyById("ethereum"),
+      operationsSize: 1,
+      subAccountsCount: 0,
+    });
+    const tokenAccount = genTokenAccount(0, parent, usdcToken);
+    useParams.mockReturnValue({ id: tokenAccount.id, parentId: parent.id, "*": undefined });
+
+    render(<AccountPageWrapper />, {
+      initialState: {
+        accounts: [{ ...parent, subAccounts: [tokenAccount], readiness: restricted }],
+      },
+    });
+
+    expect(screen.getByTestId(GEO_BANNER)).toBeInTheDocument();
   });
 });

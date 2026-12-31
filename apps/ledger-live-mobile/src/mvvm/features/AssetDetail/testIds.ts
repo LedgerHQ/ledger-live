@@ -39,6 +39,7 @@ export const ASSET_DETAIL_TEST_IDS = {
   footerEarnButton: "asset-detail-footer-earn-button",
   fallbackBanner: "asset-detail-fallback-banner",
   stockDisclaimerBanner: "asset-detail-stock-disclaimer-banner",
+  geoRestrictionBanner: "asset-detail-geo-restriction",
   hiddenAssetBanner: "asset-detail-hidden-asset-banner",
   hiddenAssetBannerShowAsset: "asset-detail-hidden-asset-banner-show-asset",
   coinOptionsTrailing: "asset-detail-coin-options-trailing",

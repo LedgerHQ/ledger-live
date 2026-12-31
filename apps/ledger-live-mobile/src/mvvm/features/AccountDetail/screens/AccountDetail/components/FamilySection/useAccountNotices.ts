@@ -4,6 +4,7 @@ import type { Account } from "@ledgerhq/types-live";
 import type { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import { useFeature } from "@features/platform-feature-flags";
 import {
+  isGeoRestricted,
   resolveAccountNotices,
   type AccountNoticesProps,
 } from "@features/flow-account-detail-notices";
@@ -26,6 +27,7 @@ export const useAccountNotices = (
   const { id: currencyId, name: currencyName } = account.currency;
   const isRobinhoodDisclaimerEnabled = Boolean(robinhoodDisclaimer?.enabled);
   const isPerpsEnabled = Boolean(perps?.enabled);
+  const isAccountGeoRestricted = isGeoRestricted(account.readiness);
 
   const notices = useMemo(
     () =>
@@ -37,12 +39,15 @@ export const useAccountNotices = (
         customBanner: toCustomBannerSignal(currencyConfig?.customBanner),
         isRobinhoodDisclaimerEnabled,
         isPerpsEnabled,
+        isGeoRestricted: isAccountGeoRestricted,
+        geoRestrictionLink: urls.adiGeoRestriction,
       }),
     [
       currencyConfig,
       currencyId,
       currencyName,
       formatDate,
+      isAccountGeoRestricted,
       isPerpsEnabled,
       isRobinhoodDisclaimerEnabled,
     ],

@@ -31,6 +31,22 @@ describe("AccountNotices (Native)", () => {
     expect(onOpenLink).toHaveBeenCalledWith("https://ledger.com/migration");
   });
 
+  it("shows the geo restriction copy and opens its link", async () => {
+    const { onOpenLink, user } = renderNotices([
+      { id: "geoRestricted", action: { type: "learnMore", link: "https://ledger.com/geo" } },
+    ]);
+
+    expect(screen.getByText("Limited availability")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Your balance, transaction history and explorer access may be unavailable or out of date in your region or network.",
+      ),
+    ).toBeVisible();
+    await user.press(screen.getByTestId(`${TEST_ID}-geoRestricted-action`));
+
+    expect(onOpenLink).toHaveBeenCalledWith("https://ledger.com/geo");
+  });
+
   it("shows the Robinhood disclaimer without any action", () => {
     renderNotices([{ id: "robinhoodDisclaimer" }]);
 

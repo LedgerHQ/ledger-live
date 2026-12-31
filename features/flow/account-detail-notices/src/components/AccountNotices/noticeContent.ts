@@ -7,6 +7,11 @@ export type NoticeContent = Readonly<{ title?: string; description?: string }>;
 
 export function noticeContent(t: Translate, notice: AccountNotice): NoticeContent {
   switch (notice.id) {
+    case "geoRestricted":
+      return {
+        title: t("accountDetailNotices.geoRestricted.title"),
+        description: t("accountDetailNotices.geoRestricted.description"),
+      };
     case "migration":
       return {
         title: t("accountDetailNotices.migration.title", { from: notice.from, to: notice.to }),
