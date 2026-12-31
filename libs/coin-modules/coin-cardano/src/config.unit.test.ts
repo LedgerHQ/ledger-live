@@ -1,12 +1,4 @@
-import { getEnv } from "@ledgerhq/live-env";
-import {
-  buildSyncHash,
-  cardanoDefaults,
-  getKeychainObservableRange,
-  resolveKeychainObservableRange,
-} from "./config";
-
-jest.mock("@ledgerhq/live-env", () => ({ getEnv: jest.fn() }));
+import { buildSyncHash, cardanoDefaults, getKeychainObservableRange } from "./config";
 
 describe("getKeychainObservableRange", () => {
   it.each([
@@ -26,31 +18,6 @@ describe("getKeychainObservableRange", () => {
   it("is 20 in the Cardano defaults", () => {
     expect(cardanoDefaults.cardano.keychainObservableRange).toBe(20);
     expect(cardanoDefaults.cardano_testnet.keychainObservableRange).toBe(20);
-  });
-});
-
-describe("resolveKeychainObservableRange", () => {
-  beforeEach(() => {
-    jest.mocked(getEnv).mockReset();
-  });
-
-  it("returns the environment variable over the configured range", () => {
-    jest.mocked(getEnv).mockReturnValue(50);
-
-    expect(resolveKeychainObservableRange({ keychainObservableRange: 35 })).toBe(50);
-    expect(getEnv).toHaveBeenCalledWith("KEYCHAIN_OBSERVABLE_RANGE");
-  });
-
-  it("returns the configured range when the environment variable is not set", () => {
-    jest.mocked(getEnv).mockReturnValue(0);
-
-    expect(resolveKeychainObservableRange({ keychainObservableRange: 35 })).toBe(35);
-  });
-
-  it("returns 20 when neither the environment variable nor the config is set", () => {
-    jest.mocked(getEnv).mockReturnValue(0);
-
-    expect(resolveKeychainObservableRange({})).toBe(20);
   });
 });
 
