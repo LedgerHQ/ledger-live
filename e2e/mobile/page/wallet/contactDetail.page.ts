@@ -118,7 +118,7 @@ export default class ContactDetailPage {
 
   @Step("Enter address {{{0.addressInput}}} for {{0.networkName}}")
   async enterAddress(data: ContactAddressTestData) {
-    // POL sits below the drawer's top assets. The search field is a single line; once the
+    // MATIC sits below the drawer's top assets. The search field is a single line; once the
     // sheet expands it sits under the header, and typing Enter there never lands.
     await app.modularDrawer.performSearchByTickerKeepKeyboard(data.ticker);
     await app.modularDrawer.selectCurrencyByTicker(data.ticker);

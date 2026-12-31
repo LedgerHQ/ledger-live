@@ -437,13 +437,13 @@ export class Account {
   });
 
   static readonly POL_1 = new Account({
-    currency: Currency.POL,
+    currency: Currency.MATIC,
     accountName: "Polygon 1",
     index: 0,
     accountPath: "44'/60'/0'/0/0",
   });
   static readonly POL_2 = new Account({
-    currency: Currency.POL,
+    currency: Currency.MATIC,
     accountName: "Polygon 2",
     index: 1,
     accountPath: "44'/60'/1'/0/0",

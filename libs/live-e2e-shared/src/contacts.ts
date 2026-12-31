@@ -156,7 +156,7 @@ export const CONTACT_ADDRESS_DATASET: readonly ContactAddressTestData[] = [
     addressLabel: "BNB Smart Chain",
   },
   {
-    ticker: "POL",
+    ticker: "MATIC",
     networkId: "polygon",
     networkName: "Polygon",
     addressInput: Addresses.SWAP_HISTORY_ERC20_ETH_USDT_TO,

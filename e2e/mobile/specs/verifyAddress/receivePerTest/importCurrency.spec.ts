@@ -15,13 +15,13 @@ describe("Receive - import a currency", () => {
 
   $TmsLink("B2CQA-650");
   (isSmokeTestRun ? it.skip : it)(`Receive - import a currency on a selected network`, async () => {
-    await app.modularDrawer.selectCurrencyByTicker(Currency.POL.ticker);
-    await app.modularDrawer.selectNetwork(Currency.POL.name);
+    await app.modularDrawer.selectCurrencyByTicker(Currency.MATIC.ticker);
+    await app.modularDrawer.selectNetwork(Currency.MATIC.name);
     await app.modularDrawer.tapAddNewOrExistingAccountButtonMAD();
 
     await app.addAccount.addAccountAtIndex({
       currencyName: Account.POL_1.accountName,
-      currencyId: Currency.POL.id,
+      currencyId: Currency.MATIC.id,
       index: 0,
     });
 
