@@ -428,6 +428,23 @@ describe("genericGetTransactionStatus", () => {
       await expect(getStatus(account, failedTransaction)).rejects.toBe(networkError);
     });
 
+    it("rejects with the estimation error when only validateIntent failed to estimate", async () => {
+      const counterInTheFuture = new Error("contract.counter_in_the_future");
+      validateIntent.mockResolvedValue({
+        ...validateIntentResult,
+        errors: { estimation: counterInTheFuture },
+      });
+
+      const getStatus = genericGetTransactionStatus("mainnet", "tezos");
+      const preparedTransaction = {
+        ...failedTransaction,
+        fees: new BigNumber(500),
+        feesEstimationFailed: undefined,
+      };
+
+      await expect(getStatus(account, preparedTransaction)).rejects.toBe(counterInTheFuture);
+    });
+
     it("rejects with FeeNotLoaded when validateIntent is clean", async () => {
       const getStatus = genericGetTransactionStatus("mainnet", "tezos");
 

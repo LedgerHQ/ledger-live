@@ -115,15 +115,10 @@ export function genericGetTransactionStatus(
         }
       : errors;
 
-    // `prepareTransaction` swallowed a failed estimation so `validateIntent` could name its cause.
-    // When it names none, the failure was not a refusal of this input (a network error, or one that
-    // has since cleared): reject, so `useBridgeTransaction` retries `prepareTransaction` instead of
-    // resolving a status with no fees to sign. `estimation` is the key a coin module uses for
-    // "could not estimate" (Tezos), a convention rather than a typed framework contract.
-    if (
-      transaction.feesEstimationFailed &&
-      Object.keys(statusErrors).every(key => key === "estimation")
-    ) {
+    const estimationFailed = transaction.feesEstimationFailed || !!statusErrors.estimation;
+    const hasFieldError = Object.keys(statusErrors).some(key => key !== "estimation");
+    // Rejecting makes `useBridgeTransaction` retry.
+    if (estimationFailed && !hasFieldError) {
       throw statusErrors.estimation ?? new FeeNotLoaded();
     }
 
