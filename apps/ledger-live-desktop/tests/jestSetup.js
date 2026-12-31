@@ -43,6 +43,7 @@ import "@jest/globals";
 import "@testing-library/jest-dom";
 import { configure } from "@testing-library/react";
 import { server } from "./server";
+import { closeOpenMessagePorts } from "./messagePorts";
 import { EventEmitter } from "events";
 
 // testing-library defaults `waitFor`/`findBy*` to 1s. Suites that mount large trees (Default,
@@ -87,7 +88,10 @@ afterEach(() => {
   server.resetHandlers();
   jest.clearAllTimers();
 });
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+  closeOpenMessagePorts();
+});
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -198,3 +202,43 @@ global.disableConsole = () => CONSOLE_METHODS.forEach(m => (console[m] = noop));
 global.enableConsole = () => CONSOLE_METHODS.forEach(m => (console[m] = ORIGINAL_CONSOLE[m]));
 
 global.disableConsole();
+
+if (process.env.PID_LOG) {
+  const workerState = require("os");
+  workerState.heapProbe ??= {
+    files: 0,
+    gcPauseTotalMs: require("vm").runInThisContext(`(perfHooks => {
+      let total = 0;
+      new perfHooks.PerformanceObserver(list => {
+        for (const entry of list.getEntries()) total += entry.duration;
+      }).observe({ entryTypes: ["gc"] });
+      return () => total;
+    })`)(require("perf_hooks")),
+    lastGcMs: 0,
+    lastCpu: process.cpuUsage(),
+    lastWall: process.hrtime.bigint(),
+  };
+  afterAll(() => {
+    const probe = workerState.heapProbe;
+    probe.files += 1;
+    const toMb = bytes => Math.round(bytes / 2 ** 20);
+    const gcMs = probe.gcPauseTotalMs() - probe.lastGcMs;
+    const cpu = process.cpuUsage(probe.lastCpu);
+    const cpuMs = (cpu.user + cpu.system) / 1000;
+    const wallMs = Number(process.hrtime.bigint() - probe.lastWall) / 1e6;
+    const beforeGc = toMb(process.memoryUsage().heapUsed);
+    let afterGc = "-";
+    if (probe.files % 10 === 1) {
+      require("v8").setFlagsFromString("--expose-gc");
+      require("vm").runInNewContext("gc")();
+      afterGc = toMb(process.memoryUsage().heapUsed);
+    }
+    require("fs").appendFileSync(
+      process.env.PID_LOG,
+      `${process.pid} ${probe.files} ${beforeGc} ${afterGc} ${Math.round(gcMs)} ${Math.round(cpuMs)} ${Math.round(wallMs)} ${require("path").relative(process.cwd(), expect.getState().testPath)}\n`,
+    );
+    probe.lastGcMs = probe.gcPauseTotalMs();
+    probe.lastCpu = process.cpuUsage();
+    probe.lastWall = process.hrtime.bigint();
+  });
+}

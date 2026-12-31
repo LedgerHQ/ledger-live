@@ -2,7 +2,8 @@
 /* eslint-disable no-undef */
 const { TextDecoder, TextEncoder } = require("node:util");
 const { ReadableStream, TransformStream } = require("node:stream/web");
-const { MessageChannel, MessagePort } = require("node:worker_threads");
+const { MessagePort } = require("node:worker_threads");
+const { ClosableMessageChannel } = require("./tests/messagePorts");
 
 const { setTimeout, clearTimeout, setInterval, clearInterval } = globalThis;
 
@@ -36,7 +37,7 @@ Object.defineProperties(globalThis, {
   clearTimeout: { value: timer => clearTimeout(unwrapTimer(timer)) },
   setInterval: { value: (...args) => wrapTimer(setInterval(...args)) },
   clearInterval: { value: timer => clearInterval(unwrapTimer(timer)) },
-  MessageChannel: { value: MessageChannel },
+  MessageChannel: { value: ClosableMessageChannel },
   MessagePort: { value: MessagePort },
   BroadcastChannel: {
     value: class {
