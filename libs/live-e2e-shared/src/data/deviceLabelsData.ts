@@ -135,6 +135,7 @@ export const DEVICE_LABELS_CONFIG: DeviceLabelsConfig = {
       [AppInfos.BNB_SMART_CHAIN.name]: DeviceLabels.VERIFY_BSC,
       [AppInfos.COSMOS.name]: DeviceLabels.PLEASE_REVIEW,
       [AppInfos.ETHEREUM.name]: DeviceLabels.VERIFY_ETHEREUM,
+      [AppInfos.FILECOIN.name]: DeviceLabels.PLEASE_REVIEW,
       [AppInfos.POLKADOT.name]: DeviceLabels.PLEASE_REVIEW,
       [AppInfos.POLYGON.name]: DeviceLabels.VERIFY_POLYGON,
       [AppInfos.SOLANA.name]: DeviceLabels.VERIFY_SOLANA_ADDRESS,

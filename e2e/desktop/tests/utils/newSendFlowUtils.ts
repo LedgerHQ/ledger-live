@@ -67,6 +67,8 @@ export type NewSendFlowEntry = {
    */
   verifyOperationAmount?: boolean;
   disableBroadcast?: boolean;
+  /** Coin-config keys merged over the default and remote config for this test. */
+  coinConfigOverrides?: Record<string, unknown>;
   balanceType?: BalanceType;
   postSeedHook?: LiveDataCommandOptions["postSeedHook"];
   /** Runs on the recipient step once the address is typed, before the memo is filled. */
@@ -205,6 +207,7 @@ export function registerNewSendFlowTests(entries: NewSendFlowEntry[]) {
           }),
         ],
         ...sendLock.fixtures,
+        coinConfigOverrides: entry.coinConfigOverrides,
         featureFlags: {
           ...FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED,
           ...FF_NEW_SEND_FLOW_ENABLED,

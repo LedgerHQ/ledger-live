@@ -5,6 +5,7 @@ import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { describeIfNanoSSupports } from "@e2e/helpers/commonHelpers";
 import { FF_LEDGER_SYNC_DISABLED } from "@e2e/utils/featureFlagUtils";
 import type { PartialFeatures } from "@shared/feature-flags";
+import { overrideLiveConfig } from "@e2e/bridge/server";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
 const CURRENCY_FEATURE_FLAGS = new Map<string, PartialFeatures>([
@@ -13,12 +14,17 @@ const CURRENCY_FEATURE_FLAGS = new Map<string, PartialFeatures>([
 
 const PRUNED_HISTORY_CURRENCIES = new Set([Currency.BABY.id]);
 
-type AddAccountTestOptions = TestMetaOptions & { currency: CurrencyType };
+type AddAccountTestOptions = TestMetaOptions & {
+  currency: CurrencyType;
+  /** Live config keys applied before the app init. */
+  liveConfigOverrides?: Record<string, unknown>;
+};
 
 export function runAddAccountTest(options: AddAccountTestOptions) {
-  const { currency, tmsLinks, tags } = options;
+  const { currency, tmsLinks, tags, liveConfigOverrides } = options;
   describeIfNanoSSupports(currency.id)("Add account", () => {
     beforeAll(async () => {
+      if (liveConfigOverrides) await overrideLiveConfig(liveConfigOverrides);
       await app.init({
         speculosApp: currency.speculosApp,
         featureFlags: { ...CURRENCY_FEATURE_FLAGS.get(currency.id), ...FF_LEDGER_SYNC_DISABLED },

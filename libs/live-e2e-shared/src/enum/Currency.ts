@@ -112,6 +112,14 @@ export class Currency {
     networks: [Network.KASPA],
   });
 
+  static readonly FIL = new Currency({
+    name: "Filecoin",
+    ticker: "FIL",
+    id: "filecoin",
+    speculosApp: AppInfos.FILECOIN,
+    networks: [Network.FILECOIN],
+  });
+
   // Addresses derive through the Ethereum app.
   static readonly HYPERCORE = new Currency({
     name: "Hyperliquid",

@@ -32,6 +32,7 @@ export enum Network {
   MULTIVERS_X = "MultiversX",
   LITECOIN = "Litecoin",
   KASPA = "Kaspa",
+  FILECOIN = "Filecoin",
   HEDERA = "Hedera",
   SUI = "Sui",
   ZCASH = "Zcash",

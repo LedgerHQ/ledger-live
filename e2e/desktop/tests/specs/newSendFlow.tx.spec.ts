@@ -205,6 +205,15 @@ const nativeSendTransactions: NewSendFlowEntry[] = [
     xrayTicket: "B2CQA-6094",
     disableBroadcast: true,
   },
+  {
+    transaction: new Transaction({
+      accountToDebit: Account.FIL_1,
+      accountToCredit: Account.FIL_2,
+      amount: "0.0001",
+    }),
+    xrayTicket: "B2CQA-7327",
+    coinConfigOverrides: { config_filecoin_generic_bridge: true },
+  },
 ];
 
 const memoSendTransactions: NewSendFlowEntry[] = [

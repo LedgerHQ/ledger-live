@@ -14,6 +14,7 @@ type AddAccountTestCase = {
   readonly xrayTicket: string;
   readonly portfolioAssetName?: string;
   readonly featureFlags?: PartialFeatures;
+  readonly coinConfigOverrides?: Record<string, unknown>;
 };
 
 const currencies: AddAccountTestCase[] = [
@@ -50,6 +51,11 @@ const currencies: AddAccountTestCase[] = [
     xrayTicket: "B2CQA-6629",
     featureFlags: { currencyBabylon: { enabled: true } },
   },
+  {
+    currency: Currency.FIL,
+    xrayTicket: "B2CQA-7326",
+    coinConfigOverrides: { config_filecoin_generic_bridge: true },
+  },
 ];
 
 for (const currency of currencies) {
@@ -58,6 +64,7 @@ for (const currency of currencies) {
     test.use({
       speculosApp: currency.currency.speculosApp,
       featureFlags: currency.featureFlags,
+      coinConfigOverrides: currency.coinConfigOverrides,
     });
 
     test(

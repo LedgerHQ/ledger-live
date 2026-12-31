@@ -2,8 +2,10 @@ import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { overrideLiveConfig } from "@e2e/bridge/server";
 import {
   describeIfNanoS,
+  describeIfNanoSSupports,
   describeIfNotNanoS,
   legacyReceiveDescribe,
 } from "@e2e/helpers/commonHelpers";
@@ -16,6 +18,10 @@ type VerifyAddressTestOptions = TestMetaOptions & {
   account: AccountType;
   /** The new receive screen does not cover this account: QA does. */
   legacyReceiveOnly?: boolean;
+  /** Live config keys applied before the app init. */
+  liveConfigOverrides?: Record<string, unknown>;
+  /** Seed the account with its derivation scheme. */
+  useScheme?: boolean;
 };
 
 async function verifyAddressOnNewReceiveFlow(account: AccountType) {
@@ -29,18 +35,19 @@ async function verifyAddressOnNewReceiveFlow(account: AccountType) {
 }
 
 export function runVerifyAddressTest(options: VerifyAddressTestOptions) {
-  const { account, tmsLinks, tags, legacyReceiveOnly } = options;
+  const { account, tmsLinks, tags, legacyReceiveOnly, liveConfigOverrides, useScheme } = options;
   const describeOnDevice = isReceiveBlockedOnLNS(account.currency.id)
     ? describeIfNotNanoS
-    : describe;
+    : describeIfNanoSSupports(account.currency.id);
   const describeVerify = legacyReceiveOnly
     ? legacyReceiveDescribe(describeOnDevice)
     : describeOnDevice;
   describeVerify("Receive", () => {
     beforeAll(async () => {
+      if (liveConfigOverrides) await overrideLiveConfig(liveConfigOverrides);
       await app.init({
         speculosApp: account.currency.speculosApp,
-        cliCommands: [liveDataCommand(account)],
+        cliCommands: [liveDataCommand(account, { useScheme })],
       });
       await app.mainNavigation.waitForWallet40Ready();
     });
