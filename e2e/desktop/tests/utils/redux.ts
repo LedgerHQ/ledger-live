@@ -13,6 +13,42 @@ export type Action = {
   payload: any;
 };
 
+/** What the specs read of a staking position of an account of the store. */
+export type StoreStakingPosition = {
+  positionId?: string;
+  /** `bonded` or `activating` for a delegation, `deactivating` or `withdrawable` for an unbonding. */
+  status?: string;
+  canStake?: boolean;
+};
+
+type StoreUnit = {
+  name: string;
+  code: string;
+  magnitude: number;
+  showAllDigits?: boolean;
+  prefixCode?: boolean;
+};
+
+/** What the specs read of an account of the store. */
+export type StoreAccount = {
+  currencyId: string;
+  index: number;
+  freshAddress: string;
+  unit: StoreUnit;
+  /** The delegations, then the unbondings, of its staking resources. */
+  stakingPositions: StoreStakingPosition[];
+};
+
+type StoreAccountState = {
+  index: number;
+  freshAddress: string;
+  currency: { id: string; ticker: string; units: StoreUnit[] };
+  stakingResources?: {
+    delegations: StoreStakingPosition[];
+    unbondings: StoreStakingPosition[];
+  };
+};
+
 export class Redux {
   constructor(protected readonly page: Page) {}
 
@@ -32,6 +68,40 @@ export class Redux {
   public readonly dispatch = async (action: Action) => {
     await this.waitForStore();
     await this.page.evaluate(a => window.__STORE__.dispatch(a), action);
+  };
+
+  /** The locale the app formats amounts with: the stored one, else the language. */
+  public readonly getLocale = async (): Promise<string> => {
+    await this.waitForStore();
+    return this.page.evaluate(() => {
+      const { locale, language } = window.__STORE__.getState().settings;
+      return locale || language || "en";
+    });
+  };
+
+  public readonly getAccounts = async (): Promise<StoreAccount[]> => {
+    await this.waitForStore();
+    return this.page.evaluate(() => {
+      const state = window.__STORE__.getState();
+      const accounts: StoreAccountState[] = state.accounts;
+      // As the app's `unitForCurrencySelector`: the unit chosen in the settings, else the default one.
+      const unitOf = ({ ticker, units }: StoreAccountState["currency"]): StoreUnit =>
+        state.settings.currenciesSettings?.[ticker]?.unit ?? units[0];
+      return accounts.map(({ index, freshAddress, currency, stakingResources }) => ({
+        currencyId: currency.id,
+        index,
+        freshAddress,
+        unit: unitOf(currency),
+        stakingPositions: [
+          ...(stakingResources?.delegations ?? []),
+          ...(stakingResources?.unbondings ?? []),
+        ].map(position => ({
+          positionId: position.positionId,
+          status: position.status,
+          canStake: position.canStake,
+        })),
+      }));
+    });
   };
 
   public listenToReduxActions = async () => {
