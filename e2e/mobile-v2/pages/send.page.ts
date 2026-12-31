@@ -90,9 +90,9 @@ export class SendPage {
     await step("Verify the memo tag in the summary", async () => {
       if (memoTag && memoTag !== "noTag") {
         await this.summaryMemoTag.expectText(memoTag);
-      } else if (await this.summaryMemoTag.isVisible()) {
-        await this.summaryMemoTag.expectText("");
+        return;
       }
+      await this.summaryMemoTag.expectNotVisible();
     });
   }
 }
