@@ -12,6 +12,8 @@ New code goes in the [monorepo layers](./docs/monorepo-architecture.md) — `sha
 
 When creating a new package, follow [docs/new-library.md](./docs/new-library.md) guidelines.
 
+`apps/web-tools` takes no new page, `pnpm lint:boundaries` rejects it: create a [devtool](./devtools/README.md) instead.
+
 ## Third-party libraries
 
 New runtime third-party libraries are not added to apps directly (framework singletons, the design system and tooling excepted). The lowest valid package of the [monorepo layers](./docs/monorepo-architecture.md) (`shared/`, `domain/`, `features/`) owns each one and exposes our own API. Before adding a dependency to `apps/*/package.json`, read the [wrap-third-party-libs](./.agents/skills/wrap-third-party-libs/SKILL.md) skill.

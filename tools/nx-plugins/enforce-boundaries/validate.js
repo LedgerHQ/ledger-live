@@ -19,6 +19,8 @@ const {
   DEVTOOLS_HOST_FOLDER_RULE,
   DEVTOOLS_WORKSPACE,
   DEVTOOLS_WORKSPACE_RULE,
+  WEB_TOOLS_PAGES,
+  WEB_TOOLS_PAGES_RULE,
 } = require("./constraints");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -815,6 +817,38 @@ function formatDevtoolsWorkspaceViolation(v) {
   return `${v.file}:${v.line}  →  ${v.specifier}  (breaks ${v.rule})`;
 }
 
+/**
+ * Collect every page file of `apps/web-tools`, and every relative import of its routes file, that
+ * is not an allowed page, under `WEB_TOOLS_PAGES_RULE`.
+ *
+ * @param {string} workspaceRoot
+ * @param {{ folder: string, routes: string, allowed: string[] }} config
+ * @returns {string[]}
+ */
+function findWebToolsPageViolations(workspaceRoot, { folder, routes, allowed }) {
+  const pagesRoot = path.join(workspaceRoot, folder);
+  const routesFile = path.join(workspaceRoot, routes);
+  const allowedPages = new Set(allowed);
+
+  const newPages = fs
+    .readdirSync(pagesRoot, { withFileTypes: true })
+    .map(entry => (entry.isDirectory() ? `${entry.name}/index.tsx` : entry.name))
+    .filter(file => /(?<!\.test)\.tsx$/.test(file) && fs.existsSync(path.join(pagesRoot, file)))
+    .filter(file => !allowedPages.has(file.replace(/(\/index)?\.tsx$/, "")))
+    .map(file => `${folder}/${file}`);
+
+  const newRoutes = moduleReferences(sourceFiles.parse(routesFile))
+    .filter(({ specifier }) => specifier.startsWith("."))
+    .filter(({ specifier }) => {
+      const target = path.resolve(path.dirname(routesFile), specifier);
+      const page = path.relative(pagesRoot, target).split(path.sep).join("/") || "index";
+      return !allowedPages.has(page.replace(/(\/index)?(\.tsx)?$/, ""));
+    })
+    .map(({ specifier, line }) => `${routes}:${line}  →  ${specifier}`);
+
+  return [...newPages, ...newRoutes];
+}
+
 /** @param {DevtoolsHostViolation} v */
 function formatDevtoolsHostViolation(v) {
   return `${v.file}:${v.line}  →  ${v.specifier}  (breaks ${v.rule})`;
@@ -920,6 +954,13 @@ async function main() {
       "The Browser workspace entry (DEVTOOLS_WORKSPACE)",
       [`DEVTOOLS_WORKSPACE_RULE: ${DEVTOOLS_WORKSPACE_RULE}`],
     ),
+    reportViolations(
+      "web-tools page",
+      findWebToolsPageViolations(workspaceRoot, WEB_TOOLS_PAGES),
+      v => v,
+      "The remaining web-tools pages (WEB_TOOLS_PAGES)",
+      [`WEB_TOOLS_PAGES_RULE: ${WEB_TOOLS_PAGES_RULE}`],
+    ),
   ].includes(true);
 
   if (failed) process.exit(1);
@@ -935,6 +976,7 @@ module.exports = {
   findDevtoolsImportViolations,
   findDevtoolsHostViolations,
   findDevtoolsWorkspaceViolations,
+  findWebToolsPageViolations,
   formatDevtoolsImportViolation,
   formatDevtoolsHostViolation,
   sourceFiles,
