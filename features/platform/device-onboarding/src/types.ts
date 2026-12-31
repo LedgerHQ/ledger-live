@@ -171,8 +171,7 @@ export type DeviceOnboardingInput = {
   connectSeededDevice?: boolean;
 };
 
-/** Why the host's update flow ended without a reboot: the user left it after it opened, or it never opened. */
-export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened";
+export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened" | "unlockDismissed";
 
 export type AvailableFirmwareUpdate = OsUpdate;
 

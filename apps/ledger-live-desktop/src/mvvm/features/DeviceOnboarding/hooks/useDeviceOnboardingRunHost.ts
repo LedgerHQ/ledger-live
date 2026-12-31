@@ -6,8 +6,10 @@ import {
   type OnboardingRun,
   type WatchedOnboardingContext,
 } from "@features/platform-device-onboarding";
-import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
-import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
+import {
+  useFirmwareUpdateHandoverAdapter,
+  type FirmwareUpdateHandoverAdapter,
+} from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 
 /** What the QA funnel gets from the run host: the run's state and the OS update flow. */
 export type DeviceOnboardingRunHost = Readonly<{
@@ -16,11 +18,10 @@ export type DeviceOnboardingRunHost = Readonly<{
   /** The session device, as the checks screen shows it. */
   sessionDevice: DeviceOnboardingSessionDevice | null;
   send: OnboardingRun<Device>["send"];
-  updateFlow: FirmwareUpdateWithAppsRestore;
+  updateFlow: FirmwareUpdateHandoverAdapter["updateFlow"];
   closeFirmwareHandover: () => void;
 }>;
 
-/** The OS update goes to the apps restore flow, and a replacement session resumes the run. */
 export function useDeviceOnboardingRunHost(
   run: OnboardingRun<Device>,
   connector: DeviceOnboardingConnector<Device>,
@@ -35,6 +36,7 @@ export function useDeviceOnboardingRunHost(
     connector,
     machineState: run.state,
     currentSessionId: run.device?.sessionId ?? null,
+    offer: run.snapshot?.context,
     send: run.send,
     onReconnectRequired: run.reconnectAfterUpdate,
   });

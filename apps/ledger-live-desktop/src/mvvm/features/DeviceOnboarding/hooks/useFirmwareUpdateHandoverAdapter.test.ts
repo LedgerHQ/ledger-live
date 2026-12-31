@@ -4,7 +4,7 @@ import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingConnector } from "@features/platform-device-onboarding";
 import { Subject } from "rxjs";
-import { act, renderHook } from "tests/testSetup";
+import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { createDeviceOnboardingPorts, releaseUnopenedConnection } from "../utils/ports";
 import { useFirmwareUpdateHandoverAdapter } from "./useFirmwareUpdateHandoverAdapter";
 
@@ -83,6 +83,7 @@ function createUpdateFlow() {
 
 function renderAdapter(
   initial: { machineState?: string; currentSessionId?: string | null; device?: Device | null } = {},
+  flags: Parameters<typeof withFlagOverrides>[0] = {},
 ) {
   const send = jest.fn();
   const onReconnectRequired = jest.fn();
@@ -98,13 +99,15 @@ function renderAdapter(
       initial.currentSessionId === undefined ? "session-1" : initial.currentSessionId,
     device: initial.device === undefined ? nanoDevice() : initial.device,
   };
-  const rendered = renderHook(() =>
-    useFirmwareUpdateHandoverAdapter({
-      ...props,
-      connector,
-      send,
-      onReconnectRequired,
-    }),
+  const rendered = renderHook(
+    () =>
+      useFirmwareUpdateHandoverAdapter({
+        ...props,
+        connector,
+        send,
+        onReconnectRequired,
+      }),
+    { initialState: withFlagOverrides(flags) },
   );
   const rerenderWith = (next: Partial<typeof props>) => {
     Object.assign(props, next);
@@ -170,6 +173,17 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       }),
       expect.any(Function),
     );
+  });
+
+  it.each([
+    { ldmkOsUpdates: { enabled: true }, deviceOnboardingOsUpdate: { enabled: false } },
+    { ldmkOsUpdates: { enabled: false }, deviceOnboardingOsUpdate: { enabled: true } },
+    { ldmkOsUpdates: { enabled: true } },
+    { deviceOnboardingOsUpdate: { enabled: true } },
+  ])("should keep the legacy modal and app restoration for %j", flags => {
+    const { openUpdate, updateFlow } = renderAdapter({}, flags);
+    openUpdate();
+    expect(updateFlow.openFirmwareUpdate).toHaveBeenCalledTimes(1);
   });
 
   it("asks for a new session when the update flow reports the update done", async () => {

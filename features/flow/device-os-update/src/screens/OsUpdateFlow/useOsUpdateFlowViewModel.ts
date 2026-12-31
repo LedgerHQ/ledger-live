@@ -13,6 +13,7 @@ export type OsUpdateFlowProps = Readonly<{
   device: OsUpdateDevice;
   mode?: OsUpdateFlowMode;
   onboarding?: OsUpdateOnboarding;
+  onStart?: () => void;
   onCompleted?: () => void;
   /** Leaves the flow from its What's new screen, before it starts. */
   onClose: () => void;
@@ -36,6 +37,7 @@ export function useOsUpdateFlowViewModel({
   device,
   mode,
   onboarding,
+  onStart,
   onCompleted: notifyCompleted,
   onClose,
   onReconnect,
@@ -90,8 +92,9 @@ export function useOsUpdateFlowViewModel({
       reconnectToMyLedger();
       return;
     }
+    onStart?.();
     setIsStarted(true);
-  }, [dmk, sessionId, reconnectToMyLedger]);
+  }, [dmk, sessionId, reconnectToMyLedger, onStart]);
 
   const onOpenReleaseNotes = useCallback(
     () => openUrl(OS_RELEASE_NOTES_URLS[modelId]),

@@ -7,6 +7,7 @@ import type { FirmwareUpdateFlowCloseReason } from "./types";
 export type LatestFirmware<TUpdate> =
   | { readonly status: "pending" }
   | { readonly status: "unavailable" }
+  | { readonly status: "unlockDismissed" }
   | { readonly status: "available"; readonly update: TUpdate };
 
 export type FirmwareUpdateFlowHandlers = {
@@ -128,10 +129,11 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (latestFirmware.status === "unavailable") {
-      if (currentSessionIdRef.current === null) returnFromUpdate(true);
-      else closeHandoverOnce("neverOpened");
-    }
+    if (currentSessionIdRef.current === null) returnFromUpdate(true);
+    else
+      closeHandoverOnce(
+        latestFirmware.status === "unlockDismissed" ? "unlockDismissed" : "neverOpened",
+      );
   }, [
     closeHandoverOnce,
     returnFromUpdate,

@@ -76,6 +76,46 @@ describe("the firmware check", () => {
     });
   });
 
+  it("should allow retry without reading the locked device after dismissing unlock", async () => {
+    const { actor, fake } = await start(handoverScript([os(seeded)]));
+    fake.sendCommand.mockClear();
+
+    actor.send({ type: "USER_ACCEPT" });
+    actor.send({ type: "LOCKED" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session",
+      reason: "unlockDismissed",
+    });
+    await settle();
+
+    expect(actor.getSnapshot().matches({ checks: "firmwareUpdateOffered" })).toBe(true);
+    expect(actor.getSnapshot().context.firmware).toEqual({
+      kind: "offered",
+      update: availableUpdate,
+    });
+    expect(fake.sendCommand).not.toHaveBeenCalled();
+    expect(fake.genuineCheckRuns()).toBe(1);
+    actor.send({ type: "USER_ACCEPT" });
+    expect(stateOf(actor)).toBe("firmwareUpdateDelegated");
+  });
+
+  it("should recheck a replacement session when the unlock prompt is dismissed", async () => {
+    const { actor, fake } = await start(
+      handoverScript([os(seeded)], { firmwareCheck: [updateAvailable, upToDate] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session-2",
+      reason: "unlockDismissed",
+    });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "upToDate" });
+  });
+
   it("still installs the update the user accepts from the step screen", async () => {
     const { actor } = await start({
       osVersion: [os(unseeded)],
@@ -887,6 +927,23 @@ describe("a nano firmware update held back until setup", () => {
     expect(fake.firmwareCheckRuns()).toBe(1);
     expect(actor.getSnapshot().matches({ postSetupFirmware: "firmwareUpdateOffered" })).toBe(true);
     expect(actor.getSnapshot().status).not.toBe("done");
+  });
+
+  it("should keep the post-setup offer when the user dismisses unlock", async () => {
+    const { actor } = await enterHeldBackSetup();
+    actor.send(readyAndSeeded);
+    await settle();
+    actor.send({ type: "USER_ACCEPT" });
+    actor.send({ type: "LOCKED" });
+    actor.send({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      sessionId: "session",
+      reason: "unlockDismissed",
+    });
+
+    expect(actor.getSnapshot().matches({ postSetupFirmware: "firmwareUpdateOffered" })).toBe(true);
+    actor.send({ type: "USER_DECLINE" });
+    expect(exitOf(actor)).toMatchObject({ reason: "completed" });
   });
 
   it("ends the setup when the seeded device is already up to date", async () => {
