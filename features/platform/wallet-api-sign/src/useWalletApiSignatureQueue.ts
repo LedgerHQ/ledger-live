@@ -22,6 +22,7 @@ export type UseWalletApiSignatureQueueResult<
   enqueueMessageSignature: (request: MessageRequest) => void;
   closeCurrentSignature: () => void;
   clearSignatures: () => void;
+  hasPendingSignatures: () => boolean;
   cancelSignatures: (requestGroupId: string) => number;
 }>;
 
@@ -94,6 +95,7 @@ export function useWalletApiSignatureQueue<
 
   const currentSignature = queue[0] ?? null;
   const currentSignatureId = currentSignature?.id;
+  const hasPendingSignatures = useCallback(() => queueRef.current.length > 0, []);
 
   // Bound to the shown request, so a late close of a settled request never drops the next one.
   const closeCurrentSignature = useCallback(() => {
@@ -135,6 +137,7 @@ export function useWalletApiSignatureQueue<
     enqueueMessageSignature,
     closeCurrentSignature,
     clearSignatures,
+    hasPendingSignatures,
     cancelSignatures,
   };
 }

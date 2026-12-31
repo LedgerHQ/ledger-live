@@ -138,6 +138,12 @@
     "ticket": "LIVE-40925"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/WalletApiExchange/",
+    "reason": "Desktop exchange device UX until its session core is shared and its live-common and app dependencies move to the new layers",
+    "target": "@features/platform-wallet-api-exchange, @features/platform-exchange-handlers",
+    "ticket": "LIVE-40925"
+  },
+  {
     "path": "libs/ledger-live-common/src/braze/",
     "reason": "Braze dynamic content until it moves to the feature platform",
     "target": "@features/platform-dynamic-content",

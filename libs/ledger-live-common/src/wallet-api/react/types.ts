@@ -62,6 +62,7 @@ export type useWalletAPIServerOptions = {
    * The webview host feeds it the messages it accepted (see `useBridgeSession`).
    */
   bridgeSession: BridgeSession;
+  acquireDeviceTransport?: () => () => void;
   uiHook: Partial<UiHook>;
   customHandlers?: WalletAPICustomHandlers;
 };

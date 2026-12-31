@@ -61,6 +61,7 @@ import { useSwapDefaultAccounts } from "./useSwapDefaultAccounts";
 import { buildSwapWebViewHash, type SwapLocationState } from "./buildSwapWebViewHash";
 import WebviewErrorDrawer from "./WebviewErrorDrawer/index";
 import { useFeature } from "@features/platform-feature-flags";
+import { useDeviceIntentExchangeAssignment } from "LLD/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
 import { useDeviceIntentSignAssignment } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useDeeplinkCustomHandlers } from "~/renderer/components/WebPlatformPlayer/CustomHandlers";
 import { SwapLoader } from "./SwapLoader";
@@ -521,6 +522,7 @@ const SwapWebView = ({
   const { pathname } = location;
   const swapEntryPoint = deriveSwapEntryPoint(pathname);
   const deviceIntentSign = useDeviceIntentSignAssignment(manifest.id);
+  const deviceIntentExchange = useDeviceIntentExchangeAssignment(manifest.id);
 
   return (
     <>
@@ -554,6 +556,8 @@ const SwapWebView = ({
             isModularDrawer: isLldModularDrawer ? "true" : "false",
             lldWalletApiDeviceIntentSignVariant: deviceIntentSign.variantId,
             lldWalletApiDeviceIntentSignEnabled: deviceIntentSign.active ? "true" : "false",
+            lldWalletApiDeviceIntentExchangeVariant: deviceIntentExchange.variantId,
+            lldWalletApiDeviceIntentExchangeEnabled: deviceIntentExchange.active ? "true" : "false",
             isEmbedded: isEmbedded ? "true" : "false",
             discreetMode: discreetMode ? "true" : "false",
             lwd40enabled: "true",

@@ -3,6 +3,7 @@
  */
 // oxlint-disable typescript/consistent-type-assertions
 import { act, renderHook } from "@testing-library/react";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { setEnv } from "@shared/env";
 import { getAccountBridge } from "../bridge/index";
 import { useBroadcast } from "./useBroadcast";
@@ -23,6 +24,22 @@ describe("useBroadcast", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("checks ownership after bridge resolution and before sending the operation", async () => {
+    setEnv("DISABLE_TRANSACTION_BROADCAST", false);
+    const account = genAccount("exchange", { operationsSize: 1 });
+    let active = true;
+    const beforeBroadcast = jest.fn(() => {
+      if (!active) throw new Error("Exchange closed");
+    });
+    const { result } = renderHook(() => useBroadcast({ account, beforeBroadcast }));
+    const pending = result.current({ operation: account.operations[0], signature: "test" });
+    expect(getAccountBridge).toHaveBeenCalled();
+    active = false;
+    await expect(pending).rejects.toThrow("Exchange closed");
+    expect(beforeBroadcast).toHaveBeenCalledTimes(1);
+    expect(mockBroadcast).not.toHaveBeenCalled();
   });
 
   it("does not broadcast when 'DISABLE_TRANSACTION_BROADCAST' is true", async () => {

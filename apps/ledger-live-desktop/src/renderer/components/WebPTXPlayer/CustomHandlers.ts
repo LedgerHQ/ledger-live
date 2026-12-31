@@ -1,7 +1,6 @@
-import {
-  handlers as exchangeHandlers,
-  ExchangeType,
-} from "@ledgerhq/live-common/wallet-api/Exchange/server";
+import { ExchangeType } from "@ledgerhq/live-common/wallet-api/Exchange/server";
+import { createExchangeHandlers } from "LLD/features/WalletApiExchange/exchangeHandlers";
+import { useDeviceIntentExchangeEnabled } from "LLD/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
 import trackingWrapper from "@ledgerhq/live-common/wallet-api/Exchange/tracking";
 import {
   WalletAPICustomHandlers,
@@ -10,9 +9,10 @@ import {
 import { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type { Dispatch } from "redux";
 import React, { useCallback, useMemo } from "react";
-import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { useDispatch, useSelector, useStore } from "LLD/hooks/redux";
 import { useStakeDepositEstimateHandlers } from "LLD/hooks/useStakeDepositEstimateHandlers";
 import { closePlatformAppDrawer, openExchangeDrawer } from "~/renderer/actions/UI";
+import { platformAppDrawerStateSelector } from "~/renderer/reducers/UI";
 import { getTrackingRouteLiveAppSource } from "../Web3AppWebview/analytics";
 import { track } from "@shared/analytics";
 import { context } from "~/renderer/drawers/Provider";
@@ -56,7 +56,9 @@ import { useOperationDetailsHandlers } from "LLD/features/OperationDetails/hooks
 
 export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], accounts: AccountLike[]) {
   const dispatch = useDispatch();
+  const store = useStore();
   const { setDrawer } = React.useContext(context);
+  const exchangeEnabled = useDeviceIntentExchangeEnabled(manifest.id);
   const operationDetailsHandlers = useOperationDetailsHandlers();
   const { getRouteToPlatformApp } = useStake();
   const navigate = useNavigate();
@@ -180,7 +182,16 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
 
   return useMemo<WalletAPICustomHandlers>(() => {
     return {
-      ...exchangeHandlers({
+      ...createExchangeHandlers({
+        exchangeEnabled,
+        captureDrawerCleanup: () => {
+          const drawer = platformAppDrawerStateSelector(store.getState());
+          return () => {
+            if (platformAppDrawerStateSelector(store.getState()) === drawer) {
+              dispatch(closePlatformAppDrawer());
+            }
+          };
+        },
         accounts,
         tracking,
         manifest,
@@ -223,10 +234,10 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
               }),
             );
           },
-          "custom.exchange.error": ({ error }) => {
+          "custom.exchange.error": ({ error, onSuccess }) => {
             dispatch(closePlatformAppDrawer());
             setDrawer(WebviewErrorDrawer, error);
-            return Promise.resolve();
+            onSuccess();
           },
           "custom.isReady": async () => {
             console.info("Earn Live App Loaded");
@@ -414,6 +425,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     accounts,
     tracking,
     manifest,
+    exchangeEnabled,
     flags,
     getFeature,
     stakeDepositEstimateHandlers,
@@ -421,6 +433,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     counterValueCurrency,
     lastSeenDevice,
     dispatch,
+    store,
     setDrawer,
     navigate,
     startStakeFlow,

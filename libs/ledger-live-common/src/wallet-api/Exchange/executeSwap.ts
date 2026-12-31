@@ -45,11 +45,11 @@ import type { GetFeatureFn } from "../FeatureFlags/resolver";
 import { createAccounIdNotFound, createWrongSwapParams, ExchangeError } from "./error";
 import { handleErrors } from "./handleSwapErrors";
 import { createStepError, StepError, toError } from "./parser";
-import { SwapError } from "./SwapError";
 import { TrackingAPI } from "./tracking";
 import type {
   ExchangeStartParamsUiRequest,
   ExchangeUiHooks,
+  SwapAttemptHooks,
   SwapStartParamsUiRequest,
 } from "./uiRequests";
 
@@ -63,10 +63,7 @@ export type SwapDeps = {
   tracking: TrackingAPI;
   flags?: FeatureFlags;
   getFeature?: GetFeatureFn;
-  uiHooks: Pick<
-    ExchangeUiHooks,
-    "custom.exchange.start" | "custom.exchange.swap" | "custom.exchange.error"
-  >;
+  uiHooks: SwapAttemptHooks & Pick<ExchangeUiHooks, "createSwapAttempt">;
 };
 
 const MAX_SIGNATURE_VERIFICATION_RETRIES = 2;
@@ -118,7 +115,7 @@ async function executeSwapAttempt(
     "custom.exchange.start": uiExchangeStart,
     "custom.exchange.swap": uiSwap,
     "custom.exchange.error": uiError,
-  } = uiHooks;
+  } = uiHooks.createSwapAttempt?.() ?? uiHooks;
 
   try {
     const {
@@ -442,24 +439,10 @@ async function executeSwapAttempt(
       throw error;
     }
 
-    // Global catch for any errors during the swap process
-    // moved out as sonarcloud suggested to avoid 4 level nested functions
-    const createErrorRejector = (error: SwapError, reject: (error: SwapError) => void) => {
-      return () => reject(error);
-    };
-
-    const displayError = (error: SwapError): Promise<void> =>
-      new Promise((resolve, reject) => {
-        const rejectWithError = createErrorRejector(error, reject);
-        uiError({
-          error,
-          onSuccess: rejectWithError,
-          onCancel: rejectWithError,
-        });
-      });
-
     handleErrors(error, {
-      onDisplayError: displayError,
+      onDisplayError: failure => {
+        uiError({ error: failure, onSuccess: () => undefined, onCancel: () => undefined });
+      },
     });
 
     throw error;

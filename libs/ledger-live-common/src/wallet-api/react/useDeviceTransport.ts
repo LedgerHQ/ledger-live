@@ -5,21 +5,27 @@ import type { Subject } from "rxjs";
 import openTransportAsSubject, { type BidirectionalEvent } from "../../hw/openTransportAsSubject";
 import type { DeviceTransport } from "../handlers/types";
 
-export function useDeviceTransport(): DeviceTransport {
+export function useDeviceTransport(acquire?: () => () => void): DeviceTransport {
   const transportRef = useRef<Subject<BidirectionalEvent> | undefined>(undefined);
 
-  const subscribe = useCallback((deviceId: string) => {
-    transportRef.current = openTransportAsSubject({ deviceId });
-
-    transportRef.current.subscribe({
-      complete: () => {
+  const subscribe = useCallback(
+    (deviceId: string) => {
+      if (transportRef.current) throw new Error("Device already opened");
+      const release = acquire?.();
+      const clear = () => {
         transportRef.current = undefined;
-      },
-      error: () => {
-        transportRef.current = undefined;
-      },
-    });
-  }, []);
+        release?.();
+      };
+      try {
+        transportRef.current = openTransportAsSubject({ deviceId });
+        transportRef.current.subscribe({ complete: clear, error: clear });
+      } catch (error) {
+        clear();
+        throw error;
+      }
+    },
+    [acquire],
+  );
 
   const close = useCallback(() => {
     transportRef.current?.complete();

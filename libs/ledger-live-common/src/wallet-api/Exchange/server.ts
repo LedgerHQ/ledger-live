@@ -141,6 +141,7 @@ export const handlers = ({
   counterValueCurrency,
   deviceModelId,
   uiHooks: {
+    createSwapAttempt,
     "custom.exchange.start": uiExchangeStart,
     "custom.exchange.complete": uiExchangeComplete,
     "custom.exchange.error": uiError,
@@ -397,6 +398,7 @@ export const handlers = ({
           flags,
           getFeature,
           uiHooks: {
+            createSwapAttempt,
             "custom.exchange.start": uiExchangeStart,
             "custom.exchange.swap": uiSwap,
             "custom.exchange.error": uiError,

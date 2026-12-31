@@ -2,6 +2,7 @@ export * from "./buySellLoader";
 export * from "./buySellShortcut";
 export * from "./buySellUi";
 export * from "./lifiSolana";
+export * from "./lldWalletApiDeviceIntentExchange";
 export * from "./lldWalletApiDeviceIntentSign";
 export * from "./llmWalletApiDeviceIntentExchange";
 export * from "./llmWalletApiDeviceIntentSign";

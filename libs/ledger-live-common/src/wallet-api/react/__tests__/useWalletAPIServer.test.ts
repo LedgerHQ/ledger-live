@@ -321,6 +321,18 @@ describe("useWalletAPIServer", () => {
       return call?.[1];
     }
 
+    it("checks ownership before device.open can bypass the device modal", () => {
+      const busy = new Error("Device busy");
+      const options = createDefaultOptions({
+        acquireDeviceTransport: () => {
+          throw busy;
+        },
+      });
+      renderHook(() => useWalletAPIServer(options));
+      expect(() => getHandler("device.open")({ deviceId: "device-1" })).toThrow(busy);
+      expect(mockOpenTransportAsSubject).not.toHaveBeenCalled();
+    });
+
     it("opens a device transport via device.open and subscribes", () => {
       const options = createDefaultOptions();
       renderHook(() => useWalletAPIServer(options));

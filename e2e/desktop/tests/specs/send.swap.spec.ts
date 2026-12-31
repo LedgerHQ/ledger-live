@@ -11,20 +11,34 @@ import { DEVICE_TAGS, deviceTagsWithoutLNS } from "tests/utils/tagsUtils";
 
 const exchangeApp: AppInfos = AppInfos.EXCHANGE;
 
-const swaps = [
+type SwapTestCase = {
+  fromAccount: Account;
+  toAccount: Account;
+  xrayTicket: string;
+  tag: string[];
+  postSeedHook?: ReturnType<typeof shareViewKeyCommand>;
+  skipReason?: string;
+  checkFeedbackLink?: boolean;
+  useDeviceIntent?: boolean;
+};
+
+const btcToEth = {
+  fromAccount: Account.BTC_NATIVE_SEGWIT_1,
+  toAccount: Account.ETH_1,
+  xrayTicket: "B2CQA-2744, B2CQA-2432, B2CQA-3450, B2CQA-3389, B2CQA-2370",
+  checkFeedbackLink: true,
+  tag: [...DEVICE_TAGS, "@swapSmoke", "@ethereum", "@family-evm", "@bitcoin", "@family-bitcoin"],
+};
+
+const swaps: SwapTestCase[] = [
   {
     fromAccount: Account.ETH_1,
     toAccount: Account.BTC_NATIVE_SEGWIT_1,
     xrayTicket: "B2CQA-2750, B2CQA-3135, B2CQA-620",
     tag: [...DEVICE_TAGS, "@ethereum", "@family-evm", "@bitcoin", "@family-bitcoin"],
   },
-  {
-    fromAccount: Account.BTC_NATIVE_SEGWIT_1,
-    toAccount: Account.ETH_1,
-    xrayTicket: "B2CQA-2744, B2CQA-2432, B2CQA-3450, B2CQA-3389, B2CQA-2370",
-    checkFeedbackLink: true,
-    tag: [...DEVICE_TAGS, "@swapSmoke", "@ethereum", "@family-evm", "@bitcoin", "@family-bitcoin"],
-  },
+  { ...btcToEth, useDeviceIntent: false },
+  { ...btcToEth, useDeviceIntent: true },
   {
     fromAccount: Account.ETH_1,
     toAccount: TokenAccount.ETH_USDT_1,
@@ -184,6 +198,7 @@ for (const {
   postSeedHook,
   skipReason,
   checkFeedbackLink,
+  useDeviceIntent = false,
 } of swaps) {
   test.describe("Swap - accepted", () => {
     test.skip(!!skipReason, skipReason);
@@ -205,6 +220,12 @@ for (const {
     test.use({
       teamOwner: Team.SWAP,
       speculosApp: exchangeApp,
+      featureFlags: {
+        lldWalletApiDeviceIntentExchange: {
+          enabled: useDeviceIntent,
+          params: { enabledManifestIds: ["*"], variantId: "test" },
+        },
+      },
 
       cliCommandsOnApp: [
         [
@@ -221,8 +242,9 @@ for (const {
       ],
     });
 
+    const variant = useDeviceIntent ? " - Device intent dialog" : "";
     test(
-      `[${fromAccount.currency.testLabel}-${toAccount.currency.testLabel}] - Swap`,
+      `[${fromAccount.currency.testLabel}-${toAccount.currency.testLabel}] - Swap${variant}`,
       {
         tag: tag,
         annotation: {
@@ -257,6 +279,11 @@ for (const {
           await app.swap.expectTransactionSentToasterToBeVisible();
         } else {
           await app.swap.clickExchangeButton(provider.name);
+          if (useDeviceIntent) {
+            await app.swapDrawer.verifyDeviceIntentConfirmation();
+          } else {
+            await app.swapDrawer.verifyLegacyConfirmation();
+          }
           await app.speculos.verifyAmountsAndAcceptSwap(swap, minAmount);
           await app.swapDrawer.verifyExchangeCompletedTextContent(
             swap.accountToCredit.currency.name,
@@ -264,8 +291,12 @@ for (const {
           if (checkFeedbackLink) {
             await app.swapDrawer.checkShareYourFeedbackLinkVisible();
           }
-          await app.swapDrawer.closeDrawer();
-          await app.swapDrawer.waitForDrawerToBeHidden();
+          if (useDeviceIntent) {
+            await app.swapDrawer.closeResultDialog();
+          } else {
+            await app.swapDrawer.closeDrawer();
+            await app.swapDrawer.waitForDrawerToBeHidden();
+          }
           await app.swap.expectSelectedAssetDisplayed(fromAccount.currency.ticker);
         }
       },

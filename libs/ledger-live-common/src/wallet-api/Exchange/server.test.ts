@@ -559,6 +559,8 @@ describe("handlers", () => {
 
       const { retrieveSwapPayload } = jest.requireMock("../../exchange/swap/api/v5/actions");
 
+      const createSwapAttempt = jest.fn(() => ({ ...mockUiHooks }));
+
       const runSwap = (...attemptOutcomes: Array<(call: UiSwapCall) => void>) => {
         const accounts = [genAccount("accountId1"), genAccount("accountId2")];
         const [fromAccount, toAccount] = accounts;
@@ -591,7 +593,7 @@ describe("handlers", () => {
           counterValueCurrency: "USD",
           tracking: mockTracking,
           manifest: testAppManifest,
-          uiHooks: mockUiHooks,
+          uiHooks: { ...mockUiHooks, createSwapAttempt },
         });
 
         const params: ExchangeSwapParams = {
@@ -625,6 +627,19 @@ describe("handlers", () => {
           .filter(req => req.url?.includes("/swap/cancelled"))
           .map(req => req.data);
 
+      it.each(["onSuccess", "onCancel"] as const)(
+        "preserves the swap rejection when the error notification calls %s",
+        async callback => {
+          retrieveSwapPayload.mockRejectedValueOnce(new Error("Payload unavailable"));
+          mockUiError.mockImplementationOnce(notification => notification[callback]());
+          await expect(runSwap(acceptSwap)).rejects.toMatchObject({
+            cause: expect.objectContaining({ swapCode: "swap002" }),
+          });
+          expect(mockUiError).toHaveBeenCalledTimes(1);
+          expect(mockUiSwap).not.toHaveBeenCalled();
+        },
+      );
+
       it("should resolve with the retried swap", async () => {
         const result = await runSwap(rejectSignature, acceptSwap);
 
@@ -635,6 +650,7 @@ describe("handlers", () => {
       it("should request a new nonce and payload with the same swap params", async () => {
         await runSwap(rejectSignature, acceptSwap);
 
+        expect(createSwapAttempt).toHaveBeenCalledTimes(2);
         expect(mockUiStartExchange).toHaveBeenCalledTimes(2);
         expect(retrieveSwapPayload.mock.calls.map(([data]) => data)).toEqual([
           expect.objectContaining({

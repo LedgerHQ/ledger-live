@@ -47,6 +47,7 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
   analyticsProperties?: DeviceIntentTrackingProperties;
   /** Hides the dialog while the intent runs, until the executor needs the user again. */
   hidden?: boolean;
+  preventFocusRestore?: boolean;
 };
 
 const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
@@ -60,7 +61,7 @@ const platformConfig: ExecutorPlatformConfiguration<InitializationInput, Initial
 export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undefined>(
   props: Props<JobState, Input, ExtraProps, Result>,
 ): React.ReactElement | null {
-  const { hidden = false, ...executorProps } = props;
+  const { hidden = false, preventFocusRestore, ...executorProps } = props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -87,6 +88,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
         aria-describedby={undefined}
         className="max-h-[90vh] w-[400px] p-0 text-base"
         data-testid="device-intent-executor-dialog"
+        onCloseAutoFocus={preventFocusRestore ? event => event.preventDefault() : undefined}
         onPointerDownOutside={onOverlayDismiss}
         onEscapeKeyDown={onEscapeKeyDown}
       >

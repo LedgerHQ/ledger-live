@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render } from "tests/testSetup";
+import { act, render, withFlagOverrides } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
@@ -57,6 +57,31 @@ async function saveSwapTo(receiver: AccountLike, accounts = [sender, bitcoinRece
     .accounts.find(({ id }) => id === sender.id)
     ?.swapHistory.at(-1);
 }
+
+describe("SwapWebView device intent inputs", () => {
+  it.each([
+    { enabledManifestIds: [manifest.id], expected: "true" },
+    { enabledManifestIds: ["another-manifest"], expected: "false" },
+  ])(
+    "should pass exchange enabled=$expected for $enabledManifestIds independently of signing",
+    ({ enabledManifestIds, expected }) => {
+      render(<SwapWebView manifest={manifest} />, {
+        initialState: withFlagOverrides({
+          lldWalletApiDeviceIntentExchange: {
+            enabled: true,
+            params: { variantId: "exchange_a", enabledManifestIds },
+          },
+        }),
+      });
+
+      expect(mockWebviewProps.mock.calls.at(-1)?.[0].inputs).toMatchObject({
+        lldWalletApiDeviceIntentExchangeVariant: "exchange_a",
+        lldWalletApiDeviceIntentExchangeEnabled: expected,
+        lldWalletApiDeviceIntentSignEnabled: "false",
+      });
+    },
+  );
+});
 
 describe("SwapWebView custom.saveSwapToHistory", () => {
   beforeEach(() => {

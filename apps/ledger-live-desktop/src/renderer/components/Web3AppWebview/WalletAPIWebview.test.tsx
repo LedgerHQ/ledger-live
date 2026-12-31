@@ -3,6 +3,8 @@ import { act, render } from "@testing-library/react";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import type { UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { SignatureRequestCancelled } from "@features/platform-wallet-api-signature-cancel";
+import { deviceOwnership, ExchangeDeviceBusy } from "LLD/features/WalletApiExchange/session";
+import { fromAccount } from "LLD/features/WalletApiExchange/utils/exchangeRequest.mock";
 import { app } from "~/renderer/bridge";
 import { WalletAPIWebview } from "./WalletAPIWebview";
 import { useWebviewState } from "./helpers";
@@ -127,6 +129,7 @@ jest.mock("./helpers", () => ({
 
 jest.mock("LLD/hooks/redux", () => ({
   useDispatch: () => mockDispatch,
+  useStore: () => ({ getState: () => ({ modals: {} }) }),
   useSelector: (selector: () => unknown) => selector(),
 }));
 
@@ -413,6 +416,59 @@ describe("WalletAPIWebview Device Intent sign routing", () => {
       webviewPartition: {},
       handleRefresh: jest.fn(),
     } as never);
+  });
+
+  it("rejects competing signatures while a different webview owns an exchange", () => {
+    mockFeatureFlags = activeDeviceIntentSignFlag;
+    render(<WalletAPIWebview manifest={manifest} />);
+    const controller = new AbortController();
+    act(() => {
+      deviceOwnership.claimExchange(controller.signal, manifest);
+      requestTransactionSign(callbacks, "0xabc");
+      requestMessageSign(callbacks, "hi");
+      controller.abort();
+    });
+    expect(callbacks.onError).toHaveBeenCalledTimes(2);
+    expect(callbacks.onError).toHaveBeenCalledWith(expect.any(ExchangeDeviceBusy));
+    expect(capturedTxRequests).toHaveLength(0);
+  });
+
+  it("blocks receive, selection and transport before opening UI while an exchange owns the device", () => {
+    render(<WalletAPIWebview manifest={manifest} />);
+    const release = deviceOwnership.claimLegacyExchange();
+    try {
+      mockUiHook["account.receive"]?.({
+        ...callbacks,
+        account: fromAccount,
+        parentAccount: undefined,
+        accountAddress: fromAccount.freshAddress,
+      });
+      expect(callbacks.onError).toHaveBeenCalledWith(expect.any(ExchangeDeviceBusy));
+      for (const method of ["device.select", "device.transport"] as const) {
+        const connect = mockUiHook[method];
+        if (!connect) throw new Error(`Missing ${method} handler`);
+        expect(() => connect({ ...callbacks, appName: "Ethereum" })).toThrow(ExchangeDeviceBusy);
+      }
+      expect(app.show).not.toHaveBeenCalled();
+      expect(mockDispatch).not.toHaveBeenCalled();
+    } finally {
+      release();
+    }
+  });
+
+  it("reserves the device synchronously until the signature queue is cleared", () => {
+    mockFeatureFlags = activeDeviceIntentSignFlag;
+    render(<WalletAPIWebview manifest={manifest} />);
+    const controller = new AbortController();
+    act(() => {
+      requestMessageSign(callbacks, "hi");
+      expect(() => deviceOwnership.claimExchange(controller.signal, manifest)).toThrow(
+        ExchangeDeviceBusy,
+      );
+      mockOnCloseSessionUi?.();
+      deviceOwnership.claimExchange(controller.signal, manifest);
+      controller.abort();
+    });
   });
 
   it("opens Redux modals when lldWalletApiDeviceIntentSign is inactive", () => {

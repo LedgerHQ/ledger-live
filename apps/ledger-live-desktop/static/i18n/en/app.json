@@ -13009,6 +13009,15 @@
       }
     }
   },
+  "walletApiExchange": {
+    "error": {
+      "invalidAddress": "The exchange address could not be verified",
+      "invalidPayload": "The exchange details could not be verified",
+      "wrongTransactionId": "The exchange transaction ID does not match",
+      "signature": "The provider’s signature could not be verified",
+      "disabledBroadcast": "Transaction broadcasting is disabled"
+    }
+  },
   "walletApiSignTransaction": {
     "sign": {
       "title": "Continue on your {{productName}}",

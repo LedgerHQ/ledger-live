@@ -13,7 +13,7 @@ export interface ErrorHandlerOptions {
    * Callback to display error to user (optional)
    * If not provided, errors are simply thrown
    */
-  onDisplayError?: (error: SwapError) => Promise<void>;
+  onDisplayError?: (error: SwapError) => void;
 
   /**
    * Additional error names to ignore (won't be displayed)
@@ -129,7 +129,7 @@ export function handleErrors(error: unknown, options: ErrorHandlerOptions = {}):
 
   // Display error to user if handler provided (matches all SwapError subclasses via cause.swapCode)
   if (onDisplayError && typeof cause?.swapCode === "string") {
-    void onDisplayError(error as SwapError);
+    onDisplayError(error as SwapError);
   }
 
   // Always throw the error so caller can handle it

@@ -374,6 +374,7 @@ const extraProperties = (store: ReduxStore) => {
   const lldWalletApiDeviceIntentSignAttributes = getLldWalletApiDeviceIntentSignAttributes(
     analyticsFeatureFlagMethod?.("lldWalletApiDeviceIntentSign"),
   );
+  const deviceIntentExchange = analyticsFeatureFlagMethod?.("lldWalletApiDeviceIntentExchange");
   const payAttributes = getPayAttributes(
     state,
     analyticsFeatureFlagMethod?.("lwdPayTab")?.enabled ?? false,
@@ -440,6 +441,8 @@ const extraProperties = (store: ReduxStore) => {
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
     ...lldWalletApiDeviceIntentSignAttributes,
+    lldWalletApiDeviceIntentExchangeEnabled: deviceIntentExchange?.enabled ?? false,
+    lldWalletApiDeviceIntentExchangeVariant: deviceIntentExchange?.params?.variantId,
   };
 };
 
