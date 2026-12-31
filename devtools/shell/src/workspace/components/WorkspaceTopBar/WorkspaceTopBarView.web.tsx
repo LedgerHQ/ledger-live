@@ -20,18 +20,20 @@ export function WorkspaceTopBarView({
       {status && <StatusPopover statusTrigger={status.trigger} status={status.details} />}
       <div className="flex items-center gap-4">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <IconButton
-              appearance={split.isOpen ? "base" : "transparent"}
-              size={split.size}
-              icon={SplitIcon}
-              aria-label={split.label}
-              aria-pressed={split.isOpen}
-              disabled={split.isDisabled}
-              onClick={split.onPress}
-              data-testid="workspace-top-bar-split"
-            />
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <IconButton
+                appearance={split.isOpen ? "base" : "transparent"}
+                size={split.size}
+                icon={SplitIcon}
+                aria-label={split.label}
+                aria-pressed={split.isOpen}
+                disabled={split.isDisabled}
+                onClick={split.onPress}
+                data-testid="workspace-top-bar-split"
+              />
+            }
+          />
           <TooltipContent side="bottom">{split.label}</TooltipContent>
         </Tooltip>
         {settings && <SettingsPopover settings={settings} />}

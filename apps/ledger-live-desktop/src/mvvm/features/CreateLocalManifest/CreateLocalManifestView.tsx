@@ -36,7 +36,7 @@ const CreateLocalManifestView = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={open => (open ? onOpen() : onClose())} height="fixed">
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      {trigger && <DialogTrigger render={trigger} />}
       <DialogContent aria-describedby={undefined}>
         <DialogHeader
           title={t("settings.developer.createLocalAppModal.title.create")}

@@ -80,14 +80,19 @@ export function UnlockScreenView({
           />
 
           <div className="flex flex-col items-center gap-24">
-            <Link appearance="gray" size="sm" underline asChild>
-              <button
-                type="button"
-                onClick={onOpenHardReset}
-                data-testid="lockscreen-forgotten-button"
-              >
-                {t("settings.security.passwordDialog.unlock.forgotPassword")}
-              </button>
+            <Link
+              appearance="gray"
+              size="sm"
+              underline
+              render={
+                <button
+                  type="button"
+                  onClick={onOpenHardReset}
+                  data-testid="lockscreen-forgotten-button"
+                />
+              }
+            >
+              {t("settings.security.passwordDialog.unlock.forgotPassword")}
             </Link>
 
             <Button

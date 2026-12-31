@@ -35,9 +35,7 @@ function AccountTag({ label }: Readonly<{ label: string }>) {
 
   return (
     <Tooltip open={open} onOpenChange={handleOpenChange}>
-      <TooltipTrigger asChild>
-        <Tag ref={tagRef} label={label} size="sm" appearance="gray" />
-      </TooltipTrigger>
+      <TooltipTrigger render={<Tag ref={tagRef} label={label} size="sm" appearance="gray" />} />
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );

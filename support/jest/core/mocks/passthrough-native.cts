@@ -43,8 +43,34 @@ function Tag({ label, children, ...props }) {
 // per-component mocks, no peer installs.
 const componentCache = new Map();
 
+function mergeRenderProps(render, props) {
+  const mergedProps = { ...props };
+  for (const [name, handler] of Object.entries(props)) {
+    if (
+      name.startsWith("on") &&
+      typeof handler === "function" &&
+      typeof render.props[name] === "function"
+    ) {
+      mergedProps[name] = event => {
+        render.props[name](event);
+        handler(event);
+      };
+    }
+  }
+  return mergedProps;
+}
+
 function makeComponent(prop) {
-  return ({ children, onPress, ...props }) => {
+  return ({ render, children, onPress, ...props }) => {
+    if (React.isValidElement(render)) {
+      const renderProps = onPress === undefined ? props : { onPress, ...props };
+      return React.cloneElement(
+        render,
+        mergeRenderProps(render, renderProps),
+        children ?? render.props.children,
+      );
+    }
+
     if (onPress !== undefined) {
       // A Lumen `Button` is a button for the role and disabled queries of RNTL.
       const semantics =

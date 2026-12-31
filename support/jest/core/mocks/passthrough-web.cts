@@ -111,8 +111,8 @@ function Tooltip({ children, onOpenChange, open }) {
   );
 }
 
-function TooltipTrigger({ children }) {
-  return React.createElement(React.Fragment, undefined, children);
+function TooltipTrigger({ render, children, ...props }) {
+  return renderElement(render, props, children);
 }
 
 function Popover({ children, open }) {
@@ -208,8 +208,31 @@ function SegmentedControlButton({ children, value, icon: _icon, trailingContent,
   );
 }
 
+function renderElement(render, props, children) {
+  if (React.isValidElement(render)) {
+    const mergedProps = { ...props };
+    for (const [name, handler] of Object.entries(props)) {
+      if (
+        name.startsWith("on") &&
+        typeof handler === "function" &&
+        typeof render.props[name] === "function"
+      ) {
+        mergedProps[name] = event => {
+          render.props[name](event);
+          handler(event);
+        };
+      }
+    }
+    return React.cloneElement(render, mergedProps, children ?? render.props.children);
+  }
+
+  return React.createElement(React.Fragment, undefined, children);
+}
+
 function createPassthroughComponent() {
-  return function LumenStub({ children, ...props }) {
+  return function LumenStub({ render, children, ...props }) {
+    if (React.isValidElement(render)) return renderElement(render, props, children);
+
     if (props.onChange !== undefined && props.value !== undefined) {
       return React.createElement("input", props);
     }

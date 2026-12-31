@@ -42,11 +42,13 @@ const AccountBalanceSummaryFooter = ({ account }: { account: Account | TokenAcco
             <Trans i18nKey="xrp.tokenAccount.trustLimit" />
           </span>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex cursor-help text-muted">
-                <Information size={12} />
-              </span>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <span className="inline-flex cursor-help text-muted">
+                  <Information size={12} />
+                </span>
+              }
+            />
             <TooltipContent>
               <Trans i18nKey="xrp.tokenAccount.trustLimitTooltip" />
             </TooltipContent>

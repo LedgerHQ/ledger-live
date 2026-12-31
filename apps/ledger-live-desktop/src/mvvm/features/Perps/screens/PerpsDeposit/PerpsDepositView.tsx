@@ -109,10 +109,18 @@ export function PerpsDepositView({
           }
           errorAction={
             canLearnMore ? (
-              <Link appearance="base" size="sm" asChild>
-                <button type="button" onClick={openDetails} data-testid="perps-deposit-learn-more">
-                  {t("perpsDeposit.learnMore")}
-                </button>
+              <Link
+                appearance="base"
+                size="sm"
+                render={
+                  <button
+                    type="button"
+                    onClick={openDetails}
+                    data-testid="perps-deposit-learn-more"
+                  />
+                }
+              >
+                {t("perpsDeposit.learnMore")}
               </Link>
             ) : null
           }

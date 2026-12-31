@@ -27,11 +27,17 @@ export const BalanceCard = ({ item, discreet, testID }: Props) => (
             </CardContentTitle>
             {item.description ? (
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <button type="button" className="inline-flex cursor-help" aria-label={item.label}>
-                    <Information size={16} />
-                  </button>
-                </TooltipTrigger>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="inline-flex cursor-help"
+                      aria-label={item.label}
+                    >
+                      <Information size={16} />
+                    </button>
+                  }
+                />
                 <TooltipContent>{item.description}</TooltipContent>
               </Tooltip>
             ) : null}

@@ -26,15 +26,17 @@ export function ContactName({ name }: ContactNameProps) {
 
   return (
     <Tooltip open={isTooltipOpen} onOpenChange={handleTooltipOpenChange}>
-      <TooltipTrigger asChild>
-        <TableCellContentTitle
-          ref={nameRef}
-          className="min-w-0 shrink truncate"
-          data-testid="pay-contacts-name"
-        >
-          {name}
-        </TableCellContentTitle>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <TableCellContentTitle
+            ref={nameRef}
+            className="min-w-0 shrink truncate"
+            data-testid="pay-contacts-name"
+          >
+            {name}
+          </TableCellContentTitle>
+        }
+      />
       <TooltipContent className="wrap-anywhere">{name}</TooltipContent>
     </Tooltip>
   );

@@ -55,16 +55,18 @@ export function HistoryRow({ item, formatters, onRowClick }: HistoryRowProps) {
                 {row.fundingLabel}
                 {row.fundingTooltip ? (
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex"
-                        aria-label={row.fundingTooltipAriaLabel}
-                        onClick={event => event.stopPropagation()}
-                      >
-                        <Information size={16} aria-hidden />
-                      </button>
-                    </TooltipTrigger>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          className="inline-flex"
+                          aria-label={row.fundingTooltipAriaLabel}
+                          onClick={event => event.stopPropagation()}
+                        >
+                          <Information size={16} aria-hidden />
+                        </button>
+                      }
+                    />
                     <TooltipContent>{row.fundingTooltip}</TooltipContent>
                   </Tooltip>
                 ) : null}

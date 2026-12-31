@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
 type FormFieldBase = {
   path: string;
@@ -40,7 +40,7 @@ export type NetworkSection = { title: string; fields: TextFormField[] };
 
 export type CreateLocalManifestProps = {
   /** Element that opens the dialog; the dialog then owns its open state. */
-  trigger?: ReactNode;
+  trigger?: ReactElement;
   /** Controlled mode, when the opener lives elsewhere. */
   isOpen?: boolean;
   onClose?: () => void;
@@ -56,7 +56,7 @@ export type FieldHandlers = {
 };
 
 export type CreateLocalManifestViewProps = FieldHandlers & {
-  trigger?: ReactNode;
+  trigger?: ReactElement;
   isOpen: boolean;
   onOpen: () => void;
   isDapp: boolean;
