@@ -33,37 +33,110 @@ try {
       } catch (e) {}
     };
 
+    const pageId = Math.random().toString(36).slice(2, 8);
+    let requestSeq = 0;
+    // Announces the page so the app closes the previous one.
+    sendNetworkLog({ phase: "page", pageId: pageId });
+
+    // Fetch and XHR upper-case only these methods.
+    const NORMALIZED_METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"];
+    const normalizeMethod = function (method) {
+      const text = String(method || "GET");
+      const upper = text.toUpperCase();
+      return NORMALIZED_METHODS.indexOf(upper) === -1 ? text : upper;
+    };
+
+    const startRequest = function (method, url, transport) {
+      requestSeq += 1;
+      const startMs = Date.now();
+      const request = {
+        id: pageId + "-" + requestSeq,
+        pageId: pageId,
+        method: normalizeMethod(method),
+        url: String(url || ""),
+        transport: transport,
+        startedAt: new Date(startMs).toISOString(),
+        startMs: startMs,
+      };
+      sendNetworkLog({
+        phase: "start",
+        id: request.id,
+        pageId: pageId,
+        timestamp: request.startedAt,
+        startedAt: request.startedAt,
+        method: request.method,
+        url: request.url,
+        transport: transport,
+      });
+      return request;
+    };
+
+    const endRequest = function (request, result) {
+      const entry = {
+        phase: "end",
+        id: request.id,
+        pageId: pageId,
+        timestamp: new Date().toISOString(),
+        startedAt: request.startedAt,
+        method: request.method,
+        url: request.url,
+        transport: request.transport,
+        duration: Date.now() - request.startMs,
+      };
+      sendNetworkLog(Object.assign(entry, result));
+    };
+
+    const errorText = function (err) {
+      try {
+        return (err && (err.message || String(err))) || "Request failed";
+      } catch (e) {
+        return "Request failed";
+      }
+    };
+
+    const fetchFailure = function (err, signal) {
+      const name = err && err.name;
+      const message = errorText(err);
+      if (name === "TimeoutError") return { outcome: "timeout", failureText: "Timeout: " + message };
+      if (name === "AbortError" || (signal && signal.aborted)) {
+        return { outcome: "aborted", failureText: "Aborted: " + message };
+      }
+      return { outcome: "error", failureText: message };
+    };
+
     const origFetch = typeof window.fetch === "function" && window.fetch;
     if (origFetch) {
       window.fetch = function (input, init) {
-        const url = typeof input === "string" ? input : (input && input.url) || "";
-        const method = (init && init.method) || "GET";
-        const start = Date.now();
-        return origFetch.apply(this, arguments).then(
+        const url = typeof input === "string" ? input : (input && (input.url || input.href)) || "";
+        const method = (init && init.method) || (input && input.method) || "GET";
+        const signal = (init && init.signal) || (input && input.signal);
+        const request = startRequest(method, url, "fetch");
+        let pending;
+        try {
+          pending = origFetch.apply(this, arguments);
+        } catch (err) {
+          endRequest(request, fetchFailure(err, signal));
+          throw err;
+        }
+        return pending.then(
           function (response) {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              status: response.status,
-              duration: duration,
-            });
+            endRequest(request, { status: response && response.status });
             return response;
           },
           function (err) {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              failureText: (err && (err.message || String(err))) || "Request failed",
-            });
+            endRequest(request, fetchFailure(err, signal));
             throw err;
           },
         );
       };
     }
+
+    const XHR_FAILURES = {
+      error: { outcome: "error", failureText: "XHR error" },
+      abort: { outcome: "aborted", failureText: "XHR aborted" },
+      timeout: { outcome: "timeout", failureText: "XHR timeout" },
+    };
+    const XHR_DONE = 4;
 
     if (typeof window.XMLHttpRequest !== "undefined") {
       const XHR = window.XMLHttpRequest;
@@ -71,36 +144,55 @@ try {
       const origSend = XHR.prototype.send;
       if (typeof origOpen === "function" && typeof origSend === "function") {
         XHR.prototype.open = function (method, url) {
+          const finishPrevious = this._e2eFinish;
+          if (finishPrevious) {
+            this._e2eFinish = undefined;
+            if (this.readyState === XHR_DONE) {
+              finishPrevious(this.status ? { status: this.status } : XHR_FAILURES.error);
+            } else {
+              finishPrevious({ outcome: "aborted", failureText: "XHR reopened" });
+            }
+          }
           this._e2eMethod = method;
           this._e2eUrl = url;
-          this._e2eStart = Date.now();
           return origOpen.apply(this, arguments);
         };
         XHR.prototype.send = function () {
           const xhr = this;
-          const method = xhr._e2eMethod || "GET";
-          const url = xhr._e2eUrl || "";
-          const start = xhr._e2eStart || Date.now();
-          xhr.addEventListener("load", function () {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              status: xhr.status,
-              duration: duration,
-            });
+          const request = startRequest(xhr._e2eMethod, xhr._e2eUrl, "xhr");
+          let finished = false;
+          const listeners = {
+            load: function () {
+              finish({ status: xhr.status });
+            },
+          };
+          Object.keys(XHR_FAILURES).forEach(function (eventName) {
+            listeners[eventName] = function () {
+              finish(XHR_FAILURES[eventName]);
+            };
           });
-          xhr.addEventListener("error", function () {
-            const duration = Date.now() - start;
-            sendNetworkLog({
-              timestamp: new Date().toISOString(),
-              method: method,
-              url: url,
-              failureText: "XHR error",
+          const finish = function (result) {
+            if (finished) return;
+            finished = true;
+            Object.keys(listeners).forEach(function (eventName) {
+              xhr.removeEventListener(eventName, listeners[eventName], true);
             });
+            if (xhr._e2eFinish === finish) xhr._e2eFinish = undefined;
+            endRequest(request, result);
+          };
+          const previousFinish = xhr._e2eFinish;
+          xhr._e2eFinish = finish;
+          // Capture listeners run before page handlers that may reopen it.
+          Object.keys(listeners).forEach(function (eventName) {
+            xhr.addEventListener(eventName, listeners[eventName], true);
           });
-          return origSend.apply(xhr, arguments);
+          try {
+            return origSend.apply(xhr, arguments);
+          } catch (err) {
+            finish({ outcome: "error", failureText: errorText(err) });
+            xhr._e2eFinish = previousFinish;
+            throw err;
+          }
         };
       }
     }
