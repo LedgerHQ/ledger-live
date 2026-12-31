@@ -63,7 +63,7 @@ export const vechainDefaults = {
       type: "active",
       features: [{ id: "blockchain_txs", status: "active" }],
     },
-    name: "Vechain",
+    name: "VeChain",
     unit: { name: "VET", code: "VET", magnitude: 18 },
     node: {
       url: "https://vechain.coin.ledger.com",

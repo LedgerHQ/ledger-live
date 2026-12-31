@@ -348,13 +348,13 @@ export class Account {
 
   static readonly KASPA_1 = new Account({
     currency: Currency.KAS,
-    accountName: "KASPA 1",
+    accountName: "Kaspa 1",
     index: 0,
     accountPath: "44'/111111'/0'/0/2",
   });
   static readonly KASPA_2 = new Account({
     currency: Currency.KAS,
-    accountName: "KASPA 2",
+    accountName: "Kaspa 2",
     index: 1,
     accountPath: "44'/111111'/1'/0/1",
   });
@@ -598,13 +598,13 @@ export class Account {
 
   static readonly VET_1 = new Account({
     currency: Currency.VET,
-    accountName: "Vechain 1",
+    accountName: "VeChain 1",
     index: 0,
     accountPath: "44'/818'/0'/0/0",
   });
   static readonly VET_2 = new Account({
     currency: Currency.VET,
-    accountName: "Vechain 2",
+    accountName: "VeChain 2",
     index: 1,
     accountPath: "44'/818'/0'/0/1",
   });

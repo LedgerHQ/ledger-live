@@ -24,7 +24,7 @@ export enum Network {
   ARBITRUM = "Arbitrum",
   OPTIMISM = "Optimism",
   BASE = "Base",
-  VECHAIN = "Vechain",
+  VECHAIN = "VeChain",
   SCROLL = "Scroll",
   NEAR = "NEAR",
   OSMOSIS = "Osmosis",

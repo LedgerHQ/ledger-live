@@ -4,7 +4,7 @@ export const kaspa = currency({
   type: "CryptoCurrency",
   id: "kaspa",
   coinType: 111111,
-  name: "KASPA",
+  name: "Kaspa",
   managerAppName: "Kaspa",
   ticker: "KAS",
   scheme: "kaspa",
