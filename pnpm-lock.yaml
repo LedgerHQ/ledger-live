@@ -820,8 +820,8 @@ catalogs:
       specifier: 11.1.0
       version: 11.1.0
     ws:
-      specifier: 8.23.1
-      version: 8.23.1
+      specifier: 8.23.4
+      version: 8.23.4
     xstate:
       specifier: 5.19.2
       version: 5.19.2
@@ -1937,7 +1937,7 @@ importers:
         version: 5.0.1
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       xstate:
         specifier: 'catalog:'
         version: 5.19.2
@@ -3419,7 +3419,7 @@ importers:
         version: 4.2.0
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       zx:
         specifier: 'catalog:'
         version: 8.8.5
@@ -3428,7 +3428,7 @@ importers:
     devDependencies:
       '@bunli/core':
         specifier: 0.9.1
-        version: 0.9.1(patch_hash=9f2206355a37ee31169d7ee9c87e59a3e1cb4592b35c6f01ac33c8fe5c0105bf)(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+        version: 0.9.1(patch_hash=9f2206355a37ee31169d7ee9c87e59a3e1cb4592b35c6f01ac33c8fe5c0105bf)(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       '@bunli/utils':
         specifier: 0.6.0
         version: 0.6.0
@@ -6859,7 +6859,7 @@ importers:
         version: 0.12.0
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     devDependencies:
       '@devtools/protocols':
         specifier: workspace:*
@@ -10823,7 +10823,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       zx:
         specifier: 'catalog:'
         version: 8.8.5
@@ -10934,7 +10934,7 @@ importers:
         version: 10.2.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   e2e/tooling/filter:
     devDependencies:
@@ -10949,7 +10949,7 @@ importers:
     dependencies:
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -24364,7 +24364,7 @@ importers:
         version: 1.22.0(debug@4.4.3)
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -26507,7 +26507,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-dmk-mobile:
     dependencies:
@@ -26613,7 +26613,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-dmk-shared:
     dependencies:
@@ -26713,7 +26713,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-dmk-speculos:
     dependencies:
@@ -26783,7 +26783,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-e2e-shared:
     dependencies:
@@ -27033,7 +27033,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-signer-canton:
     dependencies:
@@ -27311,7 +27311,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-signer-hyperliquid:
     dependencies:
@@ -27693,7 +27693,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   libs/live-wallet:
     dependencies:
@@ -28940,7 +28940,7 @@ importers:
         version: 7.1.2
       ws:
         specifier: 'catalog:'
-        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   shared/cloud-sync-module:
     dependencies:
@@ -49157,8 +49157,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -51315,9 +51315,9 @@ snapshots:
       '@types/tough-cookie': 4.0.5
       tough-cookie: 4.1.4
 
-  '@bunli/core@0.9.1(patch_hash=9f2206355a37ee31169d7ee9c87e59a3e1cb4592b35c6f01ac33c8fe5c0105bf)(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
+  '@bunli/core@0.9.1(patch_hash=9f2206355a37ee31169d7ee9c87e59a3e1cb4592b35c6f01ac33c8fe5c0105bf)(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
     dependencies:
-      '@bunli/runtime': 0.3.2(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+      '@bunli/runtime': 0.3.2(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       '@bunli/utils': 0.6.0
       '@standard-schema/spec': 1.1.0
       '@standard-schema/utils': 0.3.0
@@ -51334,10 +51334,10 @@ snapshots:
       - web-tree-sitter
       - ws
 
-  '@bunli/runtime@0.3.2(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
+  '@bunli/runtime@0.3.2(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
     dependencies:
       '@opentui/core': 0.1.97(typescript@7.1.2)
-      '@opentui/react': 0.1.97(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+      '@opentui/react': 0.1.97(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       '@standard-schema/spec': 1.1.0
       '@standard-schema/utils': 0.3.0
       better-result: 2.8.2
@@ -51370,7 +51370,7 @@ snapshots:
       open: 10.2.0
       pretty-format: 28.1.3
       source-map: 0.7.6
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -52659,7 +52659,7 @@ snapshots:
       '@expo/router-server': 57.0.16(1ef3491866c1fd8146f13e3a878434cc)
       '@expo/schema-utils': 57.0.3
       '@expo/spawn-async': 1.8.0
-      '@expo/ws-tunnel': 2.1.1(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+      '@expo/ws-tunnel': 2.1.1(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       '@expo/xcpretty': 4.4.7
       '@react-native/dev-middleware': 0.86.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       accepts: 1.3.8
@@ -52697,7 +52697,7 @@ snapshots:
       terminal-link: 2.1.1
       toqr: 0.1.1
       wrap-ansi: 7.0.0
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     optionalDependencies:
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(bufferutil@4.1.0)(typescript@7.1.2)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
@@ -52956,11 +52956,11 @@ snapshots:
 
   '@expo/sudo-prompt@9.3.2': {}
 
-  '@expo/ws-tunnel@2.1.1(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
+  '@expo/ws-tunnel@2.1.1(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
     dependencies:
       2g: 1.0.1(typescript@7.1.2)
       fetch-nodeshim: 0.4.11
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - typescript
 
@@ -54030,13 +54030,13 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.0
       inversify: 7.5.1(reflect-metadata@0.2.2)
-      isomorphic-ws: 5.0.0(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))
+      isomorphic-ws: 5.0.0(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))
       purify-ts: 2.1.0
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
       semver: 7.7.2
       uuid: 11.0.3
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       xstate: 5.19.2
     transitivePeerDependencies:
       - bufferutil
@@ -54483,7 +54483,7 @@ snapshots:
       '@ledgerhq/wallet-api-client': 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core': 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-server': 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - '@ton/crypto'
       - bufferutil
@@ -55137,12 +55137,12 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@opentui/react@0.1.97(react@19.2.3)(typescript@7.1.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
+  '@opentui/react@0.1.97(react@19.2.3)(typescript@7.1.2)(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6))':
     dependencies:
       '@opentui/core': 0.1.97(typescript@7.1.2)
       react: 19.2.3
       react-reconciler: 0.32.0(react@19.2.3)
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - typescript
       - web-tree-sitter
@@ -55937,7 +55937,7 @@ snapshots:
     dependencies:
       '@polkadot/x-global': 14.0.3
       tslib: 2.6.2
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -56768,7 +56768,7 @@ snapshots:
       express: 5.2.1
       semver: 7.8.6
       tslib: 2.6.2
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'
@@ -58321,7 +58321,7 @@ snapshots:
       '@solana/functional': 8.3.0(typescript@7.1.2)
       '@solana/rpc-subscriptions-spec': 8.3.0(typescript@7.1.2)
       '@solana/subscribable': 8.3.0(typescript@7.1.2)
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     optionalDependencies:
       typescript: 7.1.2
     transitivePeerDependencies:
@@ -60934,7 +60934,7 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.5.0
       eventemitter3: 5.0.1
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -65298,9 +65298,9 @@ snapshots:
     dependencies:
       ws: 7.5.10(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
-  isomorphic-ws@5.0.0(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)):
+  isomorphic-ws@5.0.0(ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)):
     dependencies:
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
 
   isows@1.0.7(ws@8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)):
     dependencies:
@@ -65938,7 +65938,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -69403,7 +69403,7 @@ snapshots:
       buffer: 6.0.3(patch_hash=42321bf7b7c77317e644bb216138271640fb39808e74312037dac216f4b9bc5d)
       eventemitter3: 5.0.1
       uuid: 8.3.2
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     optionalDependencies:
       bufferutil: 4.1.0
       utf-8-validate: 6.0.6
@@ -71087,7 +71087,7 @@ snapshots:
       deepmerge-ts: 8.0.2
       https-proxy-agent: 9.1.0
       undici: 8.14.0
-      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - kerberos
@@ -71315,7 +71315,7 @@ snapshots:
       bufferutil: 4.1.0
       utf-8-validate: 6.0.6
 
-  ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6):
+  ws@8.23.4(bufferutil@4.1.0)(utf-8-validate@6.0.6):
     optionalDependencies:
       bufferutil: 4.1.0
       utf-8-validate: 6.0.6
