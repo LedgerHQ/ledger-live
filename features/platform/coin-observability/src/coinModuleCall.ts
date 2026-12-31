@@ -26,6 +26,8 @@ export type CoinModuleCallEvent = {
   errorMessage?: string;
   /** Normalized cause, classified by the emitter; this package stays free of legacy imports. */
   errorCategory?: string;
+  httpStatus?: number;
+  errorCode?: string;
 };
 
 export type CoinModuleCallObserver = (event: CoinModuleCallEvent) => void;

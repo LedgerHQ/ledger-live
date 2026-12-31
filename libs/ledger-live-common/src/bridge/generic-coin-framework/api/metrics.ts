@@ -9,6 +9,7 @@ import {
   classifyTransportFailure,
   createCallTimer,
   emitCoinModuleCall,
+  extractTransportErrorDetails,
   hasCoinModuleCallObservers,
   type CoinModuleCallEvent,
 } from "@features/platform-coin-observability";
@@ -60,8 +61,10 @@ export function withMetrics<
         event.status = stubs.has(method) ? "not_supported" : "failure";
         event.errorName = err.name;
         event.errorMessage = sanitizeErrorMessage(err.message);
-        if (event.status === "failure")
+        if (event.status === "failure") {
           event.errorCategory = classifyTransportFailure(err) ?? classifyTransactionError(err);
+          Object.assign(event, extractTransportErrorDetails(err));
+        }
       }
       emitCoinModuleCall(event);
     };
