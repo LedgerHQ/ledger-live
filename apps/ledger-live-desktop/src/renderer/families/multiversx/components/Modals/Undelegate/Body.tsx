@@ -89,7 +89,7 @@ const Body = (props: Props) => {
       account: accountProp,
       transaction: bridge.updateTransaction(transaction, {
         recipient: contract || "",
-        mode: "unDelegate",
+        mode: "undelegate",
       }),
     };
   });

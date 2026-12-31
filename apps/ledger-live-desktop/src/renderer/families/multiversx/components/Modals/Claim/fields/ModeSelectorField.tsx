@@ -13,11 +13,11 @@ export interface Props {
 }
 const options = [
   {
-    value: "reDelegateRewards",
+    value: "compoundReward",
     label: <Trans i18nKey="elrond.claimRewards.flow.steps.claimRewards.compound" />,
   },
   {
-    value: "claimRewards",
+    value: "claimReward",
     label: <Trans i18nKey="elrond.claimRewards.flow.steps.claimRewards.claim" />,
   },
 ];

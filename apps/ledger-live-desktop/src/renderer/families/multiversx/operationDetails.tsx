@@ -1,17 +1,18 @@
 /* eslint-disable consistent-return */
 
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   MULTIVERSX_EXPLORER_URL,
   MULTIVERSX_LEDGER_VALIDATOR_ADDRESS,
 } from "@ledgerhq/live-common/families/multiversx/constants";
 import { denominate } from "@ledgerhq/live-common/families/multiversx/helpers";
-import { useMultiversXPreloadData } from "@ledgerhq/live-common/families/multiversx/react";
+import { useMultiversXProviders } from "@ledgerhq/live-common/families/multiversx/react";
 import {
   MultiversXProvider,
   MultiversXOperation,
 } from "@ledgerhq/live-common/families/multiversx/types";
-import { Account, Operation } from "@ledgerhq/types-live";
+import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import React, { Fragment } from "react";
 import { Trans } from "react-i18next";
 import { useSelector } from "LLD/hooks/redux";
@@ -60,9 +61,10 @@ type OperationDetailsDelegationProps = {
 };
 const OperationDetailsDelegation = (props: OperationDetailsDelegationProps) => {
   const { isTransactionField, account, operation } = props;
-  const { validators } = useMultiversXPreloadData();
+  const validators = useMultiversXProviders(account.currency.id);
+  const contract = operation.extra.contract ?? operation.contract;
   const formattedValidator: MultiversXProvider | undefined = validators.find(
-    v => v.contract === operation.contract,
+    v => v.contract === contract,
   );
 
   const unit = useAccountUnit(account);
@@ -74,8 +76,8 @@ const OperationDetailsDelegation = (props: OperationDetailsDelegationProps) => {
         </OpDetailsTitle>
       )}
 
-      {operation.contract ? (
-        <OpDetailsData key={operation.contract}>
+      {contract ? (
+        <OpDetailsData key={contract}>
           <OpDetailsVoteData>
             <Box>
               <Text>
@@ -86,7 +88,7 @@ const OperationDetailsDelegation = (props: OperationDetailsDelegationProps) => {
                       input: operation.extra.amount?.toString() ?? "",
                       decimals: 4,
                     })} ${unit.code}`,
-                    name: formattedValidator?.identity.name || operation.contract,
+                    name: formattedValidator?.identity.name || contract,
                   }}
                 >
                   <Text ff="Inter|SemiBold">{""}</Text>
@@ -96,7 +98,7 @@ const OperationDetailsDelegation = (props: OperationDetailsDelegationProps) => {
               </Text>
             </Box>
 
-            <Address onClick={redirectAddress(operation.contract)}>{operation.contract}</Address>
+            <Address onClick={redirectAddress(contract)}>{contract}</Address>
           </OpDetailsVoteData>
         </OpDetailsData>
       ) : null}
@@ -104,12 +106,18 @@ const OperationDetailsDelegation = (props: OperationDetailsDelegationProps) => {
   );
 };
 
+const mainCurrencyOf = (account: AccountLike) =>
+  account.type === "Account"
+    ? account.currency
+    : getCryptoCurrencyById(account.token.parentCurrencyId);
+
 const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, MultiversXOperation>) => {
   const { type, account, operation } = props;
   const unit = useAccountUnit(account);
   const discreet = useDiscreetMode();
   const locale = useSelector(localeSelector);
-  const { validators } = useMultiversXPreloadData();
+  const validators = useMultiversXProviders(mainCurrencyOf(account).id);
+  const contract = operation.extra.contract ?? operation.contract;
   const formatConfig = {
     disableRounding: true,
     alwaysShowSign: false,
@@ -123,7 +131,7 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
       return <OperationDetailsDelegation account={account} operation={operation} />;
     }
     case "UNDELEGATE": {
-      const formattedValidator = validators.find(v => v.contract === operation.contract);
+      const formattedValidator = validators.find(v => v.contract === contract);
       const formattedAmount = !operation.extra.amount
         ? ""
         : formatCurrencyUnit(unit, operation.extra.amount, formatConfig);
@@ -134,12 +142,12 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
               <Trans i18nKey="operationDetails.extra.undelegatedFrom" />
             </OpDetailsTitle>
 
-            {operation.contract ? (
+            {contract ? (
               <OpDetailsData>
-                <Address onClick={redirectAddress(operation.contract)}>
+                <Address onClick={redirectAddress(contract)}>
                   {formattedValidator
                     ? formattedValidator.identity.name || formattedValidator.contract
-                    : operation.contract}
+                    : contract}
                 </Address>
               </OpDetailsData>
             ) : null}
@@ -159,7 +167,7 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
       break;
     }
     case "WITHDRAW_UNBONDED": {
-      const formattedValidator = validators.find(v => v.contract === operation.contract);
+      const formattedValidator = validators.find(v => v.contract === contract);
       const formattedAmount = !operation.extra.amount
         ? ""
         : formatCurrencyUnit(unit, operation.extra.amount, formatConfig);
@@ -170,12 +178,12 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
               <Trans i18nKey="operationDetails.extra.withdrawnFrom" />
             </OpDetailsTitle>
 
-            {operation.contract ? (
+            {contract ? (
               <OpDetailsData>
-                <Address onClick={redirectAddress(operation.contract)}>
+                <Address onClick={redirectAddress(contract)}>
                   {formattedValidator
                     ? formattedValidator.identity.name || formattedValidator.contract
-                    : operation.contract}
+                    : contract}
                 </Address>
               </OpDetailsData>
             ) : null}
@@ -195,7 +203,7 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
       break;
     }
     case "REWARD": {
-      const formattedValidator = validators.find(v => v.contract === operation.contract);
+      const formattedValidator = validators.find(v => v.contract === contract);
       ret = (
         <Fragment>
           <OpDetailsSection>
@@ -203,12 +211,12 @@ const OperationDetailsExtra = (props: OperationDetailsExtraProps<Account, Multiv
               <Trans i18nKey="operationDetails.extra.rewardFrom" />
             </OpDetailsTitle>
 
-            {operation.contract ? (
+            {contract ? (
               <OpDetailsData>
-                <Address onClick={redirectAddress(operation.contract)}>
+                <Address onClick={redirectAddress(contract)}>
                   {formattedValidator
                     ? formattedValidator.identity.name || formattedValidator.contract
-                    : operation.contract}
+                    : contract}
                 </Address>
               </OpDetailsData>
             ) : null}

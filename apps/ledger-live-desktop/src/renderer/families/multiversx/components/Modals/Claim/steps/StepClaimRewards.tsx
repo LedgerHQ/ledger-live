@@ -62,7 +62,7 @@ const StepClaimRewards = (props: StepProps) => {
   );
   const unit = useAccountUnit(account);
   if (!transaction) return null;
-  const key = transaction.mode === "claimRewards" ? "claimInfo" : "compoundInfo";
+  const key = transaction.mode === "claimReward" ? "claimInfo" : "compoundInfo";
   return (
     <Box flow={1}>
       <TrackScreen

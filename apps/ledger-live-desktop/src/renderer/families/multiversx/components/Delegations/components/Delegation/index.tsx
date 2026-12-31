@@ -49,6 +49,7 @@ interface DropDownItemType {
   key: MultiversxModalName;
   label: string;
   divider?: boolean;
+  disabled?: boolean;
   parameters: {
     account: AccountType;
     contract: string;
@@ -103,10 +104,12 @@ const Delegation = (props: Props) => {
   );
   const dropDownItems = useMemo(() => {
     const items = [] as DropDownItemType[];
+    const hasValidators = validators.length > 0;
     if (BigNumber(userActiveStake).gt(0)) {
       items.push({
         key: "MODAL_MULTIVERSX_UNDELEGATE",
         label: "elrond.delegation.undelegate",
+        disabled: !hasValidators,
         parameters: {
           account,
           contract,
@@ -121,6 +124,7 @@ const Delegation = (props: Props) => {
         key: "MODAL_MULTIVERSX_CLAIM_REWARDS",
         label: "elrond.delegation.reward",
         divider: BigNumber(userActiveStake).gt(0),
+        disabled: !hasValidators,
         parameters: {
           account,
           contract,
