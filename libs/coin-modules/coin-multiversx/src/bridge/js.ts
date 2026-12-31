@@ -14,6 +14,7 @@ import { estimateMaxSpendable } from "../estimateMaxSpendable";
 import formatters from "../formatters";
 import { getTransactionStatus } from "../getTransactionStatus";
 import resolver from "../hw-getAddress";
+import { toMultiversXMode } from "../logic";
 import { getPreloadStrategy, hydrate, preload } from "../preload";
 import { prepareTransaction } from "../prepareTransaction";
 import {
@@ -28,6 +29,7 @@ import { getAccountShape, sync } from "../synchronisation";
 import type {
   MultiversXAccount,
   MultiversXOperation,
+  MultiversXTransactionMode,
   Transaction,
   TransactionStatus,
 } from "../types";
@@ -51,6 +53,12 @@ export function buildCurrencyBridge(
   };
 }
 
+function withMultiversXMode<T extends { mode?: MultiversXTransactionMode }>(transaction: T): T {
+  const mode = toMultiversXMode(transaction.mode) ?? transaction.mode;
+
+  return mode === transaction.mode ? transaction : { ...transaction, mode };
+}
+
 export function buildAccountBridge(
   signerContext: SignerContext<MultiversXSigner>,
 ): AccountBridge<Transaction, MultiversXAccount, TransactionStatus, MultiversXOperation> {
@@ -60,15 +68,30 @@ export function buildAccountBridge(
   const signOperation = buildSignOperation(signerContext);
 
   return {
-    estimateMaxSpendable,
+    estimateMaxSpendable: ({ transaction, ...rest }) => {
+      return estimateMaxSpendable({
+        ...rest,
+        transaction: transaction && withMultiversXMode(transaction),
+      });
+    },
     createTransaction,
     updateTransaction,
-    getTransactionStatus,
+    getTransactionStatus: (account, transaction) => {
+      return getTransactionStatus(account, withMultiversXMode(transaction));
+    },
     getEstimationRecipient: () => MULTIVERSX_DUMMY_ADDRESS,
-    prepareTransaction,
+    prepareTransaction: async (account, transaction) => {
+      const prepared = await prepareTransaction(account, withMultiversXMode(transaction));
+
+      return prepared.mode === transaction.mode
+        ? prepared
+        : { ...prepared, mode: transaction.mode };
+    },
     sync,
     receive,
-    signOperation,
+    signOperation: ({ transaction, ...rest }) => {
+      return signOperation({ ...rest, transaction: withMultiversXMode(transaction) });
+    },
     signRawOperation: () => {
       throw new Error("signRawOperation is not supported");
     },

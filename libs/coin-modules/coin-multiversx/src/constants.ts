@@ -29,5 +29,6 @@ export const MULTIVERSX_LEDGER_VALIDATOR_ADDRESS = "";
 export const MULTIVERSX_DUMMY_ADDRESS =
   "erd1sqhjrtmsn5yjk6w85099p8v0ly0g8z9pxeqe5dvu5rlf2n7vq3vqytny9g";
 
-// Only ESDT token history reads this. Accounts synced before ESDT operations got `hasFailed` store them wrong.
+// Changing this refetches the ESDT and the EGLD history: getAccountShape reads a different hash as a generic bridge sync.
+// Accounts synced before ESDT operations got `hasFailed` store them wrong.
 export const SYNC_HASH = "1";

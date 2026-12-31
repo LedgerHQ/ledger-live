@@ -53,6 +53,29 @@ export const isSelfTransaction = (a: Account, t: Transaction): boolean => {
   return t.recipient === a.freshAddress;
 };
 
+export function toMultiversXMode(mode: unknown): MultiversXTransactionMode | undefined {
+  switch (mode) {
+    case undefined:
+    case "send":
+      return "send";
+    case "delegate":
+      return "delegate";
+    case "undelegate":
+    case "unDelegate":
+      return "unDelegate";
+    case "claimReward":
+    case "claimRewards":
+      return "claimRewards";
+    case "compoundReward":
+    case "reDelegateRewards":
+      return "reDelegateRewards";
+    case "withdraw":
+      return "withdraw";
+    default:
+      return undefined;
+  }
+}
+
 // For some transaction modes the amount doesn't belong to the account's balance
 export const isAmountSpentFromBalance = (mode: MultiversXTransactionMode) => {
   return ["send", "delegate"].includes(mode);

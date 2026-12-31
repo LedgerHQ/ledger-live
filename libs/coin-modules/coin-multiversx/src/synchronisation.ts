@@ -19,7 +19,8 @@ export const getAccountShape: GetAccountShape<MultiversXAccount> = async (info, 
     xpubOrAddress: address,
     derivationMode,
   });
-  const oldOperations = initialAccount?.operations || [];
+  const syncedByGenericBridge = !!initialAccount?.syncHash && initialAccount.syncHash !== SYNC_HASH;
+  const oldOperations = syncedByGenericBridge ? [] : initialAccount?.operations || [];
   // Needed for incremental synchronisation
   const startAt = oldOperations.length ? Math.floor(oldOperations[0].date.valueOf() / 1000) : 0;
 
