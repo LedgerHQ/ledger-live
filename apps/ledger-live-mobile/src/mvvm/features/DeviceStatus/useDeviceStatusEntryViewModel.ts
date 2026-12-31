@@ -1,0 +1,134 @@
+import { useCallback, useState } from "react";
+import { useNavigation } from "@react-navigation/native";
+import { getDeviceModel } from "@ledgerhq/devices";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type {
+  DeviceStatusConnection,
+  DeviceStatusProps,
+  DeviceStatusRow,
+} from "@features/flow-device-status";
+import { ConnectKnownOrNewDeviceUIStateTypes } from "@ledgerhq/live-dmk-mobile";
+import {
+  dmkToLedgerDeviceIdMap,
+  type Device,
+  type DeviceConnectionResult,
+} from "@ledgerhq/live-dmk-shared";
+import { useActiveDeviceState, useActiveDeviceStore } from "LLM/components/ActiveDevice";
+import { useConnectKnownOrNewDeviceViewModel } from "LLM/components/ConnectKnownOrNewDevice";
+import { NavigatorName, ScreenName } from "~/const";
+import { toDeviceStatusGlyph } from "./utils/toDeviceStatusGlyph";
+
+const NO_OP = () => undefined;
+
+/** Until the product sets the timeout (PRD Q19), the delay of My Wallet's "add it" hint. */
+const UNREACHABLE_DELAY_MS = 8_000;
+
+const nameOf = ({ name, deviceModelId }: Device): string =>
+  name ?? getDeviceModel(deviceModelId).productName;
+
+/**
+ * Feeds the device status with the active-device store and the device list of My Wallet: one data
+ * layer, one discovery service (PRD §5 step 4). The list scans only while the sheet is open.
+ */
+export function useDeviceStatusEntryViewModel(): DeviceStatusProps {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<{ [key: string]: object | undefined }>>();
+  const store = useActiveDeviceStore();
+  const { activeSessionId, activeDevice, disconnectedAt, sessionStatuses } = useActiveDeviceState();
+  const activeSessionStatus =
+    activeSessionId === null ? undefined : sessionStatuses[activeSessionId];
+  const [isOpen, setIsOpen] = useState(false);
+
+  const onManageDevices = useCallback(() => {
+    setIsOpen(false);
+    navigation.navigate(NavigatorName.MyWallet, { screen: ScreenName.MyWallet });
+  }, [navigation]);
+
+  const onConnected = useCallback(
+    (result: DeviceConnectionResult) => store?.setActive(result.sessionId),
+    [store],
+  );
+
+  const { state, devices, activeDeviceKey, onCloseDeviceStateSheet, onCloseErrorSheet } =
+    useConnectKnownOrNewDeviceViewModel({
+      sourceFlow: "device_status",
+      onConnected,
+      onAddModeChange: NO_OP,
+      isPaused: !isOpen,
+      onAddDevice: onManageDevices,
+      delays: { unreachable: UNREACHABLE_DELAY_MS },
+    });
+
+  const connect = useCallback(
+    (key: string) => {
+      if (state.type !== ConnectKnownOrNewDeviceUIStateTypes.Discovering || state.isPaused) return;
+      state.devices.find(item => item.key === key)?.connect();
+    },
+    [state],
+  );
+
+  const rows: ReadonlyArray<DeviceStatusRow> = devices.map(item => ({
+    key: item.key,
+    name: nameOf(item.device),
+    glyph: toDeviceStatusGlyph(item.device.deviceModelId),
+    status: item.status,
+    isActive: item.key === activeDeviceKey,
+  }));
+
+  const connection = ((): DeviceStatusConnection => {
+    switch (state.type) {
+      case ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice:
+        return {
+          type: "connecting",
+          deviceName: nameOf(state.device),
+          isSearching: true,
+          cancel: onCloseDeviceStateSheet,
+        };
+      case ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable:
+        return {
+          type: "failed",
+          deviceName: nameOf(state.device),
+          retry: state.retry,
+          cancel: onCloseDeviceStateSheet,
+        };
+      case ConnectKnownOrNewDeviceUIStateTypes.Connecting:
+        return {
+          type: "connecting",
+          deviceName: nameOf(state.device),
+          isSearching: false,
+          cancel: onCloseDeviceStateSheet,
+        };
+      case ConnectKnownOrNewDeviceUIStateTypes.ConnectionError:
+        return {
+          type: "failed",
+          deviceName: nameOf(state.device),
+          retry: state.retry,
+          cancel: onCloseErrorSheet,
+        };
+      default:
+        return { type: "idle" };
+    }
+  })();
+
+  const onReconnect = useCallback(() => {
+    if (activeDeviceKey) connect(activeDeviceKey);
+  }, [activeDeviceKey, connect]);
+
+  return {
+    activeDevice: activeDevice && {
+      name: activeDevice.name,
+      glyph: toDeviceStatusGlyph(dmkToLedgerDeviceIdMap[activeDevice.modelId]),
+      transport: activeDevice.type === "USB" ? "usb" : "bluetooth",
+      isConnected: activeSessionId !== null,
+      disconnectedAt: disconnectedAt ?? undefined,
+      isLocked: activeSessionStatus?.isLocked,
+      batteryPercent: activeSessionStatus?.batteryPercent,
+    },
+    rows,
+    connection,
+    onSelectRow: connect,
+    onReconnect,
+    onManageDevices,
+    onOpenChange: setIsOpen,
+  };
+}

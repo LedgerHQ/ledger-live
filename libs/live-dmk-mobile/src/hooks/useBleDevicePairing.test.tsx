@@ -6,8 +6,13 @@ import { Device } from "@ledgerhq/types-devices";
 import { act, render } from "@testing-library/react";
 import { Observable } from "rxjs";
 
-const TestComponent: React.FC<{ device: Device }> = ({ device }) => {
-  const { isPaired, pairingError } = useBleDevicePairing({ device });
+const MULTI_SESSION = { pollingInterval: 5000 };
+
+const TestComponent: React.FC<{ device: Device; multiSession?: typeof MULTI_SESSION }> = ({
+  device,
+  multiSession,
+}) => {
+  const { isPaired, pairingError } = useBleDevicePairing({ device, multiSession });
   return (
     <div>
       <span data-testid="is-paired">{String(isPaired)}</span>
@@ -23,6 +28,7 @@ jest.mock("./useDeviceManagementKit", () => ({
 
 const dmk = {
   close: jest.fn(),
+  listConnectedDevices: jest.fn(() => []),
   getDeviceSessionState: jest.fn(),
   connect: jest.fn(),
 };
@@ -34,6 +40,8 @@ describe("useBleDevicePairing", () => {
       .mockReturnValue(dmk as unknown as DeviceManagementKit);
     dmk.close.mockResolvedValue(undefined);
     dmk.getDeviceSessionState.mockReturnValue(new Observable());
+    dmk.close.mockClear();
+    dmk.connect.mockReset();
   });
   it("should pair a device", async () => {
     // given
@@ -76,5 +84,29 @@ describe("useBleDevicePairing", () => {
     // then
     expect(isPaired).toHaveTextContent("false");
     expect(pairingError).toHaveTextContent("Error: connect error");
+  });
+  it("ends every session before connecting by default", async () => {
+    dmk.connect.mockResolvedValue("session");
+    const device = { deviceId: "id", deviceName: "name", modelId: "model" };
+
+    await act(async () => {
+      render(<TestComponent device={device} />);
+    });
+
+    expect(dmk.close).toHaveBeenCalled();
+    expect(dmk.close.mock.invocationCallOrder[0]).toBeLessThan(
+      dmk.connect.mock.invocationCallOrder[0],
+    );
+  });
+  it("keeps the other sessions open when asked", async () => {
+    dmk.connect.mockResolvedValue("session");
+    const device = { deviceId: "id", deviceName: "name", modelId: "model" };
+
+    await act(async () => {
+      render(<TestComponent device={device} multiSession={MULTI_SESSION} />);
+    });
+
+    expect(dmk.close).not.toHaveBeenCalled();
+    expect(dmk.connect).toHaveBeenCalled();
   });
 });

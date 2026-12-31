@@ -66,6 +66,14 @@ function getListLayout(state: ListUIState, keptDevices: Array<DeviceListItem>): 
         deviceState: state,
         errorState: null,
       };
+    case ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable:
+      // My Wallet does not set the unreachable delay: only the device status sheet shows it.
+      return {
+        devices: keptDevices.map(withoutActions),
+        disabled: false,
+        deviceState: null,
+        errorState: null,
+      };
     case ConnectKnownOrNewDeviceUIStateTypes.DiscoveryError:
     case ConnectKnownOrNewDeviceUIStateTypes.ConnectionError:
     case ConnectKnownOrNewDeviceUIStateTypes.UnknownError:
@@ -113,6 +121,7 @@ export function ConnectKnownOrNewDeviceView({
   onCloseDeviceStateSheet,
   onCloseAddModeErrorSheet,
   checkIsNewDevice,
+  activeDeviceKey,
   listFooter,
   children,
 }: Readonly<ConnectKnownOrNewDeviceViewProps>): React.JSX.Element {
@@ -145,7 +154,12 @@ export function ConnectKnownOrNewDeviceView({
 
   return (
     <>
-      <DeviceSection {...listProps} checkIsNewDevice={checkIsNewDevice} listFooter={listFooter}>
+      <DeviceSection
+        {...listProps}
+        checkIsNewDevice={checkIsNewDevice}
+        activeDeviceKey={activeDeviceKey}
+        listFooter={listFooter}
+      >
         {children}
       </DeviceSection>
       <DeviceStateSheet

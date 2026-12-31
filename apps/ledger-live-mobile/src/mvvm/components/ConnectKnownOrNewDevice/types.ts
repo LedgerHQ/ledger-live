@@ -14,6 +14,8 @@ import type {
 export type ConnectKnownOrNewDeviceDelays = {
   /** Time before the waiting drawer shows the hint that opens the Add mode, in ms. */
   deviceNotFound?: number;
+  /** Time before the waiting state gives up and shows the device as unreachable, in ms. Omit it to wait with no end. */
+  unreachable?: number;
   /** The delays of the Add mode. */
   connectNewDevice?: ConnectNewDeviceDelays;
 };
@@ -68,6 +70,8 @@ export type ConnectKnownOrNewDeviceViewProps = {
   onCloseAddModeErrorSheet: () => void;
   /** Whether a device is not in the known devices, for the events about that device. */
   checkIsNewDevice: (device: Device) => boolean;
+  /** The row of the active device, which shows a check. Missing while `lwmDeviceStatus` is off. */
+  activeDeviceKey?: string;
   listFooter?: ReactNode;
   children?: ReactNode;
 };

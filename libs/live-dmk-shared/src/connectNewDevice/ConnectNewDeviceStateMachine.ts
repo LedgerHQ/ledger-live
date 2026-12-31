@@ -20,6 +20,7 @@ import {
   type DeviceDiscoveryService,
   type UnknownDiscoveryError,
 } from "../deviceConnectivity/types";
+import { connectSession, type MultiSession } from "../deviceConnectivity/connectSession";
 import { disconnectOtherSessions } from "../deviceConnectivity/disconnectOtherSessions";
 
 type ConnectNewDeviceStateMachineDiscoveryError<TDiscoveryError extends BaseDiscoveryError> =
@@ -73,25 +74,27 @@ const createConnectNewDeviceStateMachine = <
     actors: {
       connectDevice: fromPromise(
         async ({
-          input: { dmk, discoveredDevice },
+          input: { dmk, discoveredDevice, multiSession },
         }: {
-          input: { dmk: DeviceManagementKit; discoveredDevice: DiscoveredDevice };
+          input: {
+            dmk: DeviceManagementKit;
+            discoveredDevice: DiscoveredDevice;
+            multiSession?: MultiSession;
+          };
         }): Promise<string> => {
-          disconnectOtherSessions(dmk, discoveredDevice);
           const existingSession = dmk
             .listConnectedDevices()
             .find(
               ({ id, transport }) =>
                 id === discoveredDevice.id && transport === discoveredDevice.transport,
             );
-          if (existingSession) {
-            return existingSession.sessionId;
+          if (!existingSession) {
+            return connectSession(dmk, discoveredDevice, multiSession);
           }
-
-          return dmk.connect({
-            device: discoveredDevice,
-            sessionRefresherOptions: { isRefresherDisabled: true },
-          });
+          if (!multiSession) {
+            disconnectOtherSessions(dmk, discoveredDevice);
+          }
+          return existingSession.sessionId;
         },
       ),
       retryDiscovery: fromPromise<true | BaseDiscoveryError, BaseDiscoveryError>(
@@ -454,6 +457,7 @@ const createConnectNewDeviceStateMachine = <
           input: ({ context }) => ({
             dmk: context.dmk,
             discoveredDevice: context.selectedDevice!,
+            multiSession: context.multiSession,
           }),
           onDone: [
             {

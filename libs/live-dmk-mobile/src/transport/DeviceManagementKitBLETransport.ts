@@ -4,6 +4,7 @@ import Transport, {
   type Subscription as TransportSubscription,
 } from "@ledgerhq/hw-transport";
 import {
+  type ConnectedDevice,
   DeviceId,
   DeviceManagementKit,
   type DeviceSessionState,
@@ -34,6 +35,7 @@ import { getDeviceManagementKit } from "../hooks/useDeviceManagementKit";
 import { BlePlxManager } from "./BlePlxManager";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { findMatchingDiscoveredDevice, matchDeviceByName } from "../utils/matchDevicesByNameOrId";
+import { LegacyJobRefresherPause } from "./legacyJobRefresherPause";
 
 export const tracer = new LocalTracer("live-dmk-tracer", {
   function: "DeviceManagementKitBLETransport",
@@ -42,11 +44,14 @@ export const tracer = new LocalTracer("live-dmk-tracer", {
 export class DeviceManagementKitBLETransport extends Transport {
   sessionId: string;
   dmk: DeviceManagementKit;
+  private connectedDevice: ConnectedDevice | undefined;
+  private readonly refresherPause: LegacyJobRefresherPause;
 
   constructor(dmk: DeviceManagementKit, sessionId: string) {
     super();
     this.sessionId = sessionId;
     this.dmk = dmk;
+    this.refresherPause = new LegacyJobRefresherPause(dmk);
     this.listenToDisconnect();
     this.tracer = tracer;
   }
@@ -119,8 +124,8 @@ export class DeviceManagementKitBLETransport extends Transport {
    * Reuses the session a DMK flow opened. Without it, the scan below finds the connected device
    * and opens a second session on the same link. A session matches by id, which does not change
    * during a session. The published session also matches by name, as before: an OS update changes
-   * the BLE address. `exchange` reads `activeDeviceSessionSubject`, so a reused session that is
-   * not published yet is published there.
+   * the BLE address. A reused session that is not published yet is published there, so that
+   * `exchange` can adopt it after a reconnect.
    */
   private static reuseConnectedSession(
     deviceId: string,
@@ -153,7 +158,10 @@ export class DeviceManagementKitBLETransport extends Transport {
     tracer.trace("[DMKTransport] [open] reusing the session of a connected device", {
       data: { deviceId, connectedDeviceId: matchingDevice.id, sessionId },
     });
-    if (activeDeviceSession?.sessionId === sessionId) {
+    if (
+      activeDeviceSession?.sessionId === sessionId &&
+      activeDeviceSession.transport instanceof DeviceManagementKitBLETransport
+    ) {
       return activeDeviceSession.transport;
     }
     const transport = new DeviceManagementKitBLETransport(dmk, sessionId);
@@ -161,7 +169,24 @@ export class DeviceManagementKitBLETransport extends Transport {
     return transport;
   }
 
+  /** Opens a transport for a legacy job, which pauses the session refresher until `close()`. */
   static async open(
+    deviceOrId: DiscoveredDevice | string,
+    timeoutMs?: number,
+    context?: TraceContext,
+    options?: { matchDeviceByName?: string },
+  ): Promise<DeviceManagementKitBLETransport> {
+    const transport = await DeviceManagementKitBLETransport.openTransport(
+      deviceOrId,
+      timeoutMs,
+      context,
+      options,
+    );
+    transport.refresherPause.start(transport.sessionId);
+    return transport;
+  }
+
+  private static async openTransport(
     deviceOrId: DiscoveredDevice | string,
     _timeoutMs?: number,
     _context?: TraceContext,
@@ -344,6 +369,7 @@ export class DeviceManagementKitBLETransport extends Transport {
   };
 
   close() {
+    this.refresherPause.end();
     return Promise.resolve();
   }
 
@@ -353,18 +379,48 @@ export class DeviceManagementKitBLETransport extends Transport {
     });
   }
 
+  /**
+   * The session of this transport. When it is gone, the transport adopts the published session only
+   * if it has the same device id: a name does not prove it is the same Ledger. Otherwise the job
+   * ends, and the user connects again.
+   */
+  private resolveSessionId(): string | null {
+    const connectedDevices = this.dmk.listConnectedDevices();
+    const ownDevice = connectedDevices.find(device => device.sessionId === this.sessionId);
+    if (ownDevice) {
+      this.connectedDevice = ownDevice;
+      return this.sessionId;
+    }
+
+    const publishedSessionId = activeDeviceSessionSubject.value?.sessionId;
+    const publishedDevice = connectedDevices.find(
+      device => device.sessionId === publishedSessionId,
+    );
+    if (!publishedDevice || publishedDevice.id !== this.connectedDevice?.id) {
+      return null;
+    }
+
+    tracer.trace("[DMKTransport] [exchange] adopting the new session of the same device", {
+      data: { staleSessionId: this.sessionId, sessionId: publishedDevice.sessionId },
+    });
+    this.sessionId = publishedDevice.sessionId;
+    this.connectedDevice = publishedDevice;
+    this.refresherPause.moveTo(this.sessionId);
+    return this.sessionId;
+  }
+
   async exchange(
     apdu: Buffer,
     { abortTimeoutMs }: { abortTimeoutMs?: number } = {},
   ): Promise<Buffer> {
-    const activeSessionId = activeDeviceSessionSubject.value?.sessionId;
-    if (!activeSessionId) {
+    const sessionId = this.resolveSessionId();
+    if (!sessionId) {
       throw new Error("No active session found");
     }
 
     return await this.dmk
       .sendApdu({
-        sessionId: activeSessionId,
+        sessionId,
         apdu: new Uint8Array(apdu),
         abortTimeout: abortTimeoutMs,
       })

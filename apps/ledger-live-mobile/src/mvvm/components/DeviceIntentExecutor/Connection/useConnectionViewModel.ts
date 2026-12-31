@@ -16,6 +16,7 @@ import {
 } from "@ledgerhq/live-dmk-mobile";
 import { rnHidTransportIdentifier } from "@ledgerhq/device-transport-kit-react-native-hid";
 import { useSaveConnectedDevice } from "LLM/components/DeviceConnection";
+import { useActiveDeviceStore, useMultiSessionInput } from "LLM/components/ActiveDevice";
 import { useSelector } from "~/context/hooks";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
 import { isMockServerEnabledSelector } from "~/reducers/settings";
@@ -53,6 +54,8 @@ export function useConnectionViewModel({
   const platform = Platform.OS === "ios" ? "ios" : "android";
   const navigation = useNavigation<NativeStackNavigationProp<BaseNavigatorStackParamList>>();
   const saveConnectedDevice = useSaveConnectedDevice();
+  const activeDeviceStore = useActiveDeviceStore();
+  const getMultiSessionInput = useMultiSessionInput();
   const dmk = useDeviceManagementKit();
   const buyDeviceFromLive = useFeature("buyDeviceFromLive");
   const knownDevices = useSelector(knownDevicesSelector);
@@ -130,10 +133,11 @@ export function useConnectionViewModel({
       });
 
       saveConnectedDevice(result.connectedDevice);
+      activeDeviceStore?.setActive(result.sessionId);
 
       onConnected(result);
     },
-    [analyticsProperties, onConnected, saveConnectedDevice, sourceFlow],
+    [activeDeviceStore, analyticsProperties, onConnected, saveConnectedDevice, sourceFlow],
   );
 
   useEffect(() => {
@@ -150,12 +154,14 @@ export function useConnectionViewModel({
       dmk,
       onConnected: wrappedOnConnected,
       isMockServerEnabled,
+      ...getMultiSessionInput(),
     }).subscribe({ next: handleState });
 
     return () => subscription.unsubscribe();
   }, [
     deviceConnectionParams.acceptedDeviceModelIds,
     dmk,
+    getMultiSessionInput,
     knownDevices,
     isMockServerEnabled,
     reportFailure,

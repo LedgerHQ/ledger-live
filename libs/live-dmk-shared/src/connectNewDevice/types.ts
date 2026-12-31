@@ -17,6 +17,7 @@ import {
   type DiscoveryErrorUIState,
   type UnknownErrorUIState,
 } from "../deviceConnectivity/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 
 export type SelectableDevice =
   | { key: string; device: Device; isAvailable: true; onSelect: () => void }
@@ -68,6 +69,8 @@ export type ConnectNewDeviceStateMachineInput<
    * has exactly one available device. Defaults to `false`.
    */
   autoConnect?: boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 export type ConnectNewDeviceStateMachineContext<

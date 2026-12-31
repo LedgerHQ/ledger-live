@@ -9,15 +9,15 @@ import {
   ListItemTitle,
   ListItemTrailing,
 } from "@ledgerhq/lumen-ui-rnative";
-import { MoreVertical } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { Check, MoreVertical } from "@ledgerhq/lumen-ui-rnative/symbols";
 import {
   DeviceListItemStatuses,
   type DeviceListItem,
   type SelectableDeviceListItem,
 } from "@ledgerhq/live-dmk-mobile";
+import { DeviceRowStatusTag } from "@features/flow-device-status/native";
 import { useTranslation } from "~/context/Locale";
 import { DevicePackshot } from "./DevicePackshot";
-import { DeviceStatusTag } from "./DeviceStatusTag";
 
 export type DeviceRowItem = DeviceListItem | SelectableDeviceListItem;
 
@@ -34,12 +34,14 @@ export const getDeviceName = ({ device }: DeviceRowItem): string =>
 type DeviceRowProps = {
   item: DeviceRowItem;
   onOpenMenu: () => void;
+  isActive?: boolean;
   disabled?: boolean;
 };
 
 export function DeviceRow({
   item,
   onOpenMenu,
+  isActive,
   disabled,
 }: Readonly<DeviceRowProps>): React.JSX.Element {
   const { t } = useTranslation();
@@ -57,22 +59,31 @@ export function DeviceRow({
         <ListItemContent lx={{ gap: "s4" }}>
           <ListItemTitle>{deviceName}</ListItemTitle>
           <Box lx={{ alignSelf: "flex-start" }}>
-            <DeviceStatusTag status={item.status} />
+            <DeviceRowStatusTag size="sm" status={item.status} />
           </Box>
         </ListItemContent>
       </ListItemLeading>
-      {hasMenuActions(item) && (
+      {(isActive || hasMenuActions(item)) && (
         <ListItemTrailing>
-          <IconButton
-            appearance="no-background"
-            size="sm"
-            icon={MoreVertical}
-            accessibilityLabel={t("connectKnownOrNewDevice.menu.accessibilityLabel", {
-              deviceName,
-            })}
-            onPress={onOpenMenu}
-            testID={`connect-known-or-new-device-menu-${item.key}`}
-          />
+          <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+            {isActive && (
+              <Box testID={`connect-known-or-new-device-active-${item.key}`}>
+                <Check size={24} color="active" />
+              </Box>
+            )}
+            {hasMenuActions(item) && (
+              <IconButton
+                appearance="no-background"
+                size="sm"
+                icon={MoreVertical}
+                accessibilityLabel={t("connectKnownOrNewDevice.menu.accessibilityLabel", {
+                  deviceName,
+                })}
+                onPress={onOpenMenu}
+                testID={`connect-known-or-new-device-menu-${item.key}`}
+              />
+            )}
+          </Box>
         </ListItemTrailing>
       )}
     </ListItem>

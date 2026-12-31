@@ -28,6 +28,7 @@ function createMockDMK(): DeviceManagementKit {
     listConnectedDevices: jest.fn(() => []),
     listenToConnectedDevice: jest.fn(),
     sendApdu: jest.fn(),
+    disableDeviceSessionRefresher: jest.fn(() => jest.fn()),
   };
   return mock as unknown as DeviceManagementKit;
 }
@@ -223,37 +224,74 @@ describe("DeviceManagementKitHIDTransport", () => {
       const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
       await transport.close();
     });
+
+    it("GIVEN an opened transport, WHEN it closes, THEN it should resume the session refresher it paused on open", async () => {
+      // GIVEN
+      const mockDMK = createMockDMK();
+      const releaseRefresher = jest.fn();
+      jest.mocked(mockDMK.disableDeviceSessionRefresher).mockReturnValue(releaseRefresher);
+      jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
+      jest
+        .mocked(mockDMK.listConnectedDevices)
+        .mockReturnValue([
+          { id: "usbId", sessionId: "session", transport: rnHidTransportIdentifier },
+        ] as ConnectedDevice[]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
+      const transport = await DeviceManagementKitHIDTransport.open(
+        "usbId",
+        undefined,
+        undefined,
+        mockDMK,
+      );
+      expect(mockDMK.disableDeviceSessionRefresher).toHaveBeenCalledWith({
+        sessionId: "session",
+        blockerId: "legacy-job",
+      });
+      expect(releaseRefresher).not.toHaveBeenCalled();
+
+      // WHEN
+      await transport.close();
+
+      // THEN
+      expect(releaseRefresher).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("exchange", () => {
-    it("should throw an error if no active session", async () => {
-      // given
+    const aUsbDevice = (sessionId: string) =>
+      ({ id: `${sessionId}Id`, sessionId, transport: rnHidTransportIdentifier }) as ConnectedDevice;
+    const response = {
+      data: Uint8Array.from([0x42]),
+      statusCode: Uint8Array.from([0x90, 0x00]),
+    };
+
+    const givenATransport = (connectedSessionIds: string[], sessionId = "session") => {
       const mockDMK = createMockDMK();
       jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
+      jest
+        .mocked(mockDMK.listConnectedDevices)
+        .mockReturnValue(connectedSessionIds.map(aUsbDevice));
+      jest.mocked(mockDMK.sendApdu).mockResolvedValue(response);
+      const transport = new DeviceManagementKitHIDTransport(mockDMK, sessionId);
+      return { mockDMK, transport };
+    };
+
+    it("should throw an error if its session is gone and none is published", async () => {
+      // given
+      const { mockDMK, transport } = givenATransport([]);
       jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
-      const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
 
       // when
       const result = transport.exchange(Buffer.from([]));
 
       // then
-      let caughtError;
-      await result.catch(e => {
-        caughtError = e;
-      });
-      expect(caughtError).toEqual(new DisconnectedDevice());
+      await expect(result).rejects.toEqual(new DisconnectedDevice());
+      expect(mockDMK.sendApdu).not.toHaveBeenCalled();
     });
 
-    it("should call dmk sendApdu and return response", async () => {
+    it("should call dmk sendApdu on its own session and return response", async () => {
       // given
-      const mockDMK = createMockDMK();
-      jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
-
-      const mockSendApdu = jest.mocked(mockDMK.sendApdu);
-      const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
-      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
-        transport,
-      });
+      const { mockDMK, transport } = givenATransport(["session"]);
       jest.mocked(mockDMK.sendApdu).mockResolvedValue({
         data: Uint8Array.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89]),
         statusCode: Uint8Array.from([0x90, 0x00]),
@@ -261,39 +299,83 @@ describe("DeviceManagementKitHIDTransport", () => {
       const abortTimeoutMs = 42;
 
       // when
-      const response = await transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]), {
+      const result = await transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]), {
         abortTimeoutMs,
       });
 
       // then
-      expect(mockSendApdu).toHaveBeenCalledWith({
+      expect(mockDMK.sendApdu).toHaveBeenCalledWith({
         sessionId: "session",
         apdu: Uint8Array.from([0x43, 0x89, 0x04, 0x30, 0x44]),
         abortTimeout: abortTimeoutMs,
       });
-      expect(response).toEqual(Buffer.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89, 0x90, 0x00]));
+      expect(result).toEqual(Buffer.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89, 0x90, 0x00]));
+    });
+
+    it("GIVEN another transport is published, WHEN it sends an APDU, THEN it lands on its own session", async () => {
+      // GIVEN
+      const { mockDMK, transport } = givenATransport(["session", "otherSession"]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        transport: new DeviceManagementKitHIDTransport(mockDMK, "otherSession"),
+      });
+
+      // WHEN
+      await transport.exchange(Buffer.from([0x01]));
+
+      // THEN
+      expect(mockDMK.sendApdu).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "session" }),
+      );
+    });
+
+    it("GIVEN its session dropped and the same device id came back, WHEN it sends an APDU, THEN it adopts the published session", async () => {
+      // GIVEN
+      const { mockDMK, transport } = givenATransport(["session"]);
+      await transport.exchange(Buffer.from([0x01]));
+      jest
+        .mocked(mockDMK.listConnectedDevices)
+        .mockReturnValue([{ ...aUsbDevice("reconnected"), id: aUsbDevice("session").id }]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        transport: new DeviceManagementKitHIDTransport(mockDMK, "reconnected"),
+      });
+
+      // WHEN
+      await transport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      expect(mockDMK.sendApdu).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sessionId: "reconnected" }),
+      );
+      expect(transport.sessionId).toBe("reconnected");
+    });
+
+    it("GIVEN its session dropped and another device is published, WHEN it sends an APDU, THEN it throws", async () => {
+      // GIVEN
+      const { mockDMK, transport } = givenATransport(["session"]);
+      await transport.exchange(Buffer.from([0x01]));
+      jest.mocked(mockDMK.listConnectedDevices).mockReturnValue([aUsbDevice("other")]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        transport: new DeviceManagementKitHIDTransport(mockDMK, "other"),
+      });
+
+      // WHEN
+      const result = transport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      await expect(result).rejects.toEqual(new DisconnectedDevice());
+      expect(mockDMK.sendApdu).toHaveBeenCalledTimes(1);
     });
 
     it("should return an error if dmk sendApdu throws", async () => {
       // given
-      const mockDMK = createMockDMK();
-      jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
-      const mockSendApdu = jest.mocked(mockDMK.sendApdu);
-      const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
-      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
-        transport,
-      });
-      mockSendApdu.mockRejectedValue(new Error("SendApdu error"));
+      const { mockDMK, transport } = givenATransport(["session"]);
+      jest.mocked(mockDMK.sendApdu).mockRejectedValue(new Error("SendApdu error"));
 
       // when
       const result = transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]));
 
       // then
-      let caughtError;
-      await result.catch(e => {
-        caughtError = e;
-      });
-      expect(caughtError).toEqual(new Error("SendApdu error"));
+      await expect(result).rejects.toEqual(new Error("SendApdu error"));
     });
 
     [
@@ -303,24 +385,14 @@ describe("DeviceManagementKitHIDTransport", () => {
     ].forEach(error => {
       it(`should remap ${error.constructor.name} to DisconnectedDevice`, async () => {
         // given
-        const mockDMK = createMockDMK();
-        jest.mocked(mockDMK.getDeviceSessionState).mockReturnValue(new Observable());
-        const mockSendApdu = jest.mocked(mockDMK.sendApdu);
-        const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
-        jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
-          transport,
-        });
-        mockSendApdu.mockRejectedValue(error);
+        const { mockDMK, transport } = givenATransport(["session"]);
+        jest.mocked(mockDMK.sendApdu).mockRejectedValue(error);
 
         // when
         const result = transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]));
 
         // then
-        let caughtError;
-        await result.catch(e => {
-          caughtError = e;
-        });
-        expect(caughtError).toEqual(new DisconnectedDevice());
+        await expect(result).rejects.toEqual(new DisconnectedDevice());
       });
     });
   });
@@ -348,6 +420,7 @@ describe("DeviceManagementKitHIDTransport", () => {
         .mockReturnValue(deviceSessionStateSubject.asObservable());
       jest.spyOn(activeDeviceSessionSubject, "next");
       const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({ transport });
       jest.spyOn(transport, "emit");
 
       // when
@@ -358,6 +431,32 @@ describe("DeviceManagementKitHIDTransport", () => {
 
       // then
       expect(activeDeviceSessionSubject.next).toHaveBeenCalledWith(null);
+      expect(transport.emit).toHaveBeenCalledWith("disconnect");
+    });
+
+    it("when the device gets disconnected while another transport is published, it should keep the published session and emit disconnect", async () => {
+      // given
+      const mockDMK = createMockDMK();
+      const deviceSessionStateSubject = new Subject<DeviceSessionState>();
+      jest
+        .mocked(mockDMK.getDeviceSessionState)
+        .mockReturnValueOnce(deviceSessionStateSubject.asObservable())
+        .mockReturnValue(new Observable());
+      jest.spyOn(activeDeviceSessionSubject, "next");
+      const transport = new DeviceManagementKitHIDTransport(mockDMK, "session");
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        transport: new DeviceManagementKitHIDTransport(mockDMK, "otherSession"),
+      });
+      jest.spyOn(transport, "emit");
+
+      // when
+      deviceSessionStateSubject.next({
+        ...aMockedDeviceSessionState,
+        deviceStatus: DeviceStatus.NOT_CONNECTED,
+      });
+
+      // then
+      expect(activeDeviceSessionSubject.next).not.toHaveBeenCalled();
       expect(transport.emit).toHaveBeenCalledWith("disconnect");
     });
 

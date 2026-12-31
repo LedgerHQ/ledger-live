@@ -35,6 +35,7 @@ import SwapPage from "@e2e/page/trade/swap.page";
 import SwapLiveAppPage from "@e2e/page/liveApps/swapLiveApp";
 import MainNavigationPage from "@e2e/page/wallet/mainNavigation.page";
 import MyWalletPage from "@e2e/page/wallet/myWallet.page";
+import DeviceStatusPage from "@e2e/page/wallet/deviceStatus.page";
 import ContactsPage from "@e2e/page/wallet/contacts.page";
 import OperationPage from "@e2e/page/wallet/operation.page";
 import TopBarSearchPage from "@e2e/page/wallet/topBarSearch.page";
@@ -105,6 +106,7 @@ export class Application {
   private swapPageInstance = lazyInit(SwapPage);
   private mainNavigationPageInstance = lazyInit(MainNavigationPage);
   private myWalletPageInstance = lazyInit(MyWalletPage);
+  private deviceStatusPageInstance = lazyInit(DeviceStatusPage);
   private contactsPageInstance = lazyInit(ContactsPage);
   private operationPageInstance = lazyInit(OperationPage);
   private celoManageAssetsPageInstance = lazyInit(CeloManageAssetsPage);
@@ -285,6 +287,10 @@ export class Application {
 
   public get myWallet() {
     return this.myWalletPageInstance();
+  }
+
+  public get deviceStatus() {
+    return this.deviceStatusPageInstance();
   }
 
   public get contacts() {

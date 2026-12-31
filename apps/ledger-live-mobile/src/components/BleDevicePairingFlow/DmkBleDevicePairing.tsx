@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Flex } from "@ledgerhq/native-ui";
 import { useBleDevicePairing } from "@ledgerhq/live-dmk-mobile";
 import { Device } from "@ledgerhq/types-devices";
@@ -8,6 +8,7 @@ import { BleDevicePairingProgress } from "./BleDevicePairingContent/BleDevicePai
 import { BleDevicePaired } from "./BleDevicePairingContent/BleDevicePaired";
 import { BleForgetDeviceDrawer } from "./BleDevicePairingContent/BleForgetDeviceDrawer";
 import { areRealBleAndUsbDisabled } from "~/transport/areRealBleAndUsbDisabled";
+import { useMultiSessionInput } from "LLM/components/ActiveDevice";
 
 type DmkBleDevicePairingProps = {
   device: Device;
@@ -22,9 +23,12 @@ export const DmkBleDevicePairing = ({
   onPaired,
   onOpenHelp,
 }: DmkBleDevicePairingProps) => {
+  const getMultiSessionInput = useMultiSessionInput();
+  const [{ multiSession }] = useState(getMultiSessionInput);
   const { isPaired, pairingError } = useBleDevicePairing({
     enabled: !areRealBleAndUsbDisabled(),
     device,
+    multiSession,
   });
 
   const productName = getDeviceModel(device.modelId).productName || device.modelId;

@@ -29,10 +29,11 @@ export function createDeviceOnboardingPorts({
   const owner = Symbol("ports");
   let heldTransport: MobileDmkTransport | null = null;
 
-  const publishedTransport = (): MobileDmkTransport | null =>
-    wired
-      ? (activeHidDeviceSessionSubject.value?.transport ?? null)
-      : (activeDeviceSessionSubject.value?.transport ?? null);
+  const publishedTransport = (): MobileDmkTransport | null => {
+    if (wired) return activeHidDeviceSessionSubject.value?.transport ?? null;
+    const transport = activeDeviceSessionSubject.value?.transport;
+    return transport instanceof DeviceManagementKitBLETransport ? transport : null;
+  };
 
   return {
     openSession() {

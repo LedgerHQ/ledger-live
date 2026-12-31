@@ -32,6 +32,11 @@ stateDiagram-v2
   WaitingForDevice --> Discovering: the hint is tapped with onAddNewDevice
   WaitingForDevice --> Discovering: Close
   WaitingForDevice --> DiscoveryError: DiscoveryError
+  WaitingForDevice --> DeviceUnreachable: unreachable delay elapsed, when set
+
+  DeviceUnreachable --> WaitingForDevice: Retry
+  DeviceUnreachable --> Discovering: Close
+  DeviceUnreachable --> Discovering: the device gets a session, onConnected with its session
 
   Connecting --> Discovering: DMK connect succeeds, onConnected
   Connecting --> ConnectionError: DMK connect fails
@@ -95,9 +100,16 @@ stateDiagram-v2
   `onConnected` with that session. After the device not found delay
   (`DEFAULT_DEVICE_NOT_FOUND_DELAY`, 8 s, or `delays.deviceNotFoundDelay`), it
   emits `showDeviceNotFound: true`. `addNewDevice` opens the Add mode.
-- `Connecting` stops discovery, starts the disconnection of the other devices'
-  sessions without waiting for it (`disconnectOtherSessions`), then calls
-  `dmk.connect` with the session refresher disabled. A slow or failed
+- With `delays.unreachableDelay`, `WaitingForDevice` gives up after that delay
+  and goes to `DeviceUnreachable`, which stops discovery. `retry` looks for the
+  device again for another delay, and `close` goes back to the list. When the
+  device gets a session in another way meanwhile, it calls `onConnected` with
+  that session. Without the delay, `WaitingForDevice` waits with no end.
+- `Connecting` stops discovery and connects with `connectSession`: without
+  `multiSession`, it starts the disconnection of the other devices' sessions
+  without waiting for it and keeps the session refresher off. With it, the
+  other sessions stay open and the new one is polled every
+  `multiSession.pollingInterval` ms. A slow or failed
   disconnection does not delay or fail the connection. Close goes back to the
   list without a disconnect: `onConnected` is just not called, and the list
   shows the session when it opens.
@@ -124,6 +136,8 @@ stateDiagram-v2
   `WaitingForDevice`, and `ConnectNewDevice` when the embedded flow discovers.
   In the other states, discovery starts again when the machine goes back to
   the list.
+- `WaitingForDevice` does not give up while paused: `resume()` enters it again,
+  which hides the "device not found" hint and restarts both delays.
 - `isPaused: true` starts the machine paused.
 - While paused, `Discovering` emits `isPaused: true`: the rows have no actions
   and there is no `addNewDevice`. The view still shows the rows and the Add

@@ -14018,5 +14018,48 @@
       },
       "processing": "This can take a few minutes."
     }
+  },
+  "deviceStatus": {
+    "verdict": {
+      "dropped": "Power on & unlock",
+      "not-connected": "Not connected",
+      "locked": "Locked",
+      "update-needed": "Update needed",
+      "battery-low": "Battery low",
+      "ready": "Ready to use"
+    },
+    "reason": {
+      "dropped": "Turn it on and unlock it",
+      "not-connected": "Turn it on and unlock it",
+      "locked": "Enter your PIN on the device",
+      "update-needed": "Its Ledger OS is too old for an app you use",
+      "battery-low": "Charge it before a long flow",
+      "ready": "Ready for your next flow"
+    },
+    "transport": {
+      "bluetooth": "Bluetooth",
+      "usb": "USB"
+    },
+    "battery": "Battery {{percent}}%",
+    "reconnect": "Reconnect",
+    "connectedAgo": {
+      "lessThanAMinute": "Connected less than a minute ago",
+      "minutes_one": "Connected {{count}} minute ago",
+      "minutes_other": "Connected {{count}} minutes ago",
+      "hours_one": "Connected {{count}} hour ago",
+      "hours_other": "Connected {{count}} hours ago"
+    },
+    "manageDevices": "Manage devices in My Wallet",
+    "connecting": {
+      "title": "Connecting to {{deviceName}}",
+      "unlock": "Unlock it if asked.",
+      "searching": "Looking for it. Turn it on and unlock it."
+    },
+    "failed": {
+      "title": "Couldn't reach {{deviceName}}",
+      "description": "Turn it on, unlock it and keep it close to the phone.",
+      "retry": "Retry"
+    },
+    "cancel": "Cancel"
   }
 }

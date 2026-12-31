@@ -12,6 +12,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import { MANAGER_TABS } from "~/const/manager";
 import type { BaseNavigation } from "~/components/RootNavigator/types/helpers";
 import { useManagerDeviceAction } from "~/hooks/deviceActions";
+import { useActiveDeviceStore } from "LLM/components/ActiveDevice";
 import { useUnifiedAddDevice } from "LLM/features/DeviceOnboarding/hooks/useUnifiedAddDevice";
 import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
@@ -49,6 +50,7 @@ export function useMyWalletDeviceListViewModel({
   const topInset = hasExperimentalHeader ? 0 : top;
   const action = useManagerDeviceAction({ resolveOsUpdates: true });
   const onAddDevice = useUnifiedAddDevice();
+  const activeDeviceStore = useActiveDeviceStore();
   const exploreDevicesUrl = useLocalizedUrl(urls.exploreLedgerDevices);
   const onExploreDevices = useCallback(() => {
     Linking.openURL(exploreDevicesUrl);
@@ -81,11 +83,16 @@ export function useMyWalletDeviceListViewModel({
     [onAddModeChange],
   );
 
-  const onConnected = useCallback((result: DeviceConnectionResult) => {
-    const connectedDevice = toLegacyDevice(result);
-    track("ManagerDeviceEntered", { modelId: connectedDevice.modelId });
-    setDeviceToCheck(connectedDevice);
-  }, []);
+  // One tap makes the device active and opens My Ledger (PRD D18).
+  const onConnected = useCallback(
+    (result: DeviceConnectionResult) => {
+      activeDeviceStore?.setActive(result.sessionId);
+      const connectedDevice = toLegacyDevice(result);
+      track("ManagerDeviceEntered", { modelId: connectedDevice.modelId });
+      setDeviceToCheck(connectedDevice);
+    },
+    [activeDeviceStore],
+  );
 
   const onDeviceUnlocked = useCallback(() => {
     if (deviceToCheck) setDevice(deviceToCheck);

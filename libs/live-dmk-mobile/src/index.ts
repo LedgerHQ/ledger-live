@@ -2,6 +2,7 @@ export { DeviceManagementKitBLETransport } from "./transport/DeviceManagementKit
 export { DeviceManagementKitHIDTransport } from "./transport/DeviceManagementKitHIDTransport";
 export { activeDeviceSessionSubject as activeHidDeviceSessionSubject } from "./transport/DeviceManagementKitHIDTransport";
 export { DeviceManagementKitHTTPProxyTransport } from "./transport/DeviceManagementKitHTTPProxyTransport";
+export { isLegacyJobRunning } from "./transport/legacyJobRefresherPause";
 export {
   SPECULOS_LEGACY_DEVICE_ID_PREFIX,
   buildSpeculosLegacyDeviceId,
@@ -40,7 +41,7 @@ export {
   type MobileConnectKnownOrNewDevice as ConnectKnownOrNewDevice,
   type MobileConnectKnownOrNewDeviceUIState as ConnectKnownOrNewDeviceUIState,
 } from "./connectKnownOrNewDevice/types";
-export type { DisplayedDevice, SelectableDevice } from "@ledgerhq/live-dmk-shared";
+export type { DisplayedDevice, MultiSession, SelectableDevice } from "@ledgerhq/live-dmk-shared";
 export { DeviceListItemStatuses } from "@ledgerhq/live-dmk-shared";
 export type {
   DeviceConnectivity,

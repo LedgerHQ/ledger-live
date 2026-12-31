@@ -5,7 +5,11 @@ import {
   rnBleTransportIdentifier,
   PeerRemovedPairingError,
 } from "@ledgerhq/device-transport-kit-react-native-ble";
-import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
+import {
+  activeDeviceSessionSubject,
+  connectSession,
+  type MultiSession,
+} from "@ledgerhq/live-dmk-shared";
 import { Device } from "@ledgerhq/types-devices";
 import { DeviceManagementKitBLETransport } from "../transport/DeviceManagementKitBLETransport";
 import { useDeviceManagementKit } from "./useDeviceManagementKit";
@@ -14,6 +18,8 @@ import { getDeviceModel } from "@ledgerhq/devices";
 type UseBleDevicePairingArgs = {
   device: Device;
   enabled?: boolean;
+  /** Omit it to end every DMK session before pairing, and keep the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 type InternalPairingError = typeof PeerRemovedPairing | DmkError;
@@ -26,6 +32,7 @@ type UseBleDevicePairingResult = {
 export const useBleDevicePairing = ({
   device,
   enabled = true,
+  multiSession,
 }: UseBleDevicePairingArgs): UseBleDevicePairingResult => {
   const dmk = useDeviceManagementKit();
   const [isPaired, setIsPaired] = useState(false);
@@ -34,16 +41,19 @@ export const useBleDevicePairing = ({
     try {
       if (!dmk) return;
       // TODO: Remove this connect call and use transport instead
-      await dmk.close();
-      const sessionId = await dmk.connect({
-        device: {
+      if (!multiSession) {
+        await dmk.close();
+      }
+      const sessionId = await connectSession(
+        dmk,
+        {
           id: device.deviceId,
           transport: rnBleTransportIdentifier,
           name: device.deviceName,
           deviceModel: device.modelId,
         },
-        sessionRefresherOptions: { isRefresherDisabled: true },
-      });
+        multiSession,
+      );
       const transport = new DeviceManagementKitBLETransport(dmk, sessionId);
       activeDeviceSessionSubject.next({ sessionId, transport });
       setIsPaired(true);
@@ -58,7 +68,7 @@ export const useBleDevicePairing = ({
         setPairingError(error as DmkError);
       }
     }
-  }, [dmk, device]);
+  }, [dmk, device, multiSession]);
   useEffect(() => {
     if (enabled && device) {
       connectDevice();

@@ -12,7 +12,7 @@ import {
   type ConnectDeviceMatchDiscoveredDevices,
   type KnownDevice,
 } from "./types";
-import { filterKnownDevicesByAcceptedModels } from "./utils";
+import { filterKnownDevicesByAcceptedModels, findReusableSession } from "./utils";
 import {
   type BaseConnectionError,
   type BaseDiscoveryError,
@@ -20,6 +20,7 @@ import {
   type DeviceDiscoveryService,
   type UnknownDiscoveryError,
 } from "../deviceConnectivity/types";
+import type { MultiSession } from "../deviceConnectivity/connectSession";
 
 const LOG_TYPE = "connectDeviceUseCase";
 
@@ -36,11 +37,14 @@ export type ConnectDeviceUseCaseInput<
   onConnected: (result: DeviceConnectionResult) => void;
   buildCompatDeviceId?: (device: DeviceConnectionResult["connectedDevice"]) => string;
   /**
-   * Decides whether the single connected session can be taken as the connection without discovery.
-   * Defaults to reusing it. A session the host does not accept is left to discovery, so a device
-   * that is not the expected one never ends the connection.
+   * Decides whether a connected session can be taken as the connection without discovery. Defaults
+   * to reusing it. A session the host does not accept is left to discovery, so a device that is not
+   * the expected one never ends the connection. The flow reuses a session only when exactly one
+   * session of an accepted model passes.
    */
   canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
+  /** Omit it to keep one DMK session at a time, with the session refresher off. */
+  multiSession?: MultiSession;
 };
 
 export function connectDeviceUseCase<
@@ -52,12 +56,11 @@ export function connectDeviceUseCase<
   return new Observable<
     ConnectDeviceUIState<TDiscoveryError | UnknownDiscoveryError, TConnectionError>
   >(observer => {
-    const connectedDevices = input.dmk.listConnectedDevices();
-    const [onlyConnectedDevice] = connectedDevices;
-    const reusable =
-      connectedDevices.length === 1 &&
-      (input.canReuseConnectedSession?.(onlyConnectedDevice) ?? true);
-    const sessionId = reusable ? onlyConnectedDevice.sessionId : null;
+    const reusableSession = findReusableSession(
+      input.dmk.listConnectedDevices(),
+      input.acceptedDeviceModelIds,
+      input.canReuseConnectedSession,
+    );
     const knownDevices = filterKnownDevicesByAcceptedModels(
       input.knownDevices,
       input.acceptedDeviceModelIds,
@@ -66,7 +69,7 @@ export function connectDeviceUseCase<
     const stateMachine = new DefaultConnectDeviceStateMachine<TDiscoveryError, TConnectionError>({
       ...input,
       knownDevices,
-      sessionId,
+      sessionId: reusableSession?.sessionId ?? null,
       observer,
     });
 

@@ -26,6 +26,7 @@ import {
   useCheckIsNewDevice,
   useSaveConnectedDevice,
 } from "LLM/components/DeviceConnection";
+import { useActiveDeviceState, useMultiSessionInput } from "LLM/components/ActiveDevice";
 import { useDeviceIntentTracking } from "LLM/components/DeviceIntentExecutor/utils/DeviceIntentTrackingContext";
 import {
   getConnectedDeviceTrackingProperties,
@@ -98,6 +99,7 @@ function getDevices(
   switch (state.type) {
     case ConnectKnownOrNewDeviceUIStateTypes.Discovering:
     case ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice:
+    case ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable:
     case ConnectKnownOrNewDeviceUIStateTypes.Connecting:
     case ConnectKnownOrNewDeviceUIStateTypes.DiscoveryError:
     case ConnectKnownOrNewDeviceUIStateTypes.ConnectionError:
@@ -121,6 +123,7 @@ function toNextViewState(previous: ViewState, state: ConnectKnownOrNewDeviceUISt
 function toLibraryDelays(delays: ConnectKnownOrNewDeviceDelays | undefined) {
   return {
     ...(delays?.deviceNotFound === undefined ? {} : { deviceNotFoundDelay: delays.deviceNotFound }),
+    ...(delays?.unreachable === undefined ? {} : { unreachableDelay: delays.unreachable }),
     connectNewDevice: {
       ...(delays?.connectNewDevice?.deviceNotFound === undefined
         ? {}
@@ -158,6 +161,8 @@ export function useConnectKnownOrNewDeviceViewModel({
   const knownDevices = useSelector(knownDevicesSelector);
   const lastConnectedDevice = useSelector(lastConnectedDeviceSelector);
   const saveConnectedDevice = useSaveConnectedDevice();
+  const getMultiSessionInput = useMultiSessionInput();
+  const { activeDevice } = useActiveDeviceState();
   const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const checkIsNewDevice = useCheckIsNewDevice();
   const { analyticsProperties } = useDeviceIntentTracking();
@@ -253,6 +258,7 @@ export function useConnectKnownOrNewDeviceViewModel({
       getMockServerDevices: () => latestRef.current.mockServerDevices,
       isPaused: latestRef.current.shouldPause,
       delays: toLibraryDelays(initialDelaysRef.current),
+      multiSession: getMultiSessionInput().multiSession,
     });
     flowRef.current = flow;
     const subscription = flow.uiStates.subscribe({
@@ -269,6 +275,7 @@ export function useConnectKnownOrNewDeviceViewModel({
   }, [
     dispatch,
     dmk,
+    getMultiSessionInput,
     hasOnAddDevice,
     isMockServerEnabled,
     knownDevices$,
@@ -338,6 +345,7 @@ export function useConnectKnownOrNewDeviceViewModel({
         return;
       case ConnectKnownOrNewDeviceUIStateTypes.Discovering:
       case ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice:
+      case ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable:
       case ConnectKnownOrNewDeviceUIStateTypes.Connecting:
       case ConnectKnownOrNewDeviceUIStateTypes.ConnectNewDevice:
         // The sheet also reports a close when the state leaves an error: nothing to do then.
@@ -358,6 +366,7 @@ export function useConnectKnownOrNewDeviceViewModel({
     const currentState = latestStateRef.current;
     if (
       currentState.type !== ConnectKnownOrNewDeviceUIStateTypes.WaitingForDevice &&
+      currentState.type !== ConnectKnownOrNewDeviceUIStateTypes.DeviceUnreachable &&
       currentState.type !== ConnectKnownOrNewDeviceUIStateTypes.Connecting
     ) {
       return;
@@ -385,8 +394,17 @@ export function useConnectKnownOrNewDeviceViewModel({
     }
   }, [state]);
 
+  // A dropped active device keeps its check (PRD D20).
+  const activeDeviceKey = activeDevice
+    ? viewState.devices.find(
+        ({ device }) =>
+          device.id === activeDevice.id && device.transport === activeDevice.transport,
+      )?.key
+    : undefined;
+
   return {
     ...viewState,
+    activeDeviceKey,
     platform,
     onDeviceNotFound,
     onCloseErrorSheet,

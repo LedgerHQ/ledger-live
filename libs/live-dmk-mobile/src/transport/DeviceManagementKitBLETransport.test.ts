@@ -529,33 +529,47 @@ describe("DeviceManagementKitBLETransport", () => {
   });
 
   describe("exchange", () => {
+    const aBleDevice = (overrides: Partial<ConnectedDevice>) =>
+      ({ transport: rnBleTransportIdentifier, type: "BLE", ...overrides }) as ConnectedDevice;
+    const nanoX = aBleDevice({ id: "nanoXId", name: "Ledger Nano X 1A2B", sessionId: "nanoX" });
+    const flex = aBleDevice({ id: "flexId", name: "Ledger Flex ABCD", sessionId: "flex" });
+    const response = {
+      data: Uint8Array.from([0x42]),
+      statusCode: Uint8Array.from([0x90, 0x00]),
+    };
+
     beforeEach(() => {
       jest.clearAllMocks();
-    });
-    it("should throw an error if no active session", async () => {
-      // given
       const dmk = getDeviceManagementKit();
       jest.spyOn(dmk, "getDeviceSessionState").mockReturnValue(new Observable());
-      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
-      const transport = new DeviceManagementKitBLETransport(dmk, "session");
-      try {
-        // when
-        await transport.exchange(Buffer.from([]));
-      } catch (e) {
-        // then
-        expect(e).toEqual(new Error("No active session found"));
-      }
+      jest.spyOn(dmk, "sendApdu").mockResolvedValue(response);
     });
 
-    it("should call dmk sendApdu and return response", async () => {
+    afterEach(() => {
+      jest.spyOn(getDeviceManagementKit(), "listConnectedDevices").mockReturnValue([]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
+    });
+
+    it("should throw an error if its session is gone and none is published", async () => {
       // given
       const dmk = getDeviceManagementKit();
-      jest.spyOn(dmk, "getDeviceSessionState").mockReturnValue(new Observable());
+      jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue(null);
       const transport = new DeviceManagementKitBLETransport(dmk, "session");
-      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
-        sessionId: "session",
-        transport: transport,
-      });
+
+      // when
+      const result = transport.exchange(Buffer.from([]));
+
+      // then
+      await expect(result).rejects.toEqual(new Error("No active session found"));
+      expect(dmk.sendApdu).not.toHaveBeenCalled();
+    });
+
+    it("should call dmk sendApdu on its own session and return the response", async () => {
+      // given
+      const dmk = getDeviceManagementKit();
+      jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([nanoX]);
+      const transport = new DeviceManagementKitBLETransport(dmk, "nanoX");
       jest.spyOn(dmk, "sendApdu").mockResolvedValue({
         data: Uint8Array.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89]),
         statusCode: Uint8Array.from([0x90, 0x00]),
@@ -563,37 +577,122 @@ describe("DeviceManagementKitBLETransport", () => {
       const abortTimeoutMs = 42;
 
       // when
-      const response = await transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]), {
+      const result = await transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]), {
         abortTimeoutMs,
       });
 
       // then
       expect(dmk.sendApdu).toHaveBeenCalledWith({
-        sessionId: "session",
+        sessionId: "nanoX",
         apdu: Uint8Array.from([0x43, 0x89, 0x04, 0x30, 0x44]),
         abortTimeout: abortTimeoutMs,
       });
-      expect(response).toEqual(Buffer.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89, 0x90, 0x00]));
+      expect(result).toEqual(Buffer.from([0x42, 0x21, 0x34, 0x44, 0x54, 0x67, 0x89, 0x90, 0x00]));
+    });
+
+    it("GIVEN two transports on two sessions, WHEN each sends an APDU, THEN each lands on its own session", async () => {
+      // GIVEN
+      const dmk = getDeviceManagementKit();
+      jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([nanoX, flex]);
+      const nanoXTransport = new DeviceManagementKitBLETransport(dmk, "nanoX");
+      const flexTransport = new DeviceManagementKitBLETransport(dmk, "flex");
+      jest
+        .spyOn(activeDeviceSessionSubject, "getValue")
+        .mockReturnValue({ sessionId: "flex", transport: flexTransport });
+
+      // WHEN
+      await nanoXTransport.exchange(Buffer.from([0x01]));
+      await flexTransport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      expect(dmk.sendApdu).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ sessionId: "nanoX" }),
+      );
+      expect(dmk.sendApdu).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ sessionId: "flex" }),
+      );
+    });
+
+    it("GIVEN its session dropped and the same device id came back, WHEN it sends an APDU, THEN it adopts the published session", async () => {
+      // GIVEN
+      const dmk = getDeviceManagementKit();
+      const listConnectedDevices = jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([nanoX]);
+      const transport = new DeviceManagementKitBLETransport(dmk, "nanoX");
+      await transport.exchange(Buffer.from([0x01]));
+      const reconnectedNanoX = { ...nanoX, sessionId: "reconnected" };
+      listConnectedDevices.mockReturnValue([reconnectedNanoX]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        sessionId: "reconnected",
+        transport: new DeviceManagementKitBLETransport(dmk, "reconnected"),
+      });
+
+      // WHEN
+      await transport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      expect(dmk.sendApdu).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sessionId: "reconnected" }),
+      );
+      expect(transport.sessionId).toBe("reconnected");
+    });
+
+    it("GIVEN its session dropped and a device with a matching name but another id is published, WHEN it sends an APDU, THEN it throws", async () => {
+      // GIVEN
+      const dmk = getDeviceManagementKit();
+      const listConnectedDevices = jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([nanoX]);
+      const transport = new DeviceManagementKitBLETransport(dmk, "nanoX");
+      await transport.exchange(Buffer.from([0x01]));
+      const sameName = aBleDevice({ id: "otherId", name: "1A2B", sessionId: "other" });
+      listConnectedDevices.mockReturnValue([sameName]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        sessionId: "other",
+        transport: new DeviceManagementKitBLETransport(dmk, "other"),
+      });
+
+      // WHEN
+      const result = transport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      await expect(result).rejects.toEqual(new Error("No active session found"));
+      expect(dmk.sendApdu).toHaveBeenCalledTimes(1);
+    });
+
+    it("GIVEN its session dropped and another device is published, WHEN it sends an APDU, THEN it throws", async () => {
+      // GIVEN
+      const dmk = getDeviceManagementKit();
+      const listConnectedDevices = jest
+        .spyOn(dmk, "listConnectedDevices")
+        .mockReturnValue([nanoX, flex]);
+      const transport = new DeviceManagementKitBLETransport(dmk, "nanoX");
+      await transport.exchange(Buffer.from([0x01]));
+      listConnectedDevices.mockReturnValue([flex]);
+      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
+        sessionId: "flex",
+        transport: new DeviceManagementKitBLETransport(dmk, "flex"),
+      });
+
+      // WHEN
+      const result = transport.exchange(Buffer.from([0x02]));
+
+      // THEN
+      await expect(result).rejects.toEqual(new Error("No active session found"));
+      expect(dmk.sendApdu).toHaveBeenCalledTimes(1);
     });
 
     it("should return an error if dmk sendApdu throws", async () => {
       // given
       const dmk = getDeviceManagementKit();
-      jest.spyOn(dmk, "getDeviceSessionState").mockReturnValue(new Observable());
-      const transport = new DeviceManagementKitBLETransport(dmk, "session");
-      jest.spyOn(activeDeviceSessionSubject, "getValue").mockReturnValue({
-        sessionId: "session",
-        transport: transport,
-      });
+      jest.spyOn(dmk, "listConnectedDevices").mockReturnValue([nanoX]);
+      const transport = new DeviceManagementKitBLETransport(dmk, "nanoX");
       jest.spyOn(dmk, "sendApdu").mockRejectedValue(new Error("SendApdu error"));
 
-      try {
-        // when
-        await transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]));
-      } catch (e) {
-        // then
-        expect(e).toEqual(new Error("SendApdu error"));
-      }
+      // when
+      const result = transport.exchange(Buffer.from([0x43, 0x89, 0x04, 0x30, 0x44]));
+
+      // then
+      await expect(result).rejects.toEqual(new Error("SendApdu error"));
     });
   });
 });
