@@ -28,7 +28,7 @@ type PromptProgress = {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-const isIdleScreen = (text: string) => text.trim() === "" || /is ready/i.test(text);
+const isIdleScreen = (text: string) => text.trim() === "" || /is ready|quit app/i.test(text);
 
 /** Status the device shows after the host already has the result. It lingers until a button or its timer. */
 const isCompletionStatus = (text: string) =>
