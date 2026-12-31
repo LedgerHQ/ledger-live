@@ -31,6 +31,7 @@ test.describe(
           isIntentReady: () => app.addAccountFlow.isSelectionVisible(),
         });
         await app.addAccountFlow.expectAccountsReady();
+        await mockServer.expectRunningApp(AppInfos.ETHEREUM.name);
         await app.addAccountFlow.confirmSelection();
         await app.scanAccountsDrawer.expectSuccessStepVisibility();
         await app.scanAccountsDrawer.clickCloseButton();

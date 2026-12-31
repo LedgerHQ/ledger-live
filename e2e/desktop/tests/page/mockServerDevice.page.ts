@@ -35,6 +35,11 @@ export class MockServerDevicePage extends MockServerSessionHandle {
     await expect.poll(() => this.deviceName(), { timeout }).toBe(name);
   }
 
+  @step("Expect the device to be running the $0 app")
+  async expectRunningApp(appName: string, timeout = TIMEOUT.medium) {
+    await expect.poll(() => this.runningApp(), { timeout }).toBe(appName);
+  }
+
   @step("Mock the dashboard contact rename")
   async mockDashboardRename() {
     await this.pinApduResponse({

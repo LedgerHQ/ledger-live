@@ -9,9 +9,8 @@ export class AddAccountFlowDrawer extends Drawer {
   private readonly accountRows = this.page.getByTestId(/^add-account-row-/);
   private readonly selectedRows = this.accountRows.and(this.page.locator("[aria-pressed='true']"));
 
-  @step("Check if the found accounts of the new Add Account flow are visible")
   async isSelectionVisible() {
-    return this.selectionScreen.isVisible();
+    return await this.selectionScreen.isVisible();
   }
 
   @step("Expect the found accounts to be ready")

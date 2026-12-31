@@ -15,6 +15,7 @@ import {
 } from "./onboardingFlags";
 import { isApprovalLabel, touchApprovalTarget, type ScreenEvent } from "./touchApproval";
 
+const GET_APP_AND_VERSION_APDU = "b001000000";
 const REQUEST_TIMEOUT_MS = 10_000;
 const PROMPT_POLL_MS = 500;
 const STUCK_BUTTON_SCREEN_MS = 2_000;
@@ -139,6 +140,14 @@ export class MockServerSessionHandle {
   async installedApps(): Promise<string[]> {
     const { apps = [] } = await this.firstDevice();
     return apps.map(({ name }) => name);
+  }
+
+  /** App the device is running, `BOLOS` on the dashboard. */
+  async runningApp(): Promise<string> {
+    const { id } = await this.firstDevice();
+    const { response } = await this.client.sendApdu(id, GET_APP_AND_VERSION_APDU);
+    const reply = Buffer.from(response, "hex");
+    return reply.subarray(2, 2 + reply[1]).toString("ascii");
   }
 
   /** Name the device reports, which a rename from the app writes over the wire. */

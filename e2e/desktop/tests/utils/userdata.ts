@@ -95,10 +95,11 @@ type WaitForAccountRenamedOptions = {
 /**
  * Waits up to `timeout` for app.json to contain at least `minCount` accounts in data.accounts.
  * Polls every POLL_INTERVAL_MS. Use after add-account flow to assert db middleware persisted.
+ * Returns the number of accounts found.
  */
 export async function waitForAccountsPersisted(
   options: WaitForAccountsPersistedOptions,
-): Promise<void> {
+): Promise<number> {
   const { userdataFile, minCount, timeout } = options;
   const deadline = Date.now() + timeout;
   let lastError: Error | null = null;
@@ -107,7 +108,7 @@ export async function waitForAccountsPersisted(
       const parsed = (await getUserdata(userdataFile)) as { data?: { accounts?: unknown[] } };
       const accounts = parsed?.data?.accounts;
       if (Array.isArray(accounts) && accounts.length >= minCount) {
-        return;
+        return accounts.length;
       }
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e));

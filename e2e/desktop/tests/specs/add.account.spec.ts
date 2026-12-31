@@ -56,7 +56,13 @@ const currencies: AddAccountTestCase[] = [
   },
 ];
 
-const DEVICE_INTENT_CURRENCIES = new Set([Currency.BTC, Currency.ETH, Currency.SOL]);
+const DEVICE_INTENT_CURRENCIES = new Set([
+  Currency.BTC,
+  Currency.ETH,
+  Currency.SOL,
+  Currency.ADA,
+  Currency.DOT,
+]);
 
 const addAccountVariants = [
   ...currencies.map(testCase => ({
@@ -89,7 +95,8 @@ for (const currency of addAccountVariants) {
       {
         tag: buildTags({
           currencyId: currency.currency.id,
-          extraTags: currency.currency === Currency.ETH ? ["@smoke"] : [],
+          extraTags:
+            currency.currency === Currency.ETH && !currency.onDeviceIntent ? ["@smoke"] : [],
         }),
         annotation: {
           type: "TMS",
@@ -139,6 +146,7 @@ for (const currency of addAccountVariants) {
         await app.portfolio.expectAccountsPersistedInAppJson({
           userdataFile,
           minCount: 1,
+          maxCount: currency.onDeviceIntent ? 1 : undefined,
           timeout: TIMEOUT.small,
         });
 
@@ -226,6 +234,7 @@ for (const variant of aleoVariants) {
         await app.portfolio.expectAccountsPersistedInAppJson({
           userdataFile,
           minCount: 1,
+          maxCount: variant.onDeviceIntent ? 1 : undefined,
           timeout: TIMEOUT.small,
         });
 
