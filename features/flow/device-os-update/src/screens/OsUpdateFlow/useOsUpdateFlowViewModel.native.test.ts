@@ -7,6 +7,7 @@ import {
 import type { OsUpdate } from "@domain/entity-device-os-update";
 import { OsUpdateFlowMode } from "../../types/OsUpdateFlowMode";
 import type { OsUpdateDevice } from "../../types/OsUpdateDevice";
+import type { OsUpdateOnboarding } from "../../types/OsUpdateOnboarding";
 import { act, createFakePorts, renderHook } from "../../__tests__/render";
 import { useOsUpdateFlowViewModel } from "./useOsUpdateFlowViewModel";
 
@@ -26,27 +27,101 @@ function setup({
   osUpdates = [osUpdate],
   hasBackup = false,
   mode,
+  onboarding,
   sessions = [connectedDevice],
 }: {
   osUpdates?: OsUpdate[];
   hasBackup?: boolean;
   mode?: OsUpdateFlowMode;
+  onboarding?: OsUpdateOnboarding;
   sessions?: ConnectedDevice[];
 } = {}) {
   const onClose = jest.fn();
+  const onCompleted = jest.fn();
   const onReconnect = jest.fn();
   const listConnectedDevices = jest.fn(() => sessions);
+  const getConnectedDevice = jest.fn(({ sessionId }: { sessionId: string }) =>
+    sessions.find(session => session.sessionId === sessionId),
+  );
   const ports = createFakePorts({
-    dmk: { listConnectedDevices } as unknown as DeviceManagementKit,
+    dmk: { listConnectedDevices, getConnectedDevice } as unknown as DeviceManagementKit,
   });
-  const hook = renderHook(() => useOsUpdateFlowViewModel({ device, mode, onClose, onReconnect }), {
-    ports,
-    deviceOsUpdate: { osUpdates, hasBackup },
-  });
-  return { ...hook, onClose, onReconnect, ports };
+  const hook = renderHook(
+    () => useOsUpdateFlowViewModel({ device, mode, onboarding, onClose, onCompleted, onReconnect }),
+    {
+      ports,
+      deviceOsUpdate: { osUpdates, hasBackup },
+    },
+  );
+  return { ...hook, onClose, onCompleted, onReconnect, ports };
 }
 
 describe("useOsUpdateFlowViewModel", () => {
+  describe("onboarding", () => {
+    const otherDevice = { ...connectedDevice, sessionId: "other" };
+    const onboarding: OsUpdateOnboarding = {
+      sessionId: connectedDevice.sessionId,
+      phase: "afterSetup",
+      osUpdates: [osUpdate],
+    };
+
+    it.each(["beforeSetup", "afterSetup"] as const)(
+      "should use only the requested session during %s",
+      phase => {
+        const { result, ports } = setup({
+          onboarding: { ...onboarding, phase },
+          osUpdates: [],
+          sessions: [connectedDevice, otherDevice],
+        });
+        act(() => result.current.onConfirmStart());
+
+        expect(result.current.orchestratorRun?.connectedDevice).toBe(connectedDevice);
+        expect(result.current.orchestratorRun?.osUpdates).toBe(onboarding.osUpdates);
+        expect(result.current.orchestratorRun?.backupStorage).toBe(ports.backupStorage);
+        expect(ports.dmk.listConnectedDevices).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should report completion before Finish without clearing My Ledger's updates or backup", () => {
+      const { result, store, onCompleted, onReconnect } = setup({
+        onboarding,
+        osUpdates: onboarding.osUpdates,
+        hasBackup: true,
+      });
+      act(() => result.current.onConfirmStart());
+      act(() => result.current.orchestratorRun?.onCompleted());
+
+      expect(onCompleted).toHaveBeenCalledTimes(1);
+      expect(store.getState().deviceOsUpdate.osUpdates).toBe(onboarding.osUpdates);
+      expect(store.getState().deviceOsUpdate.hasBackup).toBe(true);
+      expect(result.current.orchestratorRun).not.toBeNull();
+      expect(onReconnect).not.toHaveBeenCalled();
+    });
+
+    it("should reconnect without starting when the requested session is missing", () => {
+      const { result, onReconnect } = setup({
+        onboarding: { ...onboarding, sessionId: "missing" },
+      });
+
+      expect(onReconnect).toHaveBeenCalledWith(device);
+      expect(result.current.orchestratorRun).toBeNull();
+      expect(result.current.analytics).toBeNull();
+    });
+
+    it("should not start another session when the device disconnects on What's new", () => {
+      const sessions = [connectedDevice, otherDevice];
+      const { result, onReconnect } = setup({
+        onboarding: { ...onboarding, phase: "beforeSetup" },
+        sessions,
+      });
+      sessions.shift();
+      act(() => result.current.onConfirmStart());
+
+      expect(onReconnect).toHaveBeenCalledWith(device);
+      expect(result.current.orchestratorRun).toBeNull();
+    });
+  });
+
   it("shows the What's new of the last update, then starts the orchestrator on confirmation", () => {
     const { result, ports, onReconnect } = setup();
 
@@ -88,10 +163,9 @@ describe("useOsUpdateFlowViewModel", () => {
     );
   });
 
-  it("clears the updates and the backup once completed, and keeps the run going", () => {
+  it("should clear My Ledger's updates and backup on completion and keep the run going", () => {
     const { result, store } = setup({ hasBackup: true });
     act(() => result.current.onConfirmStart());
-
     act(() => result.current.orchestratorRun?.onCompleted());
 
     expect(store.getState().deviceOsUpdate.osUpdates).toEqual([]);

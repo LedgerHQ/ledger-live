@@ -50,9 +50,11 @@ function getButton(name: string) {
   return button;
 }
 let isAndroid = false;
+let isNewSettingsEnabled = false;
 
 const ports = createFakePorts();
 Object.defineProperty(ports, "isAndroid", { get: () => isAndroid });
+Object.defineProperty(ports, "isNewSettingsEnabled", { get: () => isNewSettingsEnabled });
 
 function androidPlatform() {
   isAndroid = true;
@@ -215,6 +217,7 @@ function renderChecks(state: ChecksScreenState, overrides: Partial<ChecksScreenP
 beforeEach(() => {
   openExternal.mockClear();
   isAndroid = false;
+  isNewSettingsEnabled = false;
 });
 
 describe("ChecksView", () => {
@@ -698,6 +701,25 @@ describe("ChecksView", () => {
 
       expect(onQuit).toHaveBeenCalledTimes(1);
       expect(onCloseSheet).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { newSettings: "on", enabled: true, key: "descriptionNewSettings" },
+    { newSettings: "off", enabled: false, key: "description" },
+  ] as const)(
+    "GIVEN newSettings $newSettings, WHEN the provider sheet opens, THEN it should show its $key",
+    ({ enabled, key }) => {
+      // GIVEN
+      isNewSettingsEnabled = enabled;
+
+      // WHEN
+      renderChecks("checking", { error: { kind: "provider" } });
+
+      // THEN
+      expect(
+        screen.getByText(earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity[key]),
+      ).toBeVisible();
     },
   );
 

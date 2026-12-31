@@ -25,6 +25,7 @@ function renderStepper(props: Partial<SetupStepperProps> = {}) {
         checksIdle={false}
         notGenuine={false}
         firmwareDeclined={false}
+        firmwareUpToDate
         productName="Ledger Nano X"
         {...props}
       />
@@ -157,5 +158,23 @@ describe("SetupStepper", () => {
     });
 
     expect(stepper.getByText(onboarding.setup.checks.notUpToDateDescription)).toBeVisible();
+  });
+
+  it("should say the OS is up to date once the checks confirmed it", () => {
+    const stepper = renderStepper({
+      stage: stage({ kind: "checks", indicator: "success" }),
+    });
+
+    expect(stepper.getByText(onboarding.setup.checks.successDescription)).toBeVisible();
+  });
+
+  it("should not claim the OS is up to date when its version check was skipped", () => {
+    const stepper = renderStepper({
+      stage: stage({ kind: "checks", indicator: "success" }),
+      firmwareUpToDate: false,
+    });
+
+    expect(stepper.getByText(onboarding.setup.genuine.successDescription)).toBeVisible();
+    expect(stepper.queryByText(onboarding.setup.checks.successDescription)).toBeNull();
   });
 });

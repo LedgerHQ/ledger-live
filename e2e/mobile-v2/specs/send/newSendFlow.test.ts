@@ -1,5 +1,6 @@
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
+import { declareBroadcastAccounts } from "@e2e-mobile/utils/ExclusiveLock";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import { liveDataWithRecipientAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
@@ -17,6 +18,7 @@ type NewSendFlowTokenTestOptions = {
 export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
   const { transaction, tmsLinks, tags, featureFlags } = options;
   const { accountToDebit, accountToCredit } = transaction;
+  declareBroadcastAccounts(accountToDebit);
 
   describe("New Send Flow - Token Send", () => {
     before(async () => {

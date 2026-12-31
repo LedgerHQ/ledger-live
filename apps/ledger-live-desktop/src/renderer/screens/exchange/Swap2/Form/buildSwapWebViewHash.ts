@@ -55,29 +55,26 @@ export function buildSwapWebViewHash({
   isOffline,
 }: BuildSwapWebViewHashParams): string {
   const {
-    rawFromAccountId,
-    rawToAccountId,
     resolvedDefaultFromAccount,
     resolvedDefaultFromParentAccount,
     resolvedDefaultToAccount,
     resolvedDefaultToParentAccount,
   } = defaultAccounts;
 
-  // Recompute wallet-API ids when possible; otherwise keep raw deeplink ids.
   const fromAccountIdForUrl = resolvedDefaultFromAccount
     ? accountToWalletAPIAccount(
         accountNames,
         resolvedDefaultFromAccount,
         resolvedDefaultFromParentAccount,
       ).id
-    : rawFromAccountId;
+    : undefined;
   const toAccountIdForUrl = resolvedDefaultToAccount
     ? accountToWalletAPIAccount(
         accountNames,
         resolvedDefaultToAccount,
         resolvedDefaultToParentAccount,
       ).id
-    : rawToAccountId;
+    : undefined;
 
   return new URLSearchParams({
     ...(isOffline ? { isOffline: "true" } : {}),

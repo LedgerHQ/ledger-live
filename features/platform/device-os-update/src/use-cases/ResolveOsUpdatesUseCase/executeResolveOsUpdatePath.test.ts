@@ -1,6 +1,7 @@
 import {
   DeviceActionStatus,
   UnknownDAError,
+  UserInteractionRequired,
   type DeviceManagementKit,
 } from "@ledgerhq/device-management-kit";
 import type { OsUpdate, ResolveOsUpdatePathDAState } from "@ledgerhq/dmk-ledger-wallet";
@@ -16,7 +17,7 @@ describe("executeResolveOsUpdatePath", () => {
   let dmk: DeviceManagementKit;
   let states: Subject<ResolveOsUpdatePathDAState>;
 
-  const execute = (overrides: { unlockTimeout?: number } = {}) =>
+  const execute = (overrides: { unlockTimeout?: number; signal?: AbortSignal } = {}) =>
     executeResolveOsUpdatePath({
       dmk,
       sessionId: SESSION_ID,
@@ -35,6 +36,31 @@ describe("executeResolveOsUpdatePath", () => {
   });
 
   describe("success", () => {
+    it("should notify only when the unlock prompt changes and dismiss it on completion", async () => {
+      const onUnlockRequiredChange = jest.fn();
+      const promise = executeResolveOsUpdatePath({
+        dmk,
+        sessionId: SESSION_ID,
+        onUnlockRequiredChange,
+      });
+      const pending = (requiredUserInteraction: UserInteractionRequired) =>
+        states.next({
+          status: DeviceActionStatus.Pending,
+          intermediateValue: { step: "waitForAppAndVersion", requiredUserInteraction },
+        } as ResolveOsUpdatePathDAState);
+
+      pending(UserInteractionRequired.UnlockDevice);
+      pending(UserInteractionRequired.UnlockDevice);
+      expect(onUnlockRequiredChange.mock.calls).toEqual([[true]]);
+      pending(UserInteractionRequired.None);
+      expect(onUnlockRequiredChange.mock.calls).toEqual([[true], [false]]);
+      pending(UserInteractionRequired.UnlockDevice);
+      states.next({ status: DeviceActionStatus.Completed, output: [AN_OS_UPDATE] });
+
+      await expect(promise).resolves.toEqual([AN_OS_UPDATE]);
+      expect(onUnlockRequiredChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    });
+
     it("should return OS updates when the device action completes", async () => {
       const promise = execute();
       states.next({
@@ -94,6 +120,26 @@ describe("executeResolveOsUpdatePath", () => {
 
       const [{ deviceAction }] = (dmk.executeDeviceAction as jest.Mock).mock.calls[0];
       expect(deviceAction.input.unlockTimeout).toBe(5_000);
+    });
+  });
+
+  describe("cancellation", () => {
+    it("should not start a device action for an already cancelled request", async () => {
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(execute({ signal: controller.signal })).rejects.toBe(controller.signal.reason);
+      expect(dmk.executeDeviceAction).not.toHaveBeenCalled();
+    });
+
+    it("should unsubscribe and cancel the pending device action on abort", async () => {
+      const controller = new AbortController();
+      const promise = execute({ signal: controller.signal });
+      controller.abort();
+
+      await expect(promise).rejects.toBe(controller.signal.reason);
+      expect(states.observed).toBe(false);
+      expect(cancel).toHaveBeenCalledTimes(1);
     });
   });
 

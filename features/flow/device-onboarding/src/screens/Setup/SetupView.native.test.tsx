@@ -174,11 +174,11 @@ describe("SetupView", () => {
 
     await user.press(screen.getByText(earlySecurityCheck.genuineCheckErrorDrawer.cancelCta));
 
-    expect(onCloseSheet).toHaveBeenCalledTimes(1);
+    expect(onCloseSheet).not.toHaveBeenCalled();
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
 
-  it("should close a not-genuine result without leaving the genuine check stage", async () => {
+  it("should ask before leaving when closing a not-genuine result", async () => {
     const { user, onQuit, onCloseSheet } = renderSetup({
       checks: { error: { kind: "notGenuine" } },
     });
@@ -194,8 +194,8 @@ describe("SetupView", () => {
 
     await user.press(screen.getByTestId(`${setupTestIds.notGenuineSheet}-dismiss`));
 
-    expect(onCloseSheet).toHaveBeenCalledTimes(1);
-    expect(onQuit).not.toHaveBeenCalled();
+    expect(onCloseSheet).not.toHaveBeenCalled();
+    expect(onQuit).toHaveBeenCalledTimes(1);
   });
 
   it("should offer the OS update in a sheet instead of footer buttons", () => {
@@ -285,38 +285,6 @@ describe("SetupView", () => {
 
     expect(expanded(updateOfferTestIds.offerSheet)).toBe(false);
     expect(expanded(updateOfferTestIds.skipSheet)).toBe(false);
-  });
-
-  it("should offer support instead of a retry once the device is not genuine", async () => {
-    const { user, onStart, onRetry } = renderSetup({
-      checks: { state: "idle", deviceNotGenuine: true },
-    });
-
-    expect(
-      within(screen.getByTestId(setupTestIds.stepper)).getByText(
-        fillCopy(earlySecurityCheck.genuineCheckNonGenuineDrawer.title, {
-          productName: "Ledger Stax",
-        }),
-      ),
-    ).toBeVisible();
-    expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
-
-    await user.press(screen.getByTestId(setupTestIds.contactSupport));
-
-    expect(onStart).not.toHaveBeenCalled();
-    expect(onRetry).not.toHaveBeenCalled();
-  });
-
-  it("should start a cancelled genuine check again", async () => {
-    const { user, onStart } = renderSetup({
-      checks: { state: "idle" },
-    });
-
-    expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
-
-    await user.press(screen.getByText(onboarding.checks.idle.cta));
-
-    expect(onStart).toHaveBeenCalledTimes(1);
   });
 
   it.each([

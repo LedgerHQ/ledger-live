@@ -11,6 +11,7 @@ import type { MyWalletDeviceListViewProps } from "./types";
 export function MyWalletDeviceListView({
   isAdding,
   topInset,
+  bottomInset,
   isPaused,
   onConnected,
   onAddModeChange,
@@ -30,7 +31,10 @@ export function MyWalletDeviceListView({
   return (
     <>
       <View
-        style={[styles.content, isAdding && [styles.fill, { paddingTop: topInset }]]}
+        style={[
+          styles.content,
+          isAdding && [styles.fill, { paddingTop: topInset, paddingBottom: bottomInset }],
+        ]}
         testID="my-wallet-device-list"
       >
         {/* The same parent in the Add mode, so that the component does not remount. */}
@@ -70,5 +74,5 @@ export function MyWalletDeviceListView({
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16 },
-  fill: { flex: 1 },
+  fill: { flex: 1, flexShrink: 1 },
 });

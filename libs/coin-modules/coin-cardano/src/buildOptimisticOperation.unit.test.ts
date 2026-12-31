@@ -8,7 +8,7 @@ import BigNumber from "bignumber.js";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
-import { getAccountStakeCredential } from "./logic";
+import { getAccountStakeCredential, getOperationType } from "./logic";
 import { CardanoAccount, PaymentCredential, Transaction } from "./types";
 
 jest.mock("./logic");
@@ -178,6 +178,38 @@ describe("buildOptimisticOperation", () => {
         },
       });
     });
+  });
+
+  it.each([
+    ["a reward claim", "WITHDRAW_UNBONDED", 12.8e6, 0.2e6],
+    ["a withdrawal that also sends ADA", "OUT", 8e6, 5e6],
+  ])("types %s", (_name, type, output, value) => {
+    const unsignedTx = {
+      getInputs: () => [{ address: accountAddress, amount: new BigNumber(10e6) }],
+      getOutputs: () => [{ address: accountAddress, amount: new BigNumber(output) }],
+      getCertificates: () => [],
+      getWithdrawals: () => [
+        {
+          rewardAccount: {
+            stakeCredential: {
+              type: TyphonTypes.HashType.ADDRESS,
+              hash: { toString: (_encoding: string) => stakeCredKey },
+            },
+          },
+          amount: new BigNumber(3e6),
+        },
+      ],
+      getFee: () => new BigNumber(0.2e6),
+      getTransactionHash: () => ({ toString: (_encoding: string) => "txhash" }),
+      getAuxiliaryData: () => null,
+    } as unknown as TyphonTransaction;
+    jest
+      .mocked(getOperationType)
+      .mockImplementation(jest.requireActual("./logic").getOperationType);
+
+    const operation = buildOptimisticOperation(account, unsignedTx, transaction);
+
+    expect(operation).toMatchObject({ type, value: new BigNumber(value) });
   });
 
   describe("vote delegation", () => {

@@ -41,7 +41,7 @@ export function MyWalletScreenView({
           <ManageAgentsButton />
         </Box>
       )}
-      <Box lx={{ paddingTop: "s24" }} style={{ flex: 1 }}>
+      <Box lx={{ paddingTop: "s24" }} style={{ flex: 1, flexShrink: 1 }}>
         <MyLedgerSection onPairingStateChanged={onPairingStateChanged} />
       </Box>
     </>

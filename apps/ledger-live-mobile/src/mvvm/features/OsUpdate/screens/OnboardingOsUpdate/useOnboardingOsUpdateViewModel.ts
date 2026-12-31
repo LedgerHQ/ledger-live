@@ -1,33 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { BackHandler } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { selectHasOsUpdates } from "@domain/entity-device-os-update";
-import type { SyncOnboardingStackParamList } from "~/components/RootNavigator/types/SyncOnboardingNavigator";
-import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
-import type { ScreenName } from "~/const";
-import { useStore } from "~/context/hooks";
 import { useLockAncestorSwipes } from "../../hooks/useLockAncestorSwipes";
 import { toDmkDevice, toOsUpdateDevice } from "../../ports/osUpdateDevice";
 import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
+import type { OnboardingOsUpdateParams } from "./types";
 
-type Props = StackNavigatorProps<SyncOnboardingStackParamList, ScreenName.SyncOnboardingOsUpdate>;
+export type OnboardingOsUpdateProps = {
+  route: { params: OnboardingOsUpdateParams };
+};
 
-export function useOnboardingOsUpdateViewModel({ route }: Props) {
-  const { device: routeDevice, onBackFromUpdate, mode } = route.params;
-  const store = useStore();
+export function useOnboardingOsUpdateViewModel({ route }: OnboardingOsUpdateProps) {
+  const { device: routeDevice, onBackFromUpdate, mode, onboarding } = route.params;
   const ports = useOsUpdatePortsAdapter();
   const device = useMemo(() => toOsUpdateDevice(toDmkDevice(routeDevice)), [routeDevice]);
 
-  const [hadOsUpdates] = useState(() => selectHasOsUpdates(store.getState()));
-
+  const updateCompleted = useRef(false);
+  const onCompleted = useCallback(() => {
+    updateCompleted.current = mode === undefined;
+  }, [mode]);
   const onClose = useCallback(() => onBackFromUpdate("start"), [onBackFromUpdate]);
-  // The flow clears the resolved OS updates once the update completed.
   const onReconnect = useCallback(() => {
-    const isCompleted = hadOsUpdates && !selectHasOsUpdates(store.getState());
-    onBackFromUpdate(isCompleted ? "completed" : "start");
-  }, [onBackFromUpdate, store, hadOsUpdates]);
+    onBackFromUpdate(updateCompleted.current ? "completed" : "start");
+  }, [onBackFromUpdate]);
 
-  useLockAncestorSwipes();
+  useLockAncestorSwipes(onboarding === undefined);
 
   // A mode starts the flow at once, which blocks Back itself: this handler would run first.
   useFocusEffect(
@@ -45,5 +42,5 @@ export function useOnboardingOsUpdateViewModel({ route }: Props) {
     if (!ports) onClose();
   }, [ports, onClose]);
 
-  return { ports, device, mode, onClose, onReconnect };
+  return { ports, device, mode, onboarding, onClose, onCompleted, onReconnect };
 }

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { useSelector } from "LLD/hooks/redux";
 import { Account, AccountLike, AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { flattenAccountsSelector } from "~/renderer/reducers/accounts";
@@ -17,13 +18,17 @@ export type SwapDefaultAccountsState = {
 } | null;
 
 export type SwapDefaultAccounts = {
-  rawFromAccountId: AnyAccountId | WalletApiAccountId | undefined;
-  rawToAccountId: AnyAccountId | WalletApiAccountId | undefined;
   resolvedDefaultFromAccount: AccountLike | undefined;
   resolvedDefaultFromParentAccount: Account | undefined;
   resolvedDefaultToAccount: AccountLike | undefined;
   resolvedDefaultToParentAccount: Account | undefined;
 };
+
+const findAccount = (
+  accounts: AccountLike[],
+  accountId: AnyAccountId | WalletApiAccountId,
+): AccountLike | undefined =>
+  accounts.find(({ id }) => id === accountId || getWalletApiIdFromAccountId(id) === accountId);
 
 const findParentAccount = (
   accounts: AccountLike[],
@@ -37,24 +42,24 @@ const findParentAccount = (
 export const useSwapDefaultAccounts = (state: SwapDefaultAccountsState): SwapDefaultAccounts => {
   const accounts = useSelector(flattenAccountsSelector);
 
-  const rawFromAccountId =
+  const requestedFromAccountId =
     typeof state?.defaultAccountId === "object"
       ? state?.defaultAccountId?.fromAccountId
       : undefined;
 
-  const rawToAccountId =
+  const requestedToAccountId =
     typeof state?.defaultAccountId === "string"
       ? state.defaultAccountId
       : state?.defaultAccountId?.toAccountId;
 
   const resolvedDefaultToAccount = useMemo(() => {
     if (state?.defaultAccount) return state.defaultAccount;
-    return rawToAccountId ? accounts.find(acc => acc.id === rawToAccountId) : undefined;
-  }, [accounts, state?.defaultAccount, rawToAccountId]);
+    return requestedToAccountId ? findAccount(accounts, requestedToAccountId) : undefined;
+  }, [accounts, state?.defaultAccount, requestedToAccountId]);
 
   const resolvedDefaultFromAccount = useMemo(
-    () => (rawFromAccountId ? accounts.find(acc => acc.id === rawFromAccountId) : undefined),
-    [accounts, rawFromAccountId],
+    () => (requestedFromAccountId ? findAccount(accounts, requestedFromAccountId) : undefined),
+    [accounts, requestedFromAccountId],
   );
 
   const resolvedDefaultToParentAccount = useMemo(() => {
@@ -77,8 +82,6 @@ export const useSwapDefaultAccounts = (state: SwapDefaultAccountsState): SwapDef
   );
 
   return {
-    rawFromAccountId,
-    rawToAccountId,
     resolvedDefaultFromAccount,
     resolvedDefaultFromParentAccount,
     resolvedDefaultToAccount,

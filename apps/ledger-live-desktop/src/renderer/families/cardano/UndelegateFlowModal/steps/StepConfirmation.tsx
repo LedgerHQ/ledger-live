@@ -1,8 +1,9 @@
 import { SyncOneAccountOnMount } from "@ledgerhq/live-common/bridge/react/index";
 import { isTransactionRejected } from "@ledgerhq/live-common/families/cardano/drep";
-import React from "react";
+import React, { useEffect } from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
+import { track } from "@shared/analytics";
 import { TrackScreen } from "@shared/analytics-react";
 import Alert from "~/renderer/components/Alert";
 import Box from "~/renderer/components/Box";
@@ -12,6 +13,7 @@ import ErrorDisplay from "~/renderer/components/ErrorDisplay";
 import RetryButton from "~/renderer/components/RetryButton";
 import SuccessDisplay from "~/renderer/components/SuccessDisplay";
 import { multiline } from "~/renderer/styles/helpers";
+import { CLAIM_CATEGORIES, CLAIM_PROPERTIES, CLAIM_SCREEN_PROPERTIES } from "../../claimAnalytics";
 import { GOVERNANCE_PROPERTIES } from "../../governanceAnalytics";
 import { COPY } from "../copy";
 import type { StepProps, UndelegateVariant } from "../types";
@@ -28,7 +30,7 @@ const Container = styled(Box).attrs(() => ({
 
 const TRACKING_CATEGORIES = {
   prepare: "Prepare Undelegation Cardano",
-  undelegate: "Undelegation Cardano",
+  execute: "Undelegation Cardano",
 } as const satisfies Record<UndelegateVariant, string>;
 
 function StepConfirmation({
@@ -39,14 +41,22 @@ function StepConfirmation({
   variant,
   kind,
   onPrepareUndelegation,
+  account,
 }: Readonly<StepProps>) {
   const { prepareKey } = COPY[kind];
   const successKey =
     variant === "prepare" ? (`${prepareKey}.success` as const) : COPY[kind].successKey;
-  const tracking = {
-    category: TRACKING_CATEGORIES[variant],
-    ...(kind !== "undelegate" && GOVERNANCE_PROPERTIES),
-  };
+  const tracking =
+    kind === "claimRewards"
+      ? { category: CLAIM_CATEGORIES[variant], ...CLAIM_SCREEN_PROPERTIES }
+      : {
+          category: TRACKING_CATEGORIES[variant],
+          ...(kind !== "undelegate" && GOVERNANCE_PROPERTIES),
+        };
+  const isClaimSent = !!optimisticOperation && kind === "claimRewards" && variant === "execute";
+  useEffect(() => {
+    if (isClaimSent) track("claim_rewards_completed", CLAIM_PROPERTIES);
+  }, [isClaimSent]);
   if (optimisticOperation) {
     return (
       <Container>
@@ -69,6 +79,13 @@ function StepConfirmation({
           />
         ) : null}
         <ErrorDisplay error={error} withExportLogs />
+        {signed &&
+        isTransactionRejected(error) &&
+        kind === "claimRewards" &&
+        variant === "execute" &&
+        account ? (
+          <SyncOneAccountOnMount priority={100} accountId={account.id} />
+        ) : null}
         {signed && isTransactionRejected(error) && onPrepareUndelegation ? (
           <Alert type="primary" mt={4}>
             <Trans i18nKey={`${prepareKey}.rejected`} />

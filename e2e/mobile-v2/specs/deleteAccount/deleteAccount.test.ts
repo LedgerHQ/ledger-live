@@ -17,7 +17,9 @@ export function runDeleteAccountTest(options: DeleteAccountTestOptions) {
   describe("Delete account", () => {
     before(async () => {
       await InitializationManager.initialize({
-        cliCommandsOnApp: [{ app: account.currency.speculosApp, cmd: liveDataCommand(account) }],
+        speculosApp: account.currency.speculosApp,
+        cliCommands: [liveDataCommand(account)],
+        speculosForSetupOnly: true,
       });
       await pages.mainNavigation.waitForWallet40Ready();
     });

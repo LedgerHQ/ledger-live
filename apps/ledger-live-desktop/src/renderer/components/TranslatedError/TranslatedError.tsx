@@ -13,6 +13,8 @@ import { urls } from "~/config/urls";
 import { useErrorLinks } from "./hooks/useErrorLinks";
 import { isDmkError, type DmkError } from "@ledgerhq/live-dmk-desktop";
 import { ErrorWithAnchorContent } from "./ErrorWithAnchor";
+import { getProviderErrorName, ProviderErrorDescription } from "./ProviderErrorDescription";
+
 type Props = {
   error: Error | DmkError | undefined | null;
   field?: "title" | "description" | "list";
@@ -71,6 +73,11 @@ export function TranslatedError({
     if (error == null || error instanceof Error || isDmkError(error)) return;
     logger.critical(`TranslatedError invalid usage: ${typeof error}`);
   }, [error]);
+
+  const providerErrorName = error && field === "description" ? getProviderErrorName(error) : null;
+  if (providerErrorName) {
+    return <ProviderErrorDescription errorName={providerErrorName} dataTestId={dataTestId} />;
+  }
 
   if (!error || !regularError) {
     // NOTE: Temporary handling of DMK errors

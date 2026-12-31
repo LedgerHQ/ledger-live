@@ -20,6 +20,7 @@ export type ChecksScreenProps = {
   onSkipFirmwareCheck?: () => void;
   onAcceptUpdate: () => void;
   onDeclineUpdate: () => void;
+  onContinueWithoutUpdate?: () => void;
   onRequestUpdate?: () => void;
   onInstallUpdate?: () => void;
   onUpdateSheetClosed?: () => void;

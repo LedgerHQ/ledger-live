@@ -128,7 +128,7 @@ async function reachAmountStep(transaction: TransactionType) {
   await app.newSend.setAmountNewFlow(transaction.amount);
 }
 
-async function signRentPayment(fake: FakeTronify) {
+async function payRentAndEndDeliveryWait(fake: FakeTronify) {
   await app.newSend.waitForRentSignature();
   await expectRentOrderedFromFake(fake);
   await app.speculos.signTronRentPayment({
@@ -137,6 +137,7 @@ async function signRentPayment(fake: FakeTronify) {
   });
   await app.speculos.resetSpeculosEvents();
   await app.newSend.expectSponsoredPolling();
+  fake.endDeliveryWait();
 }
 
 export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
@@ -158,7 +159,7 @@ export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
       await app.newSend.confirmFeePayment();
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await signRentPayment(fake);
+      await payRentAndEndDeliveryWait(fake);
 
       await app.newSend.waitForSignature();
       await app.speculos.signSendTransaction(transaction);
@@ -204,7 +205,7 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
       await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await signRentPayment(fake);
+      await payRentAndEndDeliveryWait(fake);
 
       await app.newSend.expectSponsoredFailure("Energy was not delivered.");
       await app.newSend.expectRetryLocked();

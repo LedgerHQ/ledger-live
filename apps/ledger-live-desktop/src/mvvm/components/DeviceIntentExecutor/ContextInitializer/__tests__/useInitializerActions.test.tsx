@@ -1,5 +1,5 @@
 import React from "react";
-import { renderHook } from "@testing-library/react";
+import { renderHook } from "tests/testSetup";
 import { useNavigate } from "react-router";
 import { urls } from "~/config/urls";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
@@ -8,6 +8,7 @@ import { CloseDeviceIntentExecutorContext } from "../CloseDeviceIntentExecutorCo
 import { useInitializerActions } from "../hooks/useInitializerActions";
 
 jest.mock("react-router", () => ({
+  ...jest.requireActual("react-router"),
   useNavigate: jest.fn(),
 }));
 

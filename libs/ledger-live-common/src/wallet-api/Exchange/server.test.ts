@@ -80,6 +80,7 @@ const mockUiHooks = {
 jest.mock("../converters", () => {
   return {
     getAccountIdFromWalletAccountId: (val: string) => val,
+    getWalletApiIdFromAccountId: (id: string) => `wallet-api:${id}`,
     getWalletAPITransactionSignFlowInfos: jest.fn(),
   };
 });
@@ -793,6 +794,45 @@ describe("handlers", () => {
         { swapId: "swap-1", provider: "lifi" },
         { accounts },
       );
+    });
+
+    it("returns the wallet api ids of the accounts", async () => {
+      const accounts = [genAccount("accountId1"), genAccount("accountId2")];
+      const handler = handlers({
+        accounts,
+        tracking: mockTracking,
+        manifest: testAppManifest,
+        locale: "en-US",
+        counterValueCurrency: "USD",
+        uiHooks: mockUiHooks,
+      });
+      const request = {
+        jsonrpc: "2.0",
+        method: "custom.exchange.getTransactionStatus",
+        params: { swapId: "swap-1", provider: "lifi" },
+        id: "test",
+      } as RpcRequest<string, { swapId: string; provider?: string }>;
+      const context = {
+        config: { userId: "u", tracking: false, wallet: { name: "w", version: "2" }, appId: "a" },
+      };
+      const { getTransactionStatus } = jest.requireMock("./transactionStatus");
+      getTransactionStatus.mockResolvedValueOnce({
+        swapId: "swap-1",
+        provider: "lifi",
+        status: "finished",
+        fromAccountId: accounts[0].id,
+        toAccountId: accounts[1].id,
+      });
+
+      const result = await handler["custom.exchange.getTransactionStatus"](request, context, {});
+
+      expect(result).toEqual({
+        swapId: "swap-1",
+        provider: "lifi",
+        status: "finished",
+        fromAccountId: `wallet-api:${accounts[0].id}`,
+        toAccountId: `wallet-api:${accounts[1].id}`,
+      });
     });
   });
 

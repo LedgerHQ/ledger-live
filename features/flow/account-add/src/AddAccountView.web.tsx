@@ -19,7 +19,8 @@ import type {
   AddAccountViewProps,
 } from "./AddAccountView.types";
 
-const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
+const ACCOUNT_CARD =
+  "h-72 shrink-0 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
 
 export function AddAccountView({
   intro,

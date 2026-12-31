@@ -31,6 +31,7 @@ export const previewPorts: DeviceOnboardingFlowPorts = {
   renderSkipLedgerSync: () => null,
   hasExperimentalHeader: false,
   onOpenExperimentalSettings: () => undefined,
+  isNewSettingsEnabled: false,
   counterfeitWarningEnabled: false,
   renderDeviceUnlockSheet: () => null,
   renderPowerOnSheet: () => null,

@@ -1,3 +1,5 @@
+import type { OsUpdateOnboarding } from "../types/OsUpdateOnboarding";
+
 export enum OsUpdateEvent {
   STARTED = "osupdate_started",
   COMPLETED = "osupdate_completed",
@@ -131,4 +133,6 @@ export type OsUpdateSharedProperties = {
   transport: OsUpdateTransport;
   mode: OsUpdateMode;
   updateCount?: number;
+  origin?: "onboarding";
+  phase?: OsUpdateOnboarding["phase"];
 };

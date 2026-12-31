@@ -1,13 +1,5 @@
 import { type Either, Right } from "purify-ts";
-import { noopLoggerFactory } from "@ledgerhq/device-management-kit";
-import {
-  type ContextModuleChainID,
-  type SignReporter,
-  type SignReportParams,
-  DEFAULT_CONFIG,
-  DefaultSignReporter,
-  HttpSignReporterDatasource,
-} from "@ledgerhq/context-module";
+import type { SignReporter, SignReportParams } from "@ledgerhq/context-module";
 
 export type LiveBlindSigningContext = {
   platform?: SignReportParams["platform"];
@@ -75,22 +67,3 @@ export class LiveBlindSigningReporter implements SignReporter {
 }
 
 export const liveBlindSigningReporter = LiveBlindSigningReporter.getInstance();
-
-export function buildDefaultHttpSignReporter(
-  originToken: string,
-  chain: ContextModuleChainID,
-  appSource = "ledger-wallet",
-): SignReporter {
-  return new DefaultSignReporter(
-    new HttpSignReporterDatasource(
-      {
-        ...DEFAULT_CONFIG,
-        appSource,
-        originToken,
-        loggerFactory: noopLoggerFactory,
-        chain,
-      },
-      noopLoggerFactory,
-    ),
-  );
-}

@@ -22,7 +22,11 @@ export type InitOptions = UserdataOptions & {
   }[];
   testedCurrencies?: string[];
   featureFlags?: PartialFeatures;
+  /** Skips Speculos when the generated userdata covers every setup command. */
+  speculosForSetupOnly?: boolean;
 };
+
+const canUseGeneratedUserdata = (cmd: CliCommand) => cmd.canUseGeneratedUserdata?.() ?? false;
 
 export class InitializationManager {
   static async initialize(options: InitOptions): Promise<void> {
@@ -30,7 +34,13 @@ export class InitializationManager {
     const userDataPathSpeculos = writeTempUserdata({ userdata, appState, settings });
     try {
       const deadline = setupDeadline();
-      const { speculosApp, cliCommands = [], cliCommandsOnApp = [], featureFlags } = options;
+      const {
+        speculosApp,
+        cliCommands = [],
+        cliCommandsOnApp = [],
+        featureFlags,
+        speculosForSetupOnly,
+      } = options;
 
       const runLevelFlags = getMergedFeatureFlags();
       const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
@@ -41,13 +51,23 @@ export class InitializationManager {
       );
 
       const commandsWithoutDevice = cliCommandsOnApp.filter(({ cmd }) =>
-        cmd.canUseGeneratedUserdata?.(),
+        canUseGeneratedUserdata(cmd),
       );
       const commandsWithDevice = cliCommandsOnApp.filter(
         command => !commandsWithoutDevice.includes(command),
       );
       for (const { cmd } of commandsWithoutDevice) {
         await CLIUtils.executeCliCommand(cmd, userDataPathSpeculos);
+      }
+
+      const skipSpeculos =
+        !!speculosForSetupOnly &&
+        commandsWithDevice.length === 0 &&
+        cliCommands.length > 0 &&
+        cliCommands.every(canUseGeneratedUserdata);
+      const mainApp = skipSpeculos ? undefined : speculosApp;
+      if (skipSpeculos) {
+        initManagerLogger.info("Generated userdata covers the setup, no Speculos launched");
       }
 
       // Group commands by app name
@@ -67,7 +87,7 @@ export class InitializationManager {
         ...new Map(
           commandsByApp
             .map(x => x.app)
-            .concat(speculosApp ? [speculosApp] : [])
+            .concat(mainApp ? [mainApp] : [])
             .map(app => [app.name, app]),
         ).values(),
       ];
@@ -79,15 +99,15 @@ export class InitializationManager {
         speculosDevices,
         userDataPathSpeculos,
         deadline,
-        speculosApp,
+        mainApp,
       );
 
       // Setup main Speculos app if specified
-      if (speculosApp) {
-        await SpeculosUtils.setupMainSpeculosApp(speculosApp, speculosDevices, deadline);
-        const mainEntry = speculosDevices[speculosApp.name];
+      if (mainApp) {
+        await SpeculosUtils.setupMainSpeculosApp(mainApp, speculosDevices, deadline);
+        const mainEntry = speculosDevices[mainApp.name];
         initManagerLogger.info(
-          `✅ Main Speculos app [${speculosApp.name}] setup complete. Port: ${mainEntry.speculosPort}, Device: ${mainEntry.deviceId}`,
+          `✅ Main Speculos app [${mainApp.name}] setup complete. Port: ${mainEntry.speculosPort}, Device: ${mainEntry.deviceId}`,
         );
       }
 
@@ -96,7 +116,7 @@ export class InitializationManager {
         cliCommands,
         userDataPathSpeculos,
         deadline,
-        speculosApp,
+        mainApp,
         speculosDevices,
       );
 

@@ -15,6 +15,16 @@ describe("normalizeScanError", () => {
     expect(result.message).toBe("HTTP 500");
   });
 
+  it("maps a rate limited request to a LedgerAPI5xx without the request URL", () => {
+    const raw = Object.assign(new Error("API HTTP 429 https://example.com/accounts/0.0.1234"), {
+      name: "LedgerAPI4xx",
+      status: 429,
+    });
+    const result = normalizeScanError(raw);
+    expect(result).toBeInstanceOf(LedgerAPI5xx);
+    expect(result.message).toBe("HTTP 429");
+  });
+
   it("maps network errors to NetworkDown", () => {
     expect(
       normalizeScanError(makeEthersError("could not detect network", "NETWORK_ERROR")),

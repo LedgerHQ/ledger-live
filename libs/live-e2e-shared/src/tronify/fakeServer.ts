@@ -171,6 +171,9 @@ export type FakeTronify = {
   broadcasts(): FakeBroadcast[];
   /** The rent orders placed since the scenario was set, oldest first. */
   orders(): FakeOrder[];
+  /** Settles every paid order, which waits until then: `deliveryTimeout` times it out, the other
+   * scenarios deliver its energy. */
+  endDeliveryWait(): void;
   /** Delivers the energy of every paid order, even under `deliveryTimeout`: a rent landing late. */
   landPaidRents(): void;
   close(): Promise<void>;
@@ -225,8 +228,7 @@ type Order = {
   paid: boolean;
   /** The payment upload was refused. */
   refused: boolean;
-  /** `mypayorder` reads since the payment arrived. */
-  statusReads: number;
+  deliveryWaitEnded: boolean;
   /** Delivered by `landPaidRents`, whatever the scenario. */
   landedLate: boolean;
 };
@@ -394,14 +396,12 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     // So a refused upload ends as a failed rent payment with retry locked (SUBMIT_FAILURE).
     if (order.refused) return "timeout";
     if (!order.paid) return "wait_deposit_send";
-    if (order.statusReads === 0) return "wait_sale";
-    // So deliveryTimeout fails within seconds as DELIVERY_FAILED, not via the 120 s poll timeout.
-    return scenario === "deliveryTimeout" && !order.landedLate ? "timeout" : "complete";
+    if (delivered(order)) return "complete";
+    return order.deliveryWaitEnded ? "timeout" : "wait_sale";
   }
 
-  // Lands after the paid order's first poll, so the app shows its waiting state before the transfer.
   const delivered = (order: Order) =>
-    order.paid && order.statusReads > 0 && (scenario !== "deliveryTimeout" || order.landedLate);
+    order.landedLate || (order.deliveryWaitEnded && scenario !== "deliveryTimeout");
 
   // The fields a quote and an order share.
   const offer = (body: OrderRequest, rent: bigint) => ({
@@ -462,7 +462,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       createdAt: timestamp,
       paid: false,
       refused: false,
-      statusReads: 0,
+      deliveryWaitEnded: false,
       landedLate: false,
     };
     orders.push(order);
@@ -515,7 +515,6 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       .filter(order => order.fromAddress === fromAddress)
       .map(order => {
         const status = statusOf(order);
-        if (order.paid) order.statusReads++;
         const sold = status === "complete" ? order.pledgeNum : 0;
         return {
           orderId: order.orderId,
@@ -738,6 +737,9 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     log: () => [...requests],
     broadcasts: () => [...broadcasts],
     orders: () => orders.map(({ orderId, payee }) => ({ orderId, payee })),
+    endDeliveryWait: () => {
+      for (const order of orders) if (order.paid) order.deliveryWaitEnded = true;
+    },
     landPaidRents: () => {
       for (const order of orders) if (order.paid) order.landedLate = true;
     },

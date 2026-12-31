@@ -519,4 +519,25 @@ describe("the end of the checks", () => {
     expect(stateOf(actor)).toBe("waiting");
     actor.stop();
   });
+
+  it("ignores a duplicate SESSION_CHANGED with the current sessionId during checks", async () => {
+    const { actor, fake } = await launch({
+      osVersion: [os(unseeded)],
+      genuineCheck: [genuine],
+      firmwareCheck: [upToDate],
+    });
+
+    actor.send({ type: "CONTINUE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    const currentSessionId = actor.getSnapshot().context.sessionId;
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: currentSessionId });
+    await settle();
+
+    expect(actor.getSnapshot().context.sessionId).toBe(currentSessionId);
+    expect(fake.genuineCheckRuns()).toBe(1);
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    actor.stop();
+  });
 });

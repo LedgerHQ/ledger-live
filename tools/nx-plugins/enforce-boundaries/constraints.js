@@ -150,6 +150,7 @@ const DEVTOOLS_ALLOWED_IMPORTS = {
   "@devtools/wire": ["@devtools/transport", "@devtools/protocols"],
   "@devtools/protocols": ["@devtools/transport"],
   "@devtools/relay": ["@devtools/transport", "@devtools/protocols"],
+  "@devtools/cli": ["@devtools/transport", "@devtools/protocols", "@devtools/relay"],
   "@devtools/transport-panel": ["@devtools/transport"],
 };
 

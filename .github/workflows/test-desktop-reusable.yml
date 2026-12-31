@@ -197,7 +197,7 @@ jobs:
       LC_ALL: en_US.UTF-8
       # DEBUG: "pw:browser*"
       # DEBUG_LOGS: 1
-    runs-on: [ledger-wallet-16cpu-aws-public-cached]
+    runs-on: [ledger-wallet-8cpu-aws-public-cached]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -239,7 +239,7 @@ jobs:
           FLAKE_API_KEY: ${{ secrets.FLAKE_API_KEY_CI }}
           FLAKE_API_HOST: ${{ secrets.FLAKE_API_HOST }}
         run: |
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm desktop test:playwright --workers=12
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" -- pnpm desktop test:playwright --workers=7
 
       - name: Stop mitmproxy
         id: stop-mitmproxy

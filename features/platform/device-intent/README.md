@@ -319,6 +319,10 @@ callers, to the app wrappers and to the package itself.
   `EnsureAppReady` states (retryable, blocking, failure) live in
   `@ledgerhq/live-dmk-shared`, as exhaustive `switch` statements. The apps use
   them and do not write their own.
+- **No flow-specific logic.** The package and the app wrappers never branch on
+  which flow is running. `sourceFlow` is an opaque analytics label: forward it,
+  never compare it. Logic for one flow belongs in the caller or in the consumer
+  of the event.
 
 ## Exports
 

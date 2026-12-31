@@ -38,6 +38,10 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 
+jest.mock("LLD/components/DeviceIntentExecutor", () => ({
+  DeviceIntentExecutor: () => null,
+}));
+
 jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
   ...jest.requireActual("@ledgerhq/live-common/hw/deviceAccess"),
   withDevice: jest.fn(),
@@ -558,6 +562,30 @@ describe("DeviceOnboardingFunnel", () => {
       expect(doneEvents()).toHaveLength(0);
       expect(mockNavigate).not.toHaveBeenCalled();
     });
+
+    it("sends RETRY when continuing setup after closing the Network error dialog on a seeded device", () => {
+      const run = fakeRun({
+        state: "checks.genuineFailed",
+        context: {
+          onboardedOnEntry: true,
+          genuineFailureKind: "SECURE_CHANNEL_LOST",
+        } as unknown as FakeRun["context"],
+      });
+
+      renderFunnel(run);
+
+      const networkDialog = screen.getByTestId("device-onboarding-checks-network-sheet");
+      expect(networkDialog).toBeVisible();
+
+      fireEvent.click(within(networkDialog).getByText("Close"));
+
+      const quitDialog = screen.getByTestId("device-onboarding-quit-confirmation");
+      expect(quitDialog).toBeVisible();
+
+      fireEvent.click(within(quitDialog).getByRole("button", { name: "Continue setup" }));
+
+      expect(run.send).toHaveBeenCalledWith({ type: "RETRY" });
+    });
   });
 
   describe("unseeded quit confirmation", () => {
@@ -611,46 +639,41 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).not.toHaveBeenCalled();
     });
 
-    it("should retry a rejected Genuine Check when the user continues setup", async () => {
-      const context = unseededContext({ genuineFailureKind: "GENUINE_CHECK_REFUSED" });
-      const run = fakeRun({ state: "checks.genuineFailed", context });
-      const { rerenderWith, user } = renderFunnel(run);
+    it.each([
+      ["GENUINE_CHECK_REFUSED", "Close"],
+      ["SECURE_CHANNEL_LOST", "Close"],
+    ])(
+      "should restart the Genuine Check on Continue setup after %s",
+      async (genuineFailureKind, closeLabel) => {
+        const context = unseededContext({ genuineFailureKind });
+        const run = fakeRun({ state: "checks.genuineFailed", context });
+        const { user } = renderFunnel(run);
 
-      await user.click(screen.getByRole("button", { name: "Close" }));
-      expect(run.send).toHaveBeenCalledWith({ type: "CLOSE" });
-      rerenderWith({
-        ...run,
-        state: "checks.checksIdle",
-        context: unseededContext({ ...context, checksPaused: true }),
-      });
+        await user.click(screen.getByRole("button", { name: closeLabel }));
+        expect(screen.getByText("Pause setup now?")).toBeVisible();
+        expect(run.send).not.toHaveBeenCalled();
 
-      expect(screen.getByText("Pause setup now?")).toBeVisible();
-      expect(screen.queryByText("Start Genuine Check")).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Continue setup" }));
 
-      await user.click(screen.getByRole("button", { name: "Continue setup" }));
-      expect(run.send).toHaveBeenCalledTimes(2);
-      expect(run.send).toHaveBeenLastCalledWith({ type: "RETRY" });
+        expect(run.send).toHaveBeenCalledTimes(1);
+        expect(run.send).toHaveBeenCalledWith({ type: "RETRY" });
+        expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
+      },
+    );
 
-      rerenderWith({ ...run, state: "checks.genuineCheck.awaitingApproval" });
-      expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
-      expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
-    });
-
-    it("should keep other check failures paused when the user continues setup", async () => {
+    it("should show the error again on Continue setup after another check failure", async () => {
       const run = fakeRun({
-        state: "checks.checksIdle",
-        context: unseededContext({
-          checksPaused: true,
-          genuineFailureKind: "GENUINE_CHECK_FAILED",
-        }),
+        state: "checks.genuineFailed",
+        context: unseededContext({ genuineFailureKind: "GENUINE_CHECK_FAILED" }),
       });
       const { user } = renderFunnel(run);
 
-      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByRole("button", { name: "Cancel set up" }));
       await user.click(screen.getByRole("button", { name: "Continue setup" }));
 
       expect(run.send).not.toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "Start Genuine Check" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Cancel set up" })).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
     });
 
     it("sends QUIT once on Leave without saving, even on double click", () => {
@@ -1534,7 +1557,7 @@ describe("DeviceOnboardingFunnel", () => {
         }),
       );
 
-      expect(screen.getByText("Confirming Ledger OS is safe to use.")).toBeVisible();
+      expect(screen.getByText(t("deviceOnboarding.setup.genuine.description"))).toBeVisible();
 
       rerenderWith(
         fakeRun({
@@ -1544,7 +1567,9 @@ describe("DeviceOnboardingFunnel", () => {
         }),
       );
 
-      expect(screen.getByText("Ledger OS is genuine and safe to use.")).toBeVisible();
+      expect(
+        screen.getByText(t("deviceOnboarding.setup.genuine.successDescription")),
+      ).toBeVisible();
       expect(screen.getByTestId("device-onboarding-setup-stage-success")).toBeVisible();
     });
 
@@ -1601,7 +1626,9 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "5/5");
       expect(screen.getByText("Ledger OS version check")).toBeVisible();
       expect(screen.getByTestId("device-onboarding-setup-stage-success")).toBeVisible();
-      expect(screen.queryByText("Your device is not up-to-date")).toBeNull();
+      expect(
+        screen.queryByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeNull();
       expect(screen.queryByText("Checking...")).toBeNull();
     });
 
@@ -1615,7 +1642,9 @@ describe("DeviceOnboardingFunnel", () => {
       );
 
       expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "5/5");
-      expect(screen.getByText("Your device is not up-to-date")).toBeVisible();
+      expect(
+        screen.getByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeVisible();
     });
 
     it("should not mark the device as not up-to-date when a failed OS version check is skipped", () => {
@@ -1628,7 +1657,9 @@ describe("DeviceOnboardingFunnel", () => {
       );
 
       expect(screen.getByText("Ledger OS version check")).toBeVisible();
-      expect(screen.queryByText("Your device is not up-to-date")).toBeNull();
+      expect(
+        screen.queryByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeNull();
     });
 
     it("should keep the OS version check on screen while the device reboots after the update", () => {

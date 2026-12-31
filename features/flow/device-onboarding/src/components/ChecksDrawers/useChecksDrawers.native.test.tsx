@@ -247,6 +247,58 @@ describe("useChecksErrorDrawers", () => {
 describe("useFirmwareUpdateRequest", () => {
   const update = { current: "2.3.0", available: "2.5.0" };
 
+  it("should check only Device XP on acceptance and ignore a suspended sheet closing", () => {
+    const isOsUpdateSupported = jest.fn(() => false);
+    const isBleUpdateSupported = jest.fn(() => true);
+    const isNewFirmwareUpdateUxSupported = jest.fn(() => true);
+    const { FlowWrapper } = setup(
+      createFakePorts({
+        isAndroid: true,
+        isOsUpdateSupported,
+        isBleUpdateSupported,
+        isNewFirmwareUpdateUxSupported,
+      }),
+    );
+    const onAcceptUpdate = jest.fn();
+    const onContinueWithoutUpdate = jest.fn();
+    const { result, rerender } = renderHook(
+      (suspendSheets: boolean) =>
+        useFirmwareUpdateRequest({
+          device: nanoX,
+          update,
+          onAcceptUpdate,
+          onContinueWithoutUpdate,
+          suspendSheets,
+        }),
+      { wrapper: FlowWrapper, initialProps: false },
+    );
+
+    expect(isOsUpdateSupported).not.toHaveBeenCalled();
+    act(() => result.current.requestUpdate());
+    expect(isOsUpdateSupported).toHaveBeenCalledWith({
+      modelId: nanoX.modelId,
+      wired: false,
+      version: update.current,
+    });
+    expect(result.current.unsupportedUpdate).toMatchObject({
+      isOpen: true,
+      isUsbRequired: false,
+      osUpdate: { modelId: nanoX.modelId, wired: false, ...update },
+    });
+    expect(onAcceptUpdate).not.toHaveBeenCalled();
+
+    rerender(true);
+    act(() => result.current.unsupportedUpdate.onClose());
+    expect(onContinueWithoutUpdate).not.toHaveBeenCalled();
+
+    rerender(false);
+    act(() => result.current.unsupportedUpdate.onClose());
+    expect(onContinueWithoutUpdate).toHaveBeenCalledTimes(1);
+    expect(isOsUpdateSupported).toHaveBeenCalledTimes(1);
+    expect(isBleUpdateSupported).not.toHaveBeenCalled();
+    expect(isNewFirmwareUpdateUxSupported).not.toHaveBeenCalled();
+  });
+
   it("should start the update when the device can take it", () => {
     const { FlowWrapper } = setup();
     const onAcceptUpdate = jest.fn();

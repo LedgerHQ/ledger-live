@@ -108,4 +108,15 @@ describe("Cardano operationDetails", () => {
 
     expect(screen.queryByText("Vote delegated to")).not.toBeOnTheScreen();
   });
+
+  it("should show the claimed amount of a claim in the earned rewards row", () => {
+    const operation = { ...makeOp({ rewards: "5 ADA" }), type: "WITHDRAW_UNBONDED" as const };
+
+    render(
+      <OperationDetailsExtra type="WITHDRAW_UNBONDED" account={account} operation={operation} />,
+    );
+
+    expect(screen.getByText("Earned rewards")).toBeOnTheScreen();
+    expect(screen.getByText("5 ADA")).toBeOnTheScreen();
+  });
 });

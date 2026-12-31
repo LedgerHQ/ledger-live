@@ -17,7 +17,7 @@ import type {
   OnboardingDevice,
   UpdateStep,
 } from "../../types";
-import type { DeviceOnboardingFlowPorts } from "../../model/ports";
+import type { DeviceOnboardingFlowPorts, UnsupportedUpdateSlotProps } from "../../model/ports";
 import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { checksDrawerUrls } from "./urls";
 
@@ -36,15 +36,8 @@ export type FirmwareUpdateDrawerProps = Readonly<{
   firmwareVersion: string;
 }>;
 
-export type UnsupportedUpdateDrawerProps = Readonly<{
-  isOpen: boolean;
-  mounted: boolean;
-  onClose: () => void;
-  /** The user closed it (header, backdrop or Close button), not code. */
-  onClosePressed?: () => void;
-  isUsbRequired: boolean;
-  productName: string;
-}>;
+export type UnsupportedUpdateDrawerProps = UnsupportedUpdateSlotProps &
+  Readonly<{ mounted: boolean }>;
 
 type RecoverableErrorKind = Exclude<GenuineErrorKind, "notGenuine">;
 
@@ -107,8 +100,9 @@ type ChecksErrorDrawersInput = Readonly<{
 type FirmwareUpdateRequestInput = Readonly<{
   device: OnboardingDevice;
   update: OfferedUpdate | null;
+  phase?: NonNullable<UnsupportedUpdateSlotProps["osUpdate"]>["phase"];
   onAcceptUpdate: () => void;
-  /** Runs on every update tap, before the eligibility check. */
+  onContinueWithoutUpdate?: () => void;
   onRequestUpdate?: () => void;
   /** Runs when the user closes the unsupported-update sheet, not when code hides it. */
   onUnsupportedClosePressed?: () => void;
@@ -124,6 +118,7 @@ type ChecksDrawerInput = ChecksErrorDrawersInput &
   Readonly<{
     update: OfferedUpdate | null;
     onAcceptUpdate: () => void;
+    onContinueWithoutUpdate?: () => void;
     onRequestUpdate?: () => void;
     onUpdateSheetClosed?: () => void;
     updateAfterSetup?: boolean;
@@ -233,7 +228,9 @@ function updateKeyOf(update: OfferedUpdate | null) {
 export function useFirmwareUpdateRequest({
   device,
   update,
+  phase = "afterSetup",
   onAcceptUpdate,
+  onContinueWithoutUpdate,
   onRequestUpdate,
   onUnsupportedClosePressed,
   suspendSheets = false,
@@ -245,25 +242,38 @@ export function useFirmwareUpdateRequest({
   const ports = useDeviceOnboardingFlowPorts();
   const [unsupportedFor, setUnsupportedFor] = useState<string | null>(null);
   const updateKey = updateKeyOf(update);
-  const eligibility = update
-    ? firmwareEligibility(ports, device, update.current, updateAfterSetup)
-    : null;
+  const legacyEligibility =
+    update && !ports.isOsUpdateSupported
+      ? firmwareEligibility(ports, device, update.current, updateAfterSetup)
+      : null;
   const isUnsupportedUpdateOpen = unsupportedFor === updateKey && updateKey !== "";
+  const { modelId, wired } = device;
 
   return {
     requestUpdate: () => {
-      if (!eligibility) return;
+      if (!update) return;
+      if (
+        ports.isOsUpdateSupported &&
+        !ports.isOsUpdateSupported({ modelId, wired, version: update.current })
+      ) {
+        setUnsupportedFor(updateKey);
+        return;
+      }
       onRequestUpdate?.();
-      if (eligibility.canUpdate) onAcceptUpdate();
-      else setUnsupportedFor(updateKey);
+      if (legacyEligibility && !legacyEligibility.canUpdate) setUnsupportedFor(updateKey);
+      else onAcceptUpdate();
     },
     unsupportedUpdate: {
       isOpen: sheetOpen(isUnsupportedUpdateOpen, suspendSheets),
       mounted: isUnsupportedUpdateOpen,
-      isUsbRequired: eligibility?.isUsbRequired ?? false,
+      isUsbRequired: legacyEligibility?.isUsbRequired ?? false,
+      osUpdate:
+        ports.isOsUpdateSupported && update ? { modelId, wired, phase, ...update } : undefined,
       productName: productNameOf(ports, device),
       onClose: () => {
-        if (!suspendSheets) setUnsupportedFor(null);
+        if (suspendSheets || !isUnsupportedUpdateOpen) return;
+        setUnsupportedFor(null);
+        if (ports.isOsUpdateSupported) onContinueWithoutUpdate?.();
       },
       onClosePressed: onUnsupportedClosePressed,
     },
@@ -402,6 +412,7 @@ export function useChecksErrorDrawers({
 export function useChecksDrawers({
   update,
   onAcceptUpdate,
+  onContinueWithoutUpdate,
   onRequestUpdate,
   onUpdateSheetClosed,
   updateAfterSetup = false,
@@ -419,6 +430,7 @@ export function useChecksDrawers({
     device: input.device,
     update,
     onAcceptUpdate,
+    onContinueWithoutUpdate,
     onRequestUpdate,
     onUnsupportedClosePressed: onUpdateSheetClosed,
     suspendSheets,

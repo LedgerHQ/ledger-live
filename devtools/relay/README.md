@@ -86,12 +86,16 @@ Mobile devices are a bit harder to handle. Here are the methods to connect to th
 
 In any case, the token is printed in the terminal at boot.
 
+Over `localhost`, the relay only accepts web pages served from `localhost`, `127.0.0.1` or the deployed web-tools (`https://live.ledger.tools`, `https://web-tools.ledgerlabs.net` and the pull request previews of the latter), so that a website open in the browser cannot control an app. Allow another one with `--allow-origin`.
+
 ## Parameters
 
 You can run the start script with the following parameters:
 
 - `--quiet`: Don't display messages sent on the server, only connections and disconnections
 - `--no-sec`: Disable token security — anyone on the same Wi-Fi can access the relay
+- `--allow-origin <url>`: Also accept a web page served from this URL
 - `--log <path>`: Output the logs to a file rather than the terminal
+- `--idle-minutes <n>`: Stop the relay once no tool, such as web-tools, has been connected for `n` minutes. Connected apps do not count
 
 

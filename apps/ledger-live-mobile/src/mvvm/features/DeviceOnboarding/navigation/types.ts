@@ -1,4 +1,5 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { DeviceOnboardingOsUpdateParams } from "LLM/features/OsUpdate/screens/OnboardingOsUpdate/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import type { FirmwareUpdateProps } from "~/screens/FirmwareUpdate";
 import type { NavigatorScreenParams } from "@react-navigation/native";
@@ -13,6 +14,7 @@ export type DeviceOnboardingNavigatorParamList = {
     wasReadOnlyAtEntry: boolean;
     lockedAtStartup?: true;
   };
+  [ScreenName.DeviceOnboardingOsUpdate]: DeviceOnboardingOsUpdateParams;
   [ScreenName.DeviceOnboardingSyncOffer]: {
     device: Device;
     wasReadOnlyAtEntry: boolean;

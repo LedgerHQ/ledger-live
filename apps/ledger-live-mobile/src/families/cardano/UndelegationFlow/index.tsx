@@ -82,7 +82,8 @@ function UndelegationFlow() {
           beforeRemove: () => {
             const { kind = "undelegate", transaction } = route.params;
             const isPreparation = transaction.mode === "voteDelegate";
-            if (kind === "undelegate" && !isPreparation) notifyFlowCompleted("stake");
+            const isStakeFlow = kind === "undelegate" || kind === "claimRewards";
+            if (isStakeFlow && !isPreparation) notifyFlowCompleted("stake");
           },
         })}
       />

@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
+import { ScreenFadeIn } from "../../components/ScreenFadeIn/ScreenFadeIn";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
 import { RecoverRestoreScreen } from "../RecoverRestore/RecoverRestore";
@@ -149,15 +150,9 @@ export function FlowView({
 
   return (
     <div className="size-full bg-canvas">
-      <style>
-        {`@keyframes deviceOnboardingFlowFadeIn { from { opacity: 0; } to { opacity: 1; } }`}
-      </style>
-      <div
-        key={transitionKey}
-        className="size-full motion-safe:[animation:deviceOnboardingFlowFadeIn_150ms_ease-out]"
-      >
+      <ScreenFadeIn key={transitionKey}>
         <Body {...props} />
-      </div>
+      </ScreenFadeIn>
       {quitConfirmation ? renderQuitConfirmation(quitConfirmation) : null}
     </div>
   );

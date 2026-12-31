@@ -1,8 +1,7 @@
-import type { OsUpdateFlowMode } from "@features/flow-device-os-update";
+import type { SyncOnboardingOsUpdateParams } from "LLM/features/OsUpdate/screens/OnboardingOsUpdate/types";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceInfo, FirmwareUpdateContext, SeedOriginType } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
-import type { UpdateStep } from "~/screens/FirmwareUpdate";
 import { FirmwareUpdateProps } from "~/screens/FirmwareUpdate";
 
 export type SyncOnboardingStackParamList = {
@@ -15,11 +14,7 @@ export type SyncOnboardingStackParamList = {
     device: Device;
     seedConfiguration?: SeedOriginType;
   };
-  [ScreenName.SyncOnboardingOsUpdate]: {
-    device: Device;
-    onBackFromUpdate: (updateState: UpdateStep) => void;
-    mode?: OsUpdateFlowMode;
-  };
+  [ScreenName.SyncOnboardingOsUpdate]: SyncOnboardingOsUpdateParams;
   [ScreenName.FirmwareUpdate]: {
     deviceInfo?: DeviceInfo | null;
     firmwareUpdateContext?: FirmwareUpdateContext | null;
