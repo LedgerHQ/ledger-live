@@ -214,7 +214,11 @@ export class ExchangeDeviceSession {
 
   showError(error: Error): boolean {
     const phase = this.getSnapshot()?.phase;
-    if (phase?.step === "error" || phase?.step === "refused") return true;
+    if (phase?.step === "refused") return true;
+    if (phase?.step === "error") {
+      this.core.transition({ ...phase, details: { ...phase.details, error } });
+      return true;
+    }
     if (phase?.step !== "awaiting-complete") return false;
     this.core.transition({ step: "error", details: { error } });
     return true;

@@ -165,6 +165,37 @@ describe("exchange bridge ownership", () => {
     expect(deviceOwnership.exchanging).toBe(false);
   });
 
+  it("blocks exchanges during verification and until the selected transport closes", () => {
+    const { store } = renderHook(() => useSignatureOwnership(() => false));
+    const controller = new AbortController();
+    const claim = () => deviceOwnership.claimExchange(controller.signal, manifest);
+    act(() => {
+      store.dispatch(
+        openModal("MODAL_EXCHANGE_CRYPTO_DEVICE", {
+          account: fromAccount,
+          parentAccount: undefined,
+          verifyAddress: true,
+          onResult: jest.fn(),
+        }),
+      );
+      expect(claim).toThrow(ExchangeDeviceBusy);
+      store.dispatch(closeModal("MODAL_EXCHANGE_CRYPTO_DEVICE"));
+      store.dispatch(openModal("MODAL_CONNECT_DEVICE", { onResult: jest.fn() }));
+      expect(claim).toThrow(ExchangeDeviceBusy);
+      const release = deviceOwnership.acquireDeviceTransport();
+      try {
+        store.dispatch(closeModal("MODAL_CONNECT_DEVICE"));
+        expect(claim).toThrow(ExchangeDeviceBusy);
+        expect(() => deviceOwnership.claimLegacyExchange()).toThrow(ExchangeDeviceBusy);
+      } finally {
+        release();
+      }
+      claim();
+      expect(deviceOwnership.acquireDeviceTransport).toThrow(ExchangeDeviceBusy);
+      controller.abort();
+    });
+  });
+
   it("releases a replaced signature modal when the visible replacement closes", () => {
     const { store } = renderHook(() => useSignatureOwnership(() => false));
     act(() => {

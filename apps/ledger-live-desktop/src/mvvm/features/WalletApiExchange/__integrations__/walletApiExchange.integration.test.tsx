@@ -2,6 +2,7 @@ import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { DisconnectedDeviceDuringOperation } from "@ledgerhq/hw-transport/errors";
 import { CompleteExchangeError, toExchangeError } from "@ledgerhq/live-common/exchange/error";
+import { NonceStepError } from "@ledgerhq/live-common/wallet-api/Exchange/SwapError";
 import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { act, render, renderHook, screen } from "tests/testSetup";
 import { ExchangeDeviceDialog } from "../components/ExchangeDeviceDialog";
@@ -66,6 +67,76 @@ afterEach(() => {
 });
 
 describe("Wallet API exchange ownership", () => {
+  it.each([
+    [
+      { failureType: "ConnectionError", countsAsFailure: true, subError: "USB unavailable" },
+      "ConnectionError",
+      "USB unavailable",
+    ],
+    [
+      { failureType: "ConnectAppError", countsAsFailure: true },
+      "ConnectAppError",
+      "ConnectAppError",
+    ],
+    [
+      { failureType: "UserRefusedOnDevice", countsAsFailure: false },
+      "DrawerClosedError",
+      "User closed the drawer",
+    ],
+    [null, "DrawerClosedError", "User closed the drawer"],
+  ] as const)("reports a dismissed executor screen %j as %s", async (failure, name, message) => {
+    const store = deviceOwnership.claimExchange(
+      new AbortController().signal,
+      manifest,
+      async () => input,
+    );
+    const onCancel = jest.fn();
+    store.start({ exchangeParams: start, continuesOnDevice: true, onSuccess: jest.fn(), onCancel });
+    await Promise.resolve();
+    const { result } = renderHook(() => useExchangeDeviceExecutorViewModel(store, current(store)));
+    result.current.executor.onUserCancel(failure);
+    result.current.executor.onUserCancel(null);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ name, message }));
+    expect(deviceOwnership.getSnapshot()).toBeNull();
+  });
+
+  it("shows the wrapped nonce error code and reference after the device failure", async () => {
+    const store = deviceOwnership.claimExchange(
+      new AbortController().signal,
+      manifest,
+      async () => input,
+    );
+    const fallback = jest.fn();
+    const hooks = exchangeDeviceHooks(store, fallback);
+    const onCancel = jest.fn();
+    hooks["custom.exchange.start"]({
+      exchangeParams: start,
+      continuesOnDevice: true,
+      onSuccess: jest.fn(),
+      onCancel,
+    });
+    await Promise.resolve();
+    const { phase } = current(store);
+    const error = new Error("Nonce unavailable");
+    store.record(phase, { status: "failed", error, device });
+    store.completePhase(phase);
+    expect(onCancel).toHaveBeenCalledWith(error, device);
+    store.deviceDisconnected(current(store));
+    const onSuccess = jest.fn();
+    hooks["custom.exchange.error"]({
+      error: new NonceStepError(error, "ref-123"),
+      onSuccess,
+      onCancel: jest.fn(),
+    });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(fallback).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    render(<ExchangeDeviceDialog signal={store.signal} />);
+    expect(screen.getByText("Code: swap001")).toBeVisible();
+    expect(screen.getByText("Reference ID: ref-123")).toBeVisible();
+  });
+
   it.each([
     toExchangeError({ _tag: "DeviceDisconnectedWhileSendingError" }),
     new DisconnectedDeviceDuringOperation(),
@@ -372,6 +443,9 @@ describe("Wallet API exchange ownership", () => {
       const error = new Error("refused");
       second.record(confirm, { status: "refused", error });
       second.completePhase(confirm);
+      const refusal = current(second);
+      expect(second.showError(new Error("late failure"))).toBe(true);
+      expect(current(second)).toBe(refusal);
       expect(onCancel).not.toHaveBeenCalled();
       second.cancel();
       expect(onCancel).toHaveBeenCalledWith(error);

@@ -4,6 +4,7 @@ import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import type { UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { SignatureRequestCancelled } from "@features/platform-wallet-api-signature-cancel";
 import { deviceOwnership, ExchangeDeviceBusy } from "LLD/features/WalletApiExchange/session";
+import { fromAccount } from "LLD/features/WalletApiExchange/utils/exchangeRequest.mock";
 import { app } from "~/renderer/bridge";
 import { WalletAPIWebview } from "./WalletAPIWebview";
 import { useWebviewState } from "./helpers";
@@ -430,6 +431,29 @@ describe("WalletAPIWebview Device Intent sign routing", () => {
     expect(callbacks.onError).toHaveBeenCalledTimes(2);
     expect(callbacks.onError).toHaveBeenCalledWith(expect.any(ExchangeDeviceBusy));
     expect(capturedTxRequests).toHaveLength(0);
+  });
+
+  it("blocks receive, selection and transport before opening UI while an exchange owns the device", () => {
+    render(<WalletAPIWebview manifest={manifest} />);
+    const release = deviceOwnership.claimLegacyExchange();
+    try {
+      mockUiHook["account.receive"]?.({
+        ...callbacks,
+        account: fromAccount,
+        parentAccount: undefined,
+        accountAddress: fromAccount.freshAddress,
+      });
+      expect(callbacks.onError).toHaveBeenCalledWith(expect.any(ExchangeDeviceBusy));
+      for (const method of ["device.select", "device.transport"] as const) {
+        const connect = mockUiHook[method];
+        if (!connect) throw new Error(`Missing ${method} handler`);
+        expect(() => connect({ ...callbacks, appName: "Ethereum" })).toThrow(ExchangeDeviceBusy);
+      }
+      expect(app.show).not.toHaveBeenCalled();
+      expect(mockDispatch).not.toHaveBeenCalled();
+    } finally {
+      release();
+    }
   });
 
   it("reserves the device synchronously until the signature queue is cleared", () => {

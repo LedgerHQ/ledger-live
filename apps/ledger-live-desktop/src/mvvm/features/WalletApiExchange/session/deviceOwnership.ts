@@ -7,7 +7,7 @@ type Dialog =
   | { signal: AbortSignal; result: SwapUiRequest };
 
 export class DeviceOwnership {
-  private readonly signatures = new Set<() => boolean>();
+  private readonly deviceFlows = new Set<() => boolean>();
   private readonly listeners = new Set<() => void>();
   private dialog: Dialog | null = null;
   private legacyOwner?: symbol;
@@ -41,7 +41,11 @@ export class DeviceOwnership {
   }
 
   assertAvailable() {
-    if (this.dialog || this.legacyOwner || Array.from(this.signatures).some(pending => pending())) {
+    if (
+      this.dialog ||
+      this.legacyOwner ||
+      Array.from(this.deviceFlows).some(pending => pending())
+    ) {
       throw new ExchangeDeviceBusy();
     }
   }
@@ -55,12 +59,17 @@ export class DeviceOwnership {
     };
   }
 
-  registerSignatures(pending: () => boolean) {
-    this.signatures.add(pending);
+  registerDeviceFlow(pending: () => boolean) {
+    this.deviceFlows.add(pending);
     return () => {
-      this.signatures.delete(pending);
+      this.deviceFlows.delete(pending);
     };
   }
+
+  acquireDeviceTransport = () => {
+    if (this.exchanging) throw new ExchangeDeviceBusy();
+    return this.registerDeviceFlow(() => true);
+  };
 
   claimExchange(
     signal: AbortSignal,

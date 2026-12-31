@@ -82,6 +82,22 @@ function useUiHook({
 
   const { openAssetAndAccount } = useOpenAssetAndAccount();
 
+  const connectDevice = useCallback<UiHook["device.select"]>(
+    ({ appName, onSuccess, onCancel }) => {
+      if (deviceOwnership.exchanging) throw new ExchangeDeviceBusy();
+      app.show();
+      dispatch(
+        openModal("MODAL_CONNECT_DEVICE", {
+          appName,
+          allowNonOnboardedDevice: true,
+          onResult: onSuccess,
+          onCancel,
+        }),
+      );
+    },
+    [dispatch],
+  );
+
   return useMemo(
     () => ({
       "account.request": ({
@@ -123,6 +139,7 @@ function useUiHook({
         onError,
         onCancel,
       }) => {
+        if (deviceOwnership.exchanging) return onError(new ExchangeDeviceBusy());
         app.show();
         dispatch(
           openModal("MODAL_EXCHANGE_CRYPTO_DEVICE", {
@@ -272,28 +289,8 @@ function useUiHook({
           onDetailsClick: () => tracking.broadcastOperationDetailsClick(manifest),
         });
       },
-      "device.transport": ({ appName, onSuccess, onCancel }) => {
-        app.show();
-        dispatch(
-          openModal("MODAL_CONNECT_DEVICE", {
-            appName,
-            allowNonOnboardedDevice: true,
-            onResult: onSuccess,
-            onCancel,
-          }),
-        );
-      },
-      "device.select": ({ appName, onSuccess, onCancel }) => {
-        app.show();
-        dispatch(
-          openModal("MODAL_CONNECT_DEVICE", {
-            appName,
-            allowNonOnboardedDevice: true,
-            onResult: onSuccess,
-            onCancel,
-          }),
-        );
-      },
+      "device.transport": connectDevice,
+      "device.select": connectDevice,
       "exchange.start": ({ exchangeType, onSuccess, onCancel }) => {
         app.show();
         dispatch(
@@ -326,6 +323,7 @@ function useUiHook({
       },
     }),
     [
+      connectDevice,
       createDrawerConfiguration,
       deviceIntentSignEnabled,
       dispatch,
@@ -425,6 +423,7 @@ function useWebView(
     uiHook,
     customHandlers: customHandlersWithSignatureCancel,
     bridgeSession: bridge.session,
+    acquireDeviceTransport: deviceOwnership.acquireDeviceTransport,
   });
 
   useEffect(() => {

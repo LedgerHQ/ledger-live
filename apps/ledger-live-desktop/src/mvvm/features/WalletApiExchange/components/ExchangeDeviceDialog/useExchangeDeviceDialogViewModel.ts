@@ -9,6 +9,7 @@ import {
   toExchangeError,
 } from "@ledgerhq/live-common/exchange/intents/index";
 import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
+import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import type { SourceFlow } from "LLD/components/DeviceIntentExecutor";
 import {
   completeExchangeIntentLWDDefinition,
@@ -105,8 +106,12 @@ export function useExchangeDeviceExecutorViewModel(
     () => (jobPhase.step === "confirm" ? { request: jobPhase.request.exchangeParams } : {}),
     [jobPhase],
   );
-  const onUserCancel = () => {
-    if (store.getSnapshot() === session) store.cancel();
+  const onUserCancel = (failure?: DeviceFlowFailure | null) => {
+    if (store.getSnapshot() !== session) return;
+    if (!failure?.countsAsFailure) return store.cancel();
+    const error = new Error(failure.subError ?? failure.failureType);
+    error.name = failure.failureType;
+    store.cancel(error);
   };
   return {
     job,

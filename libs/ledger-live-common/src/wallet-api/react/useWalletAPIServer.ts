@@ -103,6 +103,7 @@ export function useWalletAPIServer({
   uiHook,
   customHandlers,
   bridgeSession,
+  acquireDeviceTransport,
 }: useWalletAPIServerOptions): {
   server: WalletAPIServer;
   onLoad: () => void;
@@ -159,7 +160,7 @@ export function useWalletAPIServer({
     [bridgeSession],
   );
 
-  const device = useDeviceTransport();
+  const device = useDeviceTransport(acquireDeviceTransport);
 
   const deps: HandlerDeps = {
     accountNames,
