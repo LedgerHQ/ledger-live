@@ -372,7 +372,7 @@ describe("useUiHook - transaction.sign device-intent drawer", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("requests the drawer even when fees are editable and not provided (no legacy fee-editing buffer)", async () => {
+  it("requests the drawer even when fees are editable and not provided", async () => {
     const { promise } = invokeSign({ canEditFees: true, hasFeesProvided: false });
     await promise;
 

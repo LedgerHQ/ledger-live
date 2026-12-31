@@ -27,6 +27,7 @@ import { useMaybeAccountUnit } from "LLM/hooks/useAccountUnit";
 import { useTranslatedBridgeError } from "LLM/features/Send/screens/Recipient/hooks/useTranslatedBridgeError";
 import type { SourceFlow } from "LLM/components/DeviceIntentExecutor";
 import { AddressesSanctionedError } from "@ledgerhq/ledger-wallet-framework/sanction/errors";
+import type { HighFeeConfirmationViewProps } from "../HighFeeConfirmation";
 
 const TRACKING_CATEGORY = "Wallet API sign transaction";
 const TRACKING_PAGE = "fees";
@@ -58,13 +59,7 @@ export type FeeSelectionStepViewModel = Readonly<{
   continueLabel: string;
   canContinue: boolean;
   onContinue: () => void;
-  highFeeConfirmation: Readonly<{
-    message: string;
-    confirmLabel: string;
-    cancelLabel: string;
-    onConfirm: () => void;
-    onCancel: () => void;
-  }> | null;
+  highFeeConfirmation: HighFeeConfirmationViewProps | null;
   customFees: Readonly<{
     account: AccountLike;
     parentAccount: Account | null;

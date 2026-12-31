@@ -82,8 +82,8 @@ export function useRawTransactionSignatureDrawerViewModel({ request, onClose }: 
         appRequest: {
           account: mainAccount,
           appName,
-          // Same app rule as the SignRawTransaction stack: an app allowed to sign in place
-          // of the account's app (e.g. one derived from the Bitcoin app) does not need it.
+          // An app allowed to sign in place of the account's app (e.g. one derived from the
+          // Bitcoin app) does not need it.
           // The opened app is never its own dependency: any dependency makes the device quit
           // the app to list the installed ones, then open it again.
           dependencies: getConnectAppDependencies(
@@ -119,8 +119,7 @@ export function useRawTransactionSignatureDrawerViewModel({ request, onClose }: 
     };
   }, [request, account, parentAccount, appName, dependencies, onError, onClose]);
 
-  // The sign-attempt drop-off the legacy SignRawTransaction stack reports: closing the drawer
-  // or losing the device is no bridge error, so the bridge cannot see it.
+  // Closing the drawer or losing the device is no bridge error, so the bridge cannot report it.
   const { beginAttempt, failInterruptedAttempt, noteSettled, notePromptShown, resetAttempt } =
     useSignAttemptObservability(
       useCallback(

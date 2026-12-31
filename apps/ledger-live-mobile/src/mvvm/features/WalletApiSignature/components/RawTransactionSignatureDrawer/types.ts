@@ -3,7 +3,7 @@ import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live
 /**
  * A pending wallet-api `transaction.signRaw` request (also used by `bitcoin.signPsbt`),
  * surfaced to the webview so the Device Intent Executor is mounted as a bottom-sheet drawer
- * over the live app instead of the SignRawTransaction stack.
+ * over the live app.
  */
 export type WalletApiDeviceIntentSignRawRequest = {
   account: AccountLike;

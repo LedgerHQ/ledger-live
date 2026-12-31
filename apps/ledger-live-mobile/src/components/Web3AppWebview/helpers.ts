@@ -147,10 +147,7 @@ export function useWebView(
   const accounts = useSelector(flattenAccountsSelector);
   const mevProtected = useSelector(mevProtectionSelector);
 
-  // `transaction.sign`, `transaction.signRaw` and
-  // `message.sign` queue their request here, so the Device Intent
-  // Executor is mounted as a bottom-sheet drawer floating over the live app, one request at a
-  // time.
+  // The sign requests queue here, so their drawer opens over the live app one at a time.
   const {
     currentSignature,
     enqueueTransactionSignature,
@@ -647,8 +644,7 @@ export interface Props {
   onPublicKeyUnavailable?: (error: Error) => void;
   /**
    * Surfaces a pending `transaction.sign` request so the Device Intent Executor can be
-   * mounted as a bottom-sheet drawer over the live app (used when the device-intent sign
-   * flow is enabled, in place of navigating to a dedicated screen).
+   * mounted as a bottom-sheet drawer over the live app.
    */
   requestDeviceIntentSign: (request: WalletApiDeviceIntentSignRequest) => void;
   /**
@@ -657,9 +653,7 @@ export interface Props {
    */
   requestDeviceIntentSignRaw: (request: WalletApiDeviceIntentSignRawRequest) => void;
   /**
-   * Same as {@link requestDeviceIntentSign} but for `message.sign`, surfacing the request
-   * so the Device Intent Executor is mounted as a bottom-sheet drawer instead of navigating
-   * to the SignMessage stack.
+   * Same as {@link requestDeviceIntentSign} but for `message.sign`.
    */
   requestDeviceIntentSignMessage: (request: WalletApiDeviceIntentSignMessageRequest) => void;
   onAccountRequestCancel?: () => void;

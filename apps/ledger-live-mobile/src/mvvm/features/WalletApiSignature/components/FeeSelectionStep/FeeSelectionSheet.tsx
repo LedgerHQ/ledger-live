@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Box, BottomSheetHeader, BottomSheetView, Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Box, BottomSheetHeader, BottomSheetView, Button } from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet, useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
 import {
   FeeSelectionCustomFees,
   type FeeSelectionCustomFeesConfirm,
 } from "../FeeSelectionCustomFees";
+import { HighFeeConfirmationView } from "../HighFeeConfirmation";
 import { FeeSelectionStepView } from "./FeeSelectionStepView";
 import { useFeeSelectionStepViewModel } from "./useFeeSelectionStepViewModel";
 import type { FeeSelectionStepProps } from "./types";
@@ -99,29 +100,7 @@ function FeeSelectionSheetContent({
           onConfirmChange={onCustomFeesConfirmChange}
         />
       ) : viewModel.highFeeConfirmation ? (
-        <Box lx={{ gap: "s24" }} testID="wallet-api-high-fee-confirmation">
-          <Text typography="body2" lx={{ color: "base" }}>
-            {viewModel.highFeeConfirmation.message}
-          </Text>
-          <Box lx={{ gap: "s12" }}>
-            <Button
-              appearance="base"
-              size="lg"
-              onPress={viewModel.highFeeConfirmation.onConfirm}
-              testID="wallet-api-high-fee-confirm"
-            >
-              {viewModel.highFeeConfirmation.confirmLabel}
-            </Button>
-            <Button
-              appearance="gray"
-              size="lg"
-              onPress={viewModel.highFeeConfirmation.onCancel}
-              testID="wallet-api-high-fee-cancel"
-            >
-              {viewModel.highFeeConfirmation.cancelLabel}
-            </Button>
-          </Box>
-        </Box>
+        <HighFeeConfirmationView {...viewModel.highFeeConfirmation} />
       ) : (
         <Box lx={{ gap: "s24" }}>
           <FeeSelectionStepView
