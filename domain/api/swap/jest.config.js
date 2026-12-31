@@ -2,6 +2,7 @@ module.exports = {
   testEnvironment: "node",
   roots: ["<rootDir>/src"],
   testMatch: ["**/*.test.ts"],
+  transformIgnorePatterns: ["node_modules/(?!.*@noble/hashes/)"],
   transform: {
     "^.+\\.(t|j)sx?$": [
       "@swc/jest",
