@@ -10,6 +10,7 @@ import {
 } from "@features/platform-key-ring/testing";
 import { setOverride } from "@shared/feature-flags";
 import { getEnv } from "@shared/env";
+import { loadAppConfig } from "~/setup";
 import customCreateStore from "./configureStore";
 
 jest.mock("@shared/env", () => {
@@ -55,6 +56,20 @@ describe("customCreateStore", () => {
         PUSH_DEVICES_SERVICE_URL: 2,
         SWAP_API_BASE: 0,
       });
+    });
+
+    it("should carry the Agent Intent BFF URL of the session when the store gets an app config", () => {
+      const { config, session } = loadAppConfig();
+      const store = customCreateStore({
+        fetchRemoteFlags: null,
+        appConfig: { config: { ...config, agentIntentBffUrl: "https://bff.test" }, session },
+      });
+
+      const agentIntentBffUrl = (store.dispatch as AppDispatch)((_dispatch, _getState, extra) =>
+        Reflect.get(Object(extra), "agentIntentBffUrl"),
+      );
+
+      expect(agentIntentBffUrl).toBe("https://bff.test");
     });
   });
 

@@ -2,7 +2,7 @@ import { agentIntentApi, agentIntentApiExtra } from "./api";
 import { agentIntentService } from "./service";
 
 const common = { ledgerClientVersion: "test" };
-const own = { getAgentIntentBffUrl: () => "https://bff.agent-intent.test" };
+const own = { agentIntentBffUrl: "https://bff.agent-intent.test" };
 
 describe("agentIntentService", () => {
   it("should register the agent intent api", () => {

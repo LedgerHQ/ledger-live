@@ -49,7 +49,7 @@ export function listenToAgentIntentApi(handlers: Parameters<typeof setupServer> 
 }
 
 export function mockAgentIntentApiExtraArgument() {
-  return agentIntentApiExtra({ getAgentIntentBffUrl: () => AGENT_INTENT_BFF_URL });
+  return agentIntentApiExtra({ agentIntentBffUrl: AGENT_INTENT_BFF_URL });
 }
 
 /** The agent-intent auth middleware, answering every request with `MOCK_AGENT_INTENT_TOKEN`. */
