@@ -13,7 +13,7 @@ export type DialogWithDataId = (typeof DIALOGS_WITH_DATA_IDS)[number];
 
 export type DialogWithDataPayloadById = {
   SWAP_TRANSACTION_STATUS: SwapTransactionStatusParams;
-  CURRENCY_REGION_RESTRICTED: { currencyName: string };
+  CURRENCY_REGION_RESTRICTED: { currencyId?: string; currencyName: string };
   FAMILY_DIALOG: { accountId: AnyAccountId; params: unknown };
 };
 

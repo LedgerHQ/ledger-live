@@ -19,10 +19,11 @@ import {
 } from "../__mocks__/account.mock";
 import { aleoCurrency } from "../__mocks__/currency.mock";
 import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 
 beforeEach(async () => {
   mockDomMeasurements();
-  await importLLDCoinFamily("aleo");
+  await Promise.all([importLLDCoinFamily("aleo"), hasCurrencyRegionCheck(aleoCurrency)]);
 });
 
 const mockAppState = {

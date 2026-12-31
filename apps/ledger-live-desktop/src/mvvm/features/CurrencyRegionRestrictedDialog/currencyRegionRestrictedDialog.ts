@@ -9,8 +9,10 @@ import type { State } from "~/renderer/reducers";
 
 const DIALOG_ID = "CURRENCY_REGION_RESTRICTED" satisfies DialogWithDataId;
 
-export const openCurrencyRegionRestrictedDialog = (currencyName: string) =>
-  openDialogWithData({ id: DIALOG_ID, data: { currencyName } });
+export const openCurrencyRegionRestrictedDialog = (data: {
+  currencyId?: string;
+  currencyName: string;
+}) => openDialogWithData({ id: DIALOG_ID, data });
 
 export const closeCurrencyRegionRestrictedDialog = () => closeDialogWithData(DIALOG_ID);
 

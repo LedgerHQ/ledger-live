@@ -3,6 +3,10 @@ import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { rebornBuyDeviceDrawerStateSelector } from "~/reducers/rebornBuyDeviceDrawer";
+import { evmDefaults } from "@ledgerhq/coin-evm/config";
+import { server, http, HttpResponse } from "@tests/server";
+import { RegionRestrictedDrawer } from "LLM/features/Accounts/components/RegionRestrictedDrawer";
 import { act, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { BaseOnboardingTestScreens } from "@tests/OnboardingTestScreens";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -52,6 +56,8 @@ function AddAccountsNavigator() {
   );
 }
 
+let gatedCurrencyId = "bitcoin";
+
 function GlobalAddAccount() {
   const openAddAccountOnExecutor = useOpenAddAccountOnExecutor();
   return (
@@ -60,7 +66,7 @@ function GlobalAddAccount() {
         testID="open-add-account"
         onPress={() =>
           openAddAccountOnExecutor({
-            currency: getCryptoCurrencyById("bitcoin"),
+            currency: getCryptoCurrencyById(gatedCurrencyId),
             onCloseNavigation,
           })
         }
@@ -68,6 +74,7 @@ function GlobalAddAccount() {
         Add account
       </Button>
       <RebornBuyDeviceDrawer />
+      <RegionRestrictedDrawer />
     </>
   );
 }
@@ -116,6 +123,7 @@ describe("Opening add account on the executor", () => {
 
   beforeEach(() => {
     onCloseNavigation.mockClear();
+    gatedCurrencyId = "bitcoin";
     backHandlers = [];
     addBackListener = jest
       .spyOn(BackHandler, "addEventListener")
@@ -178,6 +186,28 @@ describe("Opening add account on the executor", () => {
 
     expect(await screen.findByTestId("add-account-flow")).toBeVisible();
     expect(onCloseNavigation).not.toHaveBeenCalled();
+  });
+
+  it("blocks a restricted currency before the flow opens, even in read-only mode", async () => {
+    gatedCurrencyId = "adi";
+    const rpcUri = evmDefaults.adi.node.type === "external" ? evmDefaults.adi.node.uri : "";
+    server.use(
+      http.get("*/api/v2/config/backend-version", () => new HttpResponse(null, { status: 403 })),
+      http.post(rpcUri, () =>
+        HttpResponse.json({
+          jsonrpc: "2.0",
+          id: 1,
+          result: `0x${evmDefaults.adi.chainId.toString(16)}`,
+        }),
+      ),
+    );
+
+    const { store } = await openAddAccount();
+
+    expect(await screen.findByTestId("region-restricted-learn-more")).toBeOnTheScreen();
+    expect(screen.queryByTestId("add-account-flow")).toBeNull();
+    expect(rebornBuyDeviceDrawerStateSelector(store.getState()).isOpen).toBe(false);
+    expect(onCloseNavigation).toHaveBeenCalledTimes(1);
   });
 
   it("opens the device list instead of the flow when no device is paired", async () => {

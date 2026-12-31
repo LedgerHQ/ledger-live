@@ -10,6 +10,7 @@ import { replaceAccounts } from "~/renderer/actions/accounts";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { ARB_ACCOUNT } from "../../__mocks__/accounts.mock";
 import { arbitrumCurrency } from "../../__mocks__/useSelectAssetFlow.mock";
 import { mockDomMeasurements } from "../../__tests__/shared";
@@ -87,7 +88,10 @@ function holdArbitrumAccount(store: ReturnType<typeof setup>["store"]) {
 describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () => {
   beforeEach(async () => {
     mockDomMeasurements();
-    await importLLDCoinFamily("evm");
+    await Promise.all([
+      importLLDCoinFamily("evm"),
+      ...[arbitrumCurrency, getCryptoCurrencyById("hedera")].map(hasCurrencyRegionCheck),
+    ]);
     mockFlow.mockReset();
     jest.mocked(track).mockReset();
     jest.mocked(trackPage).mockReset();

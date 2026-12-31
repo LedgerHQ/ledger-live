@@ -3,16 +3,19 @@ import { useCallback } from "react";
 import { Linking } from "react-native";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
-import { urls } from "~/utils/urls";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import {
   closeCurrencyRegionRestrictedDrawer,
+  selectCurrencyRegionRestrictedDrawerCurrencyId,
+  selectCurrencyRegionRestrictedDrawerStatus,
   selectCurrencyRegionRestrictedDrawerCurrencyName,
   selectIsCurrencyRegionRestrictedDrawerOpen,
 } from "~/reducers/currencyRegionRestrictedDrawer";
+import { getRegionRestrictionCopy } from "./regionRestrictionCopy";
 
 export interface RegionRestrictedDrawerViewProps {
   isOpen: boolean;
+  isChecking: boolean;
   title: string;
   description: string;
   learnMoreLabel: string;
@@ -29,7 +32,10 @@ export function useRegionRestrictedDrawerViewModel(): RegionRestrictedDrawerView
   const dispatch = useDispatch();
   const isOpen = useSelector(selectIsCurrencyRegionRestrictedDrawerOpen);
   const currencyName = useSelector(selectCurrencyRegionRestrictedDrawerCurrencyName) ?? "";
-  const learnMoreUrl = useLocalizedUrl(urls.errors.AddressesSanctionedError);
+  const status = useSelector(selectCurrencyRegionRestrictedDrawerStatus);
+  const currencyId = useSelector(selectCurrencyRegionRestrictedDrawerCurrencyId);
+  const copy = getRegionRestrictionCopy(currencyId);
+  const learnMoreUrl = useLocalizedUrl(copy.learnMoreUrl);
 
   const onDismiss = useCallback(() => {
     dispatch(closeCurrencyRegionRestrictedDrawer());
@@ -47,8 +53,9 @@ export function useRegionRestrictedDrawerViewModel(): RegionRestrictedDrawerView
 
   return {
     isOpen,
+    isChecking: status === "checking",
     title: t("errors.CurrencyRegionRestrictedError.title", { currencyName }),
-    description: t("errors.CurrencyRegionRestrictedError.description", { currencyName }),
+    description: t(copy.descriptionKey, { currencyName }),
     learnMoreLabel: t("common.learnMore"),
     closeLabel: t("common.close"),
     onLearnMore,

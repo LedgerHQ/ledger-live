@@ -22,6 +22,7 @@ import {
 import { mockDomMeasurements } from "../../__tests__/shared";
 import ModularDrawerAddAccountFlowManager from "../ModularDrawerAddAccountFlowManager";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { LEGACY_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 beforeEach(async () => {
@@ -30,6 +31,9 @@ beforeEach(async () => {
     importLLDCoinFamily("evm"),
     importLLDCoinFamily("bitcoin"),
     importLLDCoinFamily("hedera"),
+    ...[arbitrumCurrency, bitcoinCurrency, hederaCurrency, hypercoreCurrency].map(
+      hasCurrencyRegionCheck,
+    ),
   ]);
 });
 
@@ -436,6 +440,7 @@ describe("ModularDrawerAddAccountFlowManager", () => {
       expect(selectIsCurrencyRegionRestrictedDialogOpen(store.getState())).toBe(true),
     );
     expect(selectCurrencyRegionRestrictedDialogParams(store.getState())).toEqual({
+      currencyId: hypercoreCurrency.id,
       currencyName: "Hyperliquid",
     });
     expect(setDrawer).toHaveBeenCalled();

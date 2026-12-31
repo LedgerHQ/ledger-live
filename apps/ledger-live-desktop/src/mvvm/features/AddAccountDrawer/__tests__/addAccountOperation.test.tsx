@@ -9,6 +9,7 @@ import React from "react";
 import { act, render, screen, userEvent } from "tests/testSetup";
 import { prepareCurrency } from "~/renderer/bridge/cache";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import type { State } from "~/renderer/reducers";
 import { ARB_ACCOUNT } from "../../__mocks__/accounts.mock";
@@ -130,7 +131,11 @@ describe("add_account RUM operation", () => {
     mockDomMeasurements();
     setOperationSink(sink);
     jest.mocked(prepareCurrency).mockResolvedValue(undefined);
-    await Promise.all([importLLDCoinFamily("evm"), importLLDCoinFamily("hedera")]);
+    await Promise.all([
+      importLLDCoinFamily("evm"),
+      importLLDCoinFamily("hedera"),
+      ...[arbitrumCurrency, hederaCurrency, hypercoreCurrency].map(hasCurrencyRegionCheck),
+    ]);
   });
 
   it("should start the operation with the flow attributes when the scan screen opens", async () => {

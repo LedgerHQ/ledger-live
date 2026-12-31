@@ -18,6 +18,7 @@ import evmBridge, {
   computeIntentType,
   getAccountReadiness,
   getAssetFromToken,
+  getCurrencyRegionReadiness,
   getTokenFromAsset,
 } from "./api";
 
@@ -594,6 +595,18 @@ describe("evm bridge", () => {
       jest.mocked(probeExplorerReadiness).mockRejectedValueOnce(new Error("explorer down"));
 
       await expect(getAccountReadiness(adi, address)).rejects.toThrow("explorer down");
+    });
+
+    it("registers the region probe for adi only", () => {
+      expect(getCurrencyRegionReadiness(adi.id)).toBe(probeExplorerReadiness);
+      expect(getCurrencyRegionReadiness(seiEvm.id)).toBeUndefined();
+      expect(getCurrencyRegionReadiness(ethereum.id)).toBeUndefined();
+    });
+
+    it("exposes the region probe on the bridge for adi only", () => {
+      expect(evmBridge(adi).getCurrencyRegionReadiness).toBe(probeExplorerReadiness);
+      expect(evmBridge(seiEvm)).not.toHaveProperty("getCurrencyRegionReadiness");
+      expect(evmBridge(ethereum)).not.toHaveProperty("getCurrencyRegionReadiness");
     });
   });
 });
