@@ -511,9 +511,20 @@ export class SwapPage extends WebViewAppPage {
     const webview = await this.getWebView();
     const quoteCard = webview.locator(this.providerContainerSelector(provider)).first();
     await expect
-      .poll(() => quoteCard.evaluate(card => card.getAnimations({ subtree: true }).length), {
-        intervals: [INTERVAL.instant],
-      })
+      .poll(
+        () =>
+          quoteCard.evaluate(
+            card =>
+              card
+                .getAnimations({ subtree: true })
+                .filter(
+                  animation =>
+                    animation.playState === "running" &&
+                    animation.effect?.getComputedTiming().iterations !== Infinity,
+                ).length,
+          ),
+        { intervals: [INTERVAL.instant] },
+      )
       .toBe(0);
   }
 
