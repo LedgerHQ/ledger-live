@@ -121,6 +121,11 @@ export default class AddAccountDrawer extends CommonPage {
     return accountId;
   }
 
+  @Step("Expect {{{0}}} added accounts")
+  async expectAddedAccountsCount(count: number) {
+    await this.accountItem().expectCount(count);
+  }
+
   @Step("Close add account success screen")
   async tapCloseAddAccountCta() {
     await this.closeWithConfirmationButton.tap();

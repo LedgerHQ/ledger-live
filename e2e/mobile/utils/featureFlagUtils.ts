@@ -33,6 +33,10 @@ export const FF_LEDGER_SYNC_DISABLED = {
   llmWalletSync: { enabled: false },
 } satisfies PartialFeatures;
 
+export const FF_ADD_ACCOUNT_DEVICE_INTENT_ENABLED = {
+  addAccountDeviceIntent: { enabled: true, params: { excludedCurrencyIds: [] } },
+} satisfies PartialFeatures;
+
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
 } satisfies PartialFeatures;

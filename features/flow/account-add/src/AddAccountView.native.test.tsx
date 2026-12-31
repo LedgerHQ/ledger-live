@@ -117,7 +117,7 @@ describe("the add account selection view", () => {
   it("should keep the continue button disabled when nothing can be continued", () => {
     render(<AddAccountView {...viewProps({ canContinue: false })} />);
 
-    expect(screen.getByTestId("add-account-continue").props.accessibilityState).toEqual({
+    expect(screen.getByTestId("disabled-add-account-continue").props.accessibilityState).toEqual({
       disabled: true,
     });
   });
@@ -126,7 +126,7 @@ describe("the add account selection view", () => {
     const onContinue = jest.fn();
     render(<AddAccountView {...viewProps({ onContinue })} />);
 
-    fireEvent.press(screen.getByTestId("add-account-continue"));
+    fireEvent.press(screen.getByTestId("enabled-add-account-continue"));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
@@ -134,7 +134,7 @@ describe("the add account selection view", () => {
   it("should disable the confirm button while busy", () => {
     render(<AddAccountView {...viewProps({ busy: true })} />);
 
-    expect(screen.getByTestId("add-account-continue").props.accessibilityState).toEqual({
+    expect(screen.getByTestId("disabled-add-account-continue").props.accessibilityState).toEqual({
       disabled: true,
     });
   });

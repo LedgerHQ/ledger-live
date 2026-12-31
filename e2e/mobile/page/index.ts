@@ -3,6 +3,7 @@ import AssetAccountsPage from "@e2e/page/accounts/assetAccounts.page";
 import AccountPage from "@e2e/page/accounts/account.page";
 import AccountsPage from "@e2e/page/accounts/accounts.page";
 import AddAccountDrawer from "@e2e/page/accounts/addAccount.drawer";
+import AddAccountFlowPage from "@e2e/page/accounts/addAccountFlow.page";
 import AppLockPage from "@e2e/page/appLock.page";
 import CommonPage from "@e2e/page/common.page";
 import CustomLockscreenPage from "@e2e/page/stax/customLockscreen.page";
@@ -73,6 +74,7 @@ export class Application {
   private accountPageInstance = lazyInit(AccountPage);
   private accountsPageInstance = lazyInit(AccountsPage);
   private addAccountDrawerInstance = lazyInit(AddAccountDrawer);
+  private readonly addAccountFlowPageInstance = lazyInit(AddAccountFlowPage);
   private walletApiSignatureDrawerInstance = lazyInit(WalletApiSignatureDrawer);
   private commonPageInstance = lazyInit(CommonPage);
   private customLockscreenPageInstance = lazyInit(CustomLockscreenPage);
@@ -161,6 +163,10 @@ export class Application {
 
   public get addAccount() {
     return this.addAccountDrawerInstance();
+  }
+
+  public get addAccountFlow() {
+    return this.addAccountFlowPageInstance();
   }
 
   public get common() {
