@@ -518,6 +518,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       hideLoader,
       webviewStyle: customWebviewStyle,
       Loader = DefaultLoader,
+      webviewPolicy,
     },
     ref,
   ) => {
@@ -557,6 +558,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         manifest,
         inputs,
         manifestDomainCheckEnabled,
+        webviewPolicy,
       },
       ref,
       serverRef,

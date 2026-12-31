@@ -51,7 +51,7 @@ import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { getTrackingRouteLiveAppSource } from "./analytics";
 
 export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
-  ({ manifest, inputs = {}, onStateChange }, ref) => {
+  ({ manifest, inputs = {}, onStateChange, webviewPolicy }, ref) => {
     const manifestDomainCheckEnabled = useFeature("lldWebviewManifestDomainCheck")?.enabled;
     const enforcePermissions = !!useFeature("platformApiEnforcePermissions")?.enabled;
     const {
@@ -66,6 +66,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         manifest,
         inputs,
         manifestDomainCheckEnabled,
+        webviewPolicy,
       },
       ref,
     );

@@ -5,6 +5,7 @@ import {
   nativeTheme,
   WebPreferences,
   OpenDevToolsOptions,
+  webContents as webContentsModule,
 } from "electron";
 import path from "path";
 import { delay } from "@ledgerhq/live-common/promise";
@@ -12,7 +13,12 @@ import { URL, pathToFileURL } from "url";
 import { ledgerUSBVendorId } from "@ledgerhq/devices";
 import { intFromEnv, MIN_HEIGHT, MIN_WIDTH } from "~/config/windowConstants";
 import { getWindowBackgroundColor } from "~/config/windowBackground";
-import { closeTrackedWebviewDevTools } from "./webviewHandlers";
+import {
+  closeTrackedWebviewDevTools,
+  hasBrowserUserAgent,
+  isWebviewPolicyPopup,
+} from "./webviewHandlers";
+import { isPolicyPopupOrigin } from "./webviewPolicy.helpers";
 
 export const DEFAULT_WINDOW_WIDTH = intFromEnv("LEDGER_DEFAULT_WINDOW_WIDTH", 1024);
 export const DEFAULT_WINDOW_HEIGHT = intFromEnv("LEDGER_DEFAULT_WINDOW_HEIGHT", 768);
@@ -196,6 +202,10 @@ function setupMainWindowHandlers() {
 
   mainWindow.webContents.session.on("select-hid-device", (event, details, callback) => {
     event.preventDefault();
+    if (details.frame && isWebviewPolicyPopup(webContentsModule.fromFrame(details.frame))) {
+      callback();
+      return;
+    }
     const ledgerDevices = details.deviceList.filter(
       device => device.vendorId === ledgerUSBVendorId,
     );
@@ -206,12 +216,15 @@ function setupMainWindowHandlers() {
     }
   });
 
-  mainWindow.webContents.session.setPermissionCheckHandler((_, permission) => {
+  mainWindow.webContents.session.setPermissionCheckHandler((contents, permission) => {
+    if (isWebviewPolicyPopup(contents)) return false;
     if (permission === "hid") return true;
     return false;
   });
 
+  // Only the origin is known here, and it grants devices without `requestDevice`.
   mainWindow.webContents.session.setDevicePermissionHandler(details => {
+    if (isPolicyPopupOrigin(details.origin)) return false;
     if (details.deviceType === "hid" && details.device.vendorId === 0x2c97) {
       return true;
     }
@@ -233,7 +246,7 @@ function setupMainWindowHandlers() {
     };
     setUserAgent(mainWindow.webContents);
     mainWindow.webContents.on("did-attach-webview", function (_event, webContents) {
-      setUserAgent(webContents);
+      if (!hasBrowserUserAgent(webContents)) setUserAgent(webContents);
     });
   }
 }

@@ -23,6 +23,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
       onStateChange,
       hideLoader,
       Loader,
+      webviewPolicy,
     },
     ref,
   ) => {
@@ -51,6 +52,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
           hideLoader={hideLoader}
           webviewStyle={webviewStyle}
           Loader={Loader}
+          webviewPolicy={webviewPolicy}
         />
       );
     }
@@ -64,6 +66,7 @@ export const Web3AppWebview = forwardRef<WebviewAPI, WebviewProps>(
         currentAccountHistDb={currentAccountHistDb}
         setCurrentAccountHistDb={setCurrentAccountHistDb}
         ref={ref}
+        webviewPolicy={webviewPolicy}
       />
     );
   },
