@@ -13,6 +13,10 @@ export class AssetDetailPage extends AppPage {
   private readonly marketPrice: Locator;
   private readonly marketPriceFiatVariation: Locator;
   private readonly totalBalance: Locator;
+  private readonly cryptoBalance: Locator;
+  private readonly borrowSection: Locator;
+  private readonly borrowSectionTitle: Locator;
+  private readonly borrowSectionAction: Locator;
   private readonly addressList: Locator;
   private readonly addressRows: Locator;
   private readonly addressRowBalances: Locator;
@@ -43,6 +47,10 @@ export class AssetDetailPage extends AppPage {
     this.marketPrice = root.getByTestId("asset-detail-market-price");
     this.marketPriceFiatVariation = root.getByTestId("asset-detail-market-price-fiat-variation");
     this.totalBalance = root.getByTestId("asset-detail-total-balance");
+    this.cryptoBalance = root.getByTestId("asset-detail-crypto-balance");
+    this.borrowSection = root.getByTestId("asset-detail-borrow-cta");
+    this.borrowSectionTitle = this.borrowSection.getByTestId("asset-detail-borrow-cta-title");
+    this.borrowSectionAction = this.borrowSection.getByTestId("asset-detail-borrow-cta-button");
     this.addressList = root.getByTestId("asset-detail-address-list");
     this.addressRows = root.locator(`[data-testid^="asset-detail-address-row-"]`);
     this.addressRowBalances = root.locator(`[data-testid^="asset-detail-address-balance-"]`);
@@ -61,6 +69,27 @@ export class AssetDetailPage extends AppPage {
   async expectLoaded() {
     await expect(this.page).toHaveURL(/\/asset\//);
     await expect(this.header).toBeVisible();
+  }
+
+  @step("Expect $0 and its seeded crypto balance")
+  async expectAssetHolding(ticker: string, amount: number | null) {
+    await expect(this.header.getByText(ticker, { exact: true })).toBeVisible();
+    if (amount === null) {
+      await expect(this.cryptoBalance).toHaveCount(0);
+    } else {
+      await expect(this.cryptoBalance).toHaveText(`${amount}${ticker}`);
+    }
+  }
+
+  @step("Expect the Borrow asset CTA state")
+  async expectBorrowAssetCta(title: string | null) {
+    if (title === null) {
+      await expect(this.borrowSection).toHaveCount(0);
+    } else {
+      await expect(this.borrowSectionTitle).toBeVisible();
+      await expect(this.borrowSectionTitle).toHaveText(title);
+      await expect(this.borrowSectionAction).toBeVisible();
+    }
   }
 
   @step("Expect market info (price and fiat variation) to be visible")

@@ -32,8 +32,8 @@ collateral and loan currencies.
 
 ## Test ids
 
-`asset-detail-borrow-cta` on the section and `asset-detail-borrow-cta-button` on the action, used
-by the desktop and mobile e2e page objects.
+`asset-detail-borrow-cta` on the section, `asset-detail-borrow-cta-title` on the card title and
+`asset-detail-borrow-cta-button` on the action, used by the desktop and mobile e2e page objects.
 
 ## Wording
 

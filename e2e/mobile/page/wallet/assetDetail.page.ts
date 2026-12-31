@@ -38,6 +38,8 @@ export default class AssetDetailPage {
   private readonly marketVariation = byId("asset-detail-market-variation");
   private readonly totalBalance = byId("asset-detail-total-balance");
   private readonly totalBalanceCrypto = byId("asset-detail-total-balance-crypto");
+  private readonly borrowSection = byId("asset-detail-borrow-cta");
+  private readonly borrowSectionTitle = byId("asset-detail-borrow-cta-title");
   private readonly addAccount = byId("asset-detail-add-account");
   private readonly coinOptionsTrailing = byId("asset-detail-coin-options-trailing");
   private readonly coinOptionsFavouriteRow = byId("asset-detail-coin-options-favourite-row");
@@ -116,6 +118,29 @@ export default class AssetDetailPage {
     await this.marketPrice.waitVisible();
     await this.coinOptionsTrailing.waitVisible();
     await this.anyScrollView.expectVisible();
+  }
+
+  @Step("Expect {{{0}}} and its seeded crypto balance")
+  async expectAssetHolding(ticker: string, amount: number | null) {
+    await this.expectAssetDetailPageVisible();
+    await this.expectAssetDetailPageForTicker(ticker);
+    if (amount === null) {
+      await this.totalBalanceCrypto.expectNotExist();
+    } else {
+      await this.totalBalanceCrypto.scrollTo(await this.scrollView());
+      const text = await this.totalBalanceCrypto.getText();
+      jestExpect(parseTickerAmount({ text, ticker })).toBe(amount);
+    }
+  }
+
+  @Step("Expect the Borrow asset CTA state")
+  async expectBorrowAssetCta(title: string | null) {
+    if (title === null) {
+      await this.borrowSection.expectNotExist();
+    } else {
+      await this.borrowSectionTitle.scrollTo(await this.scrollView());
+      await this.borrowSectionTitle.expectText(title);
+    }
   }
 
   @Step("Check if Asset Detail page is visible")
