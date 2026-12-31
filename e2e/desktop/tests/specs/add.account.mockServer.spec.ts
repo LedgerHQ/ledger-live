@@ -27,9 +27,7 @@ test.describe(
         await app.portfolio.clickAddAccountButton();
         await app.modularDialog.selectAssetByTicker(Currency.ETH);
         await app.modularDialog.selectNetwork(Currency.ETH);
-        await mockServer.openAppInExecutor({
-          isIntentReady: () => app.addAccountFlow.isSelectionVisible(),
-        });
+        await app.addAccountFlow.openAppUntilSelection(mockServer);
         await app.addAccountFlow.expectAccountsReady();
         await mockServer.expectRunningApp(AppInfos.ETHEREUM.name);
         await app.addAccountFlow.confirmSelection();

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { Drawer } from "tests/component/drawer.component";
+import type { MockServerDevicePage } from "tests/page/mockServerDevice.page";
 import { step } from "tests/misc/reporters/step";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
@@ -9,8 +10,11 @@ export class AddAccountFlowDrawer extends Drawer {
   private readonly accountRows = this.page.getByTestId(/^add-account-row-/);
   private readonly selectedRows = this.accountRows.and(this.page.locator("[aria-pressed='true']"));
 
-  async isSelectionVisible() {
-    return await this.selectionScreen.isVisible();
+  @step("Open the app on the device until the found accounts are listed")
+  async openAppUntilSelection(mockServer: MockServerDevicePage) {
+    await mockServer.openAppInExecutor({
+      isIntentReady: () => this.selectionScreen.isVisible(),
+    });
   }
 
   @step("Expect the found accounts to be ready")
