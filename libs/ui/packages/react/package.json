@@ -14,7 +14,6 @@
   "homepage": "https://github.com/LedgerHQ/ledger-live/tree/develop/libs/ui/packages/react",
   "license": "MIT",
   "exports": {
-    "./assets/logos/LedgerLiveAltRegular": "./src/assets/logos/LedgerLiveAltRegular.tsx",
     "./assets/logos/LedgerLiveRegular": "./src/assets/logos/LedgerLiveRegular.tsx",
     "./components/asorted/Divider/index": "./src/components/asorted/Divider/index.tsx",
     "./components/asorted/Icon/BoxedIcon": "./src/components/asorted/Icon/BoxedIcon.tsx",
@@ -59,8 +58,6 @@
     "./components/loaders/ProgressLoader/index": "./src/components/loaders/ProgressLoader/index.tsx",
     "./components/message/Alert/index": "./src/components/message/Alert/index.tsx",
     "./components/message/ContinueOnDevice/index": "./src/components/message/ContinueOnDevice/index.tsx",
-    "./components/message/Log/Brackets": "./src/components/message/Log/Brackets.tsx",
-    "./components/message/Log/index": "./src/components/message/Log/index.tsx",
     "./components/message/Tooltip/index": "./src/components/message/Tooltip/index.tsx",
     "./components/navigation/FlowStepper/index": "./src/components/navigation/FlowStepper/index.tsx",
     "./components/navigation/Header/index": "./src/components/navigation/Header/index.tsx",
@@ -142,8 +139,7 @@
     "stylelint-config-styled-components": "0.1.1",
     "stylelint-processor-styled-components": "1.10.0",
     "tiny-glob": "0.2.9",
-    "typescript": "catalog:",
-    "@typescript/native": "catalog:"
+    "typescript": "catalog:"
   },
   "peerDependenciesMeta": {
     "@types/react": {

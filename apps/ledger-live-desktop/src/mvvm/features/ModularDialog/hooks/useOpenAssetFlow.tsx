@@ -103,7 +103,11 @@ export function useOpenAssetFlow<Name extends keyof GlobalModalData = keyof Glob
           currency,
           onAccountSelected: modalNameToReopen ? onFlowFinishedWithModalReopen : onAccountSelected,
         },
-        { closeButtonComponent: CloseButton, onRequestClose: onClose },
+        {
+          closeButtonComponent: CloseButton,
+          onRequestClose: onClose,
+          hideWhileExecutorDialogOpen: true,
+        },
       );
     },
     [dispatch, extraModalData, modalNameToReopen, source, trackModularDialogEvent],

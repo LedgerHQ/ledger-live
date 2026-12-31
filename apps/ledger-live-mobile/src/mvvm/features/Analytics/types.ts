@@ -1,7 +1,8 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type AccountAnalyticsEntryParams = Readonly<{
-  accountId: string;
+  accountId: AnyAccountId;
   currencyId: string;
   metric: "balance";
 }>;

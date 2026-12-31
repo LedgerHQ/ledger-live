@@ -19,7 +19,6 @@ import { trackPage } from "@shared/analytics";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import LockedDeviceDrawer from "~/renderer/components/SyncOnboarding/Manual/LockedDeviceDrawer";
-import { useRecoverRestoreOnboarding } from "~/renderer/hooks/useRecoverRestoreOnboarding";
 import { useTrackOnboardingFlow } from "~/renderer/analytics/hooks/useTrackOnboardingFlow";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import useCompanionSteps, {
@@ -429,8 +428,6 @@ const useSyncOnboardingCompanionViewModel = ({
       }
     };
   }, [device, allowedError, handleDesyncTimerRunsOut, desyncTimeout]);
-
-  useRecoverRestoreOnboarding(seedPathStatus);
 
   useEffect(() => {
     if (seedPathStatus === "recover_seed" && recoverRestoreStaxPath) {

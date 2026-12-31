@@ -1,5 +1,7 @@
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import AccountBodyHeader from "./AccountBodyHeader";
+import AccountDetailBalanceSummary from "./AccountDetailBalanceSummary";
+import AccountDetailDelegations from "./AccountDetailDelegations";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import getMemoValue from "./getMemoValue";
 import sendRecipientFields from "./SendRecipientFields";
@@ -12,8 +14,10 @@ const family: CosmosFamily = {
   accountHeaderManageActions,
   transactionConfirmFields,
   AccountBodyHeader,
+  AccountDetailDelegations,
   sendRecipientFields,
   AccountBalanceSummaryFooter,
+  AccountDetailBalanceSummary,
   getMemoValue,
   modalsToPreload: [
     "MODAL_COSMOS_DELEGATE",

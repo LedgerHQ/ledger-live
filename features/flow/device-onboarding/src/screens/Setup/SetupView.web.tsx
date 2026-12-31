@@ -1,5 +1,4 @@
 import React from "react";
-import { Button } from "@ledgerhq/lumen-ui-react";
 import { DeviceActionContent } from "@features/platform-device-action-content";
 import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
@@ -18,10 +17,6 @@ export function SetupView({
   title,
   stepper,
   closeLabel,
-  startLabel,
-  onStart,
-  supportLabel,
-  onContactSupport,
   onAskLeave,
   unsupportedUpdate,
   errorDrawer,
@@ -39,13 +34,12 @@ export function SetupView({
       data-testid={setupTestIds.screen}
     >
       <TopGlow testID={setupTestIds.glow} />
-      <div className="flex-1 basis-0">
-        <DeviceOnboardingCloseBar
-          label={closeLabel}
-          testID={setupTestIds.close}
-          onPress={onAskLeave}
-        />
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={setupTestIds.close}
+        onPress={onAskLeave}
+      />
+      <div aria-hidden className="flex-1 basis-0" />
       <div className="flex shrink-0 flex-col items-center px-16">
         <DeviceActionContent
           action="continue"
@@ -56,28 +50,6 @@ export function SetupView({
       </div>
       <div className="flex flex-1 basis-0 flex-col justify-end pb-64">
         <div className="mx-auto flex w-full max-w-[432px] flex-col gap-16 px-16">
-          {startLabel && onStart ? (
-            <Button
-              appearance="base"
-              size="lg"
-              isFull
-              data-testid={setupTestIds.start}
-              onClick={onStart}
-            >
-              {startLabel}
-            </Button>
-          ) : null}
-          {supportLabel && onContactSupport ? (
-            <Button
-              appearance="base"
-              size="lg"
-              isFull
-              data-testid={setupTestIds.contactSupport}
-              onClick={onContactSupport}
-            >
-              {supportLabel}
-            </Button>
-          ) : null}
           <SetupInfo
             card={infoCard}
             suspendSheets={suspendInfoSheet}

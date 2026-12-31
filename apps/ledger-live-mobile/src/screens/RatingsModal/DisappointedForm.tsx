@@ -1,3 +1,4 @@
+import { buildFeedbackFormUrl } from "@features/flow-settings-about";
 import { TrackScreen } from "@shared/analytics-react";
 import { track } from "@shared/analytics";
 import React, { useCallback, useEffect, useMemo } from "react";
@@ -121,36 +122,33 @@ const DisappointedForm = ({ setStep, equipmentId, closeModal }: Props) => {
       return null;
     }
 
-    let url: URL;
-    try {
-      url = new URL(ratingsFeatureParams.typeform_url);
-    } catch {
-      console.error(
-        `Typeform URL is an invalid URL, Currently having: ${ratingsFeatureParams.typeform_url}`,
-      );
-      return null;
-    }
-
-    url.hash = `app_version=${appVersion}`;
-
-    url.searchParams.set("app_language", language);
-    url.searchParams.set("platform_os", Platform.OS);
-    url.searchParams.set("platform_version", Platform.Version.toString());
-    url.searchParams.set("model_id", lastDevice?.modelId ?? "");
-    url.searchParams.set("firmware_version", lastDevice?.deviceInfo?.version ?? "");
-
-    url.searchParams.set("notifications_allowed", notifications.areNotificationsAllowed.toString());
     const notificationsBlacklisted = Object.entries(notifications)
       .filter(([key, value]) => key !== "areNotificationsAllowed" && value === false)
       .map(([key]) => key)
       .join(",");
-    url.searchParams.set("notifications_blacklisted", notificationsBlacklisted);
 
-    if (equipmentId) {
-      url.searchParams.set("equipment_id", equipmentId);
+    const url = buildFeedbackFormUrl(
+      ratingsFeatureParams.typeform_url,
+      {
+        appVersion,
+        language,
+        platformOs: Platform.OS,
+        platformVersion: Platform.Version.toString(),
+        modelId: lastDevice?.modelId,
+        firmwareVersion: lastDevice?.deviceInfo?.version,
+        equipmentId,
+      },
+      {
+        notifications_allowed: notifications.areNotificationsAllowed.toString(),
+        notifications_blacklisted: notificationsBlacklisted,
+      },
+    );
+    if (!url) {
+      console.error(
+        `Typeform URL is an invalid URL, Currently having: ${ratingsFeatureParams.typeform_url}`,
+      );
     }
-
-    return url.toString();
+    return url;
   }, [
     ratingsFeatureParams?.typeform_url,
     equipmentId,

@@ -3,8 +3,10 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockContact, mockMeContact } from "@domain/entity-contact/schema.mock";
 import { createContactCreationPort } from "@features/flow-contacts-add-contact";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { Contacts } from "../Contacts";
 import {
+  getStoredContacts,
   makeAddContactProps,
   makeContactsStore,
   renderAddresses,
@@ -86,7 +88,7 @@ describe("Contacts (Web)", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("contacts-add-contact-dialog")).not.toBeInTheDocument();
     });
-    expect(store.getState().contacts.contacts.some(c => c.name === "Coinbase 1")).toBe(true);
+    expect(getStoredContacts(store).some(contact => contact.name === "Coinbase 1")).toBe(true);
   });
 
   it("should list saved contacts when they exist", () => {
@@ -107,5 +109,27 @@ describe("Contacts (Web)", () => {
     );
 
     expect(screen.getByText("Aucun contact")).toBeVisible();
+  });
+
+  it("should render the chosen avatar for Me when the avatar flag is on", () => {
+    renderContacts([mockMeContact()]);
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+      "src",
+      CHOSEN_AVATAR_TEST_URL,
+    );
+  });
+
+  it("should render the default avatar for Me when the avatar flag is off", () => {
+    renderContacts(
+      [mockMeContact()],
+      makeAddContactProps(),
+      makeContactsStore([mockMeContact()], { isAvatarEnabled: false }),
+    );
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+      "src",
+      DEFAULT_AVATAR_TEST_URL,
+    );
   });
 });

@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { UNSAFE_NavigationContext, useLocation, useNavigate } from "react-router";
+import { UNSAFE_NavigationContext, useLocation, useNavigate, type Location } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 import {
+  OnboardingStep,
   useDeviceOnboardingRun,
   type DeviceOnboardingFunnelProps,
 } from "@features/platform-device-onboarding";
@@ -11,15 +12,14 @@ import { useSelector } from "LLD/hooks/redux";
 import {
   useDeviceOnboardingRunHost,
   type DeviceOnboardingRunHost,
-} from "../../hooks/useDeviceOnboardingRunHost";
+} from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
-import { useCloseDeviceOnboarding } from "../../hooks/useCloseDeviceOnboarding";
-import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
-import { useFunnelExits } from "../../hooks/useFunnelExits";
-import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
-import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "../../utils/routes";
-
-const noLedgerSyncOffer = () => undefined;
+import { useCloseDeviceOnboarding } from "LLD/features/DeviceOnboarding/hooks/useCloseDeviceOnboarding";
+import { useDeviceOnboardingRunSetup } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunSetup";
+import { useFunnelExits } from "LLD/features/DeviceOnboarding/hooks/useFunnelExits";
+import { useOfferSync } from "LLD/features/DeviceOnboarding/hooks/useOfferSync";
+import { hasPreviousScreen } from "LLD/features/DeviceOnboarding/utils/hasPreviousScreen";
+import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "LLD/features/DeviceOnboarding/utils/routes";
 
 const openSessionIds = (dmk: ReturnType<typeof useDeviceOnboardingRunSetup>["dmk"]) =>
   new Set(dmk.listConnectedDevices().map(device => device.sessionId));
@@ -39,7 +39,7 @@ export type DeviceOnboardingConnectViewModel = Readonly<{
 export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectViewModel {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
+  const location: Location<{ fromRecover?: boolean; deviceId?: string } | null> = useLocation();
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const hasOnboardedDevice = useSelector(hasOnboardedDeviceSelector);
   const [wasReadOnlyAtEntry] = useState(!hasOnboardedDevice);
@@ -51,17 +51,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     useDeviceOnboardingRunSetup();
   // Taken once: a session opened by an earlier attempt is still ours after a retry.
   const [sessionsBeforeOnboarding] = useState(() => openSessionIds(dmk));
-  // An unseeded device goes to the legacy onboarding: its setup end is not built yet.
-  const flags = useMemo(
-    () => ({ ...machineInputs, offerSync: false, connectUnseededDevice: false }),
-    [machineInputs],
-  );
+  // The machine offers Ledger Sync only after a seeded device. The host shows the unseeded offer.
+  const offerSync = useOfferSync();
+  const flags = useMemo(() => ({ ...machineInputs, offerSync }), [machineInputs, offerSync]);
 
   const leaveOnboarding = useFunnelExits({
     runDevice,
     wasReadOnlyAtEntry,
     applyExits: true,
-    onOfferLedgerSync: noLedgerSyncOffer,
     entryState: location.state,
   });
 
@@ -72,6 +69,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     releaseRejectedConnection,
     leaveOnboarding,
     flags,
+    defersSyncOffer: true,
   });
   const host = useDeviceOnboardingRunHost(run, connector);
   const {
@@ -121,6 +119,17 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
 
   const onContinue = useCallback(() => send({ type: "CONTINUE" }), [send]);
 
+  const resumingRecover =
+    state === "awaitingStart" &&
+    location.state?.fromRecover === true &&
+    Boolean(location.state.deviceId) &&
+    location.state.deviceId === snapshot?.context.deviceId &&
+    snapshot?.context.onboardedOnEntry === false &&
+    snapshot.context.lastDeviceState?.currentOnboardingStep === OnboardingStep.RecoverRestore;
+  useEffect(() => {
+    if (resumingRecover) onContinue();
+  }, [onContinue, resumingRecover]);
+
   const onRetry = useCallback(() => {
     reset();
     setIsConnected(false);
@@ -128,6 +137,10 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   }, [reset]);
 
   const onCloseFunnel = useCallback(() => {
+    if (state === "deviceBusy") {
+      onClose();
+      return;
+    }
     if (state === "awaitingSessionAfterFirmwareUpdate") {
       abortFirmwareReconnect();
       return;
@@ -138,9 +151,10 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     }
     reset();
     onLeave();
-  }, [abortFirmwareReconnect, actorRef, onLeave, reset, send, state]);
+  }, [abortFirmwareReconnect, actorRef, onClose, onLeave, reset, send, state]);
 
   const canContinue = sendableEvents.some(sendable => sendable.event.type === "CONTINUE");
+  const visibleState = resumingRecover ? null : state;
 
   const funnel = useMemo<DeviceOnboardingFunnelProps | null>(
     () =>
@@ -152,13 +166,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
             error,
             canContinue,
             run: {
-              state,
+              state: visibleState,
               context,
               snapshot,
               device,
               liveDevice,
               status,
               error,
+              actorRef,
               send,
               connect,
               abortFirmwareReconnect,
@@ -174,11 +189,12 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
       status,
       error,
       canContinue,
-      state,
+      visibleState,
       context,
       snapshot,
       device,
       liveDevice,
+      actorRef,
       send,
       connect,
       abortFirmwareReconnect,

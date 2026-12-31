@@ -10,8 +10,10 @@ module.exports = {
     ],
   },
   testEnvironment: "jsdom",
+  transformIgnorePatterns: ["node_modules[\\\\/]\\.pnpm[\\\\/](?!(@noble\\+))"],
   testPathIgnorePatterns: ["lib/", "lib-es/"],
   moduleNameMapper: {
+    "^expo-device$": "<rootDir>/tests/__mocks__/expo-device.ts",
     "^@ledgerhq/device-transport-kit-mockserver$":
       "<rootDir>/tests/__mocks__/device-transport-kit-mockserver.ts",
   },

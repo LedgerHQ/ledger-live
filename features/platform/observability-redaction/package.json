@@ -2,7 +2,7 @@
   "name": "@features/platform-observability-redaction",
   "version": "0.2.0",
   "private": true,
-  "description": "Removes identifiers from URLs before they are reported to observability tools",
+  "description": "Removes identifiers from URLs and texts before they are reported to observability tools",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -24,7 +24,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

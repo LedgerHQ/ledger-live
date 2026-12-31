@@ -2,6 +2,7 @@ import type { SetupStageDetail, SetupStageKind } from "./logic/toSetupStage";
 
 export const recoverRestoreTestIds = {
   screen: "device-onboarding-recover-restore",
+  glow: "device-onboarding-recover-restore-glow",
   close: "device-onboarding-recover-restore-close",
   continue: "device-onboarding-recover-restore-continue",
 } as const;
@@ -66,8 +67,6 @@ export const checksTestIds = {
 export const setupTestIds = {
   screen: "device-onboarding-setup",
   close: "device-onboarding-setup-close",
-  start: "device-onboarding-setup-start",
-  contactSupport: "device-onboarding-setup-contact-support",
   stepper: "device-onboarding-setup-stepper",
   glow: "device-onboarding-setup-glow",
   stageTitle: "device-onboarding-setup-stage-title",

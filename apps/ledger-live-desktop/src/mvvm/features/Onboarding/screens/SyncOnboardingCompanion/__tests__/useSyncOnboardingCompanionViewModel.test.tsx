@@ -15,9 +15,6 @@ jest.mock("@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling", ()
   ...jest.requireActual("@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling"),
 }));
 
-jest.mock("~/renderer/hooks/useRecoverRestoreOnboarding", () => ({
-  useRecoverRestoreOnboarding: jest.fn(),
-}));
 jest.mock("../hooks/useCompanionSteps", () => ({
   __esModule: true,
   ...jest.requireActual("../hooks/useCompanionSteps"),

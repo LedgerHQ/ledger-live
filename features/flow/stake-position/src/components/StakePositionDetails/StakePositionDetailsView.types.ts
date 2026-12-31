@@ -22,6 +22,7 @@ export type StakePositionDetailsViewProps = Readonly<{
   notice: Readonly<{ text: string; appearance: StakePositionNoticeAppearance }> | null;
   showEarnMore: boolean;
   onEarnMore: () => void;
+  onReactivate?: () => void;
   onSelectExitAction: () => void;
   testID?: string;
 }>;

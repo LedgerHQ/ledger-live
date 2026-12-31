@@ -1,0 +1,20 @@
+{
+  "name": "@tools/rsdoctor-report",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compares the Rsdoctor bundle sizes of two commits for the weekly bundle report (rsdoctor-weekly.yml).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src test",
+    "format": "oxfmt src test",
+    "format:check": "oxfmt src test --check"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
+  }
+}

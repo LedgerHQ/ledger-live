@@ -1,3 +1,5 @@
+import { setAvatar } from "@domain/entity-avatar";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { cryptoAssetsApi } from "@domain/api-currency-token";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { calApi } from "@shared/api-services";
@@ -69,6 +71,21 @@ describe("ConfigureDBSaveEffects", () => {
 
     await waitFor(async () =>
       expect(await storage.get("receiveVerifyHint")).toEqual({ hasSeenReceiveVerifyHint: true }),
+    );
+  });
+
+  it("persists the avatar without Ledger Sync so it survives a restart", async () => {
+    await storage.delete("wallet");
+    const { store } = renderHook(() => ConfigureDBSaveEffects());
+
+    act(() => {
+      store.dispatch(setAvatar(mockAvatar()));
+    });
+
+    await waitFor(async () =>
+      expect(await storage.get("wallet")).toMatchObject({
+        avatar: { icon: "beer", color: "yellow" },
+      }),
     );
   });
 });

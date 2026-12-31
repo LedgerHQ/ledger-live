@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { computeAlgoMaxSpendable } from "../bridgeLogic";
 import * as network from "../network";
 import { getBalance } from "./getBalance";
 import { mockAlgorandContext } from "../test/context";
@@ -89,8 +90,64 @@ describe("getBalance", () => {
     const result = await getBalance(mockAlgorandContext, "ALGO_ADDRESS");
 
     expect(result[0].value).toEqual(0n);
-    expect(result[0].locked).toEqual(100000n);
+    expect(result[0].locked).toEqual(0n);
   });
+
+  it("locks the whole balance when it is below the minimum balance", async () => {
+    mockGetAccount.mockResolvedValue({
+      balance: new BigNumber("150000"),
+      pendingRewards: new BigNumber("0"),
+      assets: [
+        {
+          assetId: "1",
+          balance: new BigNumber("100"),
+          isFrozen: false,
+        },
+      ],
+    });
+
+    const result = await getBalance(mockAlgorandContext, "ALGO_ADDRESS");
+
+    expect(result[0].locked).toEqual(150000n);
+  });
+
+  it.each([
+    ["0", 0],
+    ["50000", 0],
+    ["100000", 0],
+    ["150000", 1],
+    ["200000", 1],
+    ["1000000", 0],
+    ["1000000", 2],
+    ["2000000", 5],
+  ])(
+    "leaves the legacy max spendable as spendable for a balance of %s with %i assets",
+    async (balance, nbAssets) => {
+      const accountBalance = new BigNumber(balance);
+
+      mockGetAccount.mockResolvedValue({
+        balance: accountBalance,
+        pendingRewards: new BigNumber("0"),
+        assets: Array.from({ length: nbAssets }, (_, i) => {
+          return {
+            assetId: `${i}`,
+            balance: new BigNumber("1"),
+            isFrozen: false,
+          };
+        }),
+      });
+
+      const result = await getBalance(mockAlgorandContext, "ALGO_ADDRESS");
+
+      const legacy = computeAlgoMaxSpendable({
+        accountBalance,
+        nbAccountAssets: nbAssets,
+        mode: "send",
+      });
+
+      expect(result[0].value - (result[0].locked ?? 0n)).toBe(BigInt(legacy.toFixed()));
+    },
+  );
 
   it("should handle large balances", async () => {
     mockGetAccount.mockResolvedValue({

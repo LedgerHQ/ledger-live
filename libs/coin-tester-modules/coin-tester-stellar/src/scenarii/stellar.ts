@@ -244,7 +244,6 @@ export const scenarioStellar: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/148'/0'",
       currency: STELLAR,
-      derivationMode: "sep5",
     });
 
     // Fund test account, recipient and issuer via friendbot so each exists

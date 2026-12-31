@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import {
   useCallback,
   useEffect,
@@ -7,34 +8,65 @@ import {
   type Dispatch,
   type MutableRefObject,
 } from "react";
+import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import type {
   EnergyRentOrder,
+  EnergyRentRequest,
   RentOrderRejection,
   RentPayment,
   SponsoredCoinApi,
+  SponsoredFeeAsset,
+  SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import { sameAsset, sameTransfer, sponsoredTransferOf } from "./approvedOffer";
 import {
+  SponsoredAmountShortfallError,
   SponsoredFeeNotApprovedError,
+  SponsoredPayAssetMismatchError,
   SponsoredPaymentExpiredError,
+  SponsoredRentNotReservedError,
   SponsoredRentPendingError,
+  SponsoredRentShortfallError,
   SponsoredSendUnavailableError,
+  SponsoredTransferChangedError,
 } from "./errors";
+import type { SponsoredShortfall } from "./offerAffordability";
 import { PENDING_RENT_EXPIRY_MARGIN_MS, getPendingRent, recordPendingRent } from "./pendingRents";
 import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE } from "./types";
-import type { SponsoredState } from "./types";
+import type { ApprovedSponsoredOffer, SponsoredState, SponsoredTransfer } from "./types";
 
 const LOG_TYPE = "sponsored-send";
+
+export type RentReservation = Readonly<{
+  paymentTxId: string;
+  payerAddress: string;
+  rentPayment: RentPayment;
+  /** What the payment burns on top of the rent, in native base units. */
+  networkFee: bigint;
+  reservationSequence: string;
+}>;
 
 export type UseSponsoredSendOrchestrationParams = Readonly<{
   network: string; // parent-chain currency id — NOT a token id
   kind: string;
-  intent: unknown;
+  intent: SponsoredTransfer | null;
   pollOpts?: { intervalMs?: number; timeoutMs?: number };
   /** Held from a payment's submit until it lands; another Send's pending rent blocks a new order
    * and payment. */
-  mainAccountId?: string | null;
+  mainAccountId?: AccountId | null;
+  /** What paying this rent now would lack, net of pending sends: the chain doesn't show those, so
+   * the coin's own balance check misses them. */
+  getRentShortfall: (
+    rent: RentPayment,
+    networkFees: SponsoredFeeQuote["networkFees"],
+  ) => SponsoredShortfall | null;
+  /** Whether the sent token covers this amount now, net of pending sends. */
+  isAmountCovered: (amount: bigint) => boolean;
+  /** Locks the rent on the account that pays it. Called right before the payment is submitted: a
+   * throw keeps it from being sent. */
+  reserveRentPayment: (reservation: RentReservation) => void;
   // Fires even after reset/unmount: TX-A may already be on-chain.
   onRentPaymentBroadcast?: (info: {
     paymentTxId?: string;
@@ -44,15 +76,17 @@ export type UseSponsoredSendOrchestrationParams = Readonly<{
     receiverAddress: string | null;
     energyNeeded: bigint | null;
     paymentExpiresAt: number;
-    /** The provider reported it failed, yet it may still land: remember it, but reserve nothing. */
+    /** The provider reported it failed, yet it may still land: remember it, but release its lock. */
     reportedFailed?: boolean;
   }) => void;
 }>;
 
 export type SponsoredSendActions = Readonly<{
-  /** `approvedFee` is the sponsored fee approved on Review. A cycle's first craft binds it and its
-   * retries reuse it; null with nothing bound fails the craft. */
-  craftRent: (approvedFee: bigint | null) => Promise<void>;
+  /** Keeps the offer approved at the press on Review: its quote may expire before the first craft. */
+  approveOffer: (offer: ApprovedSponsoredOffer) => void;
+  /** `approvedOffer` is the sponsored option approved on Review. A cycle's first craft binds it and
+   * its retries reuse it; null with nothing bound fails the craft. */
+  craftRent: (approvedOffer: ApprovedSponsoredOffer | null) => Promise<void>;
   // Callbacks pass the paymentTxId captured when their device step started; a stale cycle's is dropped.
   startRentPayment: (combinedSignature: string, signedPaymentTxId: string | null) => Promise<void>;
   onTransferSuccess: (signedPaymentTxId: string | null) => void;
@@ -76,9 +110,13 @@ const initialState: SponsoredState = {
   failureError: null,
   rentOrderRejection: null,
   retryLockedUntil: null,
+  reviewedOffer: null,
+  boundOffer: null,
 };
 
 type Action =
+  | { type: "APPROVE"; offer: ApprovedSponsoredOffer }
+  | { type: "BIND"; offer: ApprovedSponsoredOffer }
   | {
       type: "CRAFT_SUCCESS";
       order: EnergyRentOrder;
@@ -106,11 +144,50 @@ function isCurrentCycle(state: SponsoredState, signedPaymentTxId: string | null)
 const retryLockFor = (order: EnergyRentOrder | null): number | null =>
   order ? order.paymentExpiresAt + PENDING_RENT_EXPIRY_MARGIN_MS : null;
 
-const showableRejection = (rejection: RentOrderRejection | null): RentOrderRejection | null =>
-  rejection?.reason === "priceAboveApproved" && !rejection.offered.asset.unit ? null : rejection;
+// A higher price in another asset than the approved one can't be accepted as is.
+const showableRejection = (
+  rejection: RentOrderRejection | null,
+  approvedAsset: SponsoredFeeAsset | null,
+): RentOrderRejection | null => {
+  if (rejection?.reason !== "priceAboveApproved") return rejection;
+  const { asset } = rejection.offered;
+  return asset.unit && approvedAsset && sameAsset(asset, approvedAsset) ? rejection : null;
+};
+
+const rejectionOfShortfall = (error: unknown): RentOrderRejection | null =>
+  error instanceof SponsoredRentShortfallError || error instanceof SponsoredAmountShortfallError
+    ? { reason: "insufficientBalance" }
+    : null;
+
+/** The approval a cycle's crafts are bound to. `ceiling` is the first request's cost ceiling: the
+ * provider's price margin is read again on every build, and must not loosen what was approved. */
+type RentBinding = Readonly<{
+  generation: number;
+  offer: ApprovedSponsoredOffer;
+  ceiling: Readonly<{ amount: string; code: string | undefined }> | null;
+}>;
+
+function underCeiling(
+  request: EnergyRentRequest,
+  ceiling: NonNullable<RentBinding["ceiling"]>,
+): EnergyRentRequest {
+  if (request.maxPayCoinCode !== undefined && request.maxPayCoinCode !== ceiling.code) {
+    throw new SponsoredPayAssetMismatchError();
+  }
+  const stricter =
+    request.maxPayCoinAmt !== undefined &&
+    new BigNumber(request.maxPayCoinAmt).lte(new BigNumber(ceiling.amount));
+  return stricter
+    ? request
+    : { ...request, maxPayCoinAmt: ceiling.amount, maxPayCoinCode: ceiling.code };
+}
 
 function reducer(state: SponsoredState, action: Action): SponsoredState {
   switch (action.type) {
+    case "APPROVE":
+      return { ...state, reviewedOffer: action.offer };
+    case "BIND":
+      return { ...state, boundOffer: action.offer };
     case "CRAFT_SUCCESS":
       return {
         ...state,
@@ -141,6 +218,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         phase: SPONSORED_PHASE.FAILED,
         failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
         failureError: action.error,
+        rentOrderRejection: rejectionOfShortfall(action.error),
         // The provider may still hold a payment it reported as failed.
         retryLockedUntil: action.paymentSent ? retryLockFor(state.order) : null,
       };
@@ -306,8 +384,8 @@ async function submitRentPayment(
     paymentTxId?: string;
     target?: { receiverAddress: string; energyNeeded: bigint };
     getSeam: () => Promise<SponsoredCoinApi | null>;
-    acquireHold: () => boolean;
-    reserveRentPayment: (reportedFailed?: boolean) => void;
+    acquireHold: (seam: SponsoredCoinApi) => boolean;
+    onPaymentSent: (reportedFailed?: boolean) => void;
   }>,
   ctx: RentFlowContext,
 ): Promise<SponsoredCoinApi | null> {
@@ -327,7 +405,7 @@ async function submitRentPayment(
       combinedSignature,
     );
     // Taken with no await before the submit, so no other Send can pay too.
-    if (!args.acquireHold()) throw new SponsoredRentPendingError();
+    if (!args.acquireHold(seam)) throw new SponsoredRentPendingError();
     submitAttempted = true;
     await seam.submitEnergyRentPayment({ orderId: args.order.orderId, signedTransaction });
   } catch (error) {
@@ -341,16 +419,16 @@ async function submitRentPayment(
       target: args.target,
     });
     if (action.type === "DELIVERY_SUCCESS" || action.type === "DELIVERY_FAILURE") {
-      args.reserveRentPayment();
+      args.onPaymentSent();
     } else if (action.type === "SUBMIT_FAILURE" && action.paymentSent) {
       // Before the generation check, so a Send closed meanwhile still holds it.
-      args.reserveRentPayment(true);
+      args.onPaymentSent(true);
     }
     if (ctx.generation !== ctx.generationRef.current) return null;
     ctx.dispatch(action);
     return null;
   }
-  args.reserveRentPayment();
+  args.onPaymentSent();
   return seam;
 }
 
@@ -420,8 +498,8 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   // Only the latest craftRent may commit: overlapping calls share a generation.
   const craftSeqRef = useRef(0);
 
-  // The live quote reloads and can be withdrawn mid-cycle; a retry keeps the fee the user approved.
-  const boundFeeRef = useRef<{ generation: number; fee: bigint } | null>(null);
+  // The live offers reload and can be withdrawn mid-cycle; a retry keeps the offer the user approved.
+  const bindingRef = useRef<RentBinding | null>(null);
 
   // Payments sent since the last reset: their retry lock, not the pending-rent store, gates a retry.
   const sentTxIdsRef = useRef(new Set<string>());
@@ -446,24 +524,73 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
     return seamCacheRef.current.promise;
   }, [params.network, params.kind]);
 
+  const approveOffer = useCallback((offer: ApprovedSponsoredOffer) => {
+    dispatch({ type: "APPROVE", offer });
+  }, []);
+
+  const bind = useCallback(
+    (generation: number, approvedOffer: ApprovedSponsoredOffer | null): RentBinding => {
+      const bound = bindingRef.current;
+      if (bound?.generation === generation) return bound;
+      if (!approvedOffer) throw new SponsoredFeeNotApprovedError();
+      const binding = { generation, offer: approvedOffer, ceiling: null };
+      bindingRef.current = binding;
+      dispatch({ type: "BIND", offer: approvedOffer });
+      return binding;
+    },
+    [],
+  );
+
+  // The first request built for an approval fixes its ceiling; later ones never exceed it.
+  const boundRequest = useCallback(
+    (binding: RentBinding, request: EnergyRentRequest): EnergyRentRequest => {
+      if (binding.ceiling) return underCeiling(request, binding.ceiling);
+      if (request.maxPayCoinAmt !== undefined && bindingRef.current === binding) {
+        bindingRef.current = {
+          ...binding,
+          ceiling: { amount: request.maxPayCoinAmt, code: request.maxPayCoinCode },
+        };
+      }
+      return request;
+    },
+    [],
+  );
+
+  const { getRentShortfall, isAmountCovered } = params;
+  const assertCovered = useCallback(
+    (rent: RentPayment, { networkFees, transfer }: ApprovedSponsoredOffer) => {
+      const shortfall = getRentShortfall(rent, networkFees);
+      if (shortfall) throw new SponsoredRentShortfallError(shortfall, rent);
+      if (!isAmountCovered(transfer.amount)) throw new SponsoredAmountShortfallError();
+    },
+    [getRentShortfall, isAmountCovered],
+  );
+
   const craftRent = useCallback(
-    async (approvedFee: bigint | null) => {
+    async (approvedOffer: ApprovedSponsoredOffer | null) => {
       const generation = generationRef.current;
       const craftSeq = ++craftSeqRef.current;
       const isStale = () =>
         generation !== generationRef.current || craftSeq !== craftSeqRef.current;
       let seam: SponsoredCoinApi | null = null;
+      let approvedAsset: SponsoredFeeAsset | null = null;
       try {
         if (heldByAnotherRent()) throw new SponsoredRentPendingError();
-        const bound = boundFeeRef.current;
-        const fee = bound?.generation === generation ? bound.fee : approvedFee;
-        if (fee === null) throw new SponsoredFeeNotApprovedError();
-        boundFeeRef.current = { generation, fee };
+        const binding = bind(generation, approvedOffer);
+        const { offer } = binding;
+        approvedAsset = offer.asset;
+        const intent = params.intent;
+        if (!intent || !sameTransfer(sponsoredTransferOf(intent), offer.transfer)) {
+          throw new SponsoredTransferChangedError();
+        }
         seam = await getSeam();
         if (!seam) throw new SponsoredSendUnavailableError();
-        const request = await seam.buildEnergyRentRequest(params.intent, fee);
+        // Before the order exists, then at its own price, which can be above the approved one.
+        assertCovered({ asset: offer.asset, amount: offer.rent }, offer);
+        const built = await seam.buildEnergyRentRequest(intent, offer.rent, offer.feeOptionId);
         if (isStale()) return;
-        const order = await seam.craftEnergyRentTransaction(request);
+        const request = boundRequest(binding, built);
+        const order = await seam.craftEnergyRentTransaction(request, offer.feeOptionId);
         if (isStale()) return;
         if (!order || typeof order.transaction !== "object" || order.transaction === null) {
           throw new TypeError("Sponsored rent order is missing a signable transaction");
@@ -471,13 +598,16 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         if (!Number.isFinite(order.paymentExpiresAt)) {
           throw new TypeError("Sponsored rent order is missing its payment expiry");
         }
+        const rentPayment = seam.rentPayment(order, offer.feeOptionId);
+        if (!sameAsset(rentPayment.asset, offer.asset)) throw new SponsoredPayAssetMismatchError();
+        assertCovered(rentPayment, offer);
         const { toSign, paymentTxId } = seam.getEnergyRentSignaturePayload(order.transaction);
         dispatch({
           type: "CRAFT_SUCCESS",
           order,
           toSign,
           paymentTxId,
-          rentPayment: seam.rentPayment(order),
+          rentPayment,
           payerAddress: request.payerAddress,
           receiverAddress: request.receiverAddress,
           energyNeeded: request.energy,
@@ -485,14 +615,16 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       } catch (error) {
         if (isStale()) return;
         log(LOG_TYPE, "rent order failed", { error });
+        const rejection =
+          rejectionOfShortfall(error) ?? seam?.classifyRentOrderError(error) ?? null;
         dispatch({
           type: "CRAFT_FAILURE",
           error: error as Error,
-          rejection: showableRejection(seam?.classifyRentOrderError(error) ?? null),
+          rejection: showableRejection(rejection, approvedAsset),
         });
       }
     },
-    [getSeam, params.intent, heldByAnotherRent],
+    [getSeam, params.intent, heldByAnotherRent, bind, boundRequest, assertCovered],
   );
 
   const startRentPayment = useCallback(
@@ -534,14 +666,27 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
           );
         };
 
-        const acquireHold = (): boolean => {
+        // The rent is locked first: if that throws, nothing is held and nothing is sent.
+        const acquireHold = (seam: SponsoredCoinApi): boolean => {
           if (heldByAnotherRent()) return false;
-          if (paymentTxId) sentTxIdsRef.current.add(paymentTxId);
+          if (!paymentTxId || !s.payerAddress || !s.rentPayment || !s.boundOffer) {
+            throw new SponsoredRentNotReservedError();
+          }
+          // The balance can have changed while the device was signing.
+          assertCovered(s.rentPayment, s.boundOffer);
+          params.reserveRentPayment({
+            paymentTxId,
+            payerAddress: s.payerAddress,
+            rentPayment: s.rentPayment,
+            networkFee: s.boundOffer.networkFees.rentPayment,
+            reservationSequence: seam.reservationDedupKey(paymentTxId),
+          });
+          sentTxIdsRef.current.add(paymentTxId);
           holdAccount(true);
           return true;
         };
 
-        const reserveRentPayment = (reportedFailed = false) => {
+        const onPaymentSent = (reportedFailed = false) => {
           // The submit returned, so the chain can now show this payment's energy.
           holdAccount(false);
           if (!s.payerAddress || !s.rentPayment) return;
@@ -571,7 +716,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
                 : undefined,
             getSeam,
             acquireHold,
-            reserveRentPayment,
+            onPaymentSent,
           },
           ctx,
         );
@@ -611,9 +756,11 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       // oxlint-disable-next-line react/memo-dependencies
       getSeam,
       params.pollOpts,
+      params.reserveRentPayment,
       params.onRentPaymentBroadcast,
       params.mainAccountId,
       heldByAnotherRent,
+      assertCovered,
     ],
   );
 
@@ -628,11 +775,12 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   const retry = useCallback(() => {
     const { retryLockedUntil, rentOrderRejection } = stateRef.current;
     if (retryLockedUntil !== null && Date.now() < retryLockedUntil) return;
-    if (rentOrderRejection?.reason === "priceAboveApproved") {
-      boundFeeRef.current = {
-        generation: generationRef.current,
-        fee: rentOrderRejection.offered.amount,
-      };
+    const binding = bindingRef.current;
+    // Accepting the new price is a new approval of the same offer: its ceiling is fixed again.
+    if (rentOrderRejection?.reason === "priceAboveApproved" && binding) {
+      const offer = { ...binding.offer, rent: rentOrderRejection.offered.amount };
+      bindingRef.current = { generation: generationRef.current, offer, ceiling: null };
+      dispatch({ type: "BIND", offer });
     }
     dispatch({ type: "RETRY" });
   }, []);
@@ -655,6 +803,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
 
   const actions = useMemo(
     () => ({
+      approveOffer,
       craftRent,
       startRentPayment,
       onTransferSuccess,
@@ -662,7 +811,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       retry,
       reset,
     }),
-    [craftRent, startRentPayment, onTransferSuccess, onTransferError, retry, reset],
+    [approveOffer, craftRent, startRentPayment, onTransferSuccess, onTransferError, retry, reset],
   );
 
   return { state, actions };

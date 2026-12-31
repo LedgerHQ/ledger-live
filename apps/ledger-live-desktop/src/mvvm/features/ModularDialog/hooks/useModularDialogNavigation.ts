@@ -1,55 +1,11 @@
-import { useCallback, useState } from "react";
-import {
-  MODULAR_DIALOG_STEP,
-  ModularDialogStep,
-  NAVIGATION_DIRECTION,
-  NavigationDirection,
-} from "../types";
+import { useGenericNavigation } from "LLD/hooks/useGenericNavigation";
+import { MODULAR_DIALOG_STEP, ModularDialogStep, NAVIGATION_DIRECTION } from "../types";
 
 const ACCOUNT_SELECTION_STEP_ORDER: ModularDialogStep[] = [
   "ASSET_SELECTION",
   "NETWORK_SELECTION",
   "ACCOUNT_SELECTION",
 ];
-
-interface UseGenericNavigationProps<T> {
-  stepOrder: T[];
-  initialStep: T;
-  forwardDirection: NavigationDirection;
-  backwardDirection: NavigationDirection;
-}
-
-export function useGenericNavigation<T>({
-  stepOrder,
-  initialStep,
-  forwardDirection,
-  backwardDirection,
-}: UseGenericNavigationProps<T>) {
-  const [currentStep, setCurrentStep] = useState<T>(initialStep);
-  const [navigationDirection, setNavigationDirection] =
-    useState<NavigationDirection>(forwardDirection);
-
-  const goToStep = useCallback(
-    (nextStep: T) => {
-      const prevIdx = stepOrder.indexOf(currentStep);
-      const nextIdx = stepOrder.indexOf(nextStep);
-      if (nextIdx > prevIdx) {
-        setNavigationDirection(forwardDirection);
-      } else if (nextIdx < prevIdx) {
-        setNavigationDirection(backwardDirection);
-      }
-      setCurrentStep(nextStep);
-    },
-    [currentStep, stepOrder, forwardDirection, backwardDirection],
-  );
-
-  return {
-    currentStep,
-    navigationDirection,
-    goToStep,
-    setCurrentStep,
-  };
-}
 
 export function useModularDialogNavigation(
   initialStep: ModularDialogStep = MODULAR_DIALOG_STEP.ASSET_SELECTION,

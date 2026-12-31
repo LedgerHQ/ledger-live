@@ -29,6 +29,9 @@ export type StakePositionDetailsProps = Readonly<{
   notice: StakePositionNotice | null;
   showEarnMore: boolean;
   onEarnMore: () => void;
+  showReactivate: boolean;
+  /** Absent where the host has no flow to delegate again: the button is then not offered. */
+  onReactivate?: () => void;
   onSelectExitAction: (action: StakePositionExitAction) => void;
   testID?: string;
 }>;

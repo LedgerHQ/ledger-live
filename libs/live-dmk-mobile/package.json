@@ -49,6 +49,7 @@
     "@testing-library/react": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
+    "expo-device": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "react": "catalog:",
@@ -58,11 +59,11 @@
     "rxjs": "catalog:",
     "typescript": "catalog:",
     "ws": "catalog:",
-    "@typescript/native": "catalog:",
     "rimraf": "catalog:",
     "oxlint": "catalog:"
   },
   "peerDependencies": {
+    "expo-device": "catalog:",
     "react": "catalog:",
     "react-native": ">0.70",
     "react-native-ble-plx": ">3.4.0",

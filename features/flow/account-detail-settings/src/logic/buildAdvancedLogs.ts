@@ -1,8 +1,10 @@
+import type { LooseBrand } from "@shared/schema-primitives";
+import type { LooseAnyAccountId } from "@domain/entity-account";
 export type AdvancedLogsInput = Readonly<{
-  xpub?: string;
+  xpub?: LooseBrand<"Xpub"> | LooseBrand<"AccountKey">;
   index: number;
   freshAddressPath: string;
-  id: string;
+  id: LooseAnyAccountId;
   blockHeight: number;
   lastSyncDate: Date;
 }>;

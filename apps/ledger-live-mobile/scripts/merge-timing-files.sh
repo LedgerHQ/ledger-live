@@ -125,8 +125,24 @@ if [ ${#invalid_files[@]} -gt 0 ]; then
   exit 1
 fi
 
+# Detect Mocha object-shaped testResults vs Jest array-shaped testResults
+is_mocha_format=false
+if [[ ${#valid_files[@]} -gt 0 ]] && jq -e '(.testResults | type) == "object"' "${valid_files[0]}" >/dev/null 2>&1; then
+  is_mocha_format=true
+fi
+
 # Perform merge based on whether existing file exists
-if [ -f "$existing_file" ]; then
+if [[ "$is_mocha_format" == true ]]; then
+  if [[ -f "$existing_file" ]] && jq -e '(.testResults | type) == "object"' "$existing_file" >/dev/null 2>&1; then
+    log "Found existing cached Mocha timing file, performing incremental merge..."
+    jq -s '{ testResults: ((.[0].testResults // {}) + ([.[1:][] | .testResults // {}] | add // {})) }' \
+      "$existing_file" "${valid_files[@]}" > "$output_file"
+  else
+    log "Performing fresh merge of Mocha timing files..."
+    jq -s '{ testResults: ([.[] | .testResults // {}] | add // {}) }' \
+      "${valid_files[@]}" > "$output_file"
+  fi
+elif [[ -f "$existing_file" ]]; then
   log "Found existing cached timing file, performing incremental merge..."
   
   if [ ${#valid_files[@]} -gt 0 ]; then

@@ -20,6 +20,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-account": "workspace:*",
     "@features/platform-device-intent": "workspace:^",
     "@ledgerhq/wallet-api-server": "catalog:",
     "ethers": "catalog:",
@@ -34,7 +35,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

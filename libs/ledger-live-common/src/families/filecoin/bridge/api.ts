@@ -32,5 +32,6 @@ export default function filecoinBridge(currency: CryptoCurrency): BridgeApi {
   return {
     getTokenFromAsset: async (asset: AssetInfo) => getTokenFromAsset(currency, asset),
     getAssetFromToken: (token: TokenCurrency, owner: string) => getAssetFromToken(token, owner),
+    forwardsFeeParametersToCraft: true,
   };
 }

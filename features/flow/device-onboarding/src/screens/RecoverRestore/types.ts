@@ -27,3 +27,8 @@ export type RecoverRestoreViewProps = Readonly<{
   deviceType: string | null;
   deviceVersions: DeviceVersions;
 }>;
+
+/** What the web screen takes: no experimental header there. */
+export type RecoverRestoreWebScreenProps = Readonly<
+  Omit<RecoverRestoreScreenProps, "hasExperimentalHeader">
+>;

@@ -13,6 +13,7 @@ export const getNetworkParameters = (networkName: string): CardanoLikeNetworkPar
       shelleySlotsPerEpoch: 432000,
       addressPrefix: "addr",
       poolIdPrefix: "pool",
+      protocol10StartTime: Date.parse("2025-01-29T21:44:51Z"),
     };
   } else if (networkName === "cardano_testnet") {
     return {
@@ -26,6 +27,7 @@ export const getNetworkParameters = (networkName: string): CardanoLikeNetworkPar
       shelleySlotsPerEpoch: 432000,
       addressPrefix: "addr_test",
       poolIdPrefix: "pool",
+      protocol10StartTime: Date.parse("2024-11-22T00:00:00Z"),
     };
   }
 

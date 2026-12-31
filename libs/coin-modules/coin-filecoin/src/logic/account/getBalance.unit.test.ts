@@ -88,6 +88,17 @@ describe("getBalance", () => {
     expect(result[0].locked).toBe(0n);
   });
 
+  it("locks what is not spendable when locked_balance is absent, as the legacy sync shows it", async () => {
+    mockedFetchBalances.mockResolvedValueOnce({
+      total_balance: "5000",
+      spendable_balance: "4000",
+    });
+
+    const result = await getBalance("f1abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za");
+    expect(result[0].value).toBe(5000n);
+    expect(result[0].locked).toBe(1000n);
+  });
+
   it("does not call fetchERC20TokenBalance when the history is empty", async () => {
     mockedFetchBalances.mockResolvedValueOnce({
       total_balance: "0",

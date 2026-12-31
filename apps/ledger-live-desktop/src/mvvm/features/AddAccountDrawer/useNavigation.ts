@@ -1,4 +1,4 @@
-import { useGenericNavigation } from "./hooks/useGenericNavigation";
+import { useGenericNavigation } from "LLD/hooks/useGenericNavigation";
 import { NAVIGATION_DIRECTION } from "./components/AnimatedScreenWrapper";
 import { MODULAR_DRAWER_ADD_ACCOUNT_STEP, ModularDrawerAddAccountStep } from "./domain";
 

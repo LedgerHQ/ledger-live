@@ -1,6 +1,6 @@
 import { log } from "@ledgerhq/logs";
 import { atomicQueue } from "@ledgerhq/live-common/promise";
-import type { Account, AccountRaw, PostOnboardingState } from "@ledgerhq/types-live";
+import type { Account, AccountRaw, PostOnboardingState, AccountId } from "@ledgerhq/types-live";
 import type {
   CounterValuesStateRaw,
   RateMapRaw,
@@ -30,7 +30,7 @@ import {
 } from "./reducers/knownDevices";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
-import { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type { KeyRingPersistedState } from "@features/platform-key-ring/persistence";
 import {
   AGENT_INTENT_IDENTITY_KEY,
   readStoredAgentIntentIdentity,
@@ -157,7 +157,7 @@ export async function saveKnownDevices(obj: PersistedKnownDevicesState): Promise
 
 type StoredAccount = { data: AccountRaw; version: number };
 
-const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
+const formatAccountDBKey = (id: AccountId): string => `${ACCOUNTS_DB_PREFIX}${id}`;
 
 /** get Db accounts keys */
 function onlyAccountsKeys(keys: string[]): Array<string> {
@@ -178,7 +178,7 @@ async function unsafeGetAccounts(): Promise<{
     let active = Array.isArray(stored) ? stored : [];
 
     if (keys.includes(ACCOUNTS_KEY_SORT)) {
-      const ids = (await storage.get(ACCOUNTS_KEY_SORT)) as string[];
+      const ids = (await storage.get(ACCOUNTS_KEY_SORT)) as AccountId[];
       active = active
         .map<[StoredAccount, number]>(a => [a, ids.indexOf(a.data.id)])
         .sort((a, b) => a[1] - b[1])
@@ -205,7 +205,7 @@ async function unsafeSaveAccounts(
   },
   stats?:
     | {
-        changed: string[];
+        changed: AccountId[];
       }
     | null
     | undefined,
@@ -370,11 +370,11 @@ export async function saveAccountAnalyticsIntroductionState(
   await storage.save("accountAnalyticsIntroduction", obj);
 }
 
-export function getTrustchainState(): Promise<TrustchainStore> {
-  return storage.get("trustchain") as Promise<TrustchainStore>;
+export function getTrustchainState(): Promise<KeyRingPersistedState> {
+  return storage.get("trustchain") as Promise<KeyRingPersistedState>;
 }
 
-export async function saveTrustchainState(obj: TrustchainStore): Promise<void> {
+export async function saveTrustchainState(obj: KeyRingPersistedState): Promise<void> {
   await storage.save("trustchain", obj);
 }
 

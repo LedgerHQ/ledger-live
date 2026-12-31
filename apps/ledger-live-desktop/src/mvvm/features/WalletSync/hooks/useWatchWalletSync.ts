@@ -8,6 +8,7 @@ import {
 } from "@features/platform-wallet-sync";
 import { selectKeyRingSession } from "@features/platform-key-ring";
 import { bulkSetAccountNames } from "@domain/entity-account-name";
+import { selectAvatar, setAvatar } from "@domain/entity-avatar";
 import { selectContacts, setContacts } from "@domain/entity-contact";
 import { updateRecentAddresses } from "@domain/entity-recent-addresses";
 import { setNonImportedAccounts } from "@ledgerhq/live-wallet/accounts";
@@ -69,6 +70,7 @@ function localStateSelector(state: State): LocalState {
     accountNames: state.wallet.accountNames,
     contacts: selectContacts(state),
     recentAddresses: state.wallet.recentAddresses,
+    avatar: selectAvatar(state),
   };
 }
 
@@ -84,6 +86,7 @@ async function save(
     dispatch(bulkSetAccountNames(newLocalState.accountNames));
     dispatch(setContacts(newLocalState.contacts));
     dispatch(updateRecentAddresses(newLocalState.recentAddresses));
+    if (newLocalState.avatar) dispatch(setAvatar(newLocalState.avatar));
     dispatch(replaceAccounts(newLocalState.accounts.list));
   }
 }

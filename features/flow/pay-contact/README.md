@@ -6,7 +6,9 @@
 Pay-tab contacts. Web is a table of saved contacts; native is a horizontal strip with a leading
 Pay tile. Both include the `me` contact when it is present in the store.
 
-Mount `Contacts` under a Redux `Provider` with `contactsSlice`. Desktop adapter:
+Mount `Contacts` under a Redux `Provider` with `contactsSlice`, and the `featureFlags` and `avatar`
+reducers: its view model reads the avatar the user chose. `PaySuccess` needs that provider with the
+`featureFlags` and `avatar` reducers too, even without a contact recipient. Desktop adapter:
 `usePayTabContacts`.
 
 Copy lives with the feature: the container view models resolve their own strings through

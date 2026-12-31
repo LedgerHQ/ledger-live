@@ -173,6 +173,16 @@ describe("keyRingErrorForDisplay", () => {
     const other = new Error("boom");
     expect(keyRingErrorForDisplay(other)).toBe(other);
   });
+
+  it.each([
+    ["a mapped v1 error", toKeyRingError(new TrustchainNotAllowed())],
+    ["a typed error", new KeyRingMemberRemovedError("gone")],
+    ["a key ring error without cause", new KeyRingError("not-member", "You are not member")],
+    ["an error rebuilt with only a key ring name", named("KeyRingMemberRemovedError")],
+    ["any other error", new Error("boom")],
+  ])("gives an error for %s", (_, error) => {
+    expect(keyRingErrorForDisplay(error as Error)).toBeInstanceOf(Error);
+  });
 });
 
 function api4xx(message: string): Error {

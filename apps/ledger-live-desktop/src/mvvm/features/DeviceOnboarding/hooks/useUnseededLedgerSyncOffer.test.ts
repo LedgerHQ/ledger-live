@@ -3,19 +3,17 @@ import { keyRingTreeSet } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import type { LedgerSyncActivationStatus } from "./useLedgerSyncActivation";
+import { useUnseededLedgerSyncEligibility } from "./useUnseededLedgerSyncEligibility";
 import { useUnseededLedgerSyncOffer } from "./useUnseededLedgerSyncOffer";
 
 const mockStart = jest.fn();
 let mockStatus: LedgerSyncActivationStatus = "idle";
 const activationRunElement = React.createElement("div", { "data-testid": "activation-run" });
-
-jest.mock("./useLedgerSyncActivation", () => ({
-  useLedgerSyncActivation: () => ({
-    status: mockStatus,
-    start: mockStart,
-    activationRun: activationRunElement,
-  }),
-}));
+const activation = () => ({
+  status: mockStatus,
+  start: mockStart,
+  activationRun: activationRunElement,
+});
 
 type Conditions = {
   deviceOnboardingEnabled?: boolean;
@@ -44,8 +42,10 @@ function renderOffer({
     trustchain: { trustchain: hasTrustchain ? trustchain : null, memberCredentials: null },
   };
   return renderHook(
-    (props: { isSetupDone: boolean; isDeviceConnected: boolean }) =>
-      useUnseededLedgerSyncOffer(props),
+    (props: { isSetupDone: boolean; isDeviceConnected: boolean }) => {
+      const { offered } = useUnseededLedgerSyncEligibility(props);
+      return useUnseededLedgerSyncOffer({ isOffered: offered, activation: activation() });
+    },
     { initialState, initialProps: { isSetupDone, isDeviceConnected } },
   );
 }

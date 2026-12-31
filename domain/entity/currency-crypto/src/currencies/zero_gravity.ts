@@ -41,6 +41,7 @@ export const zero_gravity = currency({
     {
       tx: "https://chainscan.0g.ai/tx/$hash",
       address: "https://chainscan.0g.ai/address/$address",
+      validator: "https://explorer.0g.ai/mainnet/validators/$address/delegators",
     },
   ],
 });

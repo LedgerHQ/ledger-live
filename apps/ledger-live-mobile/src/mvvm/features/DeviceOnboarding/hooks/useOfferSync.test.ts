@@ -1,9 +1,10 @@
 import { renderHook, withFlagOverrides } from "@tests/test-renderer";
 import type { State } from "~/reducers/types";
 import { useOfferSync } from "./useOfferSync";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 const trustchain = {
-  rootId: "rootId",
+  rootId: KeyRingTreeIdSchema.parse("rootId"),
   applicationPath: "applicationPath",
   walletSyncEncryptionKey: "walletSyncEncryptionKey",
 };

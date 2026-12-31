@@ -17,7 +17,7 @@ import { isDmkTransport } from "../../hw/dmkUtils";
 export type Signer = {
   getAddress: (
     path: string,
-    options?: boolean | { verify?: boolean; derivationMode?: string },
+    options?: boolean | { verify?: boolean },
     boolChaincode?: boolean,
     chainId?: string,
   ) => Promise<EvmAddress>;
@@ -38,7 +38,7 @@ export const createSigner: CreateSigner<Signer> = (transport: Transport) => {
   return {
     getAddress: async (
       path: string,
-      options?: boolean | { verify?: boolean; derivationMode?: string },
+      options?: boolean | { verify?: boolean },
       boolChaincode?: boolean,
       chainId?: string,
     ) => {

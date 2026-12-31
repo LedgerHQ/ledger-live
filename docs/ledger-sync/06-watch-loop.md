@@ -43,9 +43,45 @@ flowchart TB
     push -. error .-> err
 ```
 
-**Error handling**: `TrustchainEjected` / `TrustchainOutdated` trigger
-`onTrustchainRefreshNeeded` (which [restores or empties the trustchain](./02-trustchain-sdk.md#errors--automatic-recovery));
-any other error goes to `onError`.
+**Error handling**: in the legacy loop `createWalletSyncWatchLoop` (web-tools),
+`TrustchainEjected` / `TrustchainOutdated` trigger `onTrustchainRefreshNeeded` (which
+[restores or empties the trustchain](./02-trustchain-sdk.md#errors--automatic-recovery)); any
+other error goes to `onError`.
+
+### The shared watcher
+
+`useWalletSyncWatcher` (desktop and mobile) runs `createKeyRingWatchLoop`. An error of a polling
+cycle and an error of the notification stream take the same path, by category of
+`classifyKeyRingError`:
+
+| Category                                   | Outcome, for both origins                                        |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `member-removed`, `outdated`               | `onRefreshNeeded`; no report, no reset                           |
+| `not-allowed`                              | reported, then the loop stops and Ledger Sync resets             |
+| `not-member`, `network`, any other error   | reported only                                                    |
+| an error thrown by `onRefreshNeeded`       | reported: reset on `not-allowed` or `member-removed`, else none  |
+
+The reset clears the key ring state and the saved document (`{ data: null, version: 0 }`). The
+notification stream fails with an error of its token refresh (`not-allowed`, `outdated`,
+`member-removed`, `network`) or with a WebSocket error, which has no category. A failure ends the
+notifications; the polling goes on.
+
+Guarantees:
+
+- One cycle or one refresh runs at a time. While `onRefreshNeeded` runs, no cycle starts and a
+  second refresh is skipped. A refresh that a notification asks for while a cycle runs starts
+  when that cycle ends, so the cycle never merges or pushes beside it.
+- A reset that follows a reported error stops the loop before it dispatches, even for an error
+  raised before the loop handle exists. The stop aborts the signal of the call in flight, so its
+  response and its incremental merge save nothing.
+- A reset from elsewhere (a backup deletion, the refresh port) changes the session. The watcher
+  stops the loop when it re-renders on it; from then on a pending pull or merge saves nothing.
+- A loop that a new stream replaced saves nothing, reports nothing and no longer moves the
+  pending indicator. Its visual timer is cleared when it stops.
+- A stopped loop starts no refresh. A refresh still running at the stop reports nothing; what it
+  does on success is up to the app port (each app's `useOnTrustchainRefreshNeeded` drops only the
+  result of a replaced client).
+- A `push` aborted in flight still uploads the document; only its save is dropped.
 
 > [!TIP]
 > A **user intent** (rename, manual refresh, …) calls `onUserRefreshIntent()`, which reschedules

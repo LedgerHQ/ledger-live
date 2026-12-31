@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { buildSubOperationIndex } from "@ledgerhq/ledger-wallet-framework/serialization/index";
-import type { Operation, OperationType, TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, OperationType, TokenAccount, AnyAccountId } from "@ledgerhq/types-live";
 import type { ConcordiumOperation, ConcordiumOperationExtra, RawOperation } from "../types";
 
 /**
@@ -22,7 +22,7 @@ function operationExtra(op: RawOperation): ConcordiumOperationExtra {
  */
 export function baseOperation(
   op: RawOperation,
-  accountId: string,
+  accountId: AnyAccountId,
   type: OperationType,
   value: BigNumber,
 ): ConcordiumOperation {
@@ -50,7 +50,7 @@ export function baseOperation(
  * renderers read; annotating it `Operation` would leave `extra` as `unknown` and
  * a mistyped key would compile on both sides.
  */
-export function toOperation(op: RawOperation, accountId: string): ConcordiumOperation {
+export function toOperation(op: RawOperation, accountId: AnyAccountId): ConcordiumOperation {
   return {
     ...baseOperation(op, accountId, op.type, new BigNumber(op.value)),
     extra: operationExtra(op),

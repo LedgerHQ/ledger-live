@@ -10,6 +10,7 @@ import { urls } from "~/utils/urls";
 import { useSponsoredSend } from "../../context/SponsoredSendContext";
 import { useSendFlowTracking } from "../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../utils/contactTracking";
 import type { FeePaymentSheetViewModel } from "./types";
 
@@ -17,32 +18,43 @@ export function useFeePaymentSheetViewModel({
   onDone,
 }: Readonly<{ onDone: () => void }>): FeePaymentSheetViewModel {
   const { t } = useTranslation();
-  const sponsoredSend = useSponsoredSend();
-  const { mainAccount, providerName, feeCurrencyTicker } = sponsoredSend;
+  const {
+    mainAccount,
+    providerName,
+    selectedFeeOptionId,
+    offers,
+    shortfalls,
+    feeOptionAmounts,
+    selectOption,
+  } = useSponsoredSend();
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   const { flowSessionId } = useSendFlowTracking();
 
   const nativeTicker = mainAccount?.currency.ticker ?? "";
+  const shortfallMessage = useSponsoredShortfallMessage();
   const labels: FeePaymentLabels = useMemo(
     () => ({
       sponsored: t("send.newSendFlow.feePayment.sponsored", { provider: providerName }),
-      sponsoredPaidIn: t("send.newSendFlow.feePayment.paidIn", { currency: feeCurrencyTicker }),
+      sponsoredPaidIn: ticker => t("send.newSendFlow.feePayment.paidIn", { currency: ticker }),
       regular: t("send.newSendFlow.feePayment.regular"),
       regularPaidIn: t("send.newSendFlow.feePayment.paidIn", { currency: nativeTicker }),
-      insufficientFunds: t("send.newSendFlow.feePayment.insufficientFunds", {
-        feeCurrency: feeCurrencyTicker,
-        provider: providerName,
-      }),
+      shortfall: shortfallMessage,
+      quoteUnavailable: t("send.newSendFlow.feePayment.quoteUnavailable"),
     }),
-    [t, providerName, feeCurrencyTicker, nativeTicker],
+    [t, providerName, nativeTicker, shortfallMessage],
   );
-  const { options, pendingId, confirmDisabled, onSelect, confirm, reset } = useFeePaymentOptions({
-    ...sponsoredSend,
-    labels,
-  });
+  const { options, pendingId, confirmDisabled, onSelect, confirm, reset, disclaimerTicker } =
+    useFeePaymentOptions({
+      selectedFeeOptionId,
+      offers,
+      shortfalls,
+      feeOptionAmounts,
+      selectOption,
+      labels,
+    });
 
   const onConfirm = useCallback(() => {
-    if (confirmDisabled) return;
+    if (!confirm()) return;
     track("button_clicked", {
       button: "confirm",
       page: getSendFlowTrackingPage(SEND_FLOW_STEP.FEE_PAYMENT),
@@ -50,9 +62,8 @@ export function useFeePaymentSheetViewModel({
       flow_session_id: flowSessionId,
       ...sendFlowTrackingProperties,
     });
-    confirm();
     onDone();
-  }, [confirmDisabled, pendingId, flowSessionId, sendFlowTrackingProperties, confirm, onDone]);
+  }, [pendingId, flowSessionId, sendFlowTrackingProperties, confirm, onDone]);
 
   const learnMoreUrl = useLocalizedUrl(urls.gasSponsorship);
   const onLearnMore = useCallback(() => {
@@ -61,10 +72,12 @@ export function useFeePaymentSheetViewModel({
 
   return {
     title: t("send.newSendFlow.feePayment.title"),
-    disclaimer: t("send.newSendFlow.feePayment.disclaimer", {
-      feeCurrency: feeCurrencyTicker,
-      provider: providerName,
-    }),
+    disclaimer: disclaimerTicker
+      ? t("send.newSendFlow.feePayment.disclaimer", {
+          feeCurrency: disclaimerTicker,
+          provider: providerName,
+        })
+      : null,
     learnMoreLabel: t("common.learnMore"),
     onLearnMore,
     options,

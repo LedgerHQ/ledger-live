@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useLumenDataTable } from "@ledgerhq/lumen-ui-react";
 import BigNumber from "bignumber.js";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "LLD/hooks/redux";
 import { accountNameWithDefaultSelector, walletSelector } from "~/renderer/reducers/wallet";
@@ -28,7 +28,7 @@ import {
 
 type UseCryptoDataTableParams = {
   readonly rows: AccountLike[];
-  readonly lookupParentAccount: (id: string) => Account | undefined | null;
+  readonly lookupParentAccount: (id: AccountId) => Account | undefined | null;
   readonly onRowClick: (account: AccountLike, parentAccount?: Account | null) => void;
 };
 
@@ -59,7 +59,7 @@ export function useCryptoDataTable({
   );
 
   const getSortCountervalue = useMemo(
-    () => (id: string) => aggregatedDataByAccountId.get(id)?.countervalue ?? new BigNumber(0),
+    () => (id: AnyAccountId) => aggregatedDataByAccountId.get(id)?.countervalue ?? new BigNumber(0),
     [aggregatedDataByAccountId],
   );
 

@@ -13,8 +13,6 @@ import {
 import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
 import { useFunnelExits } from "../../hooks/useFunnelExits";
 
-const noLedgerSyncOffer = () => undefined;
-
 function useQaExitHandler({
   applyExits,
   wasReadOnlyAtEntry,
@@ -26,7 +24,6 @@ function useQaExitHandler({
     wasReadOnlyAtEntry,
     applyExits,
     onExit: ({ reason, context }) => onExit(reason, context),
-    onOfferLedgerSync: noLedgerSyncOffer,
   });
 }
 

@@ -1,28 +1,10 @@
-/** How the last read of a kind went. */
-export interface AccountGateToolRead {
-  readonly reading: boolean;
-  readonly error?: string;
-  readonly sourceId?: string;
-  readonly readAt?: number;
-}
+import type { AccountGateToolAccount } from "@devtools/account-bricks";
 
-export interface AccountGateToolAsset extends AccountGateToolRead {
-  readonly assetId: string;
-  /** The asset gate, `none` when there is none; absent until a first read answered. */
-  readonly gate?: string;
-  /** What stops the account receiving the asset: its onboarding first, then the asset gate. */
-  readonly receiveGate?: string;
-}
-
-export interface AccountGateToolAccount extends AccountGateToolRead {
-  readonly accountUUID: string;
-  /** The account descriptor as JSON, disclosed under the UUID. */
-  readonly descriptor?: string;
-  /** Absent until a first read answered. */
-  readonly gate?: string;
-  readonly sendGate?: string;
-  readonly assets: readonly AccountGateToolAsset[];
-}
+export type {
+  AccountGateToolAccount,
+  AccountGateToolAsset,
+  AccountGateToolRead,
+} from "@devtools/account-bricks";
 
 export interface AccountGateToolProps {
   readonly accounts: readonly AccountGateToolAccount[];

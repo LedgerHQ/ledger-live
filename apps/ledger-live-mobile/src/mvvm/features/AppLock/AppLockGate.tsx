@@ -19,7 +19,7 @@ import { LongerPasswordGate } from "./LongerPasswordGate";
 import { useLongerPasswordGateViewModel } from "./LongerPasswordGate/useLongerPasswordGateViewModel";
 import { UnlockScreen } from "./screens/Unlock";
 
-const LOCK_GRACE_MS = Config.DETOX ? 1_000 : 15_000;
+const LOCK_GRACE_MS = Config.DETOX || Config.E2E ? 1_000 : 15_000;
 
 export function AppLockGate({ children }: Readonly<{ children: React.ReactNode }>) {
   const dispatch = useDispatch();

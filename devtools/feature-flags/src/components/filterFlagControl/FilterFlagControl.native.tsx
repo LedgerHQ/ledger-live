@@ -3,8 +3,8 @@ import type { FlagFilter } from "../../types";
 
 const FILTERS_OPTIONS = [
   { label: "All", value: "all" },
-  { label: "Enabled", value: "enabled" },
-  { label: "Disabled", value: "disabled" },
+  { label: "On", value: "enabled" },
+  { label: "Off", value: "disabled" },
   { label: "Overridden", value: "overridden" },
 ];
 

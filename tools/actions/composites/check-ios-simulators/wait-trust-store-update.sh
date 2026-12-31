@@ -31,8 +31,9 @@ FAILED_UPDATE_MARKER="SecPinningDb: unable to create pinning list"
 ANSWERED_MARKER="trustd returned"
 END_MARKERS="$FAILED_UPDATE_MARKER|$ANSWERED_MARKER"
 TRUSTD_START_MARKER="Opening db with version"
-# The runner image leaves one simulator without trustd's AutoAsset.plist, so its first trustd exits
-# ~15 s after boot and the next one skips the update check as too recent, yet often updates anyway.
+# trustd records when it asks for the trust asset catalog and clears it on the reply. When it exits
+# first, the next trustd skips its update check as too recent, for up to 12 h, yet often updates
+# anyway. A runner image can bake that state into a simulator whose update already landed.
 SKIPPED_CHECK_MARKER="PKITrustSupplementals too recent, skipping check"
 # trustd logs one of these once it is done with the trust asset: the iOS 26.4 runtime purges it,
 # a 26.5 one says it already has it. With no START_MARKER before, there is no update to apply.
@@ -90,6 +91,14 @@ from_last_match() {
   awk -v pattern="$1" '$0 ~ pattern { kept = ""; found = 1 } found { kept = kept $0 "\n" } END { printf "%s", kept }'
 }
 
+# The pinning database version the simulator's runtime ships, or nothing when it can't be read.
+runtime_pinning_version() {
+  local root
+  root="$(with_timeout 10 "$SIMCTL" getenv "$1" IPHONE_SIMULATOR_ROOT 2>/dev/null)" || return 0
+  plutil -extract 0 raw -o - "$root/System/Library/Security/Certificates.bundle/CertificatePinning.plist" 2>/dev/null |
+    grep -E "^[0-9]+$"
+}
+
 # The last "version N" on the last line matching $1: the version opened, or the one updated to.
 last_version() {
   grep "$1" | tail -n 1 | grep -oE "version [0-9]+" | tail -n 1 | grep -oE "[0-9]+"
@@ -100,10 +109,12 @@ last_version() {
 #   up-to-date <version>     trustd restarted on the version an earlier update moved to
 #   checked                  trustd is done with the trust asset and started no update
 #   pending update           an update is under way
+#   updated-before <v> <rt> trustd skipped its update check on a database an earlier update moved
+#                            past the runtime's version, e.g. one baked into the runner image
 #   skipped                  trustd skipped its update check SKIP_GRACE ago and started no update
 #   pending | not-started | query-failed
 update_state() {
-  local logs since_trustd_start since_update trustd_started_at update_started_at opened target skipped_at
+  local logs since_trustd_start since_update trustd_started_at update_started_at opened target skipped_at runtime
   if ! logs="$(trust_logs "$1")"; then
     echo query-failed
     return
@@ -144,7 +155,12 @@ update_state() {
 
   skipped_at="$(to_epoch "$(grep "$SKIPPED_CHECK_MARKER" <<<"$since_trustd_start" | tail -n 1)")"
   if [[ -n "$skipped_at" ]]; then
-    if (($(date +%s) - skipped_at < SKIP_GRACE)); then echo pending; else echo skipped; fi
+    # The grace covers a database still on the runtime's version, which trustd went on to update
+    # after skipping. One already past that version was updated before these logs start.
+    runtime="$(runtime_pinning_version "$1")"
+    if [[ -n "$opened" && -n "$runtime" ]] && ((opened > runtime)); then
+      echo "updated-before $opened $runtime"
+    elif (($(date +%s) - skipped_at < SKIP_GRACE)); then echo pending; else echo skipped; fi
     return
   fi
 
@@ -189,7 +205,7 @@ while ((${#pending[@]} > 0)); do
     # Checked before each simulator: one slow log query must not push the wait past its deadline.
     if (($(remaining) <= 0)); then still_pending+=("$i"); continue; fi
     name="$(sim_name "$i")"
-    read -r state detail <<<"$(update_state "$name")"
+    read -r state detail extra <<<"$(update_state "$name")"
     waited=$(($(date +%s) - WAIT_STARTED_AT))
     [[ "$state" == query-failed ]] || logs_read[i]=1
     [[ "$state" != finished && "$state" != up-to-date && "$detail" != update ]] || start_marker_seen=1
@@ -206,6 +222,9 @@ while ((${#pending[@]} > 0)); do
         ;;
       checked)
         echo "✅ $name's trustd checked the trust asset and found no update to apply (waited ${waited}s)"
+        ;;
+      updated-before)
+        echo "✅ $name's trust store is already at version $detail, past the runtime's $extra, and its trustd skipped its update check (waited ${waited}s)"
         ;;
       skipped)
         echo "✅ $name's trustd skipped its trust store update check and started none within ${SKIP_GRACE}s (waited ${waited}s)"

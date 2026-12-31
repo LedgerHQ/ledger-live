@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 import { SettingsHomeTitle } from "@features/flow-settings/native";
-import { openDebugMenu } from "~/actions/appstate";
+import { unlockDeveloperTools } from "~/actions/settings";
 import { useDispatch } from "~/context/hooks";
 
 type SettingsHomeHeaderTitleProps = Readonly<{ title: string }>;
@@ -9,7 +9,7 @@ type SettingsHomeHeaderTitleProps = Readonly<{ title: string }>;
 export function SettingsHomeHeaderTitle({ title }: SettingsHomeHeaderTitleProps) {
   const dispatch = useDispatch();
   const onUnlockDeveloperTools = useCallback(() => {
-    dispatch(openDebugMenu());
+    dispatch(unlockDeveloperTools());
   }, [dispatch]);
 
   return (

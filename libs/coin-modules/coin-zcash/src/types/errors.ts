@@ -170,3 +170,11 @@ export class ZcashV7FundsNotSpendable extends Error {
     this.name = "ZcashV7FundsNotSpendable";
   }
 }
+
+/** Raised when the native Zcash engine is missing from the running app, so no shielded work can start. */
+export class ZcashEngineUnavailable extends Error {
+  constructor(message = "Private Zcash is not available in this version of the app") {
+    super(message);
+    this.name = "ZcashEngineUnavailable";
+  }
+}

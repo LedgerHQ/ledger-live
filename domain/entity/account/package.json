@@ -27,6 +27,7 @@
     "@domain/entity-derivation-mode": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
+    "@shared/schema-primitives": "workspace:*",
     "uuid": "catalog:",
     "zod": "catalog:"
   },
@@ -36,7 +37,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

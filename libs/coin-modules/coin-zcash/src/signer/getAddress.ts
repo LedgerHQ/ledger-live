@@ -1,10 +1,8 @@
 import { log } from "@ledgerhq/logs";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
-import {
-  GetAddressOptions,
-  SHIELDED_ADDRESS_FORMAT,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
+import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext, BitcoinAddress } from "../types/signer";
+import { requestsShieldedAddress } from "../getAddressParams";
 
 /**
  * Device getAddress resolver. Unlike coin-bitcoin's hw-getAddress.ts (which
@@ -13,9 +11,9 @@ import { SignerContext, BitcoinAddress } from "../types/signer";
  */
 const resolver = (signerContext: SignerContext): GetAddressFn => {
   return async (deviceId: string, options: GetAddressOptions) => {
-    const { path, verify, forceFormat } = options;
+    const { path, verify } = options;
 
-    if (forceFormat === SHIELDED_ADDRESS_FORMAT) {
+    if (requestsShieldedAddress(options)) {
       const { address } = await signerContext(deviceId, signer =>
         signer.getShieldedAddress(path, verify || false),
       );

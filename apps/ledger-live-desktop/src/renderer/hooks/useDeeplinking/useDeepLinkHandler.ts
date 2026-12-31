@@ -70,8 +70,8 @@ export function useDeepLinkHandler() {
     !!predictionsFlag?.enabled && (!!predictionsManifest || !isLiveAppCatalogLoaded);
   const accountsPath = ACCOUNTS_SIDEBAR_PATH;
 
-  const navigate: NavigateFn = useCallback(
-    (pathname: string, state?: Parameters<NavigateFn>[1], search?: string) => {
+  const navigate = useCallback<NavigateFn>(
+    (pathname, state, search, options) => {
       const hasNewPathname = pathname !== location.pathname;
       const hasNewSearch = typeof search === "string" && search !== location.search;
       const hasNewState = JSON.stringify(state) !== JSON.stringify(location.state);
@@ -79,7 +79,7 @@ export function useDeepLinkHandler() {
 
       if (hasNewPathname || hasNewSearch) {
         setTrackingSource("deeplink");
-        routerNavigate(fullPath, { state });
+        routerNavigate(fullPath, { state, ...options });
       } else if (!hasNewPathname && hasNewState) {
         setTrackingSource("deeplink");
         routerNavigate(fullPath, { state, replace: true });

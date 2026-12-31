@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import type { AppManifest } from "@ledgerhq/live-common/wallet-api/types";
@@ -10,7 +11,7 @@ import useWeb3PlayerViewModel, { type Web3PlayerViewModelValues } from "./useWeb
 
 export type Web3PlayerScreenProps = {
   manifest: AppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   webviewState: WebviewState;
   setWebviewState: React.Dispatch<React.SetStateAction<WebviewState>>;
   navigation: AppProps["navigation"];

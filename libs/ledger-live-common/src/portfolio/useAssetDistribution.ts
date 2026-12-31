@@ -11,6 +11,8 @@ export type DistributionResult = AssetsDistribution & { isLoading: boolean };
 export type DistributionOpts = {
   showEmptyAccounts?: boolean;
   hideEmptyTokenAccount?: boolean;
+  /** Set to `false` to hold the fetch until the distribution is needed. Defaults to `true`. */
+  enabled?: boolean;
 };
 
 export type AssetDistributionResult = {
@@ -25,6 +27,7 @@ export type UseAssetDistributionOpts = {
   version: string;
   showEmptyAccounts?: boolean;
   hideEmptyTokenAccount?: boolean;
+  enabled?: boolean;
 };
 
 const emptyDistribution: AssetsDistribution = {
@@ -38,7 +41,7 @@ const emptyDistribution: AssetsDistribution = {
  * Fetches DADA-powered asset data and builds a cross-network asset distribution.
  */
 export function useAssetDistribution(opts: UseAssetDistributionOpts): AssetDistributionResult {
-  const { accounts, to, product, version, ...displayOpts } = opts;
+  const { accounts, to, product, version, enabled = true, ...displayOpts } = opts;
 
   const cvState = useCountervaluesCache();
 
@@ -55,7 +58,7 @@ export function useAssetDistribution(opts: UseAssetDistributionOpts): AssetDistr
     currencyIds: accountCurrencyIds,
     product,
     version,
-    skip: accountCurrencyIds.length === 0,
+    skip: !enabled || accountCurrencyIds.length === 0,
   });
 
   const distribution = useMemo<AssetsDistribution>(() => {

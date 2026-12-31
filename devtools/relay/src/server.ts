@@ -1,3 +1,4 @@
+import { parseAllowedOrigins } from "./origin.ts";
 import { createRelayHub } from "./relay.ts";
 
 const argv = process.argv;
@@ -11,4 +12,22 @@ if (logFileIndex !== -1 && !logFile) {
   process.exit(1);
 }
 
-createRelayHub({ secure: !insecure, verbose, logFile });
+const idleMinutesIndex = argv.indexOf("--idle-minutes");
+const idleMinutes = idleMinutesIndex !== -1 ? Number(argv[idleMinutesIndex + 1]) : undefined;
+
+if (idleMinutes !== undefined && !(idleMinutes > 0)) {
+  console.error("Error: --idle-minutes option requires a positive number.");
+  process.exit(1);
+}
+
+const idleTimeoutMs = idleMinutes === undefined ? undefined : idleMinutes * 60_000;
+
+const allowedOrigins = parseAllowedOrigins(argv);
+const isInvalidOption = allowedOrigins === undefined;
+
+if (isInvalidOption) {
+  console.error("Error: --allow-origin option requires an http(s) URL.");
+  process.exit(1);
+}
+
+createRelayHub({ secure: !insecure, verbose, logFile, idleTimeoutMs, allowedOrigins });

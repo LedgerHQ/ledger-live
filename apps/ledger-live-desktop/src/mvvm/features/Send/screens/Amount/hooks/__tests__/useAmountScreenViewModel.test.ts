@@ -83,8 +83,10 @@ jest.mock("../../../../hooks/useNetworkFees", () => ({
   }),
 }));
 
+let mockUpdatePending = false;
 jest.mock("../useAmountInput", () => ({
   useAmountInput: () => ({
+    updatePending: mockUpdatePending,
     amountValue: "0",
     amountInputMaxDecimalLength: 8,
     currencyText: "BTC",
@@ -98,9 +100,10 @@ jest.mock("../useAmountInput", () => ({
   }),
 }));
 
-const mockUseQuickActions = jest.fn((_params: { availableBalance: BigNumber }) => []);
+type QuickActionsParams = { availableBalance: BigNumber; disabled: boolean };
+const mockUseQuickActions = jest.fn((_params: QuickActionsParams) => []);
 jest.mock("../useQuickActions", () => ({
-  useQuickActions: (params: { availableBalance: BigNumber }) => mockUseQuickActions(params),
+  useQuickActions: (params: QuickActionsParams) => mockUseQuickActions(params),
 }));
 
 jest.mock("../../../Recipient/hooks/useTranslatedBridgeError");
@@ -128,20 +131,81 @@ const mockedUseTranslatedBridgeError = jest.mocked(useTranslatedBridgeError);
 const mockedUseSendFlowTrackingProperties = jest.mocked(useSendFlowTrackingProperties);
 const mockedUseSponsoredSend = jest.mocked(useSponsoredSend);
 
-const SPONSORED_ID = "sponsored-fixture";
+const SPONSORED_ID = "tronify";
 const COVERING_FEE_TOKEN_ACCOUNT = createMockTronUsdtAccount({
   balance: new BigNumber(1_000_000),
   spendableBalance: new BigNumber(1_000_000),
 });
 const SPONSORED_IDENTITY = {
-  sponsoredFeeOptionId: SPONSORED_ID,
   providerName: "Provider",
   waivesErrorKeys: ["gasLimit"],
   waivesWarningKeys: ["amount"],
   feeCurrencyTicker: "USDT",
   feeTokenAccount: COVERING_FEE_TOKEN_ACCOUNT,
 };
-const QUOTE = { feeAsset: TRON_USDT_FEE_ASSET, value: 1_000n, originalValue: 1_500n };
+const QUOTE = {
+  feeAsset: TRON_USDT_FEE_ASSET,
+  value: 1_000n,
+  originalValue: 1_500n,
+  networkFees: { rentPayment: 0n, transfer: 0n },
+};
+const USDT_OFFER = {
+  id: SPONSORED_ID,
+  feeAsset: TRON_USDT_FEE_ASSET,
+  quote: QUOTE,
+  quotedAt: 0,
+  state: "live",
+  feeTokenAccount: COVERING_FEE_TOKEN_ACCOUNT,
+};
+const TRX_OFFER = {
+  id: "tronify-trx",
+  feeAsset: { type: "native", unit: getCryptoCurrencyById("tron").units[0] },
+  quote: { ...QUOTE, feeAsset: { type: "native", unit: getCryptoCurrencyById("tron").units[0] } },
+  quotedAt: 0,
+  state: "live",
+  feeTokenAccount: null,
+};
+const LOADING_USDT_OFFER = { ...USDT_OFFER, state: "loading", quote: null, quotedAt: null };
+/** The context approves only a committed offer whose quote is live for the transfer. */
+const APPROVED_OFFER = { feeOptionId: SPONSORED_ID };
+const RELOADING = {
+  committedOffer: LOADING_USDT_OFFER,
+  approvedOffer: null,
+};
+
+function standardPicked(overrides: Record<string, unknown> = {}) {
+  return {
+    ...SPONSORED_IDENTITY,
+    selectedFeeOptionId: "standard",
+    sponsoredSelected: false,
+    waivesNativeFee: false,
+    sponsorshipAllowed: true,
+    sponsoredShortfall: null,
+    available: true,
+    committedOffer: null,
+    approvedOffer: null,
+    savingsFiatFormatted: null,
+    nudgeSavingsFiatFormatted: null,
+    ...overrides,
+  } as never;
+}
+
+function sponsoredPicked(overrides: Record<string, unknown> = {}) {
+  return {
+    ...SPONSORED_IDENTITY,
+    selectedFeeOptionId: SPONSORED_ID,
+    sponsoredSelected: true,
+    waivesNativeFee: true,
+    sponsorshipAllowed: true,
+    sponsoredShortfall: null,
+    available: true,
+    committedOffer: USDT_OFFER,
+    approvedOffer: APPROVED_OFFER,
+    savingsFiatFormatted: null,
+    nudgeSavingsFiatFormatted: null,
+    ...overrides,
+  } as never;
+}
 
 const SPONSORED_FEE_AMOUNTS = {
   sponsored: { value: "$1.06", secondaryValue: "1.06 USDT", originalValue: "$4.44" },
@@ -189,6 +253,7 @@ function renderViewModel(
 describe("useAmountScreenViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUpdatePending = false;
     mockIsCurrencyAvailable.mockReturnValue(true);
 
     mockedUseSendFlowTrackingProperties.mockReturnValue({
@@ -219,12 +284,12 @@ describe("useAmountScreenViewModel", () => {
       error ? { title: error.name, description: "" } : null,
     );
 
-    mockedUseSponsoredSend.mockReturnValue({
-      ...SPONSORED_IDENTITY,
-      selectedFeeOptionId: "standard",
-      available: false,
-      quote: null,
-    } as never);
+    mockedUseSponsoredSend.mockReturnValue(
+      standardPicked({
+        available: false,
+        sponsorshipAllowed: false,
+      }),
+    );
   });
 
   it("shows an input-blocking recipient error and disables the amount input", () => {
@@ -533,24 +598,21 @@ describe("useAmountScreenViewModel", () => {
       return { account, transaction, status };
     }
 
-    it("disables review and names the fee currency when the fee token can't cover the rent", () => {
+    it.each([
+      [
+        "feeToken",
+        "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
+      ],
+      ["native", "You don't have enough TRX to pay the network fees with Provider."],
+    ])("disables Review and names what the send is short of (%s)", (sponsoredShortfall, error) => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredUnaffordable: true,
-      } as never);
+      const mainAccount = { currency: getCryptoCurrencyById("tron") };
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked({ mainAccount, sponsoredShortfall }));
 
       const { result } = renderViewModel(account, transaction, status);
 
       expect(result.current.reviewDisabled).toBe(true);
-      expect(result.current.sponsoredFeeError).toBe(
-        "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
-      );
+      expect(result.current.sponsoredFeeError).toBe(error);
     });
 
     it("keeps Get funds pressable when the amount itself exceeds the balance", () => {
@@ -563,14 +625,11 @@ describe("useAmountScreenViewModel", () => {
         totalSpent: new BigNumber(1),
       } as TransactionStatus;
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredUnaffordable: true,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          sponsoredShortfall: "feeToken",
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -589,13 +648,11 @@ describe("useAmountScreenViewModel", () => {
         totalSpent: new BigNumber(1),
       } as TransactionStatus;
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: false,
-        quote: null,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          ...RELOADING,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -615,13 +672,11 @@ describe("useAmountScreenViewModel", () => {
         totalSpent: new BigNumber(1),
       } as TransactionStatus;
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: false,
-        quote: null,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          ...RELOADING,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -674,13 +729,12 @@ describe("useAmountScreenViewModel", () => {
       }
 
       beforeEach(() => {
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "standard",
-          available: false,
-          rentArriving: true,
-          quote: null,
-        } as never);
+        mockedUseSponsoredSend.mockReturnValue(
+          standardPicked({
+            available: false,
+            rentArriving: true,
+          }),
+        );
       });
 
       it("should tell the user when a rent is arriving on a USDT send", () => {
@@ -706,13 +760,11 @@ describe("useAmountScreenViewModel", () => {
 
       it("should stay silent when no rent is arriving", () => {
         const { usdtAccount, tronAccount, transaction } = buildTronParams();
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "standard",
-          available: true,
-          rentArriving: false,
-          quote: QUOTE,
-        } as never);
+        mockedUseSponsoredSend.mockReturnValue(
+          standardPicked({
+            rentArriving: false,
+          }),
+        );
 
         const { result } = renderViewModel(
           usdtAccount,
@@ -725,17 +777,14 @@ describe("useAmountScreenViewModel", () => {
       });
     });
 
-    it("does not force-disable review when the fee token covers the rent", () => {
+    it("shows no fee error and leaves Review on without a shortfall", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredUnaffordable: false,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          sponsoredShortfall: null,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -758,12 +807,7 @@ describe("useAmountScreenViewModel", () => {
     it("still surfaces the NotEnoughGas amount message on the standard path", () => {
       const { account, transaction, status } = withGasLimitError(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: "standard",
-        available: true,
-        quote: null,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(standardPicked());
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -773,30 +817,31 @@ describe("useAmountScreenViewModel", () => {
     it("filters the waived NotEnoughGas from the amount message on the sponsored path", () => {
       const { account, transaction, status } = withGasLimitError(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked());
 
       const { result } = renderViewModel(account, transaction, status);
 
       expect(result.current.amountMessage).toBeNull();
     });
 
+    it("keeps it filtered, and Review shut, while the committed offer's quote reloads", () => {
+      const { account, transaction, status } = withGasLimitError(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked(RELOADING));
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.amountMessage).toBeNull();
+      expect(result.current.reviewDisabled).toBe(true);
+    });
+
     it("keeps NotEnoughGas on the sponsored path when the seam waives no error keys", () => {
       const { account, transaction, status } = withGasLimitError(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        waivesErrorKeys: [],
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          waivesErrorKeys: [],
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -819,13 +864,7 @@ describe("useAmountScreenViewModel", () => {
     it("hides the energy shortfall warning the sponsored fee covers", () => {
       const { account, transaction, status } = withEnergyShortfall(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked());
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -835,14 +874,11 @@ describe("useAmountScreenViewModel", () => {
     it("keeps the energy shortfall warning when the seam waives no warning keys", () => {
       const { account, transaction, status } = withEnergyShortfall(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        waivesWarningKeys: [],
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          waivesWarningKeys: [],
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -852,16 +888,19 @@ describe("useAmountScreenViewModel", () => {
       });
     });
 
-    it("keeps Review disabled and loading until the sponsored quote arrives for a built intent", () => {
+    it.each([
+      ["while its quote loads", RELOADING],
+      [
+        "while its quote is expired",
+        {
+          committedOffer: { ...USDT_OFFER, state: "expired" },
+          approvedOffer: null,
+        },
+      ],
+    ])("keeps Review disabled and loading for the committed offer %s", (_, offerState) => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: null,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked(offerState));
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -869,16 +908,91 @@ describe("useAmountScreenViewModel", () => {
       expect(result.current.reviewDisabled).toBe(true);
     });
 
+    it.each([
+      ["blocks Review on a sponsored pick", sponsoredPicked(), true],
+      ["leaves Review alone on Regular", standardPicked(), false],
+    ])("%s until the typed amount is in the transaction", (_, context, disabled) => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(context);
+      mockUpdatePending = true;
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.reviewDisabled).toBe(disabled);
+    });
+
+    describe("without a price for the committed offer", () => {
+      const UNAVAILABLE = {
+        offers: [{ ...USDT_OFFER, state: "unavailable" }, TRX_OFFER],
+        committedOffer: { ...USDT_OFFER, state: "unavailable" },
+        approvedOffer: null,
+        sponsoredQuoteUnavailable: true,
+      };
+
+      it("says so, with Review disabled and no longer loading", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue(sponsoredPicked(UNAVAILABLE));
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.sponsoredFeeError).toBe(
+          "We can't get a price for this fee option right now. Choose another one to continue.",
+        );
+        expect(result.current.reviewLoading).toBe(false);
+        expect(result.current.reviewDisabled).toBe(true);
+      });
+
+      it("says so rather than judge the funds against the old price", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue(
+          sponsoredPicked({ ...UNAVAILABLE, sponsoredShortfall: "feeToken" }),
+        );
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.sponsoredFeeError).toBe(
+          "We can't get a price for this fee option right now. Choose another one to continue.",
+        );
+      });
+
+      it("stays silent while the amount itself exceeds the balance", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        const exceeding = {
+          ...status,
+          errors: { amount: createNamedError("NotEnoughBalance") },
+        } as TransactionStatus;
+        mockedUseSponsoredSend.mockReturnValue(sponsoredPicked(UNAVAILABLE));
+
+        const { result } = renderViewModel(account, transaction, exceeding);
+
+        expect(result.current.sponsoredFeeError).toBeNull();
+      });
+    });
+
+    it("leaves Review on for an approved TRX offer, which has no fee token account", () => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          selectedFeeOptionId: "tronify-trx",
+          committedOffer: TRX_OFFER,
+          approvedOffer: { feeOptionId: "tronify-trx" },
+          feeTokenAccount: null,
+          sponsoredShortfall: null,
+        }),
+      );
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.sponsoredFeeError).toBeNull();
+      expect(result.current.reviewDisabled).toBe(false);
+      expect(result.current.reviewLoading).toBe(false);
+    });
+
     it("stops Review loading once the sponsored quote is present", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked());
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -889,12 +1003,13 @@ describe("useAmountScreenViewModel", () => {
     describe("eligibility", () => {
       it("flags the row pending while the check is out, without offering Tronify", () => {
         const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "medium",
-          available: false,
-          eligibilityPending: true,
-        } as never);
+        mockedUseSponsoredSend.mockReturnValue(
+          standardPicked({
+            selectedFeeOptionId: "medium",
+            available: false,
+            eligibilityPending: true,
+          }),
+        );
 
         const { result } = renderViewModel(account, transaction, status);
 
@@ -906,12 +1021,13 @@ describe("useAmountScreenViewModel", () => {
 
       it("shows no spinner once the check is answered or was never needed", () => {
         const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "medium",
-          available: false,
-          eligibilityPending: false,
-        } as never);
+        mockedUseSponsoredSend.mockReturnValue(
+          standardPicked({
+            selectedFeeOptionId: "medium",
+            available: false,
+            eligibilityPending: false,
+          }),
+        );
 
         const { result } = renderViewModel(account, transaction, status);
 
@@ -923,14 +1039,11 @@ describe("useAmountScreenViewModel", () => {
     it("shows the sponsored option's own fee once it is selected", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -941,14 +1054,11 @@ describe("useAmountScreenViewModel", () => {
     it("marks the sponsored fee with the token it is paid in", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -961,32 +1071,51 @@ describe("useAmountScreenViewModel", () => {
     it("shows no fee token icon when the account holds none of the fee token", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        feeTokenAccount: null,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          feeTokenAccount: null,
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
       expect(result.current.sponsoredFee?.feeAsset).toBeNull();
     });
 
+    it("marks a fee paid in the native asset with the account's currency", () => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          selectedFeeOptionId: "tronify-trx",
+          committedOffer: TRX_OFFER,
+          approvedOffer: { feeOptionId: "tronify-trx" },
+          feeTokenAccount: null,
+          feeCurrencyTicker: "TRX",
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.sponsoredFee?.feeAsset).toEqual({
+        ledgerId: account.currency.id,
+        ticker: account.currency.ticker,
+      });
+      expect(result.current.sponsoredFee?.description).toBe(
+        "With Provider, a third-party energy provider, fees are paid in TRX.",
+      );
+    });
+
     it("describes the sponsored fee with the provider disclosure instead of the network fees tooltip", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -998,14 +1127,12 @@ describe("useAmountScreenViewModel", () => {
     it("shows a pending sponsored fee, not the standard estimate, while the quote reloads", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: SPONSORED_ID,
-        available: true,
-        intentReady: true,
-        quote: null,
-        sponsoredFeeAmounts: null,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          ...RELOADING,
+          sponsoredFeeAmounts: null,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -1016,60 +1143,75 @@ describe("useAmountScreenViewModel", () => {
       });
     });
 
-    it.each([
-      ["the sponsored option is selected", SPONSORED_ID, "Saved with Provider"],
-      ["the standard option is selected", "standard", "You could save $1.20 with Provider"],
-    ])("labels the fiat savings while %s", (_, selectedFeeOptionId, label) => {
+    it("labels what the committed offer saves", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        savingsFiatFormatted: "$1.20",
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked({ savingsFiatFormatted: "$1.20" }));
 
       const { result } = renderViewModel(account, transaction, status);
 
-      expect(result.current.sponsoredNudge.label).toBe(label);
+      expect(result.current.sponsoredNudge.label).toBe("Saved with Provider");
+    });
+
+    it("nudges with what the cheapest offer saves while the standard option is selected", () => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(
+        standardPicked({
+          nudgeSavingsFiatFormatted: "$4.40",
+        }),
+      );
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.sponsoredNudge.label).toBe("You could save $4.40 with Provider");
+    });
+
+    it("claims no saving for a committed offer dearer than Regular while another one is cheaper", () => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(
+        sponsoredPicked({
+          savingsFiatFormatted: null,
+          nudgeSavingsFiatFormatted: "$4.40",
+        }),
+      );
+
+      const { result } = renderViewModel(account, transaction, status);
+
+      expect(result.current.sponsoredNudge.label).toBeNull();
     });
 
     it.each([
+      ["nothing is saved", {}, {}],
       [
-        "names the fee asset while the standard option is selected",
-        "standard",
-        "Pay network fee in USDT",
+        "the amount itself is above the balance",
+        { nudgeSavingsFiatFormatted: "$4.40" },
+        { amount: createNamedError("NotEnoughBalance") },
       ],
-      ["shows no label while the sponsored option is selected", SPONSORED_ID, null],
-    ])("without fiat savings, %s", (_, selectedFeeOptionId, label) => {
+    ])("shows no nudge, but keeps the fee row open, when %s", (_, sponsored, errors) => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(standardPicked(sponsored));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId,
-        available: true,
-        intentReady: true,
-        quote: QUOTE,
-        savingsFiatFormatted: null,
-      } as never);
+      const { result } = renderViewModel(account, transaction, { ...status, errors });
+
+      expect(result.current.sponsoredNudge).toMatchObject({ available: true, label: null });
+    });
+
+    it("without fiat savings, shows no label while the sponsored option is selected", () => {
+      const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+      mockedUseSponsoredSend.mockReturnValue(sponsoredPicked());
 
       const { result } = renderViewModel(account, transaction, status);
 
-      expect(result.current.sponsoredNudge.label).toBe(label);
+      expect(result.current.sponsoredNudge.label).toBeNull();
     });
 
     it("keeps the standard fee row while the standard option is selected", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
-      mockedUseSponsoredSend.mockReturnValue({
-        ...SPONSORED_IDENTITY,
-        selectedFeeOptionId: "standard",
-        available: true,
-        quote: QUOTE,
-        sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
-      } as never);
+      mockedUseSponsoredSend.mockReturnValue(
+        standardPicked({
+          sponsoredFeeAmounts: SPONSORED_FEE_AMOUNTS,
+        }),
+      );
 
       const { result } = renderViewModel(account, transaction, status);
 
@@ -1089,46 +1231,29 @@ describe("useAmountScreenViewModel", () => {
         );
       });
 
-      it("shows no error for a Max pick about to snap to what the rent leaves", () => {
+      it.each([
+        ["can't pay, with no TRX and the check not passed", 0, 10_000, false, true],
+        ["can pay, with no TRX once Tronify allows the account", 0, 10_000, true, false],
+        ["can't pay without the token either", 0, 0, true, true],
+        ["can pay with TRX when Tronify doesn't apply", 1, 10_000, false, false],
+      ])("sets the quick actions by whether the account %s", (_, trx, usdt, allowed, disabled) => {
         const feeToken = createMockTronUsdtAccount({
           parentId: "tron_parent",
-          balance: new BigNumber(10_000),
-          spendableBalance: new BigNumber(10_000),
+          balance: new BigNumber(usdt),
+          spendableBalance: new BigNumber(usdt),
         });
         const parentAccount = createMockAccount({
           id: "tron_parent",
           currency: getCryptoCurrencyById("tron"),
+          balance: new BigNumber(trx),
           subAccounts: [feeToken],
         });
-        const transaction = {
-          family: "tron",
-          recipient: "TRecipient",
-          amount: new BigNumber(0),
-          useAllAmount: true,
-          subAccountId: feeToken.id,
-        } as Transaction;
-        const status = {
-          errors: {},
-          warnings: {},
-          estimatedFees: new BigNumber(0),
-          amount: new BigNumber(10_000),
-          totalSpent: new BigNumber(10_000),
-        } as TransactionStatus;
+        const { transaction, status } = buildAffordableParams(new BigNumber(0));
+        mockedUseSponsoredSend.mockReturnValue(standardPicked({ sponsorshipAllowed: allowed }));
 
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          feeTokenAccount: feeToken,
-          selectedFeeOptionId: SPONSORED_ID,
-          available: true,
-          intentReady: true,
-          quote: QUOTE,
-          sponsoredUnaffordable: false,
-        } as never);
+        renderViewModel(feeToken, transaction, status, parentAccount);
 
-        const { result } = renderViewModel(feeToken, transaction, status, parentAccount);
-
-        expect(result.current.sponsoredFeeError).toBeNull();
-        expect(result.current.reviewDisabled).toBe(false);
+        expect(mockUseQuickActions.mock.calls[0][0]).toMatchObject({ disabled });
       });
     });
   });

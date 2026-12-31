@@ -173,7 +173,6 @@ describe("SetupScreen on the web", () => {
 
       expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
       expect(screen.getByText("Verifying your device…")).toBeVisible();
-      expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
     });
 
     it("should show the check mark and no button once the device is genuine", () => {
@@ -217,17 +216,22 @@ describe("SetupScreen on the web", () => {
       expect(within(screen.getByTestId(testId)).queryByLabelText("Close")).toBeNull();
     });
 
-    it("should pause the check and ask to leave when the unknown dialog is cancelled", () => {
-      const props = checks({ error: { kind: "unknown" } });
-      const { onQuit } = renderSetup({ checks: props });
+    it.each([
+      { kind: "unknown" as const, testId: setupTestIds.unknownSheet, label: "Cancel set up" },
+      { kind: "network" as const, testId: setupTestIds.networkSheet, label: "Close" },
+      { kind: "declined" as const, testId: setupTestIds.declinedSheet, label: "Close" },
+    ])(
+      "should ask to leave without pausing the check from the $kind dialog",
+      ({ kind, testId, label }) => {
+        const props = checks({ error: { kind } });
+        const { onQuit } = renderSetup({ checks: props });
 
-      fireEvent.click(
-        within(screen.getByTestId(setupTestIds.unknownSheet)).getByText("Cancel set up"),
-      );
+        fireEvent.click(within(screen.getByTestId(testId)).getByText(label));
 
-      expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
-      expect(onQuit).toHaveBeenCalledTimes(1);
-    });
+        expect(props.onCloseSheet).not.toHaveBeenCalled();
+        expect(onQuit).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it("should hide the error dialog while the sheets are suspended", () => {
       renderSetup({ checks: checks({ error: { kind: "unknown" } }), suspendSheets: true });
@@ -235,7 +239,7 @@ describe("SetupScreen on the web", () => {
       expect(screen.queryByTestId(setupTestIds.unknownSheet)).toBeNull();
     });
 
-    it("should open the not genuine dialog and pause the check from its close control", () => {
+    it("should open the not genuine dialog and ask to leave from its close control", () => {
       const props = checks({ error: { kind: "notGenuine" } });
       const { onQuit } = renderSetup({ checks: props });
 
@@ -244,24 +248,8 @@ describe("SetupScreen on the web", () => {
 
       fireEvent.click(dialog.getByLabelText("Close"));
 
-      expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
-      expect(onQuit).not.toHaveBeenCalled();
-    });
-
-    it("should show the start button when checks are paused on idle", () => {
-      const props = checks({ state: "idle" });
-      renderSetup({ checks: props });
-
-      fireEvent.click(screen.getByTestId(setupTestIds.start));
-
-      expect(props.onStart).toHaveBeenCalledTimes(1);
-    });
-
-    it("should show the support button instead of start when the device failed genuine check", () => {
-      renderSetup({ checks: checks({ state: "idle", deviceNotGenuine: true }) });
-
-      expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
-      expect(screen.getByTestId(setupTestIds.contactSupport)).toBeVisible();
+      expect(props.onCloseSheet).not.toHaveBeenCalled();
+      expect(onQuit).toHaveBeenCalledTimes(1);
     });
 
     it("should render the update offer and skip confirmation dialogs", () => {

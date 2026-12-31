@@ -1,6 +1,6 @@
 import bs58 from "bs58";
-import { sha256 } from "@noble/hashes/sha256";
-import { blake2b } from "@noble/hashes/blake2b";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { blake2b } from "@noble/hashes/blake2.js";
 import { bech32m } from "@ledgerhq/wallet-btc/crypto/bech32m";
 
 /**

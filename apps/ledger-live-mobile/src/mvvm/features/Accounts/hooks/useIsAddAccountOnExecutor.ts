@@ -9,7 +9,9 @@ export function useIsAddAccountOnExecutor(): (currency: CryptoCurrency) => boole
   return useCallback(
     currency => {
       const isExcluded = feature?.params?.excludedCurrencyIds?.includes(currency.id) ?? false;
-      return !!feature?.enabled && !isExcluded && !getCustomAddAccountFlow(currency);
+      const customFlow = getCustomAddAccountFlow(currency);
+      const hasLegacyOnlyFlow = !!customFlow && !customFlow.addAccountExecutor;
+      return !!feature?.enabled && !isExcluded && !hasLegacyOnlyFlow;
     },
     [feature],
   );

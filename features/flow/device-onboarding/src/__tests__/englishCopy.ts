@@ -268,6 +268,8 @@ export const englishCopy = {
       notFoundEntity: {
         description:
           'You must first disable "My Ledger Provider" setting. To disable it, open Ledger Wallet "Settings", select "Experimental features", and then toggle off "My Ledger provider".',
+        descriptionNewSettings:
+          'You must first disable "My Ledger Provider" setting. To disable it, open Ledger Wallet "Settings", select "Debug", then "Configuration", and then set "My Ledger provider" back to 1.',
         settingsCta: "Go to settings",
         title: "Initiate Ledger Genuine Check again",
       },

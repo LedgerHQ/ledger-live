@@ -3,6 +3,7 @@ import { SeedPath } from "@features/platform-device-onboarding";
 import { seededProps, unseededProps } from "./funnelTracking";
 
 jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => null),
@@ -35,5 +36,14 @@ describe("onboarding funnel props", () => {
     const unread = { firmwareVersionOnEntry: null, firmwareVersion: null };
     expect(seededProps(DeviceModelId.APEX, unread)).not.toHaveProperty("onboardingDeviceVersion");
     expect(unseededProps(DeviceModelId.APEX, null)).not.toHaveProperty("onboardingDeviceVersion");
+  });
+
+  it("should carry the platform of a host that sets it, and none otherwise", () => {
+    expect(seededProps(DeviceModelId.APEX, { platform: "lld" })).toMatchObject({
+      platform: "lld",
+      overrideExtraProps: "platform",
+    });
+    expect(seededProps(DeviceModelId.APEX)).not.toHaveProperty("platform");
+    expect(seededProps(DeviceModelId.APEX)).not.toHaveProperty("overrideExtraProps");
   });
 });

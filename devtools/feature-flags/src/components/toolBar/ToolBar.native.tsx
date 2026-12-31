@@ -5,6 +5,7 @@ import { SearchFlag } from "../searchFlag/SearchFlag";
 import { FilterFlagControl } from "../filterFlagControl/FilterFlagControl";
 import { FlagCountIndicator } from "../flagCountIndicator/FlagCountIndicator";
 import { SortButton } from "../SortButton/SortButton";
+import { FirebaseProjectTag } from "../firebaseProjectTag/FirebaseProjectTag";
 
 export interface ToolBarProps {
   readonly search: string;
@@ -16,6 +17,7 @@ export interface ToolBarProps {
   readonly category: SortCategory;
   readonly direction: SortDirection;
   readonly setSort: (category: SortCategory, direction: SortDirection) => void;
+  readonly firebaseProject?: string;
 }
 
 export function ToolBar({
@@ -28,9 +30,11 @@ export function ToolBar({
   category,
   direction,
   setSort,
+  firebaseProject,
 }: ToolBarProps) {
   return (
     <Box lx={{ paddingHorizontal: "s12", paddingVertical: "s16", gap: "s16" }}>
+      <FirebaseProjectTag project={firebaseProject} />
       <SearchFlag search={search} setSearch={setSearch} />
       <FilterFlagControl filter={filter} setFilter={setFilter} />
       <Box

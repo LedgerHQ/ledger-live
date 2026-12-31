@@ -66,6 +66,7 @@ describe("isSortedByTitle", () => {
       "contentCards",
       "genericAwarenessModal",
       "analyticsConsentQa",
+      "addAccount",
     ]);
   });
 

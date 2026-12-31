@@ -25,6 +25,13 @@ export type UnsupportedUpdateSlotProps = Readonly<{
   isOpen: boolean;
   isUsbRequired: boolean;
   productName: string;
+  osUpdate?: Readonly<{
+    modelId: DeviceModelId;
+    wired: boolean;
+    phase: "beforeSetup" | "afterSetup";
+    current: string;
+    available: string;
+  }>;
   onClose: () => void;
   /** The user closed it (header, backdrop or Close button), not code. */
   onClosePressed?: () => void;
@@ -35,6 +42,8 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   onClose: () => void;
   /** The user closed it (header or backdrop), not code. */
   onClosePressed: () => void;
+  /** The user chose "Enable sync" in the skip dialog (desktop dialog); the mobile drawer has no such button. */
+  onGoBackPressed?: () => void;
   onActivate: () => void;
   onSkip: () => void;
   declineAction?: "goBack" | "enableSync";
@@ -61,10 +70,17 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   /** The localized "contact support" article the support webview opens. */
   getContactSupportUrl: (locale: string) => string;
   setupInfoUrls: Readonly<{ faq: string; recoveryPhrase: string }>;
+  isOsUpdateSupported?: (input: {
+    modelId: DeviceModelId;
+    wired: boolean;
+    version: string;
+  }) => boolean;
   isBleUpdateSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */
   isAndroid: boolean;
+  /** The counterfeit warning flag of the touchscreen devices, apart from the one of legacy Nanos. Defaults to false. */
+  touchscreenCounterfeitWarningEnabled?: boolean;
   /** Slots for app drawers that the legacy onboarding and the firmware update also use. */
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
@@ -80,6 +96,8 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   /** The app's experimental header already takes the top inset of the screens. */
   hasExperimentalHeader: boolean;
   onOpenExperimentalSettings: () => void;
+  /** Whether the new Settings are on, which decides where the error copy sends the user. */
+  isNewSettingsEnabled: boolean;
   /** The `lwmOnboardingCounterfeitWarning` flag: legacy Nanos then see a warning first. */
   counterfeitWarningEnabled: boolean;
   /** Sheets that the funnel shows over any screen, built from app device states. */

@@ -14,10 +14,12 @@ import {
   TxOutputFormat,
   TxOutputDestinationType,
   Withdrawal,
+  DRepParams,
   DRepParamsType,
 } from "@cardano-foundation/ledgerjs-hw-app-cardano";
 import { str_to_path } from "@cardano-foundation/ledgerjs-hw-app-cardano/dist/utils/address";
 import {
+  SignerDRep,
   SignerTransaction,
   SignerTxCertificate,
   SignerTxInput,
@@ -143,18 +145,31 @@ function prepareCertificate(cert: SignerTxCertificate): Certificate {
           deposit: cert.params.deposit,
         },
       };
-    case "VOTE_DELEGATION_ABSTAIN":
+    case "VOTE_DELEGATION":
       return {
         type: CertificateType.VOTE_DELEGATION,
         params: {
           stakeCredential,
-          dRep: {
-            type: DRepParamsType.ABSTAIN,
-          },
+          dRep: prepareDRep(cert.params.dRep),
         },
       };
     default:
       throw new Error("Invalid Certificate type");
+  }
+}
+
+function prepareDRep(dRep: SignerDRep): DRepParams {
+  switch (dRep.type) {
+    case "KEY_HASH":
+      return { type: DRepParamsType.KEY_HASH, keyHashHex: dRep.keyHashHex };
+    case "SCRIPT_HASH":
+      return { type: DRepParamsType.SCRIPT_HASH, scriptHashHex: dRep.scriptHashHex };
+    case "ABSTAIN":
+      return { type: DRepParamsType.ABSTAIN };
+    case "NO_CONFIDENCE":
+      return { type: DRepParamsType.NO_CONFIDENCE };
+    default:
+      throw new Error("Invalid DRep type");
   }
 }
 

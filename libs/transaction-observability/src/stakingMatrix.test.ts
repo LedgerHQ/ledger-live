@@ -30,6 +30,7 @@ const MATRIX: Record<string, Row[]> = {
   cardano: [
     { mode: "delegate", operationType: "DELEGATE", expected: "delegate" },
     { mode: "undelegate", operationType: "UNDELEGATE", expected: "undelegate" },
+    { mode: "claimReward", operationType: "WITHDRAW_UNBONDED", expected: "claimReward" },
   ],
   celo: [
     { mode: "lock", operationType: "LOCK", expected: "deposit" },
@@ -115,7 +116,6 @@ const MATRIX: Record<string, Row[]> = {
       expected: "withdraw",
     },
   ],
-  algorand: [{ mode: "claimReward", operationType: null, expected: "claimReward" }],
 };
 
 const rows = Object.entries(MATRIX).flatMap(([family, familyRows]) =>

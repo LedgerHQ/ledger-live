@@ -1,5 +1,5 @@
 import { Button, Flex, Icons } from "@ledgerhq/react-ui";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,7 +13,7 @@ export type FooterProps = {
   handleConfirm: () => void;
   importableAccounts: Account[];
   scanning: boolean;
-  selectedIds: string[];
+  selectedIds: AccountId[];
   stopSubscription: () => void;
 };
 

@@ -1,6 +1,6 @@
+import { Tag } from "@ledgerhq/lumen-ui-react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import { FlagEnableIndicator } from "../flagEnableIndicator/FlagEnableIndicator";
-import { Pill } from "../pill/Pill";
 import { isActiveFlagParam } from "./flagParams";
 import type { FlagParam } from "./flagParams";
 
@@ -47,9 +47,7 @@ export function FlagParamsList({ params }: FlagParamsListProps) {
             </span>
             <div className="flex min-w-0 items-center gap-8">
               {param.differsFromDefault && (
-                <Pill variant="active" size={4}>
-                  changed
-                </Pill>
+                <Tag size="sm" appearance="accent-subtle" label="changed" />
               )}
               <FlagParamValue param={param} />
             </div>

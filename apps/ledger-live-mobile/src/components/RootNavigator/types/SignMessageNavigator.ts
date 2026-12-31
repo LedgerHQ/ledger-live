@@ -1,10 +1,10 @@
-import { AnyMessage } from "@ledgerhq/types-live";
+import { AnyMessage, AnyAccountId } from "@ledgerhq/types-live";
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { Device } from "@ledgerhq/types-devices";
 import { ScreenName } from "~/const";
 
 export type CommonParams = {
-  accountId: string;
+  accountId: AnyAccountId;
   message: AnyMessage;
   appName?: string;
   dependencies?: string[];

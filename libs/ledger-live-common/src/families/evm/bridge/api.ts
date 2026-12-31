@@ -195,6 +195,13 @@ const getAccountReadinessFn = byCurrencyId(
   undefined,
 );
 
+const chainIdsSkippingReadsWhenRestricted = new Set<ChainId>([CHAIN_ID.ADI]);
+
+const skipsReadsWhenRestrictedByChainId = byCurrencyId(
+  (chainId: ChainId) => chainIdsSkippingReadsWhenRestricted.has(chainId),
+  false,
+);
+
 /** A currency without a registered readiness is ready. */
 export async function getAccountReadiness(
   currency: CryptoCurrency,
@@ -275,6 +282,7 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
     ...(getStakingContract(currency.id) ? { stakingSupported: true } : {}),
     // Sei (activation) and ADI (region) have a readiness; elsewhere it stays undefined (= ready).
     ...(getAccountReadinessFn(currency.id) ? { getAccountReadiness } : {}),
+    ...(skipsReadsWhenRestrictedByChainId(currency.id) ? { skipsReadsWhenRestricted: true } : {}),
     // Config comes from `getCurrencyConfiguration` (the live-common config source), available at
     // bridge-assembly time. Only expose refreshOperations
     // for explorer-less chains (e.g. core) — explorer-backed chains rely on the explorer's results.

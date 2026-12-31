@@ -36,7 +36,6 @@ export const buildResilientIterateResult =
             res = await getAddressFn(deviceId, {
               currency,
               path: freshAddressPath,
-              derivationMode,
             });
           } catch (e) {
             if (isUpdateYourAppError(e)) return null;

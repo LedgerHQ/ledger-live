@@ -8,6 +8,7 @@ import { useSelector } from "LLD/hooks/redux";
 type Input = Readonly<{
   funnel: UnseededFunnel | null;
   firmwareKind: FirmwareCheck["kind"] | null;
+  syncOffered: boolean;
 }>;
 
 /** An offered update, then an up-to-date check: the machine forgets the check after the update. */
@@ -19,7 +20,7 @@ function useFirmwareUpdateDone(funnel: UnseededFunnel | null, firmwareKind: Inpu
   return updated || updatedNow;
 }
 
-export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => void {
+export function useUnseededDoneTracking({ funnel, firmwareKind, syncOffered }: Input): () => void {
   const hasTrustchain = useSelector(selectIsLedgerSyncActive);
   const firmwareUpdateDone = useFirmwareUpdateDone(funnel, firmwareKind);
   const sent = useRef(false);
@@ -27,9 +28,10 @@ export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => 
   return useCallback(() => {
     if (!funnel || sent.current) return;
     sent.current = true;
-    trackUnseededDone(funnel.props, funnel.status, {
-      ledgerSyncDone: funnel.status.ledgerSyncEligible && hasTrustchain,
-      firmwareUpdateDone,
-    });
-  }, [firmwareUpdateDone, funnel, hasTrustchain]);
+    trackUnseededDone(
+      funnel.props,
+      { ...funnel.status, ledgerSyncEligible: syncOffered },
+      { ledgerSyncDone: syncOffered && hasTrustchain, firmwareUpdateDone },
+    );
+  }, [firmwareUpdateDone, funnel, hasTrustchain, syncOffered]);
 }

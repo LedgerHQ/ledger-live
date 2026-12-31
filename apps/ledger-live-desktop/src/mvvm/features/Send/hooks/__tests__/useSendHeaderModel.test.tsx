@@ -25,6 +25,9 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 jest.mock("LLD/hooks/redux");
+jest.mock("@features/platform-avatar", () => ({
+  useMyAvatarUrl: () => "https://cdn.test/me.png",
+}));
 jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",
@@ -210,6 +213,15 @@ afterEach(() => {
 });
 
 describe("useSendHeaderModel", () => {
+  it("exposes the avatar url of the user", () => {
+    mockNavigation();
+    mockActions();
+
+    renderHook();
+
+    expect(latestVM?.meAvatarUrl).toBe("https://cdn.test/me.png");
+  });
+
   describe("recipient header summary", () => {
     it("shows the default send title and account summary on recipient step", () => {
       mockNavigation();

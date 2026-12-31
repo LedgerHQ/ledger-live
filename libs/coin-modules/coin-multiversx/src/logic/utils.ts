@@ -2,8 +2,9 @@ import type {
   StakingTransactionIntent,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { GAS, GAS_PER_DATA_BYTE, MIN_GAS_LIMIT } from "../constants";
+import { GAS, GAS_PER_DATA_BYTE, MIN_GAS_LIMIT, PROTOCOL_REWARD_SENDER } from "../constants";
 import { GasLessThanEstimate } from "../errors";
+import type { MultiversXApiTransaction } from "../types";
 
 type GasAndData = {
   gasLimit: number;
@@ -106,4 +107,9 @@ export function assertGasLimitCoversData(gasLimit: bigint, data: string | undefi
       `Gas limit ${gasLimit} is below the ${minGasLimit} needed for the data`,
     );
   }
+}
+
+export function getFeesPayer(tx: MultiversXApiTransaction): string | undefined {
+  if (tx.sender === PROTOCOL_REWARD_SENDER) return undefined;
+  return tx.relayer ?? tx.sender;
 }

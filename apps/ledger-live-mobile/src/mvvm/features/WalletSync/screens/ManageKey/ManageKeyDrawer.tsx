@@ -8,6 +8,7 @@ import { Flex, InfiniteLoader } from "@ledgerhq/native-ui";
 
 import { ConfirmManageKey } from "../../components/ManageKey/Confirm";
 import { HookResult } from "./useManageKeyDrawer";
+import { keyRingErrorForDisplay } from "@features/platform-key-ring";
 import { isNoTrustchainError, isUnauthorizedMemberError } from "../../utils/errors";
 import { SpecificError } from "../../components/Error/SpecificError";
 import { ErrorReason } from "../../hooks/useSpecificError";
@@ -34,7 +35,7 @@ const ManageKeyDrawer = ({
       }
       return (
         <GenericErrorView
-          error={deleteMutation.error}
+          error={keyRingErrorForDisplay(deleteMutation.error)}
           withDescription
           withHelp
           hasExportLogButton

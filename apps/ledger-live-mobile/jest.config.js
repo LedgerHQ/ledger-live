@@ -41,6 +41,7 @@ const transformIncludePatterns = [
   "@gorhom/bottom-sheet",
   "react-native-safe-area-context",
   "react-native-gesture-handler",
+  "react-native-sortables",
   "@shopify/flash-list",
   "@ledgerhq/lumen-.*",
   "immer",

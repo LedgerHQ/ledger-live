@@ -36,6 +36,11 @@ describe("useIsAddAccountOnExecutor", () => {
   it.each([
     ["aleo", aleo],
     ["canton_network", canton],
+  ])("runs %s on the executor when its family flow opts in", (_, currency) => {
+    expect(isOnExecutor(flag([]))(currency)).toBe(true);
+  });
+
+  it.each([
     ["concordium", concordium],
     ["hedera", hedera],
   ])("keeps %s on its own add account flow, even when it is not excluded", (_, currency) => {

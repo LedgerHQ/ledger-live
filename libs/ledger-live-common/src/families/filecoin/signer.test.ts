@@ -74,9 +74,7 @@ describe("filecoin framework signer", () => {
         );
         const legacy = filecoinResolver((_deviceId, job) => job(createDeviceSigner(transport)));
 
-        const frameworkResult = await createSigner(transport).getAddress(path, {
-          derivationMode: "",
-        });
+        const frameworkResult = await createSigner(transport).getAddress(path, {});
         const legacyResult = await legacy("device", { path } as never);
 
         expect(mockGetAddressAndPubKey).toHaveBeenCalledTimes(2);

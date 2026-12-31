@@ -10,18 +10,26 @@
 
 ## Usage
 
-### Provider
+### Theme
 
-Before using the library components, the style provider must be imported and rendered once to provide the components with the right context.
+The components read their theme from styled-components. Build it from `defaultTheme` and `palettes`, then provide it once at the root:
 
 ```tsx
-import { StyleProvider } from "@ledgerhq/native-ui";
+import { ThemeProvider } from "styled-components/native";
+import { defaultTheme, palettes } from "@ledgerhq/native-ui";
+
+const theme = {
+  ...defaultTheme,
+  colors: { ...defaultTheme.colors, ...palettes.light, palette: palettes.light },
+  theme: "light",
+};
 
 function Root({ children }) {
-  // Selected theme palette can be either "dark" or "light".
-  return <StyleProvider selectedPalette="light">{children}</StyleProvider>;
+  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
 ```
+
+Use `palettes.dark` and `theme: "dark"` for the dark theme. Ledger Wallet mobile builds this theme in [`src/StyleProvider.tsx`](../../../../apps/ledger-live-mobile/src/StyleProvider.tsx) and provides it with `StyleProvider` from `@features/platform-style/native`, which also sets up Lumen.
 
 ### Components
 
@@ -88,103 +96,4 @@ Then run the following command to add the required native code:
 
 ```
 npx react-native link
-```
-
-## Minimal Working Example
-
-[🌍 Hosted here.](https://snack.expo.dev/PG3RFRIAP)
-
-### Expo
-
-```js
-import React from "react";
-import { StyleProvider, Flex, Switch, Text, Logos } from "@ledgerhq/native-ui";
-import { useTheme } from "styled-components/native";
-import { useFonts } from "expo-font";
-
-function Logo() {
-  const theme = useTheme();
-  return <Logos.LedgerLiveRegular color={theme.colors.neutral.c100} />;
-}
-
-function FontProvider({ children }) {
-  const [fontsLoaded] = useFonts({
-    "HMAlphaMono-Medium": require("@ledgerhq/native-ui/src/assets/fonts/alpha/HMAlphaMono-Medium.otf"),
-    "Inter-Medium": require("@ledgerhq/native-ui/src/assets/fonts/inter/Inter-Medium.otf"),
-    "Inter-SemiBold": require("@ledgerhq/native-ui/src/assets/fonts/inter/Inter-SemiBold.otf"),
-    "Inter-Bold": require("@ledgerhq/native-ui/src/assets/fonts/inter/Inter-Bold.otf"),
-  });
-
-  if (!fontsLoaded) {
-    return null;
-  }
-
-  return children;
-}
-
-export default function App() {
-  const [palette, setPalette] = React.useState("light");
-  const isLight = palette === "light";
-
-  return (
-    <FontProvider>
-      <StyleProvider selectedPalette={palette}>
-        <Flex
-          flex={1}
-          justifyContent="center"
-          alignItems="center"
-          flexDirection="column"
-          backgroundColor="neutral.c00"
-        >
-          <Logo />
-          <Text variant="h2" color="neutral.c100" my={10}>
-            Hello, world!
-          </Text>
-          <Switch
-            checked={isLight}
-            onChange={() => setPalette(() => (isLight ? "dark" : "light"))}
-          />
-        </Flex>
-      </StyleProvider>
-    </FontProvider>
-  );
-}
-```
-
-### React Native - Bare
-
-```js
-import React from "react";
-import { StyleProvider } from "@ledgerhq/native-ui";
-import { Flex, Text, Logos, Switch } from "@ledgerhq/native-ui";
-import { useTheme } from "styled-components/native";
-
-function Logo() {
-  const theme = useTheme();
-  return <Logos.LedgerLiveRegular color={theme.colors.neutral.c100} />;
-}
-
-export default function App() {
-  const [palette, setPalette] = React.useState("light");
-  const isLight = palette === "light";
-
-  return (
-    <StyleProvider selectedPalette={palette}>
-      <Flex
-        flex={1}
-        p={12}
-        justifyContent="center"
-        alignItems="center"
-        flexDirection="column"
-        backgroundColor="neutral.c00"
-      >
-        <Logo />
-        <Text variant="h2" color="neutral.c100" my={10}>
-          Hello, world!
-        </Text>
-        <Switch checked={isLight} onChange={() => setPalette(() => (isLight ? "dark" : "light"))} />
-      </Flex>
-    </StyleProvider>
-  );
-}
 ```

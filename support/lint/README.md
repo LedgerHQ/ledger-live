@@ -27,14 +27,14 @@ rule that several packages of a layer need belongs in that layer's preset.
 
 | Preset | Layer | Differs from `base` |
 | --- | --- | --- |
-| `base` | `domain/` | The baseline; slice-selectors rule on, with waivers |
+| `base` | `domain/` | The baseline; slice-selectors rule on, with waivers; reads of the legacy `derivationMode` forbidden |
 | `devtools` | `devtools/` | Automatic JSX runtime, console allowed, platform-suffix rule on, `jsx-a11y/aria-role` off in native files |
 | `features-flow` | `features/flow/` | `any` and test-structure rules are errors; lodash, `expo-clipboard`, `navigator.clipboard` and live-common `lib/` restricted; React Compiler rules fatal in the packages that had them fatal; platform-suffix rule on; slice-selectors rule on, with waivers; Lumen's `recommended` lint preset (`@ledgerhq/lumen-lint-plugin`) on `*.web.{ts,tsx}` |
 | `features-platform` | `features/platform/` | Platform-suffix rule on; slice-selectors rule on, with waivers |
 | `shared` | `shared/` | Platform-suffix rule on; slice-selectors rule on, with waivers |
 | `support` | `support/` | Console allowed |
 | `tools` | `tools/` | Node only, console allowed, `build/` ignored |
-| `libs` | `libs/` | Correctness rules as warnings, suspicious off |
+| `libs` | `libs/` | Correctness rules as warnings, suspicious off, `derivationMode` allowed |
 | `libs-coin` | `libs/coin-modules/`, `libs/wallet-btc/` | `libs`, with correctness as errors and suspicious as warnings, import cycles fatal (warnings in coin-bitcoin and wallet-btc), direct `createApi` imports forbidden |
 | `libs-coin-tester` | `libs/coin-tester-modules/` | `libs`, with correctness as errors and suspicious as warnings |
 
@@ -159,6 +159,26 @@ subpaths (`@support/jest-devtools/native`) are never reported.
 The rule has no waiver: every preset that turns it on reports it as an error in every package of
 its layer.
 
+### `branded-strings/no-plain-id`
+
+<a id="branded-strings"></a>
+
+`@ledgerhq/types-live` types the account ids, the operation ids, the extended public keys and the
+token ids with loose brands (`AccountId`, `OperationId`, `Xpub`, `TokenCurrencyId`…). A plain string
+is accepted as any of them, so existing code and fixtures need no cast, but one brand is never
+accepted as another. `NonAccountString` accepts any brand but the account ones.
+
+A brand is lost as soon as a value goes through a plain `string`. This rule keeps it by reporting the
+known id names (`accountId`, `parentAccountId`, `walletAccountId`, `xpub`…) typed as `string`:
+
+```ts
+function open(accountId: string) {} // reported
+function open(accountId: AnyAccountId) {} // ok
+```
+
+It runs in both apps, `live-common` and the coin modules. It is off where the same name means a value
+of the chain (Hedera, NEAR…), and in tests.
+
 ### `redux-slices/selectors-in-slice`
 
 The rule reports [`SELECTORS_IN_SLICE_RULE`](src/redux-slices.js). RTK binds a nested selector to the
@@ -209,7 +229,7 @@ Each preset waives its remaining violators through `sliceSelectorsWaivers` in
 `libs/ledger-wallet-framework/src/derivation.ts` with their mirror in
 `domain/entity/derivation-mode/src/modes.internals.ts`, and reports each table that differs on the file
 being linted, so either side fails on its own. It reads the other file from disk with the
-TypeScript parser, loaded only for these two files. `base` turns it on as an error and `libs`
+TypeScript parser, started only for these two files. `base` turns it on as an error and `libs`
 inherits it. The [`@domain/entity-derivation-mode` README](../../domain/entity/derivation-mode/README.md#a-mirror-of-derivationts)
 says why both copies exist and how to change them.
 

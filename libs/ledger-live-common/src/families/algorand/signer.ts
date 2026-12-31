@@ -7,7 +7,7 @@ import { executeWithSigner, type CreateSigner } from "../../bridge/setup";
 type AlgorandFrameworkSigner = {
   getAddress: (
     path: string,
-    options?: boolean | { verify?: boolean; derivationMode?: string },
+    options?: boolean | { verify?: boolean },
   ) => Promise<{ address: string; publicKey: string }>;
   sign: Algorand["sign"];
   signTransaction: (path: string, transaction: string) => Promise<string>;

@@ -1,5 +1,5 @@
 import { addAccountsAction } from "@ledgerhq/live-common/account/addAccounts";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { useDispatch } from "LLD/hooks/redux";
 import { useCallback } from "react";
 import { closeModal, openModal } from "~/renderer/actions/modals";
@@ -10,7 +10,7 @@ import { prepareAccountsForAdding } from "../utils/accountPreparation";
 export interface UseOnboardingNavigationParams {
   selectedAccounts: Account[];
   existingAccounts: Account[];
-  editedNames: { [accountId: string]: string };
+  editedNames: { [accountId: AnyAccountId]: string };
   isReonboarding?: boolean;
   accountToReonboard?: Account;
   navigationSnapshot?: NavigationSnapshot;

@@ -9,6 +9,12 @@ const signResult = {
   rawMessage: "Sign raw results",
 };
 const signFunction = jest.fn(() => signResult);
+const binaryFunction = jest.fn((opts: { messageHex: string }) => ({
+  standard: "EIP191",
+  message: `0x${opts.messageHex}`,
+  rawHex: opts.messageHex,
+}));
+const keccakHelloHash = "1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8";
 jest.mock("../../coin-modules/registry", () => ({
   loadSetupForFamily: (family: string) => {
     switch (family) {
@@ -16,6 +22,13 @@ jest.mock("../../coin-modules/registry", () => ({
         return {
           messageSigner: {
             prepareMessageToSign: () => signFunction(),
+          },
+        };
+      case "binaryFamily":
+        return {
+          messageSigner: {
+            prepareMessageToSign: () => signFunction(),
+            prepareBinaryMessageToSign: (opts: { messageHex: string }) => binaryFunction(opts),
           },
         };
       case "bitcoin":
@@ -77,6 +90,49 @@ describe("prepareMessageToSign", () => {
       message: "Message de test",
       path: "84'/0'/0'/0/5",
     });
+  });
+
+  it("uses the binary preparation when the message is not valid UTF-8", async () => {
+    const account = createAccount(createFixtureCryptoCurrency("binaryFamily"));
+
+    const result = await prepareMessageToSign(account, keccakHelloHash);
+
+    expect(binaryFunction).toHaveBeenCalledWith({ account, messageHex: keccakHelloHash });
+    expect(result).toEqual({
+      standard: "EIP191",
+      message: `0x${keccakHelloHash}`,
+      rawHex: keccakHelloHash,
+    });
+  });
+
+  it("keeps the text preparation when the message is valid UTF-8 and the family supports binary", async () => {
+    signFunction.mockClear();
+    binaryFunction.mockClear();
+    const account = createAccount(createFixtureCryptoCurrency("binaryFamily"));
+
+    const result = await prepareMessageToSign(account, "4d6573736167652064652074657374");
+
+    expect(signFunction).toHaveBeenCalledTimes(1);
+    expect(binaryFunction).not.toHaveBeenCalled();
+    expect(result).toEqual(signResult);
+  });
+
+  it("keeps a message starting with a BOM as text", async () => {
+    const account = createAccount(createFixtureCryptoCurrency("bitcoin"));
+
+    const result = await prepareMessageToSign(account, "efbbbf68690a");
+
+    expect(result).toEqual({ message: "\uFEFFhi\n" });
+  });
+
+  it("throws BinaryMessageNotSupported when the message is not valid UTF-8 and the family has no binary preparation", async () => {
+    const account = createAccount(createFixtureCryptoCurrency("bitcoin"));
+
+    const error = await prepareMessageToSign(account, keccakHelloHash).catch(err => err);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe("BinaryMessageNotSupported");
+    expect(error.message).toBe("Message is not valid UTF-8 and is not supported by bitcoin");
   });
 
   it("returns an error if account is not linked to a crypto able to sign a message", async () => {

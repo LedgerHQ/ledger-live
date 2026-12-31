@@ -1,7 +1,7 @@
 # @domain/entity-account-staking
 
 > [!WARNING]
-> **Status: UNSTABLE** — under active adoption.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `staking` kind: the staking positions of an account and its redelegations in flight.
 

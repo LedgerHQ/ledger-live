@@ -18,6 +18,7 @@ import { useAmountInputController } from "./useAmountInputController";
 import { useQuickActions } from "./useQuickActions";
 import { withoutWaivedStatus } from "@ledgerhq/live-common/flows/send/sponsored/waivedStatus";
 import { useNetworkFees } from "../../../hooks/useNetworkFees";
+import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
 import {
   getAmountScreenRawMessage,
@@ -77,16 +78,20 @@ export function useAmountScreenViewModel({
     reviewReady,
     available: sponsoredAvailable,
     eligibilityPending,
+    sponsorshipAllowed,
     sponsoredSelected,
     providerName,
     feeCurrencyTicker,
+    nudgeSavingsFiatFormatted,
     savingsFiatFormatted,
     sponsoredFeeAmounts,
-    sponsoredUnaffordable,
+    sponsoredShortfall,
+    sponsoredQuoteUnavailable,
     sponsoredCommitted,
     committedRentFee,
     rentArriving,
   } = useSponsoredSend();
+  const shortfallMessage = useSponsoredShortfallMessage();
 
   const statusWithoutWaived = useMemo(
     () =>
@@ -172,11 +177,15 @@ export function useAmountScreenViewModel({
     });
   }, [updateTransactionWithPatch, amountInput]);
 
+  // A sponsored option needs none of the main account's coin.
+  const fundingAccount = sponsorshipAllowed ? account : mainAccount;
+  const canFundSend = fundingAccount.balance.gt(0);
   const quickActions = useQuickActions({
     account,
     parentAccount,
     transaction,
     availableBalance: quickActionsAvailableBalance,
+    disabled: !canFundSend,
     onSetAmountFromRatio: setAmountFromRatio,
     onSelectMax: handleSelectMax,
   });
@@ -190,24 +199,39 @@ export function useAmountScreenViewModel({
     [status],
   );
 
+  // An insufficient amount needs no sponsored quote: it turns Review into Get funds when Buy is
+  // available, which stays pressable, and leaves a disabled Review otherwise.
+  const sponsoredReviewNotReady = !reviewReady && !hasInsufficientFundsError;
+
+  const sponsoredFeeError = useMemo(() => {
+    if (sponsoredReviewNotReady && sponsoredQuoteUnavailable) {
+      return t("send.newSendFlow.feePayment.quoteUnavailable");
+    }
+    return sponsoredShortfall && shortfallMessage(sponsoredShortfall, feeCurrencyTicker);
+  }, [
+    sponsoredShortfall,
+    sponsoredReviewNotReady,
+    sponsoredQuoteUnavailable,
+    feeCurrencyTicker,
+    shortfallMessage,
+    t,
+  ]);
+
   const sponsoredFee: SponsoredFeeEntryViewModel | null = useMemo(() => {
     // A committed pick outlives the live option: Review resumes its transfer.
     if (!sponsoredAvailable && !sponsoredCommitted) {
       return eligibilityPending ? PENDING_ELIGIBILITY_ENTRY : null;
     }
-    let label: string | null;
+    let label: string | null = null;
     if (sponsoredSelected) {
-      label = savingsFiatFormatted
-        ? t("send.newSendFlow.feePayment.saved", { provider: providerName })
-        : null;
-    } else if (savingsFiatFormatted) {
+      if (savingsFiatFormatted) {
+        label = t("send.newSendFlow.feePayment.saved", { provider: providerName });
+      }
+    } else if (nudgeSavingsFiatFormatted && !hasInsufficientFundsError) {
       label = t("send.newSendFlow.feePayment.nudge", {
-        amount: savingsFiatFormatted,
+        amount: nudgeSavingsFiatFormatted,
         provider: providerName,
       });
-    } else {
-      // Offered even without a saving: paying in the fee asset can be what makes the send possible.
-      label = t("send.newSendFlow.feePayment.payIn", { feeCurrency: feeCurrencyTicker });
     }
     const committedFee = committedRentFee
       ? { value: committedRentFee, secondaryValue: null, originalValue: null }
@@ -228,12 +252,7 @@ export function useAmountScreenViewModel({
             provider: providerName,
           })
         : null,
-      error: sponsoredUnaffordable
-        ? t("send.newSendFlow.feePayment.insufficientFunds", {
-            feeCurrency: feeCurrencyTicker,
-            provider: providerName,
-          })
-        : null,
+      error: sponsoredFeeError,
     };
   }, [
     sponsoredAvailable,
@@ -242,8 +261,10 @@ export function useAmountScreenViewModel({
     committedRentFee,
     sponsoredSelected,
     savingsFiatFormatted,
+    nudgeSavingsFiatFormatted,
+    hasInsufficientFundsError,
     sponsoredFeeAmounts,
-    sponsoredUnaffordable,
+    sponsoredFeeError,
     providerName,
     feeCurrencyTicker,
     t,
@@ -253,15 +274,13 @@ export function useAmountScreenViewModel({
   const sponsoredRentNotice =
     rentArriving && rentChangesFee ? t("send.newSendFlow.feePayment.rentArriving") : null;
 
-  // An insufficient amount needs no sponsored quote: it turns Review into Get funds when Buy is
-  // available, which stays pressable, and leaves a disabled Review otherwise.
-  const sponsoredReviewNotReady = !reviewReady && !hasInsufficientFundsError;
   const reviewDisabled =
     coreReviewDisabled ||
     amountInput.isTyping ||
     sponsoredReviewNotReady ||
-    (sponsoredUnaffordable && !showGetFundsCta);
-  const reviewLoading = amountComputationPending || sponsoredReviewNotReady;
+    (!!sponsoredShortfall && !showGetFundsCta);
+  const reviewLoading =
+    amountComputationPending || (sponsoredReviewNotReady && !sponsoredQuoteUnavailable);
 
   return useMemo(
     () => ({
@@ -283,7 +302,7 @@ export function useAmountScreenViewModel({
       sponsoredRentNotice,
       quickActions: {
         actions: quickActions,
-        show: mainAccount.balance.gt(0),
+        show: canFundSend,
       },
       reviewButton: {
         label: reviewLabel,
@@ -301,7 +320,7 @@ export function useAmountScreenViewModel({
       sponsoredFee,
       sponsoredRentNotice,
       quickActions,
-      mainAccount.balance,
+      canFundSend,
       reviewLabel,
       coreReviewShowIcon,
       showGetFundsCta,

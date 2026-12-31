@@ -158,7 +158,6 @@ describe("runEnsureAppReadyAttempt", () => {
     const harness = createHarness({
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "ethM",
         path: "44'/60'/0'/0/0",
       },
       deprecation: {
@@ -231,7 +230,6 @@ describe("runEnsureAppReadyAttempt", () => {
     expect(mockGetCryptoCurrencyById).toHaveBeenCalledWith("ethereum");
     expect(mockGetAddress).toHaveBeenCalledWith(expect.anything(), {
       currency: { id: "ethereum" },
-      derivationMode: "ethM",
       path: "44'/60'/0'/0/0",
     });
 

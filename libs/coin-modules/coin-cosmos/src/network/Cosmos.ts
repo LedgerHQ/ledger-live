@@ -202,9 +202,11 @@ export class CosmosAPI {
    */
   getAccount = async (
     address: string,
-  ): Promise<{ accountNumber: number; sequence: number; pubKeyType: string; pubKey: string }> => {
+  ): Promise<{ accountNumber: string; sequence: number; pubKeyType: string; pubKey: string }> => {
     const accountData = {
-      accountNumber: 0,
+      // A uint64 kept as its decimal string: some chains (VERONA, currency id `xion`, since v32)
+      // assign account numbers of 2^63 and above, which a JS number cannot hold exactly.
+      accountNumber: "0",
       sequence: 0,
       pubKeyType: this.chainInstance.defaultPubKeyType,
       pubKey: "",
@@ -223,7 +225,7 @@ export class CosmosAPI {
         account["@type"] === "/cosmos.auth.v1beta1.BaseAccount" ? account : account.base_account;
 
       if (srcAccount.account_number) {
-        accountData.accountNumber = parseInt(srcAccount.account_number);
+        accountData.accountNumber = String(srcAccount.account_number);
       }
 
       if (srcAccount.sequence) {

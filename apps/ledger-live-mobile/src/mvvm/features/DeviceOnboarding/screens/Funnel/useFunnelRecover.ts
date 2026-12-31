@@ -58,6 +58,7 @@ export function useFunnelRecover({
   const [pastRecover, setPastRecover] = useState(false);
   const awaitingRecoverReturn = useRef(false);
   const liveDevice = onboarding.liveDevice;
+  const hasActiveSession = onboarding.device !== null;
 
   useEffect(() => {
     if (!focused || !awaitingRecoverReturn.current) return;
@@ -90,7 +91,7 @@ export function useFunnelRecover({
   useEffect(() => {
     if (!focused || !readyForKaraoke || syncOfferDecided.current) return;
     syncOfferDecided.current = true;
-    if (!offerSync || !liveDevice) return;
+    if (!offerSync || !hasActiveSession || !liveDevice) return;
     navigation.navigate(ScreenName.DeviceOnboardingSyncOffer, {
       device: liveDevice,
       wasReadOnlyAtEntry,
@@ -100,6 +101,7 @@ export function useFunnelRecover({
     });
   }, [
     focused,
+    hasActiveSession,
     liveDevice,
     navigation,
     offerSync,

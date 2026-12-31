@@ -22,7 +22,7 @@ import { generateMnemonic } from "bip39";
 export type MultiversXSigner = {
   getAddress(
     path: string,
-    options?: { verify?: boolean; derivationMode?: string },
+    options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
   signTransaction(
     path: string,

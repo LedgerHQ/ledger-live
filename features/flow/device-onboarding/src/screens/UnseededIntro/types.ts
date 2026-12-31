@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
-import type { FunnelProps, ScreenTracking } from "@features/platform-device-onboarding-analytics";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import type { CounterfeitWarningSlotProps } from "../../model/ports";
 
 export type UnseededIntroScreenProps = Readonly<{
@@ -11,10 +11,11 @@ export type UnseededIntroScreenProps = Readonly<{
   funnelProps?: FunnelProps | null;
   /** True while another sheet (unlock, quit confirmation) must show on top. Hides the warning. */
   suspendSheets?: boolean;
-  /** The app's experimental header already takes the top inset. */
+  /** @platform native The app's experimental header already takes the top inset. Web ignores it. */
   hasExperimentalHeader?: boolean;
   /** Returns true when the funnel took the step; false (for example while locked) allows a retry. */
   onFinish: () => boolean;
+  /** Absent in previews, where the funnel does not own the quit. */
   onClose?: () => void;
 }>;
 
@@ -24,39 +25,11 @@ export type UnseededIntroViewProps = Readonly<{
   actionLabel: string;
   closeLabel: string;
   hasExperimentalHeader: boolean;
-  screenTracking: ScreenTracking | null;
   onAdvance: (shownIndex: number) => void;
   onAction: () => void;
+  /** The close button shows only when `onClose` is given. */
   onClose?: () => void;
   /** Null when this device and flag need no warning. */
   counterfeitWarning: CounterfeitWarningSlotProps | null;
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
 }>;
-
-/** The web intro: no tracking yet. The close button shows only when `onClose` is given. */
-export type UnseededIntroWebScreenProps = Readonly<{
-  deviceModelId: DeviceModelId;
-  /** The app decides, from its flag and the device, if a counterfeit warning comes first. */
-  counterfeitWarningEnabled: boolean;
-  /** True while another dialog must show on top. Hides the warning. */
-  suspendSheets?: boolean;
-  onFinish: () => void;
-  /** Absent in previews, where the funnel does not own the quit. */
-  onClose?: () => void;
-}>;
-
-export type UnseededIntroWebViewProps = Readonly<
-  Pick<
-    UnseededIntroViewProps,
-    | "phrases"
-    | "tapLabel"
-    | "actionLabel"
-    | "closeLabel"
-    | "onAction"
-    | "counterfeitWarning"
-    | "renderCounterfeitWarning"
-  > & {
-    autoAdvanceMs: number;
-    onClose?: () => void;
-  }
->;

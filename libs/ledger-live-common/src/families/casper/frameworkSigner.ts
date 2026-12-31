@@ -8,9 +8,7 @@ import type { CasperSigner } from "./types";
 export type CasperFrameworkSigner = {
   getAddress(
     path: string,
-    // `derivationMode` is part of what the generic framework passes; Casper is secp256k1-only,
-    // so there is no curve to pick from it.
-    options?: { verify?: boolean; derivationMode?: string },
+    options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
   signTransaction(path: string, txJson: string): Promise<string>;
 };

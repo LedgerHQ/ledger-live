@@ -5,6 +5,7 @@ import BigNumber from "bignumber.js";
 export const TRANSACTION_OPTIONS_TX_HASH_SIGN = 0b0001;
 export const TRANSACTION_VERSION_DEFAULT = 2;
 export const METACHAIN_SHARD = 4294967295;
+export const PROTOCOL_REWARD_SENDER = String(METACHAIN_SHARD);
 export const MAX_PAGINATION_SIZE = 50;
 export const MAX_PAGINATION_RESULT_WINDOW = 10000;
 export const GAS = {

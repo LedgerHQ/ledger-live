@@ -6,6 +6,10 @@ export const FF_NEW_RECEIVE_FLOW = {
   newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
+export const FF_NEW_SETTINGS_ENABLED = {
+  newSettings: { enabled: true },
+} satisfies PartialFeatures;
+
 const FF_ACCOUNT_DETAIL = {
   accountDetail: { enabled: true },
 } satisfies PartialFeatures;
@@ -18,6 +22,16 @@ export const isNewReceiveFlowEnabled = () =>
 /** For a spec that decides its scope while defining its tests, before `app.init` merges the flags. */
 export const isNewReceiveFlowPreset = () =>
   getMergedFeatureFlags().newReceiveFlow?.enabled === true;
+
+export const isNewSettingsEnabled = () =>
+  globalThis.mergedFeatureFlags?.newSettings?.enabled === true;
+
+/** For a spec that decides its scope while defining its tests, before `app.init` merges the flags. */
+export const isNewSettingsPreset = () => getMergedFeatureFlags().newSettings?.enabled === true;
+
+export const FF_LEDGER_SYNC_DISABLED = {
+  llmWalletSync: { enabled: false },
+} satisfies PartialFeatures;
 
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
@@ -98,6 +112,10 @@ export const FF_TEZOS_STAKING_ENABLED = {
   llmTezosStaking: { enabled: true },
 } satisfies PartialFeatures;
 
+export const FF_SOL_EARN_STAKING_DISABLED = {
+  ptxEarnSolStaking: { enabled: false },
+} satisfies PartialFeatures;
+
 export const FF_CONTACTS_ENABLED = {
   lwmContacts: {
     enabled: true,
@@ -117,12 +135,14 @@ export const getMergedFeatureFlags = ({
      * PLEASE NOTE: non-existing keys will return 'undefined' which spreads to an empty object.
      */
     "new-receive": FF_NEW_RECEIVE_FLOW,
+    "new-settings": FF_NEW_SETTINGS_ENABLED,
     "account-detail": FF_ACCOUNT_DETAIL,
   };
 
   const defaultFlags: PartialFeatures = {
     // explicit defaults
     newReceiveFlow: { enabled: false },
+    newSettings: { enabled: true },
     onboardingWidget: {
       enabled: true,
     },
@@ -131,6 +151,7 @@ export const getMergedFeatureFlags = ({
     brazePushNotifications: { enabled: false },
     ratingsPrompt: { enabled: false },
     accountDetail: { enabled: false },
+    addAccountDeviceIntent: { enabled: false },
     // Mirrors the production flag; the stg swap manifest is added because e2e loads it unless PRODUCTION=true.
     llmWalletApiDeviceIntentSign: {
       enabled: true,

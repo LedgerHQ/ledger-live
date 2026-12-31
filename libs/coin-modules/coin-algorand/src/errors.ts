@@ -14,10 +14,17 @@ export class AlgorandMemoExceededSizeError extends Error {
   }
 }
 
-export class ClaimRewardsFeesWarning extends Error {
-  override name = "ClaimRewardsFeesWarning";
+export class AlgorandAssetIdNotSet extends Error {
+  override name = "AlgorandAssetIdNotSet";
+  constructor() {
+    super("Asset Id is not set");
+  }
+}
+
+export class FeeTooLow extends Error {
+  override name = "FeeTooLow";
   constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "ClaimRewardsFeesWarning");
+    super(message || "FeeTooLow");
     if (fields) Object.assign(this, fields);
   }
 }

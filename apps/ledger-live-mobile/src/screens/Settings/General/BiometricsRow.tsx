@@ -15,6 +15,8 @@ export default function BiometricsRow({ iconLeft }: Props) {
   const biometricsType =
     t(`auth.enableBiometrics.${privacy?.biometricsType?.toLowerCase()}`) ?? privacy?.biometricsType;
 
+  const title = t("auth.enableBiometrics.title", { biometricsType });
+
   return (
     <>
       {privacy?.biometricsType ? (
@@ -23,11 +25,12 @@ export default function BiometricsRow({ iconLeft }: Props) {
             event="BiometricsRow"
             iconLeft={iconLeft}
             centeredIcon
-            title={t("auth.enableBiometrics.title", { biometricsType })}
+            title={title}
             desc={t("auth.enableBiometrics.desc", { biometricsType })}
             disabled={!privacy.hasPassword}
           >
             <Switch
+              accessibilityLabel={title}
               checked={biometricsEnabled}
               onChange={onValueChange}
               disabled={!privacy.hasPassword}

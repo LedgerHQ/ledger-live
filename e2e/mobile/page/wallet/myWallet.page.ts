@@ -1,5 +1,6 @@
 import { Step } from "jest-allure2-reporter/api";
 import { byId } from "@e2e/helpers/elements/native";
+import { isNewSettingsEnabled } from "@e2e/utils/featureFlagUtils";
 
 export default class MyWalletPage {
   private readonly addDeviceEntry = byId("select-device-add-new");
@@ -56,6 +57,10 @@ export default class MyWalletPage {
 
   @Step("Expect Settings screen visible")
   async expectSettingsScreenVisible() {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.expectSettingsHomeDisplayed();
+      return;
+    }
     await this.settingsScreen.waitVisible();
   }
 }

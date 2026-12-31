@@ -88,6 +88,7 @@ describe("desktop transaction observer", () => {
       schema_version: 1,
       event: "tx_terminal",
       path: "native",
+      manifest_id: null,
       platform: "desktop",
       currency_family: "other",
       currency_id: "cardano",
@@ -97,17 +98,20 @@ describe("desktop transaction observer", () => {
     });
   });
 
-  it("keeps the manifest as local dapp correlation context only", () => {
+  it("sends the manifest ID on both dapp lifecycle requests", () => {
+    const origin = {
+      manifestId: "stakekit",
+      pathway: TransactionPathway.WalletApiSignAndBroadcast,
+    };
     emitTransactionEvent(
-      stakingEvent({
-        status: "intent",
-        stage: TransactionStage.Sign,
-        manifestId: "stakekit",
-        pathway: TransactionPathway.WalletApiSignAndBroadcast,
-      }),
+      stakingEvent({ ...origin, status: "intent", stage: TransactionStage.Sign }),
     );
+    emitTransactionEvent(stakingEvent(origin));
 
-    expect(lifecycleBodies()[0]).toMatchObject({ event: "tx_intent", path: "dapp" });
+    expect(lifecycleBodies()).toMatchObject([
+      { event: "tx_intent", path: "dapp", manifest_id: "stakekit" },
+      { event: "tx_terminal", path: "dapp", manifest_id: "stakekit" },
+    ]);
     expect(lifecycleBodies()[0]).not.toHaveProperty("manifestId");
   });
 

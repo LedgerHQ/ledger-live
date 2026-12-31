@@ -2,6 +2,7 @@ import React from "react";
 import { isEnvDefault, changes, EnvName } from "@shared/env";
 import { Trans } from "react-i18next";
 import { setEnvOnAllThreads } from "./../helpers/env";
+import { experimentalFlagsKey, readExperimentalFlags } from "./experimentalStorage";
 export type FeatureCommon = {
   name: EnvName;
   title: string | React.ReactNode;
@@ -94,15 +95,12 @@ export const experimentalFeatures: Feature[] = [
     description: <Trans i18nKey="settings.experimental.features.enableNetworkLogs.description" />,
   },
 ];
-const lsKey = "experimentalFlags";
+const lsKey = experimentalFlagsKey;
 const lsKeyVersion = `${lsKey}_llversion`;
 export const getLocalStorageEnvs = (): {
   [_: string]: unknown;
 } => {
-  const maybeData = window.localStorage.getItem(lsKey);
-  if (!maybeData) return {};
-  const obj = JSON.parse(maybeData);
-  if (typeof obj !== "object" || !obj) return {};
+  const obj = readExperimentalFlags();
   Object.keys(obj).forEach(k => {
     if (!experimentalFeatures.find(f => f.name === k)) {
       delete obj[k];

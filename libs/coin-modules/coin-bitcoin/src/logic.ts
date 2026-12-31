@@ -1,20 +1,14 @@
 import cashaddr from "cashaddrjs";
 import { Currency, isValidAddress } from "@ledgerhq/wallet-btc/index";
 import { RecipientRequired, InvalidAddress } from "@ledgerhq/ledger-wallet-framework/errors";
-import type {
-  BitcoinOutput,
-  BitcoinResources,
-  Transaction,
-  NetworkInfo,
-  UtxoStrategy,
-  BtcOperation,
-} from "./types";
+import type { BitcoinResources, Transaction, NetworkInfo, BtcOperation } from "./types";
 import { $Shape } from "utility-types";
 import type { TX, Input as WalletInput, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
 import BigNumber from "bignumber.js";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, OperationType } from "@ledgerhq/types-live";
+import type { Account, OperationType, AccountId } from "@ledgerhq/types-live";
+import { CASHADDR_GET_ADDRESS_PARAMS, type CashAddrGetAddressParams } from "./getAddressParams";
 
 export const inferFeePerByte = (t: Transaction, networkInfo: NetworkInfo): BigNumber => {
   if (t.feesStrategy) {
@@ -54,37 +48,7 @@ export const isValidRecipient = async (params: {
   }
   return Promise.resolve(null);
 };
-type UTXOStatus =
-  | {
-      excluded: true;
-      reason: "pickPendingUtxo" | "userExclusion";
-    }
-  | { excluded: false; reason?: undefined };
-
-/** Transactions spend only confirmed outputs and the account's own unconfirmed change. */
-export const isUnconfirmedReceivedUtxo = (utxo: BitcoinOutput): boolean =>
-  !utxo.blockHeight && !utxo.isChange;
-
-export const getUTXOStatus = (utxo: BitcoinOutput, utxoStrategy: UtxoStrategy): UTXOStatus => {
-  if (isUnconfirmedReceivedUtxo(utxo)) {
-    return {
-      excluded: true,
-      reason: "pickPendingUtxo",
-    };
-  }
-  if (
-    utxoStrategy.excludeUTXOs.some(u => u.hash === utxo.hash && u.outputIndex === utxo.outputIndex)
-  ) {
-    return {
-      excluded: true,
-      reason: "userExclusion",
-    };
-  }
-
-  return {
-    excluded: false,
-  };
-};
+export { getUTXOStatus, isUnconfirmedReceivedUtxo } from "./utxoStatus";
 
 const bchExplicit = (str: string): string => {
   const explicit = str.includes(":") ? str : "bitcoincash:" + str;
@@ -107,7 +71,7 @@ type CoinLogic = {
   onScreenTransactionRecipient?: (arg0: string) => string;
   postBuildBitcoinResources?: (arg0: Account, arg1?: BitcoinResources) => BitcoinResources;
   syncReplaceAddress?: (addr: string) => string;
-  injectGetAddressParams?: (arg0: Account) => any;
+  injectGetAddressParams?: (arg0: Account) => CashAddrGetAddressParams;
 };
 
 export const bchToCashaddrAddressWithoutPrefix = (recipient: string): string =>
@@ -143,9 +107,7 @@ export const perCoinLogic: Partial<Record<string, CoinLogic>> = {
       return str.startsWith(prefix) ? str.slice(prefix.length) : str;
     },
     syncReplaceAddress: addr => bchToCashaddrAddressWithoutPrefix(addr),
-    injectGetAddressParams: () => ({
-      forceFormat: "cashaddr",
-    }),
+    injectGetAddressParams: () => CASHADDR_GET_ADDRESS_PARAMS,
   },
 };
 
@@ -179,7 +141,7 @@ export function inferTransactionSequenceNumberFromInputs(
 export const mapTxToOperations = (
   tx: TX,
   currencyId: string,
-  accountId: string,
+  accountId: AccountId,
   accountAddresses: Set<string>,
   changeAddresses: Set<string>,
 ): $Shape<BtcOperation[]> => {

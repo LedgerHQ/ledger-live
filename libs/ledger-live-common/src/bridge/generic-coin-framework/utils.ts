@@ -18,6 +18,8 @@ import type {
   OperationType,
   StakingDelegation,
   StakingUnbonding,
+  AnyAccountId,
+  OperationId,
 } from "@ledgerhq/types-live";
 import { isStakingAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
@@ -105,7 +107,7 @@ const BUY_DEEPLINK = "ledgerlive://buy";
  */
 export function addAccountToBuyLinks(
   errors: Record<string, Error>,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Record<string, Error> {
   for (const error of Object.values(errors)) {
     const holder = error as { links?: unknown };
@@ -123,7 +125,7 @@ export function addAccountToBuyLinks(
   return errors;
 }
 
-function withBuyAccount(link: string, accountId: string): string {
+function withBuyAccount(link: string, accountId: AnyAccountId): string {
   const queryStart = link.indexOf("?");
   const base = queryStart === -1 ? link : link.slice(0, queryStart);
   // Exact host match, so a hypothetical `ledgerlive://buyback` is not treated as the buy flow.
@@ -256,13 +258,22 @@ function isSponsoredOperation(op: Operation): boolean {
   return !!raw && "sponsored" in raw && raw.sponsored === true;
 }
 
+const BASE_UNITS = /^\d+$/;
+
+function pendingNativeFee(op: Operation): BigNumber {
+  if (!isSponsoredOperation(op)) return op.fee;
+  const raw = op.transactionRaw;
+  const burn = raw && "sponsoredBurn" in raw ? raw.sponsoredBurn : undefined;
+  return new BigNumber(typeof burn === "string" && BASE_UNITS.test(burn) ? burn : 0);
+}
+
 /**
  * `pendingOperations` are optimistic and don’t affect `spendableBalance` until the next sync.
- * Lock the native amount already committed by pending ops: fees for any non-sponsored op, plus outgoing value for OUT-family ops. See LIVE-33180.
+ * Lock the native amount already committed by pending ops: fees for any non-sponsored op, what a sponsored one still burns, plus outgoing value for OUT-family ops. See LIVE-33180.
  */
 export function getPendingNativeSpent(pendingOperations: Operation[]): BigNumber {
   return pendingOperations.reduce((spent, op) => {
-    const withFee = isSponsoredOperation(op) ? spent : spent.plus(op.fee);
+    const withFee = spent.plus(pendingNativeFee(op));
     if (op.type === "FEES") return withFee;
     if (OPERATION_TYPE_OUT_FAMILY.includes(op.type)) return withFee.plus(op.value);
 
@@ -702,7 +713,7 @@ function getDelegationIntentFields(
  * as the A4 client numbers the operations it builds from one transaction.
  */
 export function withDistinctOperationIds<T extends OperationCommon>(operations: T[]): T[] {
-  const occurrences = new Map<string, number>();
+  const occurrences = new Map<OperationId, number>();
   return operations.map(operation => {
     if (!operation.id) return operation;
     const repeat = occurrences.get(operation.id) ?? 0;
@@ -1010,7 +1021,7 @@ export function isIncomingCoreOp(operation: CoreOperation): boolean {
 }
 
 export function adaptCoreOperationToLiveOperation(
-  accountId: string,
+  accountId: AnyAccountId,
   op: CoreOperation,
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
   feesPayerRule?: FeesPayerRule,

@@ -7,6 +7,7 @@ export interface FeatureFlagsToolProps {
   setAllOverrides: (overrides: PartialFeatures) => void;
   clearOverride: (key: FeatureId) => void;
   clearAllOverrides: () => void;
+  firebaseProject?: string;
 }
 
 export type FlagFilter = "all" | "enabled" | "disabled" | "overridden";

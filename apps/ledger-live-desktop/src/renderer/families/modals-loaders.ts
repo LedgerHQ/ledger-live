@@ -6,8 +6,6 @@ import type { Data as AleoManageData } from "./aleo/ManageModal/ManageModal";
 import type { Data as AleoUnbondData } from "./aleo/UnbondFlowModal/Body";
 import type { Data as AleoClaimUnbondData } from "./aleo/ClaimUnbondFlowModal/Body";
 import type { Data as AlgorandOptInData } from "./algorand/OptInFlowModal/Body";
-import type { Data as AlgorandClaimRewardsData } from "./algorand/Rewards/ClaimRewardsFlowModal/Body";
-import type { Props as AlgorandEarnRewardsInfoProps } from "./algorand/Rewards/EarnRewardsInfoModal";
 import type { Data as AptosStakeData } from "./aptos/StakingFlowModal/Body";
 import type { Props as AptosRewardsInfoProps } from "./aptos/StakingFlowModal/Info";
 import type { Data as AptosUnstakeData } from "./aptos/UnstakingFlowModal/Body";
@@ -20,7 +18,6 @@ import type { Props as CantonTooManyUtxosProps } from "./canton/TooManyUtxosModa
 import type { DelegationModalProps as CardanoDelegateProps } from "./cardano/DelegationFlowModal";
 import type { UnDelegationModalProps as CardanoUndelegateProps } from "./cardano/UndelegateFlowModal";
 import type { CardanoEarnRewardsInfoModalProps as CardanoRewardsInfoProps } from "./cardano/DelegationFlowModal/Info";
-import type { CardanoUndelegateSelfTxInfoModalProps as CardanoUndelegateSelfTxInfoProps } from "./cardano/UndelegateFlowModal/info";
 import type { Props as CeloRewardsInfoProps } from "./celo/EarnRewardsInfoModal/EarnRewardsInfoModal";
 import type { Props as CeloManageProps } from "./celo/ManageModal/ManageModal";
 import type { Data as CeloLockData } from "./celo/LockFlowModal/Body";
@@ -92,8 +89,6 @@ export type CoinModalsData = {
   MODAL_ALEO_UNBOND: AleoUnbondData;
   MODAL_ALEO_CLAIM_UNBOND: AleoClaimUnbondData;
   MODAL_ALGORAND_OPT_IN: AlgorandOptInData;
-  MODAL_ALGORAND_CLAIM_REWARDS: AlgorandClaimRewardsData;
-  MODAL_ALGORAND_EARN_REWARDS_INFO: AlgorandEarnRewardsInfoProps;
   MODAL_APTOS_STAKE: AptosStakeData;
   MODAL_APTOS_REWARDS_INFO: AptosRewardsInfoProps;
   MODAL_APTOS_UNSTAKE: AptosUnstakeData;
@@ -107,7 +102,6 @@ export type CoinModalsData = {
   MODAL_CARDANO_DELEGATE: CardanoDelegateProps;
   MODAL_CARDANO_UNDELEGATE: CardanoUndelegateProps;
   MODAL_CARDANO_REWARDS_INFO: CardanoRewardsInfoProps;
-  MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO: CardanoUndelegateSelfTxInfoProps;
   MODAL_CELO_REWARDS_INFO: CeloRewardsInfoProps;
   MODAL_CELO_MANAGE: CeloManageProps;
   MODAL_CELO_LOCK: CeloLockData;
@@ -187,8 +181,6 @@ export const coinModalImports: Record<CoinModalKey, CoinModalImport> = {
   MODAL_ALEO_UNBOND: () => import("./aleo/UnbondFlowModal"),
   MODAL_ALEO_CLAIM_UNBOND: () => import("./aleo/ClaimUnbondFlowModal"),
   MODAL_ALGORAND_OPT_IN: () => import("./algorand/OptInFlowModal"),
-  MODAL_ALGORAND_CLAIM_REWARDS: () => import("./algorand/Rewards/ClaimRewardsFlowModal"),
-  MODAL_ALGORAND_EARN_REWARDS_INFO: () => import("./algorand/Rewards/EarnRewardsInfoModal"),
   MODAL_APTOS_STAKE: () => import("./aptos/StakingFlowModal"),
   MODAL_APTOS_REWARDS_INFO: () => import("./aptos/StakingFlowModal/Info"),
   MODAL_APTOS_UNSTAKE: () => import("./aptos/UnstakingFlowModal"),
@@ -203,7 +195,6 @@ export const coinModalImports: Record<CoinModalKey, CoinModalImport> = {
   MODAL_CARDANO_DELEGATE: () => import("./cardano/DelegationFlowModal"),
   MODAL_CARDANO_UNDELEGATE: () => import("./cardano/UndelegateFlowModal"),
   MODAL_CARDANO_REWARDS_INFO: () => import("./cardano/DelegationFlowModal/Info"),
-  MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO: () => import("./cardano/UndelegateFlowModal/info"),
   MODAL_CELO_REWARDS_INFO: () => import("./celo/EarnRewardsInfoModal/EarnRewardsInfoModal"),
   MODAL_CELO_MANAGE: () => import("./celo/ManageModal/ManageModal"),
   MODAL_CELO_LOCK: () => import("./celo/LockFlowModal"),

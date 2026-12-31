@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { track } from "@shared/analytics";
 import { act, renderHook } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
@@ -23,10 +24,13 @@ const accountWith = (delegation?: Record<string, unknown>): CardanoAccount =>
     id: "cardano-account",
     currency: getCryptoCurrencyById("cardano"),
     balance: ADA(10),
+    operations: [],
+    pendingOperations: [],
     cardanoResources: { delegation },
   }) as unknown as CardanoAccount;
 
 const delegated = (overrides: Record<string, unknown> = {}) => ({
+  status: true,
   poolId: "pool1abcdefghijklmnop",
   ticker: "LDGR",
   name: "Ledger pool",
@@ -74,26 +78,13 @@ describe("useCardanoDelegationsViewModel", () => {
     expect(mockDispatch).toHaveBeenCalledWith(openModal("MODAL_CARDANO_DELEGATE", { account }));
   });
 
-  it("opens the undelegate modal", () => {
-    const account = accountWith(delegated());
-
+  it.each(["drep", undefined])("opens the undelegate modal when the DRep is %s", dRepHex => {
+    const account = accountWith(delegated({ dRepHex }));
     const { onSelectRowAction } = render(account);
 
     act(() => onSelectRowAction("pool", "undelegate"));
 
     expect(mockDispatch).toHaveBeenCalledWith(openModal("MODAL_CARDANO_UNDELEGATE", { account }));
-  });
-
-  it("opens the self transaction info when rewards remain without a DRep delegation", () => {
-    const account = accountWith(delegated({ dRepHex: undefined }));
-
-    const { onSelectRowAction } = render(account);
-
-    act(() => onSelectRowAction("pool", "undelegate"));
-
-    expect(mockDispatch).toHaveBeenCalledWith(
-      openModal("MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO", { account }),
-    );
   });
 
   it("opens the rewards info modal from the empty state", () => {
@@ -110,5 +101,58 @@ describe("useCardanoDelegationsViewModel", () => {
     render(accountWith(undefined)).onLearnMore?.();
 
     expect(openURL).toHaveBeenCalledWith(urls.cardanoStakingRewards);
+  });
+
+  it.each([
+    ["rewards", delegated()],
+    ["no pool", delegated({ poolId: undefined, dRepHex: "2" })],
+    ["no effective vote delegation", delegated({ dRepHex: undefined })],
+    ["an unknown vote delegation", delegated()],
+  ])("offers the claim with %s", (_name, delegation) => {
+    expect(render(accountWith(delegation)).headerActions).toEqual([
+      { id: "claim", label: "Claim rewards", disabledReason: undefined },
+    ]);
+  });
+
+  it("disables the claim without rewards", () => {
+    const account = accountWith(delegated({ rewards: ADA(0) }));
+
+    expect(render(account).headerActions?.[0].disabledReason).toBe(
+      "There are no rewards to claim.",
+    );
+  });
+
+  it("disables the claim while an operation is pending", () => {
+    const account = { ...accountWith(delegated({ rewards: ADA(0) })), pendingOperations: [{}] };
+
+    expect(render(account as CardanoAccount).headerActions?.[0].disabledReason).toMatch(
+      /A transaction is waiting for confirmation/,
+    );
+  });
+
+  it.each([
+    ["staking data", undefined],
+    ["a pool and rewards", delegated({ poolId: undefined, rewards: ADA(0) })],
+  ])("shows no claim without %s", (_name, delegation) => {
+    expect(render(accountWith(delegation)).headerActions).toEqual([]);
+  });
+
+  it("opens the claim flow and tracks the click", () => {
+    const account = accountWith(delegated());
+    const { onSelectHeaderAction } = render(account);
+
+    act(() => onSelectHeaderAction("claim"));
+
+    expect(mockDispatch).toHaveBeenCalledWith(
+      openModal("MODAL_CARDANO_UNDELEGATE", { account, kind: "claimRewards" }),
+    );
+    expect(track).toHaveBeenCalledWith("button_clicked2", {
+      flow: "stake",
+      action: "claim_rewards",
+      currency: "ADA",
+      source: "Account Page",
+      page: "Page Account",
+      button: "claim rewards",
+    });
   });
 });

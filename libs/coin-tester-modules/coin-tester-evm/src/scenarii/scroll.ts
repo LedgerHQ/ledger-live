@@ -141,7 +141,6 @@ export const scenarioScroll: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/60'/0'/0/0",
       currency: scroll,
-      derivationMode: "",
     });
 
     const scenarioAccount = makeAccount(address, scroll);

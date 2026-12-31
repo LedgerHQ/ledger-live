@@ -3,7 +3,7 @@ import { from, switchMap } from "rxjs";
 import { useDispatch, useStore } from "LLD/hooks/redux";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { applyAndObserveSettlements } from "@ledgerhq/live-common/account-data/full-sync/applyAndObserveSettlements";
-import { SYNC_TYPE_SHIELDED } from "@ledgerhq/types-live";
+import { SYNC_TYPE_SHIELDED, AnyAccountId } from "@ledgerhq/types-live";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { accountSelector } from "~/renderer/reducers/accounts";
 import {
@@ -31,7 +31,7 @@ export function useZcashShieldedSync(account: ZcashAccount) {
     [store],
   );
   const isSubscribedTo = useCallback(
-    (accountId: string) =>
+    (accountId: AnyAccountId) =>
       selectShieldedSubscriptions(store.getState()).some(s => s.accountId === accountId),
     [store],
   );

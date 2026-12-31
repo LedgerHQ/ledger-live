@@ -1,10 +1,10 @@
 import { findOperationByHash } from "@features/platform-wallet-api-operation-details";
 import { findOperationInAccount } from "@ledgerhq/live-common/operation";
-import type { AccountLike, Operation } from "@ledgerhq/types-live";
+import type { AccountLike, Operation, OperationId } from "@ledgerhq/types-live";
 
 export function findOperationByIdOrHash(
   account: AccountLike,
-  operationId: string,
+  operationId: OperationId,
 ): Operation | null {
   const operationWithSameId = findOperationInAccount(account, operationId);
   if (operationWithSameId) return operationWithSameId;

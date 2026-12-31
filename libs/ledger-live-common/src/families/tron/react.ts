@@ -33,24 +33,25 @@ export const MIN_TRANSACTION_AMOUNT = ONE_TRX;
 export const SR_THRESHOLD = 27;
 export const SR_MAX_VOTES = 5;
 
-let __lastSeenSR: SuperRepresentative[] = [];
+const __lastSeenSR: Record<string, SuperRepresentative[]> = {};
+const NO_SUPER_REPRESENTATIVES: SuperRepresentative[] = [];
 
 /** Fetch the list of super representatives */
-export const useTronSuperRepresentatives = (): Array<SuperRepresentative> => {
-  const [sr, setSr] = useState(__lastSeenSR);
+export const useTronSuperRepresentatives = (currencyId: string): Array<SuperRepresentative> => {
+  const [srByCurrency, setSrByCurrency] = useState<Record<string, SuperRepresentative[]>>({});
   useEffect(() => {
     let unsub = false;
-    const config = getCurrencyConfiguration<TronCoinConfig>("tron");
+    const config = getCurrencyConfiguration<TronCoinConfig>(currencyId);
     getTronSuperRepresentatives(contextLogger, config).then((sr: SuperRepresentative[]) => {
-      __lastSeenSR = sr;
+      __lastSeenSR[currencyId] = sr;
       if (unsub) return;
-      setSr(sr);
+      setSrByCurrency(previous => ({ ...previous, [currencyId]: sr }));
     });
     return () => {
       unsub = true;
     };
-  }, []);
-  return sr;
+  }, [currencyId]);
+  return srByCurrency[currencyId] ?? __lastSeenSR[currencyId] ?? NO_SUPER_REPRESENTATIVES;
 };
 
 /**
@@ -98,8 +99,10 @@ export const getNextRewardDate = (account: TronAccount): number | null | undefin
  * Votes that already have a name are returned untouched, so a synced operation costs no request.
  */
 export const useVoteNames = (
+  currencyId: string,
   votes: Array<Vote> | null | undefined,
 ): Array<Vote> | null | undefined => {
+  // Keyed by currency and address: one address carries a different name on each Tron network.
   const [names, setNames] = useState<Record<string, string | null | undefined>>({});
   // Joined into a string so the effect keys on the addresses themselves: `votes` is a fresh array on
   // every render, and the operation-details screen re-renders on each sync.
@@ -109,7 +112,7 @@ export const useVoteNames = (
   useEffect(() => {
     if (!missingKey) return;
     let unsub = false;
-    const config = getCurrencyConfiguration<TronCoinConfig>("tron");
+    const config = getCurrencyConfiguration<TronCoinConfig>(currencyId);
     // No `.catch`: a rejected lookup (TronGrid unreachable) is left to surface rather than swallowed,
     // matching `useTronSuperRepresentatives` above — the row simply keeps rendering the raw address.
     // The effect keys on `missingKey`, so a failed lookup is retried only when the set of unnamed vote
@@ -117,7 +120,10 @@ export const useVoteNames = (
     Promise.all(
       missingKey
         .split(",")
-        .map(async address => [address, await accountNamesCache(contextLogger, config, address)]),
+        .map(async address => [
+          `${currencyId}:${address}`,
+          await accountNamesCache(contextLogger, config, address),
+        ]),
     ).then(entries => {
       if (unsub) return;
       setNames(previous => ({ ...previous, ...Object.fromEntries(entries) }));
@@ -125,7 +131,7 @@ export const useVoteNames = (
     return () => {
       unsub = true;
     };
-  }, [missingKey]);
+  }, [currencyId, missingKey]);
 
   // Memoised on the inputs the result actually depends on: without it the `.map` rebuilds the array
   // every render once a name has resolved, re-running `formatVotes` in the consumers. A list that
@@ -133,13 +139,13 @@ export const useVoteNames = (
   return useMemo(() => {
     if (!votes || !missingKey) return votes;
     const resolved = votes.map(vote => {
-      const name = vote.name ? undefined : names[vote.address];
+      const name = vote.name ? undefined : names[`${currencyId}:${vote.address}`];
       // An address the chain has no name for stays untouched rather than being rewritten to
       // `undefined` — the row renders the same either way, and this keeps the object identity.
       return name === undefined ? vote : { ...vote, name };
     });
     return resolved.some((vote, index) => vote !== votes[index]) ? resolved : votes;
-  }, [votes, missingKey, names]);
+  }, [currencyId, votes, missingKey, names]);
 };
 
 /** format votes with superrepresentatives data */

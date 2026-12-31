@@ -13,6 +13,9 @@ function CurrentState() {
 }
 
 const mockNavigate = jest.fn();
+jest.mock("~/firebase-setup", () => ({
+  getFirebaseConfig: () => ({ projectId: "ledger-live-staging" }),
+}));
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useNavigate: () => mockNavigate,
@@ -56,6 +59,7 @@ jest.mock("@devtools/bindings", () => ({
   useAccountDataToolProps: () => ({ marker: "account-data-props" }),
   useAccountSourcePortfolioToolProps: () => ({ marker: "account-source-portfolio-props" }),
   useAccountNameToolProps: () => ({ marker: "account-name-props" }),
+  useAccountToolProps: () => ({ marker: "account-props" }),
   useAccountReceiveToolProps: () => ({ marker: "account-receive-props" }),
   useAccountExistenceToolProps: () => ({ marker: "account-existence-props" }),
   useAccountGateToolProps: () => ({ marker: "account-gate-props" }),
@@ -133,7 +137,10 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         config: [
-          { id: "feature-flags", config: { marker: "ff-props" } },
+          {
+            id: "feature-flags",
+            config: { marker: "ff-props", firebaseProject: "ledger-live-staging" },
+          },
           { id: "env", config: { marker: "env-props" } },
           { id: "app-config", config: { marker: "app-config-props" } },
           { id: "coin-config", config: { marker: "coin-config-props" } },
@@ -141,6 +148,7 @@ describe("DevToolsScreen", () => {
           { id: "trustchain", config: { marker: "trustchain-props" } },
           { id: "cloud-sync", config: { marker: "cloud-sync-props" } },
           { id: "device-onboarding", config: { marker: "device-onboarding-props" } },
+          { id: "account", config: { marker: "account-props" } },
           { id: "account-data", config: { marker: "account-data-props" } },
           {
             id: "account-source-portfolio",

@@ -159,7 +159,7 @@ iOS smart punctuation turns a typed `'` into `’`, so a straight apostrophe in 
 
 ## Tests that broadcast or change shared state MUST declare it before their `describe`
 
-The test function calls `declareBroadcastAccounts`, `declareCliBroadcastAccounts` or `declareSharedResources` ([`helpers/exclusiveLock.ts`](../helpers/exclusiveLock.ts)) before its `describe`:
+The test function calls `declareBroadcastAccounts`, `declareCliBroadcastAccounts`, `declareLiveStateAccounts` or `declareSharedResources` ([`helpers/exclusiveLock.ts`](../helpers/exclusiveLock.ts)) before its `describe`:
 
 ```ts
 export function runDelegateTest(options: RunDelegateTestOptions) {

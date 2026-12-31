@@ -441,6 +441,27 @@ describe("ChecksScreen (web)", () => {
       expect(onQuit).not.toHaveBeenCalled();
     });
 
+    it.each([
+      { newSettings: "on", isNewSettingsEnabled: true, key: "descriptionNewSettings" },
+      { newSettings: "off", isNewSettingsEnabled: false, key: "description" },
+    ] as const)(
+      "GIVEN newSettings $newSettings, WHEN the provider dialog opens, THEN it should show its $key",
+      ({ isNewSettingsEnabled, key }) => {
+        // GIVEN
+        const ports = { isNewSettingsEnabled };
+
+        // WHEN
+        renderChecks("checking", { error: { kind: "provider" } }, ports);
+
+        // THEN
+        expect(
+          sheet(checksTestIds.providerSheet).getByText(
+            earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity[key],
+          ),
+        ).toBeVisible();
+      },
+    );
+
     it("should open experimental settings from the provider dialog", () => {
       const { onOpenExperimentalSettings } = renderChecks("checking", {
         error: { kind: "provider" },

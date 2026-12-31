@@ -25,102 +25,87 @@ jest.mock("../../../../context/SendFlowTrackingContext", () => ({
   useSendFlowTracking: () => ({ recipientType: null }),
 }));
 
-const SPONSORED_ID = "sponsored-fixture";
+const mockApproveOffer = jest.fn();
+const LIVE_OFFER = { id: "tronify-trx", state: "live", quotedAt: 0 };
+const APPROVED_OFFER = { feeOptionId: "tronify-trx" };
 
 let mockSponsoredSend: {
-  selectedFeeOptionId: string;
-  sponsoredFeeOptionId: string;
-  available: boolean;
-  intentReady: boolean;
+  sponsoredSelected: boolean;
+  committedOffer: unknown;
+  approvedOffer: unknown;
 };
 jest.mock("../../../../context/SponsoredSendContext", () => ({
-  STANDARD_FEE_OPTION_ID: "standard",
-  useSponsoredSend: () => mockSponsoredSend,
+  useSponsoredSend: () => ({
+    ...mockSponsoredSend,
+    actions: { approveOffer: mockApproveOffer },
+  }),
 }));
 
 describe("useAmountScreen onReview routing", () => {
+  const NOW = 1_000_000;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.useFakeTimers({ now: NOW });
   });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function review() {
+    const { result } = renderHook(() => useAmountScreen());
+    act(() => {
+      result.current.onReview();
+    });
+  }
 
   it("goes to SIGNATURE when the standard fee option is selected", () => {
-    mockSponsoredSend = {
-      selectedFeeOptionId: "standard",
-      sponsoredFeeOptionId: SPONSORED_ID,
-      available: true,
-      intentReady: true,
-    };
+    mockSponsoredSend = { sponsoredSelected: false, committedOffer: null, approvedOffer: null };
 
-    const { result } = renderHook(() => useAmountScreen());
-    act(() => {
-      result.current.onReview();
-    });
+    review();
 
     expect(mockGoToStep).toHaveBeenCalledWith(SEND_FLOW_STEP.SIGNATURE);
+    expect(mockApproveOffer).not.toHaveBeenCalled();
   });
 
-  it("goes to SPONSORED_RENT_SIGNATURE when the sponsored option is selected and available", () => {
+  it("goes to SPONSORED_RENT_SIGNATURE with the offer approved at the press", () => {
     mockSponsoredSend = {
-      selectedFeeOptionId: SPONSORED_ID,
-      sponsoredFeeOptionId: SPONSORED_ID,
-      available: true,
-      intentReady: true,
+      sponsoredSelected: true,
+      committedOffer: { ...LIVE_OFFER, quotedAt: NOW },
+      approvedOffer: APPROVED_OFFER,
     };
 
-    const { result } = renderHook(() => useAmountScreen());
-    act(() => {
-      result.current.onReview();
-    });
+    review();
 
+    expect(mockApproveOffer).toHaveBeenCalledWith(APPROVED_OFFER);
     expect(mockGoToStep).toHaveBeenCalledWith(SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE);
   });
 
   // The transaction is still marked sponsored until the provider reverts the pick to standard.
-  it("does not navigate while the selected sponsored option is unavailable", () => {
-    mockSponsoredSend = {
-      selectedFeeOptionId: SPONSORED_ID,
-      sponsoredFeeOptionId: SPONSORED_ID,
-      available: false,
-      intentReady: true,
-    };
+  it.each([
+    ["is withdrawn", { committedOffer: null, approvedOffer: null }],
+    [
+      "is not approved yet",
+      { committedOffer: { ...LIVE_OFFER, quotedAt: NOW }, approvedOffer: null },
+    ],
+    [
+      "is expired",
+      {
+        committedOffer: { ...LIVE_OFFER, state: "expired", quotedAt: NOW - 60_000 },
+        approvedOffer: null,
+      },
+    ],
+    [
+      "expired since the approval was rendered",
+      { committedOffer: { ...LIVE_OFFER, quotedAt: NOW - 60_000 }, approvedOffer: APPROVED_OFFER },
+    ],
+  ])("does not navigate while the committed offer %s", (_, offer) => {
+    mockSponsoredSend = { sponsoredSelected: true, ...offer };
 
-    const { result } = renderHook(() => useAmountScreen());
-    act(() => {
-      result.current.onReview();
-    });
-
-    expect(mockGoToStep).not.toHaveBeenCalled();
-  });
-
-  it("does not navigate while a sponsored pick outlives its seam", () => {
-    mockSponsoredSend = {
-      selectedFeeOptionId: SPONSORED_ID,
-      sponsoredFeeOptionId: "",
-      available: false,
-      intentReady: false,
-    };
-
-    const { result } = renderHook(() => useAmountScreen());
-    act(() => {
-      result.current.onReview();
-    });
+    review();
 
     expect(mockGoToStep).not.toHaveBeenCalled();
-  });
-
-  it("does not navigate when the sponsored option is available but the intent is not yet rebuilt", () => {
-    mockSponsoredSend = {
-      selectedFeeOptionId: SPONSORED_ID,
-      sponsoredFeeOptionId: SPONSORED_ID,
-      available: true,
-      intentReady: false,
-    };
-
-    const { result } = renderHook(() => useAmountScreen());
-    act(() => {
-      result.current.onReview();
-    });
-
-    expect(mockGoToStep).not.toHaveBeenCalled();
+    expect(mockApproveOffer).not.toHaveBeenCalled();
   });
 });

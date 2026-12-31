@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 
 export type Range = { readonly start: number; readonly end: number };
 

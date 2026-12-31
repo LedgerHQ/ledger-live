@@ -6,6 +6,9 @@ import { webById, webBy } from "@e2e-mobile/components/ElementHandle";
 import { webview } from "@e2e-mobile/context/SwitchToWebview";
 import { step } from "@wdio/allure-reporter";
 
+// Quote countdown. Must exceed one 20s refresh cycle so a single slow refresh is not fatal.
+const COUNTDOWN_STABLE_TIMEOUT = 45_000;
+
 export class SwapLiveAppPage {
   private static readonly PROVIDER_NAME_PREFIX = "lumen-quote-card-provider-name-";
 
@@ -128,7 +131,7 @@ export class SwapLiveAppPage {
     });
   }
 
-  async waitForQuotesStable(timeout: number = 20000) {
+  async waitForQuotesStable(timeout = COUNTDOWN_STABLE_TIMEOUT) {
     await step("Wait for quotes to be stable", async () => {
       await driver.waitUntil(
         async () => {

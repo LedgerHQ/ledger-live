@@ -202,21 +202,38 @@ function layout(phase: number): { placement: Record<Side, string>; order: Side[]
 /** Installs a build and writes the scenario's storage into it, retrying the injection once. */
 async function installAndInject({
   scenario,
+  phase,
   side,
   device,
   storage,
 }: {
   scenario: string;
+  phase: number;
   side: Side;
   device: string;
   storage: StartingStorage;
 }): Promise<void> {
   log(`installing ${side} on ${device} and injecting ${scenario}`);
   await P.install(device, APPS[side]);
-  await inject({ device, storage, side }).catch(async (error: unknown) => {
+  const debugFile = (attempt: number, extension: string) =>
+    path.join(DEBUG_DIR, `${scenario}-p${phase}-${side}-injection-${attempt}.${extension}`);
+  const saveDiagnostics = (attempt: number) =>
+    P.diagnostics(device, debugFile(attempt, "log")).catch(() => {});
+  const injectAttempt = (attempt: number) =>
+    inject({
+      device,
+      storage,
+      side,
+      onNotLoaded: () => P.screenshot(device, debugFile(attempt, "png")).catch(() => {}),
+    });
+  await injectAttempt(1).catch(async (error: unknown) => {
     log(`  injection failed (${errorMessage(error)}); retrying once`);
+    await saveDiagnostics(1);
     await P.stop(device);
-    await inject({ device, storage, side });
+    await injectAttempt(2).catch(async (retryError: unknown) => {
+      await saveDiagnostics(2);
+      throw retryError;
+    });
   });
 }
 
@@ -250,7 +267,7 @@ async function measureScenario(scenario: string): Promise<void> {
     // A measured launch never follows one on the same device.
     const { placement, order } = layout(phase);
     for (const side of order) {
-      await installAndInject({ scenario, side, device: placement[side], storage });
+      await installAndInject({ scenario, phase, side, device: placement[side], storage });
     }
     // In turn, like the rounds: no build starts round 0 after idling through the other's warm-ups.
     for (let w = 0; w < WARMUPS; w++) {

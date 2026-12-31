@@ -163,6 +163,18 @@ describe("getPageEvent", () => {
       { page: OsUpdatePage.CONNECTION_TIMED_OUT, step: OsUpdateFlowStep.PRE_CHECKS },
     ],
     [
+      "Reboot Timed Out after a flash",
+      {
+        step: OsUpdatesSteps.APPLY_UPDATES,
+        state: {
+          type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+          retry: jest.fn(),
+          cancel: jest.fn(),
+        },
+      },
+      { page: OsUpdatePage.REBOOT_TIMED_OUT, step: OsUpdateFlowStep.APPLY_UPDATES },
+    ],
+    [
       "Restoring during an inline restore",
       {
         step: OsUpdatesSteps.APPLY_UPDATES,

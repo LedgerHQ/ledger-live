@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.equivalence.json",
+  "include": [],
+  "files": ["./rawNumberInLx.tsx", "./tokenInLx.tsx"],
+  "exclude": []
+}

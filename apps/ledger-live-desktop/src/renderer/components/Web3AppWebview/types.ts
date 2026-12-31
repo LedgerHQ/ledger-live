@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
 import { DiscoverDB, WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
@@ -16,7 +17,7 @@ export type WebviewLoader = React.ComponentType<{
 export type WebviewProps = {
   // TODO: technically it's LiveAppManifest | AppManifest depends on `apiVersion`
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | boolean | undefined>;
+  inputs?: Record<string, NonAccountString | boolean | undefined>;
   onStateChange?: (webviewState: WebviewState) => void;
   customHandlers?: WalletAPICustomHandlers;
   currentAccountHistDb?: DiscoverDB["currentAccountHist"];

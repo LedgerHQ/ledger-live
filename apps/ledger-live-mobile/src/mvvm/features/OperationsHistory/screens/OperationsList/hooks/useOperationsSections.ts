@@ -2,7 +2,14 @@ import type { SettingsAssetManagementState } from "@domain/entity-settings-asset
 import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import { useMemo } from "react";
 import { useSelector } from "~/context/hooks";
-import { AccountLike, DailyOperationsSection, Operation, Account } from "@ledgerhq/types-live";
+import {
+  AccountLike,
+  DailyOperationsSection,
+  Operation,
+  Account,
+  AccountId,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { isConfirmedOperation } from "@ledgerhq/live-common/operation";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
@@ -23,7 +30,7 @@ function resolveConfirmationsNb(
 function isPendingOperationOfAccount(
   op: Operation,
   acc: AccountLike,
-  mainAccountById: Map<string, Account>,
+  mainAccountById: Map<AccountId, Account>,
   confirmationsNbByTicker: Map<string, number>,
   currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): boolean {
@@ -44,7 +51,7 @@ function isPendingOperationOfAccount(
 
 function isPendingOp(
   op: Operation,
-  flattenedAccountsById: Map<string, AccountLike>,
+  flattenedAccountsById: Map<AnyAccountId, AccountLike>,
   mainAccountById: Map<string, Account>,
   confirmationsNbByTicker: Map<string, number>,
   currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
@@ -63,8 +70,8 @@ function isPendingOp(
 
 export function buildOperationsSections(
   rawSections: DailyOperationsSection[],
-  flattenedAccountsById: Map<string, AccountLike>,
-  mainAccountById: Map<string, Account>,
+  flattenedAccountsById: Map<AnyAccountId, AccountLike>,
+  mainAccountById: Map<AccountId, Account>,
   currenciesSettings: SettingsAssetManagementState["currenciesSettings"],
 ): OperationsListSection[] {
   if (rawSections.length === 0) return [];
@@ -101,11 +108,11 @@ export function buildOperationsSections(
   return [{ isPending: true, day: new Date(), data: pendingOps }, ...regularSections];
 }
 
-function useMainAccountById(): Map<string, Account> {
+function useMainAccountById(): Map<AccountId, Account> {
   const accounts = useSelector(accountsSelector);
 
   return useMemo(() => {
-    const map = new Map<string, Account>();
+    const map = new Map<AccountId, Account>();
     for (const acc of accounts) {
       map.set(acc.id, acc);
     }
@@ -139,7 +146,7 @@ export function useOperationsSections(
   const currenciesSettings = useSelector(selectCurrenciesSettings);
 
   const flattenedAccountsById = useMemo(() => {
-    const map = new Map<string, AccountLike>();
+    const map = new Map<AnyAccountId, AccountLike>();
     for (const acc of flattenedAccounts) {
       map.set(acc.id, acc);
     }

@@ -74,14 +74,9 @@ The CLI exposes a small, fixed set of commands consumed by e2e and CI. Run
 | --- | --- |
 | `getAddress` | e2e — reads an on-device address / public key |
 | `liveData` | e2e — generates/adds accounts into the app dataset |
-| `send` | generic send flow (recipient/amount) |
 | `tokenApproval` | e2e — sets/revokes an ERC-20 allowance |
 | `tokenAllowance` | e2e — reads an ERC-20 allowance |
-| `generateAddresses` | e2e (`generate-e2e-userdata.yml`) — generates the address cache for account-based coins |
-| `generateUtxoAddresses` | e2e (`generate-e2e-userdata.yml`) — generates the address cache for UTXO-based coins |
-| `generateAppJson` | e2e (`generate-e2e-userdata.yml`) — generates the app dataset (userdata) for the desktop/mobile e2e suites |
-| `version` | the package's own smoke test |
 
 All of these run against a Speculos device (`SPECULOS_API_PORT`).
-Passing a non-Speculos device id fails with an explicit error pointing to the desktop/mobile
+Without it, device access fails with an explicit error pointing to the desktop/mobile
 app or `@ledgerhq/wallet-cli`.

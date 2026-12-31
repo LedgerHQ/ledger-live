@@ -83,6 +83,31 @@ describe("getTransactions (integration)", () => {
       expect(resumed.internalCredentials).toEqual(result.internalCredentials);
     }, 120_000);
 
+    it("rediscovers the used credentials when the stored ones are cached as unused", async () => {
+      const markUnused = (credentials: typeof result.externalCredentials) =>
+        credentials.map(credential => ({ ...credential, isUsed: false }));
+      const initialAccount = {
+        cardanoResources: {
+          externalCredentials: markUnused(result.externalCredentials),
+          internalCredentials: markUnused(result.internalCredentials),
+        },
+      } as unknown as CardanoAccount;
+
+      const resumed = await getTransactions(
+        cardanoTestnetCoinConfig,
+        usedXpub,
+        0,
+        initialAccount,
+        0,
+      );
+
+      expect(resumed.transactions.map(tx => tx.hash).sort()).toEqual(
+        result.transactions.map(tx => tx.hash).sort(),
+      );
+      expect(resumed.externalCredentials).toEqual(result.externalCredentials);
+      expect(resumed.internalCredentials).toEqual(result.internalCredentials);
+    }, 120_000);
+
     it("returns nothing new when syncing from the latest block height", async () => {
       const initialAccount = {
         cardanoResources: {

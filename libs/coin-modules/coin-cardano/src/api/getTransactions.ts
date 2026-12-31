@@ -7,6 +7,21 @@ import { CardanoAccount, PaymentChain, PaymentCredential } from "../types";
 import * as ApiTypes from "./api-types";
 import { getAllTransactionsByKeys } from "./fetchTransactions";
 
+function maxUsedIndexOf(
+  transactions: Array<ApiTypes.APITransaction>,
+  credentialsByKey: Record<string, PaymentCredential>,
+  initialMax: number,
+): number {
+  return transactions.reduce(
+    (maxIndexA, { inputs, outputs }) =>
+      [...inputs, ...outputs].reduce(
+        (maxIndexB, io) => Math.max(credentialsByKey[io.paymentKey]?.path.index ?? -1, maxIndexB),
+        maxIndexA,
+      ),
+    initialMax,
+  );
+}
+
 async function getSyncedTransactionsByChain(
   config: CardanoCoinConfig,
   accountPubKey: Bip32PublicKey,
@@ -43,6 +58,8 @@ async function getSyncedTransactionsByChain(
     latestBlockHeight = Math.max(latestBlockHeight, txRes.blockHeight);
   });
 
+  maxUsedKeyIndex = maxUsedIndexOf(transactions, initialPaymentCredentialMap, maxUsedKeyIndex);
+
   // fetch transactions for new avaialble keys
   let newPaymentCredentialsMap: Record<string, PaymentCredential> = {};
   let lastSyncedKeyIndex = initialPaymentCredentials.length
@@ -76,13 +93,9 @@ async function getSyncedTransactionsByChain(
     lastSyncedKeyIndex = syncToKeyIndex;
     latestBlockHeight = Math.max(latestBlockHeight, trxRes.blockHeight);
     newPaymentCredentialsMap = Object.assign({}, newPaymentCredentialsMap, currentPaymentKeysMap);
-    maxUsedKeyIndex = trxRes.transactions.reduce(
-      (maxIndexA, { inputs, outputs }) =>
-        [...inputs, ...outputs].reduce(
-          (maxIndexB, io) =>
-            Math.max(newPaymentCredentialsMap[io.paymentKey]?.path.index ?? -1, maxIndexB),
-          maxIndexA,
-        ),
+    maxUsedKeyIndex = maxUsedIndexOf(
+      trxRes.transactions,
+      newPaymentCredentialsMap,
       maxUsedKeyIndex,
     );
     syncToKeyIndex = maxUsedKeyIndex + keyChainRange;

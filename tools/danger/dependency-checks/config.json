@@ -20,8 +20,8 @@
       "why": "Lodash versions were uniformized through the pnpm catalog (LIVE-35624).",
       "maxVersions": 1
     },
-    "@solana/web3.js": {
-      "why": "The Solana signer and coin module must share one web3.js.",
+    "@solana/kit": {
+      "why": "Kit types from two copies do not match, and each copy adds to the app bundles.",
       "maxVersions": 1
     },
     "redux": {
@@ -152,11 +152,6 @@
           "tolerated": true,
           "reason": "Legacy pure-JS curve library reached only through third-party SDKs, and the fallback secp256k1 uses when its bindings are missing. Pinned to 6.6.1 by a root pnpm override.",
           "exit": "LIVE-37448 the SDKs stop pinning it, or we stop shipping them."
-        },
-        "secp256k1": {
-          "tolerated": true,
-          "reason": "Native bindings, reached only through icon-sdk-js.",
-          "exit": "LIVE-37372 coin-icon drops icon-sdk-js, or the SDK stops depending on it."
         },
         "@noble/secp256k1": {
           "tolerated": true,

@@ -3,7 +3,8 @@ import { type Tree, readJson, visitNotIgnoredFiles } from "@nx/devkit";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import ts from "typescript";
+import { createFileSystemLayer } from "typescript/fs";
+import { API, formatDiagnostics } from "typescript/sync";
 import { checkPackage } from "../../enforce-package-structure/validate.js";
 import universalComponentGenerator from "./generator";
 
@@ -623,44 +624,43 @@ describe("typecheck over a real dual package", () => {
     generated: string[],
   ) {
     const configPath = path.join(WORKSPACE_ROOT, REAL_PACKAGE, `tsconfig.${platform}.json`);
-    const parsed = ts.getParsedCommandLineOfConfigFile(configPath, undefined, {
-      ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic: diagnostic => {
-        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-      },
-    })!;
-    // The presets exclude the other platform's files; the generated ones follow the same rule.
-    expect(parsed.fileNames.filter(file => file.includes(otherSuffix[platform]))).toEqual([]);
-    const ownFiles = generated
-      .map(file => path.join(WORKSPACE_ROOT, file))
-      .filter(file => !path.basename(file).includes(otherSuffix[platform]));
+    const api = new API({ cwd: WORKSPACE_ROOT });
+    try {
+      const project = api
+        .createSnapshot({
+          openProjects: [configPath],
+          fileSystem: createFileSystemLayer([...overlay]),
+        })
+        .getConfiguredProject(configPath);
+      if (!project) throw new Error(`Could not load ${configPath}`);
+      const { parsedCommandLine, program } = project;
 
-    const host = ts.createCompilerHost(parsed.options, true);
-    const { fileExists, readFile, directoryExists, getSourceFile } = host;
-    host.fileExists = file => overlay.has(path.resolve(file)) || fileExists.call(host, file);
-    host.readFile = file => overlay.get(path.resolve(file)) ?? readFile.call(host, file);
-    host.directoryExists = dir =>
-      [...overlay.keys()].some(file => file.startsWith(path.resolve(dir) + path.sep)) ||
-      (directoryExists?.call(host, dir) ?? true);
-    host.getSourceFile = (file, languageVersion, onError, shouldCreate) => {
-      const text = overlay.get(path.resolve(file));
-      return text === undefined
-        ? getSourceFile.call(host, file, languageVersion, onError, shouldCreate)
-        : ts.createSourceFile(file, text, languageVersion);
-    };
+      // The presets exclude the other platform's files; the generated ones follow the same rule.
+      expect(
+        parsedCommandLine.fileNames.filter(file => file.includes(otherSuffix[platform])),
+      ).toEqual([]);
+      const ownFiles = generated
+        .map(file => path.join(WORKSPACE_ROOT, file))
+        .filter(file => !path.basename(file).includes(otherSuffix[platform]));
+      for (const file of ownFiles) expect(program.getSourceFile(file)).toBeDefined();
 
-    const program = ts.createProgram({
-      rootNames: [...new Set([...parsed.fileNames, ...ownFiles])],
-      options: parsed.options,
-      projectReferences: parsed.projectReferences,
-      host,
-    });
-    for (const file of ownFiles) expect(program.getSourceFile(file)).toBeDefined();
-    return ts.formatDiagnostics(ts.getPreEmitDiagnostics(program), {
-      getCanonicalFileName: file => file,
-      getCurrentDirectory: () => WORKSPACE_ROOT,
-      getNewLine: () => "\n",
-    });
+      return formatDiagnostics(
+        [
+          ...program.getConfigFileParsingDiagnostics(),
+          ...program.getProgramDiagnostics(),
+          ...program.getSyntacticDiagnostics(),
+          ...program.getGlobalDiagnostics(),
+          ...program.getSemanticDiagnostics(),
+        ],
+        {
+          getCanonicalFileName: file => file,
+          getCurrentDirectory: () => WORKSPACE_ROOT,
+          getNewLine: () => "\n",
+        },
+      );
+    } finally {
+      api.close();
+    }
   }
 
   // The seed is a copy of the disk, so a generated file is one the disk does not have.

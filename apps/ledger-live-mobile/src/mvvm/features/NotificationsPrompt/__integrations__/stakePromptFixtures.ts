@@ -1,10 +1,10 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { NavigatorName, ScreenName } from "~/const";
 
 export type AccountKey =
   | "aleo"
-  | "algorand"
   | "cardano"
   | "celo"
   | "cosmos"
@@ -45,9 +45,6 @@ export type MobileFamilyFlowExport = StakePromptCase["familyExportKey"];
 export const accountsByKey = {
   aleo: genAccount("notifications-prompt-aleo", {
     currency: getCryptoCurrencyById("aleo"),
-  }),
-  algorand: genAccount("notifications-prompt-algorand", {
-    currency: getCryptoCurrencyById("algorand"),
   }),
   cardano: genAccount("notifications-prompt-cardano", {
     currency: getCryptoCurrencyById("cardano"),
@@ -98,7 +95,7 @@ export const accountsByKey = {
   }),
 };
 
-export const createOperation = (accountId: string, type: string) => ({
+export const createOperation = (accountId: AnyAccountId, type: string) => ({
   id: `${accountId}-${type.toLowerCase()}-operation`,
   hash: `${type.toLowerCase()}-operation-hash`,
   type,
@@ -132,17 +129,6 @@ export const stakePromptCases: StakePromptCase[] = [
     accountKey: "aleo",
     operationType: "UNBOND",
     transaction: { family: "aleo", mode: "unbond_public" },
-  },
-  {
-    label: "Algorand claim rewards",
-    bucket: "revoke/claim/lifecycle",
-    flowName: NavigatorName.AlgorandClaimRewardsFlow,
-    familyExportKey: "AlgorandClaimRewardsFlow",
-    successScreenName: ScreenName.AlgorandClaimRewardsValidationSuccess,
-    errorScreenName: ScreenName.AlgorandClaimRewardsValidationError,
-    accountKey: "algorand",
-    operationType: "REWARD",
-    transaction: { family: "algorand", mode: "claimRewards" },
   },
   {
     label: "Cardano delegation",

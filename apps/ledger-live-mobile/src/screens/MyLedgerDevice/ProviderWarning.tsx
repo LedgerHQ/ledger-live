@@ -1,11 +1,9 @@
 import useEnv from "@features/platform-env";
-import React, { useCallback } from "react";
+import React from "react";
 import { useTranslation } from "~/context/Locale";
-import { useNavigation } from "@react-navigation/native";
 import { Flex } from "@ledgerhq/native-ui";
-import { NavigatorName, ScreenName } from "~/const";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
 import Alert from "~/components/Alert";
-import { BaseNavigation } from "~/components/RootNavigator/types/helpers";
 
 const ProviderWarning = () => {
   const forcedProvider = useEnv("FORCE_PROVIDER");
@@ -13,16 +11,7 @@ const ProviderWarning = () => {
   const oddProvider = forcedProvider !== 1;
 
   const { t } = useTranslation();
-  const navigation = useNavigation<BaseNavigation>();
-
-  const onLearnMore = useCallback(() => {
-    navigation.navigate(NavigatorName.Base, {
-      screen: NavigatorName.Settings,
-      params: {
-        screen: ScreenName.ExperimentalSettings,
-      },
-    });
-  }, [navigation]);
+  const openSetting = useOpenMyLedgerSetting(oddProvider ? "provider" : "developerMode");
 
   return oddProvider || devMode ? (
     <Flex mt={4}>
@@ -30,7 +19,7 @@ const ProviderWarning = () => {
         type="warning"
         learnMoreIsInternal
         learnMoreKey="settings.experimental.providerCTA"
-        onLearnMore={onLearnMore}
+        onLearnMore={openSetting}
       >
         {oddProvider
           ? devMode

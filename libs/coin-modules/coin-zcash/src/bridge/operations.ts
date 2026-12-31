@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, AccountId } from "@ledgerhq/types-live";
 import type { DecryptedOutput, ShieldedTransaction, SpendableNote } from "../network/types";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { BtcOperation, ZcashOperationExtra } from "../types/bridge";
@@ -228,7 +228,7 @@ export function collectIronwoodSpendableNotes(
  */
 export function convertShieldedTransactionsToOperations(
   shieldedTransactions: ShieldedTransaction[],
-  accountId: string,
+  accountId: AccountId,
 ): BtcOperation[] {
   return shieldedTransactions.map(tx => {
     const txType = getTxType(tx);

@@ -1,7 +1,7 @@
 import React from "react";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceInteractionRequiredType, type EnsureAppReadyState } from "@ledgerhq/live-dmk-shared";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
+import { DeviceIntentHeaderSpacer } from "../../components/DeviceIntentHeaderSpacer";
 import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/ContinueOnDevice";
 import ModalLock from "~/components/ModalLock";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
@@ -17,7 +17,7 @@ export function AllowSecureConnectionState({ device }: AllowSecureConnectionStat
     <>
       <ModalLock />
       <OverrideDeviceIntentExecutorHeader>
-        <Box lx={{ height: "s64" }} />
+        <DeviceIntentHeaderSpacer />
       </OverrideDeviceIntentExecutorHeader>
       <TrackDIEScreen
         category={PAGE_CONNECT_APP.AllowSecureConnection}

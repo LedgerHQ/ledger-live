@@ -42,6 +42,13 @@ jest.mock("@domain/entity-market-countervalues", () => ({
     mockCalculate(state, params),
 }));
 
+jest.mock("../../../modularDrawer/hooks/useCurrenciesUnderFeatureFlag", () => ({
+  useCurrenciesUnderFeatureFlag: () => ({
+    featureFlaggedCurrencies: {},
+    deactivatedCurrencyIds: new Set(),
+  }),
+}));
+
 const mockUseWithdrawCurrencies = jest.fn();
 jest.mock("./useWithdrawCurrencies", () => ({
   useWithdrawCurrencies: () => mockUseWithdrawCurrencies(),
@@ -187,6 +194,18 @@ describe("usePerpsWithdrawForm", () => {
     expect(form.statusError).toEqual({
       labelKey: "perpsWithdraw.formErrors.currenciesUnavailable",
     });
+  });
+
+  it("does not default to another HyperCore account, even with the highest balance", () => {
+    mockUseWithdrawCurrencies.mockReturnValue({
+      currencyIds: ["hypercore", "ethereum", "bitcoin"],
+      isError: false,
+    });
+    const otherHyperCoreAccount = createAccount("hypercore-2", "hypercore", "9000000000");
+
+    const form = renderForm({ accounts: [...accounts, otherHyperCoreAccount] });
+
+    expect(form.destinationAccount).toBe(ethAccount);
   });
 
   it("uses the store copy of a picked account", () => {

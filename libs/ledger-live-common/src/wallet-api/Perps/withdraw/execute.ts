@@ -4,7 +4,7 @@ import type { AccountLike } from "@ledgerhq/types-live";
 import type { Device } from "../../../hw/actions/types";
 import type { PerpsWithdrawResult } from "../server";
 import { submitWithdraw } from "./api";
-import type { WithdrawTrack } from "./constants";
+import type { PerpsTrack } from "../track";
 import {
   WithdrawApiError,
   WithdrawSignerMismatchError,
@@ -31,7 +31,7 @@ export type PerpsWithdrawExecutionParams = Readonly<{
   onSigned?: () => void;
   /** The destination ticker, for analytics. */
   targetCurrency: string;
-  track: WithdrawTrack;
+  track: PerpsTrack;
   /** Signs but never submits, as the submit moves real funds. */
   broadcastDisabled: boolean;
 }>;

@@ -7,7 +7,6 @@ import { accountsSlice, type AccountsState } from "@domain/entity-account";
 import { type AccountAssetBalance, type WithAccountBalances } from "@domain/entity-account-balance";
 import { accountDataQueryKey, type AccountDataRootState } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { formatAmount, useAssetUnits } from "./useAssetUnits";
 
 type AccountBalanceToolProps = Extract<DevToolsConfig[number], { id: "account-balance" }>["config"];
@@ -54,16 +53,6 @@ export function useAccountBalanceToolProps(): AccountBalanceToolProps {
 
   const onReadAll = useCallback(() => descriptors.forEach(read), [descriptors, read]);
 
-  const onReadOperations = useCallback(
-    (accountUUID: string, assetId: string) => {
-      const descriptor = descriptors.get(accountUUID);
-      const filterAsset = CryptoOrTokenCurrencyIdSchema.parse(assetId);
-      const query = { filterAsset };
-      if (descriptor) dispatch(fetchAccountData("operations", descriptor, { query, maxAge: 0 }));
-    },
-    [descriptors, dispatch],
-  );
-
   const accounts = useMemo(() => {
     const toRow = ({ assetId, balance, spendableBalance }: AccountAssetBalance) => {
       const unit = unitOf(assetId);
@@ -89,5 +78,5 @@ export function useAccountBalanceToolProps(): AccountBalanceToolProps {
     });
   }, [entries, statuses, balances, unitOf]);
 
-  return { accounts, onRead, onReadAll, onReadOperations };
+  return { accounts, onRead, onReadAll };
 }

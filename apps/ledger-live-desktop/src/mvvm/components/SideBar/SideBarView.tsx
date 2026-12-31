@@ -25,7 +25,7 @@ import {
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { SideBarViewModel } from "./types";
-import { AnimatedLogo } from "../AnimatedLogo";
+import { AnimatedLogo } from "@shared/ui-animated-logo/web";
 import { cn } from "LLD/utils/cn";
 
 export interface SideBarViewProps {
@@ -43,7 +43,11 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
           viewModel.collapsed && "translate-x-2",
         )}
       >
-        <AnimatedLogo collapsed={viewModel.collapsed} />
+        <AnimatedLogo
+          collapsed={viewModel.collapsed}
+          theme={viewModel.theme}
+          disabled={viewModel.isLogoAnimationDisabled}
+        />
       </div>
 
       <div className="min-h-0 flex-1">

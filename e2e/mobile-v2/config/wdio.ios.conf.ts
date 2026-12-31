@@ -3,6 +3,7 @@ import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+import { cleanUpStalledWorker } from "@e2e-mobile/services/StallWatchdogService";
 
 const getAppPath = () => {
   const basePath = "../../apps/ledger-live-mobile/ios/build";
@@ -27,6 +28,8 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:wdaLocalPort": 8203 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
       "appium:automationName": "XCUITest",
+      // Outlasts the setup budget, whose CLI seeding sends Appium no command
+      "appium:newCommandTimeout": 300,
       "appium:wdaLaunchTimeout": 120_000,
       "appium:wdaStartupRetries": 1,
       "appium:usePreinstalledWDA": true,
@@ -92,7 +95,11 @@ export const config: WebdriverIO.Config = {
    * @param  {object} specs    specs to be run in the worker process
    * @param  {number} retries  number of retries used
    */
-  onWorkerEnd: function (cid, exitCode, specs, retries) {
-    workerPool.release(cid);
+  onWorkerEnd: async function (cid, exitCode, specs, retries) {
+    try {
+      await cleanUpStalledWorker({ cid, exitCode, retries });
+    } finally {
+      workerPool.release(cid);
+    }
   },
 };

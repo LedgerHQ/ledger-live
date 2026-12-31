@@ -105,7 +105,8 @@ export function createIos({ appId }: { appId: string }): Platform {
           "log",
           "show",
           "--last",
-          "3m",
+          "5m",
+          "--info",
           "--style",
           "compact",
           "--predicate",
@@ -114,6 +115,9 @@ export function createIos({ appId }: { appId: string }): Platform {
         { allowFail: true, timeoutMs: LOG_SHOW_TIMEOUT_MS },
       );
       await writeFile(file, stdout);
+    },
+    async screenshot(device, file) {
+      await run("xcrun", ["simctl", "io", device, "screenshot", file], { allowFail: true });
     },
   };
 }

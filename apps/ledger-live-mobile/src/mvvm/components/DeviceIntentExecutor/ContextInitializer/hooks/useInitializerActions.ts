@@ -6,6 +6,7 @@ import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
 import type { InitializerDevice } from "../types";
 
 export function useInitializerActions(device: InitializerDevice) {
@@ -49,12 +50,7 @@ export function useInitializerActions(device: InitializerDevice) {
     Linking.openURL(contactSupportUrl);
   }, [contactSupportUrl]);
 
-  const openExperimentalSettings = useCallback(() => {
-    navigation.navigate(NavigatorName.Base, {
-      screen: NavigatorName.Settings,
-      params: { screen: ScreenName.ExperimentalSettings },
-    });
-  }, [navigation]);
+  const openExperimentalSettings = useOpenMyLedgerSetting("provider");
 
   return {
     openMyLedger,

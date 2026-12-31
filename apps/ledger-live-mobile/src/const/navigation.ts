@@ -403,13 +403,6 @@ export enum ScreenName {
 
   // Algorand
   AlgorandEditMemo = "AlgorandEditMemo",
-  AlgorandClaimRewardsInfo = "AlgorandClaimRewardsInfo",
-  AlgorandClaimRewardsStarted = "AlgorandClaimRewardsStarted",
-  AlgorandClaimRewardsSelectDevice = "AlgorandClaimRewardsSelectDevice",
-  AlgorandClaimRewardsConnectDevice = "AlgorandClaimRewardsConnectDevice",
-  AlgorandClaimRewardsSummary = "AlgorandClaimRewardsValidation",
-  AlgorandClaimRewardsValidationError = "AlgorandClaimRewardsValidationError",
-  AlgorandClaimRewardsValidationSuccess = "AlgorandClaimRewardsValidationSuccess",
   AlgorandOptInSelectToken = "AlgorandOptInSelectToken",
   AlgorandOptInSelectDevice = "AlgorandOptInSelectDevice",
   AlgorandOptInConnectDevice = "AlgorandOptInConnectDevice",
@@ -511,6 +504,7 @@ export enum ScreenName {
   OnboardingPairNew = "OnboardingPairNew",
   DeviceOnboardingConnect = "DeviceOnboardingConnect",
   DeviceOnboardingFunnel = "DeviceOnboardingFunnel",
+  DeviceOnboardingOsUpdate = "DeviceOnboardingOsUpdate",
   DeviceOnboardingSyncOffer = "DeviceOnboardingSyncOffer",
   OnboardingSecureYourCrypto = "OnboardingSecureYourCrypto",
   OnboardingFundSuccess = "OnboardingFundSuccess",
@@ -567,6 +561,13 @@ export enum ScreenName {
   CardanoUndelegationConnectDevice = "CardanoUndelegationConnectDevice",
   CardanoUndelegationValidationError = "CardanoUndelegationValidationError",
   CardanoUndelegationValidationSuccess = "CardanoUndelegationValidationSuccess",
+  CardanoVoteDelegationTarget = "CardanoVoteDelegationTarget",
+  CardanoVoteDelegationDRep = "CardanoVoteDelegationDRep",
+  CardanoVoteDelegationReview = "CardanoVoteDelegationReview",
+  CardanoVoteDelegationSelectDevice = "CardanoVoteDelegationSelectDevice",
+  CardanoVoteDelegationConnectDevice = "CardanoVoteDelegationConnectDevice",
+  CardanoVoteDelegationValidationError = "CardanoVoteDelegationValidationError",
+  CardanoVoteDelegationValidationSuccess = "CardanoVoteDelegationValidationSuccess",
 
   // stacks
   StacksEditMemo = "StacksEditMemo",
@@ -749,7 +750,6 @@ export enum NavigatorName {
   MultiversXDelegationFlow = "MultiversXDelegationFlow",
   MultiversXWithdrawFlow = "MultiversXWithdrawFlow",
   MultiversXUndelegationFlow = "MultiversXUndelegationFlow",
-  AlgorandClaimRewardsFlow = "AlgorandClaimRewardsFlow",
   AlgorandOptInFlow = "AlgorandOptInFlow",
   ClaimRewards = "ClaimRewards",
   Freeze = "Freeze",
@@ -823,6 +823,7 @@ export enum NavigatorName {
   // Cardano
   CardanoDelegationFlow = "CardanoDelegationFlow",
   CardanoUndelegationFlow = "CardanoUndelegationFlow",
+  CardanoVoteDelegationFlow = "CardanoVoteDelegationFlow",
   // NEAR
   NearStakingFlow = "NearStakingFlow",
   NearUnstakingFlow = "NearUnstakingFlow",

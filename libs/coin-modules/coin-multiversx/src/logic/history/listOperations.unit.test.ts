@@ -1,5 +1,8 @@
+import { MULTIVERSX_STAKING_POOL, PROTOCOL_REWARD_SENDER } from "../../constants";
+import { STAKING_PROVIDER } from "../../test/fixtures";
 import { listOperations } from "./listOperations";
 import type { MultiversXNetworkApi } from "../../network/api";
+import type { MultiversXTransactionOperation } from "../../types";
 
 const ADDR = "erd1spyavw0956vq68xj8y4tenjpq2wd5a9p2c6j8gsz7ztyrnpxrruqzu66jx";
 
@@ -23,6 +26,55 @@ function makeApi(overrides: Partial<MultiversXNetworkApi> = {}): MultiversXNetwo
     getESDTTransactionsForAddress: jest.fn().mockResolvedValue([]),
     ...overrides,
   } as unknown as MultiversXNetworkApi;
+}
+
+const TOKEN_SENDER = "erd1sender";
+const RELAYER = "erd1relayer";
+
+const TOKEN_TX_STUB = {
+  ...TX_STUB,
+  txHash: "token-tx",
+  sender: TOKEN_SENDER,
+  receiver: ADDR,
+  value: "0",
+  action: { category: "esdtNft", name: "transfer" },
+};
+
+function makeTransfer(
+  sender: string,
+  receiver: string,
+  value: string,
+): MultiversXTransactionOperation {
+  return { action: "transfer", type: "egld", sender, receiver, value };
+}
+
+function makeStakingTx(name: string, operations: MultiversXTransactionOperation[]) {
+  return {
+    ...TX_STUB,
+    receiver: STAKING_PROVIDER,
+    value: "0",
+    action: { category: "stake", name },
+    operations,
+  };
+}
+
+function makeApiWithToken(tx: object): MultiversXNetworkApi {
+  return makeApi({
+    getHistory: jest.fn().mockResolvedValue([tx]),
+    getESDTTokensForAddress: jest.fn().mockResolvedValue([{ identifier: "MEX-455c57" }]),
+    getESDTTransactionsForAddress: jest.fn().mockResolvedValue([{ ...tx, transfer: "esdt" }]),
+  });
+}
+
+async function getFirstOperation(tx: object) {
+  const api = makeApi({ getHistory: jest.fn().mockResolvedValue([tx]) });
+  const page = await listOperations(api, ADDR, { minHeight: 0 });
+  return page.items[0];
+}
+
+async function getFeesPayers(tx: object) {
+  const page = await listOperations(makeApiWithToken(tx), ADDR, { minHeight: 0 });
+  return page.items.map(op => op.tx.feesPayer);
 }
 
 describe("listOperations", () => {
@@ -326,5 +378,154 @@ describe("listOperations", () => {
     expect(esdtOps).toHaveLength(1);
     expect(esdtOps[0].asset).toMatchObject({ type: "esdt", assetReference: "USDC-c76f1f" });
     expect(esdtOps[0].tx.feesAsset).toEqual({ type: "native" });
+  });
+
+  it("charges a token operation the fee of its transaction", async () => {
+    const api = makeApi({
+      getESDTTokensForAddress: jest.fn().mockResolvedValue([{ identifier: "USDC-c76f1f" }]),
+      getESDTTransactionsForAddress: jest
+        .fn()
+        .mockResolvedValue([{ ...TX_STUB, transfer: "esdt" }]),
+      getHistory: jest.fn().mockResolvedValue([]),
+    });
+    const page = await listOperations(api, ADDR, { minHeight: 0 });
+
+    expect(page.items[0].asset.type).toBe("esdt");
+    expect(page.items[0].tx.fees).toBe(50000000000000n);
+  });
+
+  describe("withdraw amount", () => {
+    it("reads the transfer to the account, not the empty one to the pool that comes first", async () => {
+      const tx = makeStakingTx("withdraw", [
+        makeTransfer(STAKING_PROVIDER, MULTIVERSX_STAKING_POOL, "0"),
+        makeTransfer(MULTIVERSX_STAKING_POOL, STAKING_PROVIDER, "1000"),
+        makeTransfer(STAKING_PROVIDER, ADDR, "1000"),
+      ]);
+      const op = await getFirstOperation(tx);
+
+      expect(op.details?.amount).toBe("1000");
+    });
+
+    it("falls back to the transfer to the pool when none goes to the account", async () => {
+      const tx = makeStakingTx("reDelegateRewards", [
+        makeTransfer(STAKING_PROVIDER, MULTIVERSX_STAKING_POOL, "700"),
+      ]);
+      const op = await getFirstOperation(tx);
+
+      expect(op.details?.amount).toBe("700");
+    });
+
+    it("writes an amount of 1000 EGLD or more in plain digits", async () => {
+      const tx = makeStakingTx("withdraw", [
+        makeTransfer(STAKING_PROVIDER, ADDR, "1500000000000000000000"),
+      ]);
+      const op = await getFirstOperation(tx);
+
+      expect(op.details?.amount).toBe("1500000000000000000000");
+    });
+  });
+
+  it("gives a staking operation its amount and provider as family extra", async () => {
+    const withdraw = makeStakingTx("withdraw", [makeTransfer(STAKING_PROVIDER, ADDR, "1000")]);
+    const op = await getFirstOperation(withdraw);
+
+    expect(op.details?.familyExtra).toEqual({
+      amount: "1000",
+      contract: STAKING_PROVIDER,
+    });
+  });
+
+  it("writes a zero amount for a staking operation, and none for a send", async () => {
+    const withdraw = {
+      ...TX_STUB,
+      value: "0",
+      action: { category: "stake", name: "withdraw" },
+    };
+    const api = makeApi({ getHistory: jest.fn().mockResolvedValue([withdraw, TX_STUB]) });
+    const page = await listOperations(api, ADDR, { minHeight: 0 });
+
+    expect(page.items.find(op => op.type === "WITHDRAW_UNBONDED")?.details?.amount).toBe("0");
+    const send = page.items.find(op => op.type === "OUT");
+    expect(send?.details?.amount).toBeUndefined();
+    expect(send?.details?.familyExtra).toBeUndefined();
+  });
+
+  describe("nonce", () => {
+    it("is the sequence of an operation the account sent", async () => {
+      const op = await getFirstOperation({ ...TX_STUB, nonce: 7 });
+
+      expect(op.details?.sequence).toBe(7n);
+    });
+
+    it("is left out of an operation the account received", async () => {
+      const received = {
+        ...TX_STUB,
+        sender: "erd1other",
+        receiver: ADDR,
+        nonce: 7,
+      };
+      const op = await getFirstOperation(received);
+
+      expect(op.details).toBeUndefined();
+    });
+  });
+
+  describe("token transfer", () => {
+    it("gives the receiver only the token row", async () => {
+      const page = await listOperations(makeApiWithToken(TOKEN_TX_STUB), ADDR, { minHeight: 0 });
+
+      expect(page.items.map(op => [op.type, op.asset.type])).toEqual([["IN", "esdt"]]);
+    });
+
+    it("gives the sender its native row besides the token row", async () => {
+      const sent = { ...TOKEN_TX_STUB, sender: ADDR, receiver: TOKEN_SENDER };
+      const page = await listOperations(makeApiWithToken(sent), ADDR, { minHeight: 0 });
+
+      expect(page.items.map(op => op.asset.type).sort()).toEqual(["esdt", "native"]);
+    });
+
+    it("keeps the native row of a transfer that carries EGLD", async () => {
+      const withEgld = { ...TOKEN_TX_STUB, value: "1000" };
+      const page = await listOperations(makeApiWithToken(withEgld), ADDR, { minHeight: 0 });
+
+      expect(page.items.map(op => op.asset.type).sort()).toEqual(["esdt", "native"]);
+    });
+  });
+
+  describe("fees payer", () => {
+    it("is the sender of a transaction", async () => {
+      expect(await getFeesPayers(TX_STUB)).toEqual([ADDR, ADDR]);
+    });
+
+    it("is the relayer of a relayed transaction", async () => {
+      expect(await getFeesPayers({ ...TX_STUB, relayer: RELAYER })).toEqual([RELAYER, RELAYER]);
+    });
+
+    it("leaves a relayer's fee out of a claimed reward", async () => {
+      const claim = makeStakingTx("claimRewards", [makeTransfer(STAKING_PROVIDER, ADDR, "500")]);
+      const op = await getFirstOperation({ ...claim, fee: "10", relayer: RELAYER });
+
+      expect(op.value).toBe(500n);
+    });
+
+    it("leaves a relayer's fee out of a withdraw", async () => {
+      const withdraw = makeStakingTx("withdraw", [makeTransfer(STAKING_PROVIDER, ADDR, "1000")]);
+      const op = await getFirstOperation({ ...withdraw, relayer: RELAYER });
+
+      expect(op.value).toBe(0n);
+    });
+
+    it("charges a withdraw the fee the account paid", async () => {
+      const withdraw = makeStakingTx("withdraw", [makeTransfer(STAKING_PROVIDER, ADDR, "1000")]);
+      const op = await getFirstOperation(withdraw);
+
+      expect(op.value).toBe(50000000000000n);
+    });
+
+    it("is nobody for a protocol reward", async () => {
+      const reward = { ...TX_STUB, sender: PROTOCOL_REWARD_SENDER };
+
+      expect(await getFeesPayers(reward)).toEqual([undefined, undefined]);
+    });
   });
 });

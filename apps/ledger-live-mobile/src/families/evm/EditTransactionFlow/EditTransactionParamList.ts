@@ -2,7 +2,7 @@ import { EditType } from "@ledgerhq/coin-evm/types";
 import { TransactionRaw, TransactionStatusRaw } from "@ledgerhq/live-common/families/evm/types";
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { Device } from "@ledgerhq/types-devices";
-import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import { Account, AccountLike, Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type EditTransactionParamList = {
@@ -15,8 +15,8 @@ export type EditTransactionParamList = {
     parentAccount: Account | undefined | null;
   };
   [ScreenName.EditTransactionSummary]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId?: string;
     transaction: Transaction;
     transactionRaw?: TransactionRaw;
@@ -29,8 +29,8 @@ export type EditTransactionParamList = {
     editType: EditType;
   };
   [ScreenName.EvmCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: TransactionStatusRaw;
     currentNavigation: ScreenName.SendSummary;
     nextNavigation: ScreenName.SendSelectDevice;
@@ -38,16 +38,16 @@ export type EditTransactionParamList = {
     setTransaction: (transaction: Transaction) => void;
   };
   [ScreenName.SendSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
   };
   [ScreenName.SendConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -58,8 +58,8 @@ export type EditTransactionParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.SendValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
@@ -69,7 +69,7 @@ export type EditTransactionParamList = {
     | {
         error?: Error;
         account?: AccountLike;
-        accountId?: string;
-        parentId?: string;
+        accountId?: AnyAccountId;
+        parentId?: AccountId;
       };
 };

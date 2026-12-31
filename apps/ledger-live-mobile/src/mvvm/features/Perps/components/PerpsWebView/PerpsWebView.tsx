@@ -1,5 +1,6 @@
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import React, { forwardRef, useCallback, useMemo } from "react";
+import { Platform } from "react-native";
 import { Web3AppWebview } from "~/components/Web3AppWebview";
 import { WebviewAPI, WebviewState } from "~/components/Web3AppWebview/types";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -42,7 +43,12 @@ export const PerpsWebView = forwardRef<WebviewAPI, Props>(
     }, [clearSignRequest, signRequestId]);
 
     return (
-      <SafeAreaView edges={["bottom"]} isFlex>
+      // Android WebViews before M144 don't pass the nav bar inset to CSS, so the page can't pad it.
+      <SafeAreaView
+        edges={Platform.OS === "ios" ? [] : ["bottom"]}
+        isFlex
+        testID="perps-webview-container"
+      >
         <Web3AppWebview
           ref={ref}
           manifest={manifest}

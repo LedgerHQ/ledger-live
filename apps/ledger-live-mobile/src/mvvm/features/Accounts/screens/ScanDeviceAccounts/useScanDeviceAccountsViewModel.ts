@@ -8,7 +8,7 @@ import { openCurrencyRegionRestrictedDrawer } from "~/reducers/currencyRegionRes
 import { useTranslation } from "~/context/Locale";
 import { useAccountBridgeOrNull } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import uniq from "lodash/uniq";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { useCurrencyBridge } from "@ledgerhq/live-common/bridge/useCurrencyBridge";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -60,7 +60,7 @@ export default function useScanDeviceAccountsViewModel({
   const [scannedAccounts, setScannedAccounts] = useState<Account[]>([]);
   const [onlyNewAccounts, setOnlyNewAccounts] = useState(true);
   const [showAllCreatedAccounts, setShowAllCreatedAccounts] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<AccountId[]>([]);
   const cancelledRef = useRef(false);
   const scanSubscription = useRef<Subscription | null>(null);
   const [isAddingAccounts, setIsAddinAccounts] = useState<boolean>(false);
@@ -127,7 +127,7 @@ export default function useScanDeviceAccountsViewModel({
       },
       blacklistedTokenIds,
     };
-    const discoveredAccountIds = new Set<string>();
+    const discoveredAccountIds = new Set<AccountId>();
     addAccountOperation.annotate({ step: "preparing", accounts_scanned: 0 });
     const preparedCurrency = from(prepareCurrency(cryptoCurrency)).pipe(
       ignoreElements(),

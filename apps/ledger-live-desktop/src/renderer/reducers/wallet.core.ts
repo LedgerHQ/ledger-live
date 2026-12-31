@@ -1,5 +1,7 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { combineReducers, type Dispatch } from "@reduxjs/toolkit";
 import { accountNamesSlice, initFromUserData } from "@domain/entity-account-name";
+import { setAvatar, type StoredAvatar } from "@domain/entity-avatar";
 import { setContacts, type ContactsState } from "@domain/entity-contact";
 import { walletSyncSlice, walletSyncUpdate, type WSState } from "@domain/entity-wallet-sync";
 import {
@@ -29,13 +31,14 @@ export type ExportedWalletState = {
   walletSyncState: WSState;
   nonImportedAccountInfos: NonImportedAccountInfo[];
   accountsData: {
-    accountNames: Array<[string, string]>;
+    accountNames: Array<[AnyAccountId, string]>;
   };
   contacts: ContactsState["contacts"];
   recentAddresses: RecentAddressesState;
+  avatar: StoredAvatar;
 };
 
-type WalletPersistenceState = Pick<State, "wallet" | "contacts">;
+type WalletPersistenceState = Pick<State, "wallet" | "contacts" | "avatar">;
 
 export const exportWalletState = (state: WalletPersistenceState): ExportedWalletState => ({
   walletSyncState: state.wallet.walletSync.walletSyncState,
@@ -45,6 +48,7 @@ export const exportWalletState = (state: WalletPersistenceState): ExportedWallet
   },
   contacts: state.contacts.contacts,
   recentAddresses: state.wallet.recentAddresses,
+  avatar: state.avatar,
 });
 
 export const walletStateExportShouldDiffer = (
@@ -55,7 +59,8 @@ export const walletStateExportShouldDiffer = (
   a.wallet.nonImportedAccountInfos !== b.wallet.nonImportedAccountInfos ||
   a.wallet.accountNames !== b.wallet.accountNames ||
   a.contacts.contacts !== b.contacts.contacts ||
-  a.wallet.recentAddresses !== b.wallet.recentAddresses;
+  a.wallet.recentAddresses !== b.wallet.recentAddresses ||
+  a.avatar !== b.avatar;
 
 export const importWalletState =
   (payload: Partial<ExportedWalletState>) =>
@@ -76,5 +81,8 @@ export const importWalletState =
     }
     if (payload.recentAddresses !== undefined) {
       dispatch(updateRecentAddresses(payload.recentAddresses));
+    }
+    if (payload.avatar) {
+      dispatch(setAvatar(payload.avatar));
     }
   };

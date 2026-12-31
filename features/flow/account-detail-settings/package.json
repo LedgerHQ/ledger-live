@@ -24,11 +24,13 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-account": "workspace:*",
     "@domain/entity-account-name": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
     "@shared/clipboard": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/linking": "workspace:*",
+    "@shared/schema-primitives": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*"
   },
@@ -50,7 +52,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

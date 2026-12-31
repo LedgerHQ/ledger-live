@@ -4,7 +4,7 @@ import { getMainAccount, getParentAccount } from "@ledgerhq/live-common/account/
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { AccountLike, Account } from "@ledgerhq/types-live";
+import { AccountLike, Account, WalletApiAccountId } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
 import { NavigatorName, ScreenName } from "~/const";
@@ -21,7 +21,7 @@ type TransformableObject = {
 };
 
 export interface FeeParams {
-  fromAccountId: string;
+  fromAccountId: WalletApiAccountId;
   fromAmount: string;
   feeStrategy: Strategy;
   openDrawer: boolean;

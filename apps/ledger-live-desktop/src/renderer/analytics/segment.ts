@@ -432,6 +432,7 @@ const extraProperties = (store: ReduxStore) => {
     recoverV2,
     entryPointsServices,
     assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
+    avatarFf: { enabled: analyticsFeatureFlagMethod?.("avatar")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

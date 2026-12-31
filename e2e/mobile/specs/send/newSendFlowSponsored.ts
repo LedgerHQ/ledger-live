@@ -128,7 +128,7 @@ async function reachAmountStep(transaction: TransactionType) {
   await app.newSend.setAmountNewFlow(transaction.amount);
 }
 
-async function signRentPayment(fake: FakeTronify) {
+async function payRentAndEndDeliveryWait(fake: FakeTronify) {
   await app.newSend.waitForRentSignature();
   await expectRentOrderedFromFake(fake);
   await app.speculos.signTronRentPayment({
@@ -137,6 +137,7 @@ async function signRentPayment(fake: FakeTronify) {
   });
   await app.speculos.resetSpeculosEvents();
   await app.newSend.expectSponsoredPolling();
+  fake.endDeliveryWait();
 }
 
 export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
@@ -148,7 +149,6 @@ export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
     scenario: "happy",
     body: async fake => {
       await reachAmountStep(transaction);
-      await app.newSend.expectSponsoredNudgeVisible();
 
       await app.newSend.openFeePayment();
       await app.newSend.expectFeePaymentOptionFee({
@@ -159,7 +159,7 @@ export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
       await app.newSend.confirmFeePayment();
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await signRentPayment(fake);
+      await payRentAndEndDeliveryWait(fake);
 
       await app.newSend.waitForSignature();
       await app.speculos.signSendTransaction(transaction);
@@ -178,15 +178,17 @@ export function runNewSendFlowSponsoredInsufficientUsdtTest(options: SponsoredTe
   sponsoredSendSuite({
     ...options,
     suite: "insufficient USDT",
-    test: "Send paying the network fee in USDT is blocked when USDT can't cover amount and rent",
+    test: "Send with the Tronify fee option disabled when USDT can't cover amount and rent",
     scenario: "insufficientBalance",
     params: { usdtBalance: USDT_FOR_AMOUNT_OR_RENT_NOT_BOTH },
     body: async () => {
       await reachAmountStep(transaction);
-      await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
 
-      await app.newSend.expectSponsoredFeeError(NOT_ENOUGH_USDT);
-      await app.newSend.expectReviewDisabled();
+      await app.newSend.openFeePayment();
+      await app.newSend.expectFeePaymentOptionDisabled({
+        optionId: TRONIFY_OPTION_ID,
+        note: NOT_ENOUGH_USDT,
+      });
     },
   });
 }
@@ -203,7 +205,7 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
       await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await signRentPayment(fake);
+      await payRentAndEndDeliveryWait(fake);
 
       await app.newSend.expectSponsoredFailure("Energy was not delivered.");
       await app.newSend.expectRetryLocked();

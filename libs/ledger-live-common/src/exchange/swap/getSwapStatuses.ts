@@ -3,6 +3,8 @@ import type { AccountLike } from "@ledgerhq/types-live";
 import { getMultipleStatus } from "./getStatus";
 import type { SwapStatus, SwapStatusRequest } from "./types";
 
+type GetSwapStatusesOptions = { throwOnFusionError?: boolean };
+
 const ONEINCH_PROVIDER = "oneinch";
 const ONEINCH_FUSION_PROVIDER = "oneinchfusion";
 
@@ -27,6 +29,7 @@ function isUnknownOneinchSwap({ provider, status }: SwapStatus): boolean {
 async function resolveOneinchSwapsAsFusion(
   statuses: SwapStatus[],
   network: string | undefined,
+  { throwOnFusionError }: GetSwapStatusesOptions,
 ): Promise<SwapStatus[]> {
   const unknownSwaps = statuses.filter(isUnknownOneinchSwap);
   if (!unknownSwaps.length || !network) return statuses;
@@ -36,7 +39,8 @@ async function resolveOneinchSwapsAsFusion(
     fusionStatuses = await getMultipleStatus(
       unknownSwaps.map(({ swapId }) => ({ provider: ONEINCH_FUSION_PROVIDER, swapId, network })),
     );
-  } catch {
+  } catch (error) {
+    if (throwOnFusionError) throw error;
     // Pending, not unknown: the status dialog stops polling on unknown
     return statuses.map(status =>
       isUnknownOneinchSwap(status) ? { ...status, status: TransactionStatus.Pending } : status,
@@ -54,9 +58,10 @@ async function resolveOneinchSwapsAsFusion(
 export async function getSwapStatuses(
   requests: SwapStatusRequest[],
   network: string | undefined,
+  options: GetSwapStatusesOptions = {},
 ): Promise<SwapStatus[]> {
   const statuses = await getMultipleStatus(
     requests.map(request => withFusionNetwork(request, network)),
   );
-  return resolveOneinchSwapsAsFusion(statuses, network);
+  return resolveOneinchSwapsAsFusion(statuses, network, options);
 }

@@ -5,7 +5,7 @@ import {
   type ChecksScreenProps as FlowChecksScreenProps,
 } from "@features/flow-device-onboarding";
 import { useIsExperimentalHeaderVisible } from "LLM/features/Settings/components/ExperimentalHeader";
-import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { useOpenMyLedgerSetting } from "LLM/features/Settings/hooks/useOpenMyLedgerSetting";
 import { toOnboardingDevice } from "LLM/features/DeviceOnboarding/ports/onboardingDevice";
 
 export type ChecksScreenProps = Omit<
@@ -15,7 +15,7 @@ export type ChecksScreenProps = Omit<
 
 export function ChecksScreen({ device, ...props }: ChecksScreenProps) {
   const hasExperimentalHeader = useIsExperimentalHeaderVisible();
-  const openExperimentalSettings = useOpenExperimentalSettings();
+  const openExperimentalSettings = useOpenMyLedgerSetting("provider");
 
   return (
     <FlowChecksScreen

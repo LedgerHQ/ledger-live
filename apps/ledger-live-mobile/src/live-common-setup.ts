@@ -20,6 +20,7 @@ import {
 } from "@domain/entity-currency-crypto";
 import { setCurrenciesResolver } from "@ledgerhq/ledger-wallet-framework/currencies";
 import "./experimental";
+import { getKeychainObservableRange } from "./keychainObservableRange";
 import logger, { ConsoleLogger } from "./logger";
 import * as secp256k1 from "./logic/secp256k1";
 import BigNumber from "bignumber.js";
@@ -33,7 +34,7 @@ setCurrenciesResolver({
   hasCryptoCurrencyId,
 });
 
-registerAllCoins();
+registerAllCoins({ getCardanoKeychainObservableRange: getKeychainObservableRange });
 
 const consoleLogger = ConsoleLogger.getLogger();
 listen(log => {

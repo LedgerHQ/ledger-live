@@ -8,6 +8,7 @@ import {
   type PerpsSignRequest,
   type PerpsWithdrawUiParams,
 } from "@ledgerhq/live-common/wallet-api/Perps/server";
+import { track } from "@shared/analytics";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { useFeature } from "@features/platform-feature-flags";
 import { ScreenName } from "~/const";
@@ -181,6 +182,7 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
           "withdraw.execute": uiWithdrawExecute,
           "migration.execute": uiMigrationExecute,
         },
+        track,
       }),
     [accounts, uiSigningExecute, uiDepositExecute, uiWithdrawExecute, uiMigrationExecute],
   );

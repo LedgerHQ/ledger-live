@@ -1,7 +1,7 @@
 # @domain/entity-account-balance
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `balance` kind: what each asset of an account holds, in crypto only.
 

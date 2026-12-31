@@ -2,6 +2,7 @@
 
 import { signMessage } from "./hw-signMessage";
 import { createMessageSigner, createResolver } from "../../bridge/setup";
+import type { LegacySeedHook } from "../../coin-modules/types";
 import { Resolver } from "../../hw/getAddress/types";
 import { createDeviceSigner } from "./deviceSigner";
 import casperResolver from "./getAddress";
@@ -12,4 +13,6 @@ const messageSigner = {
 
 const resolver: Resolver = createResolver(createDeviceSigner, casperResolver);
 
-export { messageSigner, resolver };
+const legacySeed: LegacySeedHook = { identifierFrom: "address" };
+
+export { messageSigner, resolver, legacySeed };

@@ -43,6 +43,7 @@ import ValidatorImage from "../shared/ValidatorImage";
 import DelegationLabelRight from "./LabelRight";
 import DelegationRow from "./Row";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
+import { useSolanaEarnEntry } from "../useSolanaEarnEntry";
 
 type Props = {
   account: SolanaAccount;
@@ -266,7 +267,7 @@ function Delegations({ account }: Props) {
     t,
   ]);
 
-  const onDelegate = () => {
+  const startDelegationFlow = useCallback(() => {
     onNavigate({
       route: NavigatorName.SolanaDelegationFlow,
       screen: ScreenName.DelegationSummary,
@@ -276,7 +277,8 @@ function Delegations({ account }: Props) {
         },
       },
     });
-  };
+  }, [onNavigate]);
+  const onDelegate = useSolanaEarnEntry(account, startDelegationFlow);
 
   const onDelegationSelected = (stakeWithMeta: SolanaStakeWithMeta) => {
     setIsDrawerOpen(true);

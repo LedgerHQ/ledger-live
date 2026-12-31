@@ -1,11 +1,11 @@
 import { isCantonAccount } from "@ledgerhq/coin-canton/bridge/serialization";
 import { getDefaultAccountName } from "@domain/entity-account-name";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 
 export type AddAccountsConfig = {
   selectedAccounts: Account[];
-  editedNames: { [accountId: string]: string };
+  editedNames: { [accountId: AnyAccountId]: string };
   isReonboarding?: boolean;
   accountToReonboard?: Account;
   onboardingResult?: {
@@ -33,7 +33,7 @@ export function getImportableAccounts(selectedAccounts: Account[]): Account[] {
 
 function resolveAccountName(
   account: Account,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
 ): string {
   return editedNames[account.id] || getDefaultAccountName(account);
 }
@@ -41,7 +41,7 @@ function resolveAccountName(
 export function resolveCreatableAccountName(
   creatableAccount: Account | undefined,
   currency: CryptoCurrency,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
   importableAccountsCount: number,
 ): string {
   if (!creatableAccount) {
@@ -53,10 +53,10 @@ export function resolveCreatableAccountName(
 export function prepareAccountsForReonboarding(
   accountToReonboard: Account,
   completedAccount: Account,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
 ): {
   accounts: Account[];
-  renamings: { [accountId: string]: string };
+  renamings: { [accountId: AnyAccountId]: string };
 } {
   const updatedAccount = {
     ...accountToReonboard,
@@ -76,10 +76,10 @@ export function prepareAccountsForReonboarding(
 export function prepareAccountsForNewOnboarding(
   importableAccounts: Account[],
   completedAccount: Account | undefined,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
 ): {
   accounts: Account[];
-  renamings: { [accountId: string]: string };
+  renamings: { [accountId: AnyAccountId]: string };
 } {
   const accounts = [...importableAccounts];
   if (completedAccount) {
@@ -111,7 +111,7 @@ export function prepareAccountsForNewOnboarding(
 
 export function prepareAccountsForAdding(config: AddAccountsConfig): {
   accounts: Account[];
-  renamings: { [accountId: string]: string };
+  renamings: { [accountId: AnyAccountId]: string };
 } {
   const { selectedAccounts, editedNames, isReonboarding, accountToReonboard, onboardingResult } =
     config;

@@ -54,6 +54,7 @@ export function toChecksScreenProps({
       beforeStart: () => tracking.trackClick(onboardingButtons.initiateGenuineCheck),
       beforeDeclineUpdate: () => tracking.trackClick(onboardingButtons.skipUpdate),
     }),
+    onContinueWithoutUpdate: () => send({ type: "USER_DECLINE" }),
     onSkipFirmwareCheck:
       updateAfterSetup && isFirmwareCheckFailed(machineState)
         ? () => send({ type: "SKIP" })

@@ -2,7 +2,7 @@ import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import network from "@ledgerhq/live-network/network";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, AccountId } from "@ledgerhq/types-live";
 import { encodeAddress } from "@polkadot/util-crypto";
 import BigNumber from "bignumber.js";
 import { isValidAddress } from "../common";
@@ -205,7 +205,7 @@ const getValue = (extrinsic: any, type: OperationType): BigNumber => {
 const extrinsicToOperation = (
   logger: Logger,
   addr: string,
-  accountId: string,
+  accountId: AccountId,
   extrinsic: ExplorerExtrinsic,
 ): PolkadotOperation | null => {
   let type = getOperationType(logger, extrinsic.section, extrinsic.method);
@@ -250,7 +250,7 @@ const extrinsicToOperation = (
  *
  * @returns {PolkadotOperation}
  */
-const rewardToOperation = (accountId: string, reward: any): PolkadotOperation => {
+const rewardToOperation = (accountId: AccountId, reward: any): PolkadotOperation => {
   const hash = reward.extrinsicHash;
   const type = "REWARD_PAYOUT";
   return {
@@ -277,7 +277,7 @@ const rewardToOperation = (accountId: string, reward: any): PolkadotOperation =>
  *
  * @returns {PolkadotOperation}
  */
-const slashToOperation = (accountId: string, slash: any): PolkadotOperation => {
+const slashToOperation = (accountId: AccountId, slash: any): PolkadotOperation => {
   const hash = `${slash.blockNumber}`;
   const type = "SLASH";
   return {
@@ -308,7 +308,7 @@ const slashToOperation = (accountId: string, slash: any): PolkadotOperation => {
 const fetchOperationList = async (
   logger: Logger,
   config: PolkadotCoinConfig,
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   startAt: number,
   limit = getMaxTxQuery(config),
@@ -359,7 +359,7 @@ const fetchOperationList = async (
 export const getOperations = async (
   logger: Logger,
   config: PolkadotCoinConfig,
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   currency?: CryptoCurrency,
   startAt = 0,

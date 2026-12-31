@@ -15,6 +15,7 @@ import type { OnboardScreenViewModelParams } from "../types";
 
 interface UseOnboardingNavigationParams extends OnboardScreenViewModelParams {
   accountsToAdd: Account[];
+  accountToOnboard?: Account;
   cryptoCurrency: CryptoOrTokenCurrency;
   dispatch: Dispatch;
   existingAccounts: Account[];
@@ -24,16 +25,39 @@ interface UseOnboardingNavigationParams extends OnboardScreenViewModelParams {
   ) => void;
 }
 
+function collectRenamings(
+  pendingNames: Record<string, string>,
+  accounts: Account[],
+  accountToOnboard?: Account,
+  onboardedAccount?: Account,
+) {
+  const renamings: Record<string, string> = {};
+  for (const account of accounts) {
+    const name = pendingNames[account.id];
+    if (name) renamings[account.id] = name;
+  }
+  const onboardedName = accountToOnboard && pendingNames[accountToOnboard.id];
+  if (onboardedAccount && onboardedName) renamings[onboardedAccount.id] = onboardedName;
+  return renamings;
+}
+
 export function useOnboardingNavigation({
   navigation,
   route,
   accountsToAdd,
+  accountToOnboard,
   cryptoCurrency,
   dispatch,
   existingAccounts,
   restoreNavigationSnapshot = restoreNavigationSnapshotImpl,
 }: UseOnboardingNavigationParams) {
-  const { isReonboarding = false, accountToReonboard, restoreState } = route.params ?? {};
+  const {
+    isReonboarding = false,
+    accountToReonboard,
+    restoreState,
+    addAccountFlow,
+    renamings: routeRenamings,
+  } = route.params ?? {};
 
   const navigateToSuccess = useCallback(() => {
     navigation.getParent()?.navigate(NavigatorName.AddAccounts, {
@@ -41,9 +65,10 @@ export function useOnboardingNavigation({
       params: {
         accountsToAdd,
         currency: cryptoCurrency,
+        ...(addAccountFlow ? { addAccountFlow } : {}),
       },
     });
-  }, [navigation, accountsToAdd, cryptoCurrency]);
+  }, [navigation, accountsToAdd, cryptoCurrency, addAccountFlow]);
 
   const finishOnboarding = useCallback(
     (onboardResult: CantonOnboardResult) => {
@@ -72,12 +97,22 @@ export function useOnboardingNavigation({
               return accounts;
             })();
 
+      const renamings =
+        !isReonboarding && routeRenamings
+          ? collectRenamings(
+              routeRenamings,
+              accountsToDispatch,
+              accountToOnboard,
+              onboardResult.account,
+            )
+          : {};
+
       dispatch(
         addAccountsAction({
           existingAccounts,
           scannedAccounts: accountsToDispatch,
           selectedIds: accountsToDispatch.map(account => account.id),
-          renamings: {},
+          renamings,
         }),
       );
 
@@ -95,6 +130,8 @@ export function useOnboardingNavigation({
       isReonboarding,
       accountToReonboard,
       accountsToAdd,
+      accountToOnboard,
+      routeRenamings,
       dispatch,
       existingAccounts,
       restoreState,

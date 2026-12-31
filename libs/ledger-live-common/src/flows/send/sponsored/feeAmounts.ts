@@ -1,58 +1,68 @@
-import BigNumber from "bignumber.js";
+import type BigNumber from "bignumber.js";
 import type { Unit } from "@domain/entity-currency-unit";
-import { formatFeesValue } from "../utils/networkFeesDisplay";
-import type { SponsoredFeeQuote } from "../../../bridge/generic-coin-framework/sponsored";
-import type { FeeAmountDisplay, SponsoredFeeAmounts } from "./types";
+import { formatCurrencyUnit } from "@ledgerhq/live-currency-format";
+import { formatFeeCurrencyAmount } from "../utils/networkFeesDisplay";
+import type { FeeComparison, FeeCost } from "./feeComparison";
+import type { FeeAmountDisplay, FeeOptionAmounts, SponsoredFeeOptionAmount } from "./types";
 
-type FormatSponsoredFeeAmountsParams = Readonly<{
-  quote: SponsoredFeeQuote;
-  feeUnit: Unit;
-  nativeUnit: Unit;
-  fiatUnit: Unit;
-  sponsoredFeeFiat: BigNumber | null;
-  standardFeeFiat: BigNumber | null;
-  locale?: string;
-}>;
+const PARTS_SEPARATOR = " + ";
 
-function formatFeeAmount(
-  amount: bigint,
-  unit: Unit,
-  fiat: BigNumber | null,
+function formatCrypto(cost: FeeCost, locale: string | undefined): string {
+  return cost.parts
+    .map(part => formatFeeCurrencyAmount(part.unit, part.amount, locale))
+    .join(PARTS_SEPARATOR);
+}
+
+/** Fiat leads when every part has a price; the crypto parts follow, or lead alone without one. */
+export function formatFeeCost(
+  cost: FeeCost,
   fiatUnit: Unit,
   locale: string | undefined,
 ): FeeAmountDisplay {
-  const { displayFeesValue, secondaryFeesValue } = formatFeesValue({
-    estimatedFees: new BigNumber(amount.toString()),
-    estimatedFeesCountervalue: fiat,
-    fiatUnit,
-    displayUnit: unit,
-    locale,
-    mode: "both",
-  });
-  return { value: displayFeesValue, secondaryValue: secondaryFeesValue };
+  const crypto = formatCrypto(cost, locale);
+  return cost.fiat
+    ? { value: formatFeeCurrencyAmount(fiatUnit, cost.fiat, locale), secondaryValue: crypto }
+    : { value: crypto, secondaryValue: null };
 }
 
-export function formatSponsoredFeeAmounts({
-  quote,
-  feeUnit,
-  nativeUnit,
-  fiatUnit,
-  sponsoredFeeFiat,
-  standardFeeFiat,
-  locale,
-}: FormatSponsoredFeeAmountsParams): SponsoredFeeAmounts {
-  const sponsored = formatFeeAmount(quote.value, feeUnit, sponsoredFeeFiat, fiatUnit, locale);
-  const standard = formatFeeAmount(
-    quote.originalValue,
-    nativeUnit,
-    standardFeeFiat,
-    fiatUnit,
-    locale,
-  );
-  // With both fiat prices set, each `value` is fiat, so the struck price compares like with like.
-  const savesFiat = !!sponsoredFeeFiat?.gt(0) && !!standardFeeFiat?.gt(sponsoredFeeFiat);
-  return {
-    sponsored: { ...sponsored, originalValue: savesFiat ? standard.value : null },
-    standard,
+export function formatFiatSavings(
+  savingsFiat: BigNumber | null,
+  fiatUnit: Unit,
+  locale?: string,
+): string | null {
+  return savingsFiat?.gt(0)
+    ? formatCurrencyUnit(fiatUnit, savingsFiat, { showCode: true, disableRounding: true, locale })
+    : null;
+}
+
+export function formatFeeOptionAmounts(
+  comparison: FeeComparison,
+  fiatUnit: Unit,
+  locale?: string,
+): FeeOptionAmounts | null {
+  const { regular } = comparison;
+  if (!regular) return null;
+  const struckRegular = {
+    fiat: regular.fiat ? formatFeeCurrencyAmount(fiatUnit, regular.fiat, locale) : null,
+    native: formatCrypto(regular, locale),
   };
+  const options = Object.fromEntries(
+    comparison.options.map((option): [string, SponsoredFeeOptionAmount] => [
+      option.id,
+      {
+        ...formatFeeCost(option.cost, fiatUnit, locale),
+        originalValue:
+          option.vsRegular === "cheaper" && option.comparedIn
+            ? struckRegular[option.comparedIn]
+            : null,
+      },
+    ]),
+  );
+  const savings = Object.fromEntries(
+    comparison.options.map(option => [
+      option.id,
+      formatFiatSavings(option.savingsFiat, fiatUnit, locale),
+    ]),
+  );
+  return { standard: formatFeeCost(regular, fiatUnit, locale), options, savings };
 }

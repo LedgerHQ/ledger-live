@@ -12,7 +12,12 @@ import {
 } from "../device/toggleEarlyCheckCommand";
 import { runActor, settle } from "../__tests__/actorHarness";
 import { createFakeCommandDmk } from "../tests/fakeDmk";
-import { toggleEarlyCheck, type ToggleEarlyCheckEvent } from "./toggleEarlyCheck";
+import {
+  pendingEarlyCheckExit,
+  sendEarlyCheckExit,
+  toggleEarlyCheck,
+  type ToggleEarlyCheckEvent,
+} from "./toggleEarlyCheck";
 
 describe("toggleEarlyCheck", () => {
   it.each([
@@ -77,6 +82,59 @@ describe("toggleEarlyCheck", () => {
     await settle();
 
     expect(received).toEqual([]);
+  });
+});
+
+describe("sendEarlyCheckExit", () => {
+  const accepted: CommandResult<void, ToggleEarlyCheckErrorCode> = CommandResultFactory({
+    data: undefined,
+  });
+  const busy = { throws: { _tag: "AlreadySendingApduError" } };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["the transport rejects a second command", busy],
+    ["the USB transport is busy", { throws: { _tag: "DeviceBusyError" } }],
+    ["the device answers that a request is pending", deviceRefuses(0x69, 0x01)],
+  ])("sends it again when %s", async (_, rejection) => {
+    const { dmk, sendCommand } = createFakeCommandDmk<void, ToggleEarlyCheckErrorCode>([
+      rejection,
+      accepted,
+    ]);
+
+    sendEarlyCheckExit(dmk, "busy-then-free");
+    await jest.advanceTimersByTimeAsync(1_000);
+
+    expect(sendCommand).toHaveBeenCalledTimes(2);
+    expect(pendingEarlyCheckExit("busy-then-free")).toBeUndefined();
+  });
+
+  it("gives up after one minute on a device that stays busy", async () => {
+    const { dmk, sendCommand } = createFakeCommandDmk([busy]);
+
+    sendEarlyCheckExit(dmk, "always-busy");
+    await jest.advanceTimersByTimeAsync(60_000);
+    const sent = sendCommand.mock.calls.length;
+    await jest.advanceTimersByTimeAsync(60_000);
+
+    expect(sendCommand).toHaveBeenCalledTimes(sent);
+    expect(pendingEarlyCheckExit("always-busy")).toBeUndefined();
+  });
+
+  it("stops retrying once the early check is entered again", async () => {
+    const { dmk, sendCommand } = createFakeCommandDmk([busy, accepted]);
+
+    sendEarlyCheckExit(dmk, "session");
+    const { stop } = start(dmk);
+    await jest.advanceTimersByTimeAsync(60_000);
+
+    expect(sendCommand.mock.calls.map(([{ command }]) => command.getApdu().p2)).toEqual([
+      EarlyCheckToggle.Exit,
+      EarlyCheckToggle.Enter,
+    ]);
+    stop();
   });
 });
 

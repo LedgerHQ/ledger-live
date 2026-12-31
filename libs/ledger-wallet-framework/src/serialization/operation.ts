@@ -8,6 +8,7 @@ import {
   SwapOperationRaw,
   TokenAccount,
   TransactionCommon,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 
 export const toOperationRaw = (
@@ -184,7 +185,7 @@ export const fromOperationRaw = (
     tokenId,
     transactionRaw,
   }: OperationRaw,
-  accountId: string,
+  accountId: AnyAccountId,
   subAccounts?: TokenAccount[] | null | undefined,
   fromOperationExtraRaw?: AccountBridge<TransactionCommon>["fromOperationExtraRaw"],
   subOperationIndex?: SubOperationIndex,

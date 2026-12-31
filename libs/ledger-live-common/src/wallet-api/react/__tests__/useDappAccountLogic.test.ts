@@ -5,6 +5,7 @@ import React from "react";
 import { renderHook } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import { useDappAccountLogic } from "../useDappAccountLogic";
+import { getWalletApiIdFromAccountId } from "../../converters";
 
 jest.mock("../../../account", () => ({
   getParentAccount: jest.fn(),
@@ -193,6 +194,35 @@ describe("useDappAccountLogic", () => {
     });
 
     expect(result.current.currentAccountFromHist).toBeUndefined();
+  });
+
+  it("selects the initial account from its Wallet API id", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const { result } = render({
+      manifest: buildManifest("dapp-initial-wallet-api-id"),
+      accounts: [polygonAccount, ethAccount],
+      setCurrentAccountHistDb,
+      initialAccountId: getWalletApiIdFromAccountId("eth-1"),
+    });
+
+    expect(result.current.currentAccount).toBe(ethAccount);
+    const updater = setCurrentAccountHistDb.mock.calls[0][0];
+    expect(updater({ currentAccountHist: {} })).toEqual({
+      currentAccountHist: { "dapp-initial-wallet-api-id": "eth-1" },
+    });
+  });
+
+  it("ignores an initial Wallet API id whose account is not supported by the manifest", () => {
+    const setCurrentAccountHistDb = jest.fn();
+    const { result } = render({
+      manifest: buildSolanaManifest("sol-initial-wallet-api-id-incompatible"),
+      accounts: [ethAccount],
+      setCurrentAccountHistDb,
+      initialAccountId: getWalletApiIdFromAccountId("eth-1"),
+    });
+
+    expect(result.current.currentAccount).toBeNull();
+    expect(setCurrentAccountHistDb).not.toHaveBeenCalled();
   });
 
   it("selects a compatible initial Solana account for a Solana manifest", () => {

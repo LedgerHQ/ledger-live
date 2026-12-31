@@ -84,6 +84,7 @@ describe("CreateBackupStateMachine", () => {
         dmk,
         connectedDevice: CONNECTED_DEVICE,
         storage: { getBackup, saveBackup, removeBackup },
+        deprecatedApps: [],
         parentRef,
         ...overrides,
       },
@@ -252,13 +253,19 @@ describe("CreateBackupStateMachine", () => {
     it("should pass the unlock timeout down when creating the backup", async () => {
       await start({ unlockTimeout: 5_000 });
 
-      expect(latestDeviceActionInput()).toEqual({ unlockTimeout: 5_000 });
+      expect(latestDeviceActionInput()).toEqual({ unlockTimeout: 5_000, skipDeprecatedApps: [] });
     });
 
     it("should default the unlock timeout to zero when creating the backup", async () => {
       await start();
 
-      expect(latestDeviceActionInput()).toEqual({ unlockTimeout: 0 });
+      expect(latestDeviceActionInput()).toEqual({ unlockTimeout: 0, skipDeprecatedApps: [] });
+    });
+
+    it("should leave the deprecated apps out of the backup", async () => {
+      await start({ deprecatedApps: ["Bitcoin Cash", "Zcash"] });
+
+      expect(latestDeviceActionInput().skipDeprecatedApps).toEqual(["Bitcoin Cash", "Zcash"]);
     });
 
     it("should emit DEVICE_LOCKED while the backup creation waits for an unlock", async () => {

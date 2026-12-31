@@ -89,6 +89,9 @@ const signer: CardanoSigner = {
     if (!keys) throw new Error(`unexpected account path ${accountPath}`);
     return { publicKeyHex: keys.publicKeyHex, chainCodeHex: keys.chainCodeHex };
   },
+  getAppVersion: async () => {
+    throw new Error("app version is not expected");
+  },
   sign: async () => {
     throw new Error("signing is not expected");
   },

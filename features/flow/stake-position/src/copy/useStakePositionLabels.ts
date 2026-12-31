@@ -34,6 +34,7 @@ export type StakePositionDetailsLabels = Readonly<{
   account: string;
   validator: string;
   earnMore: string;
+  reactivate: string;
 }>;
 
 export type StakePositionDetailsCopy = Readonly<{
@@ -83,6 +84,7 @@ export function useStakePositionDetailsCopy({
         account: t("stakePosition.details.account"),
         validator: t("stakePosition.details.validator"),
         earnMore: t("stakePosition.actions.earnMore"),
+        reactivate: t("stakePosition.actions.reactivate"),
       },
       state: t(`stakePosition.status.${status}`),
       exitAction: exitCopyOf(t, status, exitAction),

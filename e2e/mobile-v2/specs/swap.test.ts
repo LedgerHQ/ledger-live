@@ -2,7 +2,6 @@ import pages from "@e2e-mobile/pages/pages";
 import { swapSetup } from "@e2e-mobile/bridge/server";
 import { performSwapUntilQuoteSelectionStep } from "@e2e-mobile/flows/swap.flows";
 
-import { setEnv } from "@shared/env";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 
@@ -18,10 +17,11 @@ import { needsTokenAllowance } from "@ledgerhq/live-e2e-shared/swap";
 import { verifyAmountsAndAcceptSwap } from "@ledgerhq/live-e2e-shared/speculos";
 import BigNumber from "bignumber.js";
 
-import { addOwner, addTag, addTestId } from "@wdio/allure-reporter";
+import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
+import { disableAppBroadcast } from "@e2e-mobile/utils/ExclusiveLock";
 
-setEnv("DISABLE_TRANSACTION_BROADCAST", true);
+disableAppBroadcast();
 
 /**
  * Mirrors swap-live-app's remote-config decimal cap (currently defaults to 8), not a device
@@ -59,13 +59,9 @@ export const runSwapTest = (
   describe("Swap - accepted", () => {
     it(`[${accountToDebit.currency.testLabel}-${accountToCredit.currency.testLabel}] - Swap`, async () => {
       // allure data
-      await addOwner(Team.SWAP);
-      for (const tmsLink of tmsLinks) {
-        await addTestId(tmsLink);
-      }
-      for (const tag of tags) {
-        await addTag(tag);
-      }
+      await setTeamOwner(Team.SWAP);
+      await addTmsLinks(tmsLinks);
+      await addTestTags(tags);
 
       // init options
       const options = {

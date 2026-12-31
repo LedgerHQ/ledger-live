@@ -11,9 +11,10 @@
  * or already-compressed (33 bytes) SECP256K1 keys. Inputs are hex strings.
  */
 
+import type { Xpub } from "@ledgerhq/types-live";
 import bs58 from "bs58";
-import { sha256 as nobleSha256 } from "@noble/hashes/sha2";
-import { ripemd160 as nobleRipemd160 } from "@noble/hashes/legacy";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { ripemd160 as nobleRipemd160 } from "@noble/hashes/legacy.js";
 
 export function composeXpub(args: {
   xpubVersion: number;
@@ -74,7 +75,7 @@ export function composeXpub(args: {
  * nor the account-level pair, hence this local reader — the counterpart of
  * `composeXpub` above, which produces the xpub in the first place.
  */
-export function accountPubkeyFromXpub(xpub: string): string {
+export function accountPubkeyFromXpub(xpub: Xpub): string {
   const decoded = Buffer.from(bs58.decode(xpub));
   // 4 version + 1 depth + 4 fingerprint + 4 child number + 32 chain code
   // + 33 key + 4 checksum.

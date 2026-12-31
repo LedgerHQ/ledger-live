@@ -434,6 +434,29 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).toHaveBeenCalledWith({ type: "CLOSE" });
   });
 
+  it("should send RETRY when continuing setup from checks.genuineFailed after a network error", () => {
+    useSession.mockReturnValue(
+      session({
+        state: "checks.genuineFailed",
+        context: {
+          onboardedOnEntry: true,
+          genuineFailureKind: "SECURE_CHANNEL_LOST",
+          checksPaused: false,
+        } as DeviceOnboardingSession["context"],
+      }),
+    );
+
+    const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+    act(() => checksOf(result.current).onQuit?.());
+    expect(result.current.quitConfirmation?.isOpen).toBe(true);
+
+    act(() => result.current.quitConfirmation?.onContinue());
+
+    expect(result.current.quitConfirmation?.isOpen).toBe(false);
+    expect(send).toHaveBeenCalledWith({ type: "RETRY" });
+  });
+
   it("should forward each checks action as the event the machine already understands", () => {
     useSession.mockReturnValue(
       session({
@@ -532,6 +555,28 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
         onQuit: expect.any(Function),
       });
       expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect).toHaveBeenCalledWith("device-id");
+    });
+
+    it.each([
+      { states: ["deviceBusy", "deviceLocked"] },
+      { states: ["deviceLocked", "readingState", "deviceBusy"] },
+    ])("should reconnect after a drop following $states", ({ states }) => {
+      const connect = jest.fn();
+      useSession.mockReturnValue(session({ state: "readingState", connect }));
+      const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      for (const state of states) {
+        useSession.mockReturnValue(session({ state, connect }));
+        rerender(undefined);
+        expect(Boolean(result.current.continueOnDevice)).toBe(state === "deviceBusy");
+        expect(Boolean(checksModel(result.current).unlockSheet)).toBe(state === "deviceLocked");
+      }
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", connect }));
+      rerender(undefined);
+      expect(result.current.continueOnDevice).toBeUndefined();
+      expect(checksModel(result.current).powerOnSheet).not.toBeNull();
       expect(connect).toHaveBeenCalledWith("device-id");
     });
 

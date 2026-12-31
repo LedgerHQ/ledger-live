@@ -9,8 +9,9 @@ import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/ty
 import { useCurrentStep } from "LLM/features/WalletSync/hooks/useCurrentStep";
 import { blockPasswordLock } from "~/actions/appstate";
 import { useSelector, useDispatch } from "~/context/hooks";
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { useFeature } from "@features/platform-feature-flags";
+import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import { useModularDrawerController } from "LLM/features/ModularDrawer";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { TokenCurrency } from "@domain/entity-currency-token";
@@ -29,15 +30,20 @@ type NavigationProps = BaseComposite<
 const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawerProps) => {
   const dispatch = useDispatch();
   const { currentStep, setCurrentStep } = useCurrentStep();
-  const trustchain = useSelector(trustchainSelector);
+  const isLedgerSyncActive = useSelector(selectIsLedgerSyncActive);
   const ledgerSyncOptimisationFlag = useFeature("lwmLedgerSyncOptimisation");
   const { openDrawer } = useModularDrawerController();
   const deviceIntentStep = useActivationDeviceIntentStep();
 
-  const shouldOpenModularDrawerDirectly = ledgerSyncOptimisationFlag?.enabled && trustchain?.rootId;
+  const walletSyncFeatureFlag = useFeature("llmWalletSync");
+  const isReadOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
+
+  const shouldOpenModularDrawerDirectly = ledgerSyncOptimisationFlag?.enabled && isLedgerSyncActive;
+  const hasOnlyLedgerDeviceMethod = !isReadOnlyModeEnabled && !walletSyncFeatureFlag?.enabled;
+  const skipMethodSelection = shouldOpenModularDrawerDirectly || hasOnlyLedgerDeviceMethod;
 
   useEffect(() => {
-    if (isOpened && shouldOpenModularDrawerDirectly) {
+    if (isOpened && skipMethodSelection) {
       const currenciesToUse = currency ? [currency.id] : undefined;
       openDrawer({
         currencies: currenciesToUse,
@@ -48,7 +54,7 @@ const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawe
       });
       onClose();
     }
-  }, [isOpened, shouldOpenModularDrawerDirectly, currency, openDrawer, onClose]);
+  }, [isOpened, skipMethodSelection, currency, openDrawer, onClose]);
 
   const startingStep = useMemo(
     () => (shouldOpenModularDrawerDirectly ? Steps.ChooseSyncMethod : Steps.AddAccountMethod),
@@ -127,7 +133,7 @@ const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawe
   const onQrCodeScanned = () => setCurrentStep(Steps.PinInput);
 
   return {
-    isAddAccountDrawerVisible: isOpened,
+    isAddAccountDrawerVisible: isOpened && !skipMethodSelection,
     onCloseAddAccountDrawer,
     navigateToQrCodeMethod,
     navigateToChooseSyncMethod,

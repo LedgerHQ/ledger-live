@@ -28,6 +28,7 @@ import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 import { failOperation } from "@shared/observability-operations";
 import { ADD_ACCOUNT_OPERATION } from "./constants";
+import { useAnimateExitAfterExecutor } from "./useAnimateExitAfterExecutor";
 import {
   LEGACY_ADD_ACCOUNT_FLOW,
   NEW_ADD_ACCOUNT_FLOW,
@@ -46,6 +47,7 @@ export default function Navigator() {
   const navigation = useNavigation<StackNavigatorNavigation<AddAccountsNavigatorParamList>>();
 
   const { analyticsMetadata } = useAnalytics(AnalyticContexts.AddAccounts);
+  useAnimateExitAfterExecutor(navigation, route);
 
   const exitProcess = useCallback(() => {
     const rootParent = navigation.getParent();
@@ -123,6 +125,7 @@ export default function Navigator() {
         options={{
           ...TransparentHeaderNavigationOptions,
           headerLeft: () => null,
+          contentStyle: { backgroundColor: "transparent" },
         }}
       />
       <Stack.Screen

@@ -4,9 +4,12 @@ import {
   ListItem,
   ListItemLeading,
   ListItemContent,
+  ListItemContentRow,
   ListItemTitle,
   ListItemTrailing,
+  Tag,
 } from "@ledgerhq/lumen-ui-rnative";
+import { ChevronRight } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { memo, useCallback } from "react";
 import type { FeatureId } from "@shared/feature-flags";
 import {
@@ -19,9 +22,6 @@ import { FlagEnableIndicator } from "../flagEnableIndicator/FlagEnableIndicator"
 export interface FlagRowProps {
   readonly id: FeatureId;
 }
-
-const BOX_LX_OVERRIDDEN = { backgroundColor: "activeSubtle", paddingHorizontal: "s4" } as const;
-const BOX_LX_NOT_OVERRIDDEN = { backgroundColor: "canvas", paddingHorizontal: "s4" } as const;
 
 function FlagRowComponent({ id }: FlagRowProps) {
   const { getFlagDisplayState } = useFeatureFlagsToolState();
@@ -39,19 +39,23 @@ function FlagRowComponent({ id }: FlagRowProps) {
   }, [id, openFlag]);
 
   return (
-    <Box lx={isOverridden ? BOX_LX_OVERRIDDEN : BOX_LX_NOT_OVERRIDDEN}>
-      <ListItem onPress={handleRowPress}>
-        <ListItemLeading>
-          <FlagEnableIndicator enabled={resolved.enabled} />
-          <ListItemContent>
+    <ListItem density="expanded" onPress={handleRowPress}>
+      <ListItemLeading>
+        <FlagEnableIndicator enabled={resolved.enabled} />
+        <ListItemContent>
+          <ListItemContentRow>
             <ListItemTitle>{id}</ListItemTitle>
-          </ListItemContent>
-        </ListItemLeading>
-        <ListItemTrailing>
+            {isOverridden && <Tag size="sm" appearance="accent-subtle" label="Overridden" />}
+          </ListItemContentRow>
+        </ListItemContent>
+      </ListItemLeading>
+      <ListItemTrailing>
+        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
           <Switch checked={resolved.enabled} onCheckedChange={handleSwitchChange} />
-        </ListItemTrailing>
-      </ListItem>
-    </Box>
+          <ChevronRight size={20} color="muted" />
+        </Box>
+      </ListItemTrailing>
+    </ListItem>
   );
 }
 

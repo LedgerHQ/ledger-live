@@ -1,7 +1,6 @@
 import type {
   EstimateFeesOptions,
   FeeEstimation,
-  MemoNotSupported,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { hours, makeLRUCache } from "@ledgerhq/live-network/cache";
@@ -10,6 +9,7 @@ import BigNumber from "bignumber.js";
 import { CASPER_FEES_MOTES, LANE_KEYS, LANE_LIMIT_TUPLE_INDEX } from "../constants";
 import { fetchChainspecToml } from "../network/api";
 import type { CasperCoinConfig, CasperContext } from "../config";
+import type { CasperMemo } from "../types";
 
 const NATIVE_MINT_LANE_PATTERN = new RegExp(
   String.raw`^\s*${LANE_KEYS.nativeMint}\s*=\s*\[([^\]]*)\]`,
@@ -41,7 +41,7 @@ export const nativeMintLaneLimitCache = makeLRUCache(
 
 export const estimateFees = async (
   context: CasperContext,
-  transactionIntent: TransactionIntent<MemoNotSupported>,
+  transactionIntent: TransactionIntent<CasperMemo>,
   _options?: {
     customFeesParameters?: FeeEstimation["parameters"];
     feeOption?: EstimateFeesOptions;

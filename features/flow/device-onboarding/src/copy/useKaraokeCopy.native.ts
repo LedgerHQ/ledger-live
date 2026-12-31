@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
+import type { UnseededIntroPhrases } from "./unseededIntroPhrases";
 
 export function useSuccessKaraokeCopy() {
   const { t } = useTranslation();
@@ -42,7 +43,7 @@ export function useUnseededIntroKaraokeCopy() {
         t("deviceOnboarding.karaoke.intro.keysStayWithYou"),
         t("deviceOnboarding.karaoke.intro.nothingMoves"),
         t("deviceOnboarding.karaoke.intro.setUp"),
-      ],
+      ] satisfies UnseededIntroPhrases,
       tapLabel: t("deviceOnboarding.karaoke.tapToContinue"),
       actionLabel: t("deviceOnboarding.karaoke.intro.cta"),
       closeLabel: t("deviceOnboarding.checks.close"),

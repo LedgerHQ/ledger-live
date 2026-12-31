@@ -85,13 +85,13 @@ describe("defaultAccountReceive", () => {
       ReceiveAddressUnknownError,
     );
   });
-  it("names the account without its custom data when it fails", () => {
+  it("names the account without its address and its custom data when it fails", () => {
     const id = "js:2:aleo:aleo1address:aleo:AViewKey1secret";
     expect(() => defaultAccountReceive(accountOf("aleo", { id, freshAddress: "" }))).toThrow(
-      "js:2:aleo:aleo1address:aleo:[redacted] has no address",
+      "js:2:aleo:[redacted]:aleo:[redacted] has no address",
     );
     expect(() => defaultAccountReceive(accountOf("aleo", { id, freshAddressPath: "" }))).toThrow(
-      "js:2:aleo:aleo1address:aleo:[redacted] has no device path to verify it at",
+      "js:2:aleo:[redacted]:aleo:[redacted] has no device path to verify it at",
     );
   });
 });
@@ -133,6 +133,13 @@ describe("toAccountReceive", () => {
 
   it("rejects a Concordium account before its credential gives it an on-chain address", async () => {
     await expect(toAccountReceive(concordium(false))).rejects.toThrow(ReceiveAddressUnknownError);
+  });
+
+  it.each([
+    ["Canton", { ...canton(false), id: "js:2:canton_network:address:canton" }],
+    ["Concordium", { ...concordium(false), id: "js:2:concordium:address:concordium" }],
+  ])("names a %s account without its address when it fails", async (_, account) => {
+    await expect(toAccountReceive(account)).rejects.toThrow(/^js:2:\w+:\[redacted\]:\w+ has no/);
   });
 
   it("leaves the verification of a Hedera account without its key out", async () => {

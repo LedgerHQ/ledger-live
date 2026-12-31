@@ -23,6 +23,13 @@ const setupExitState = "setupExit";
 const statesThatKeepTheStage = new Set([deviceLockedState, "readingState", droppedState]);
 /** The device reboots after the held-back OS update: the OS check stays the shown step. */
 const statesAfterHeldBackUpdate = new Set(["awaitingSessionAfterFirmwareUpdate", "routing"]);
+const interactiveChecksStates = new Set([
+  "checks.checksIdle",
+  "checks.genuineFailed",
+  "checks.notGenuineSupport",
+  "checks.firmwareCheckFailed",
+  "checks.firmwareUpdateOffered",
+]);
 
 /** An unseeded Nano whose OS update waits for the seed, or an update already flagged to wait. */
 export function holdsUpdateUntilSetup(
@@ -81,6 +88,40 @@ export function holdsPreviousStage(
   );
 }
 
+/** Keeps the previous setup stage during silent reconnect checks and firmware reboots. */
+export function holdsStageAfterSetup(
+  machineState: string | null,
+  hasSetupProgress: boolean,
+  osCheck: boolean,
+): boolean {
+  if (!hasSetupProgress || osCheck || machineState === null) return false;
+  const checksState = asChecksState(machineState);
+  if (checksState?.startsWith("checks.")) {
+    return !interactiveChecksStates.has(checksState);
+  }
+  return machineState === "routing" || machineState === "awaitingSessionAfterFirmwareUpdate";
+}
+
+/** Whether the setup screen keeps its previous stage on screen for this machine state. */
+export function holdsUnseededStage(
+  machineState: string | null,
+  options: Readonly<{
+    resumingSetupChecks?: boolean;
+    currentStep: string | null;
+    seeded: boolean;
+    hasSetupProgress: boolean;
+    updateAfterSetup: boolean;
+    osCheck: boolean;
+  }>,
+): boolean {
+  return (
+    options.resumingSetupChecks === true ||
+    waitsForUpdatedDevice(machineState, options.seeded, options.updateAfterSetup) ||
+    holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck) ||
+    holdsPreviousStage(machineState, options.currentStep)
+  );
+}
+
 /** Setup reconnects a dropped session itself, unless the funnel already recovers the device. */
 export function setupRecoversDrop(
   liveMachineState: string | null,
@@ -97,9 +138,12 @@ export function toUnseededStage(
     reportsRecoveryKey: boolean;
     updateAfterSetup: boolean;
     osCheck: boolean;
+    /** The setup started on this session or an earlier one: a reconnect keeps its stage. */
+    hasSetupProgress: boolean;
   }>,
 ): SetupScreenStage | null {
   if (!device || !machineState) return null;
+  if (holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck)) return null;
   const stage = toSetupStage({
     machineState,
     modelId: device.modelId,

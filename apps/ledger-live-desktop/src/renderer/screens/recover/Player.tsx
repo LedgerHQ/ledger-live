@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { useSelector } from "LLD/hooks/redux";
-import { useNavigate, useLocation, useParams } from "react-router";
+import { useNavigate, useLocation, useParams, type Location } from "react-router";
 import { useRemoteLiveAppManifest } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { useOnboardingStatePolling } from "@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling";
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
@@ -31,6 +31,7 @@ export type RecoverComponentParams = {
 export type RecoverState = {
   fromOnboarding?: boolean;
   deviceId?: string;
+  restoreDeviceModelId?: DeviceModelId;
   seedConfiguration?: SeedOriginType;
   /** Bumped on repeated same-URL Recover deeplinks so the webview remounts with a fresh load. */
   recoverDeeplinkAt?: string;
@@ -58,9 +59,7 @@ const LoaderContainer = styled.div`
 
 export default function RecoverPlayer() {
   const params = useParams<RecoverComponentParams>();
-  const location = useLocation();
-  const { search } = location;
-  const state = location.state as RecoverState | undefined;
+  const { search, state }: Location<RecoverState | null> = useLocation();
   const navigate = useNavigate();
   const queryParams = useMemo(() => Object.fromEntries(new URLSearchParams(search)), [search]);
   const locale = useSelector(languageSelector);
@@ -114,6 +113,10 @@ export default function RecoverPlayer() {
       countryCode,
       ...params,
       ...queryParams,
+      ...(state?.restoreDeviceModelId && {
+        deviceId: state.deviceId,
+        deviceModelId: state.restoreDeviceModelId,
+      }),
     }),
     /**
      * deviceModelId is purposely ignored from dependencies.
@@ -126,6 +129,7 @@ export default function RecoverPlayer() {
       locale,
       availableOnDesktop,
       state?.deviceId,
+      state?.restoreDeviceModelId,
       currency,
       hasConnectedNanoS,
       countryCode,

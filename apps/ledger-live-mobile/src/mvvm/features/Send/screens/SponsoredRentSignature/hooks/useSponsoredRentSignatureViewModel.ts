@@ -58,11 +58,11 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   const { t } = useTranslation();
   const { state: sendFlowState } = useSendFlowData();
   const { stopSigning } = useSendSignature();
-  const { state, actions, providerName, providerTermsUrl, approvedFee } = useSponsoredSend();
+  const { state, actions, providerName, providerTermsUrl, intentPending } = useSponsoredSend();
   const { isCrafting, submitSignature } = useSponsoredRentPayment({
     state,
     actions,
-    approvedFee,
+    intentPending,
   });
 
   const account = sendFlowState.account.account;

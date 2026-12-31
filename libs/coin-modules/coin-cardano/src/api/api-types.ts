@@ -42,6 +42,13 @@ export type StakeDeRegConway = {
   deposit: string;
 };
 
+/** `dRepHex` is "2" (Always Abstain), "3" (Always No Confidence) or the CIP-129 DRep payload in hex. */
+export type VoteDelegationCertificate = {
+  index: number;
+  stakeHex: string;
+  dRepHex: string;
+};
+
 export type TransactionCertificate =
   | StakeKeyRegistrationCertificate
   | StakeKeyDeRegistrationCertificate
@@ -55,6 +62,7 @@ export type TransactionCertificates = {
   stakeDelegations: Array<StakeDelegationCertificate>;
   stakeRegsConway?: Array<StakeRegConway>;
   stakeDeRegsConway?: Array<StakeDeRegConway>;
+  voteDelegations?: Array<VoteDelegationCertificate>;
 };
 
 export type APITransaction = {
@@ -117,8 +125,28 @@ export type APIDelegation = {
   dRepInfo:
     | {
         hex: string;
+        givenName?: string;
       }
     | undefined;
+};
+
+export type APIDRep = {
+  // CIP-129 payload: header byte plus the 28-byte credential.
+  hex: string;
+  deposit: string;
+  eActive: number;
+  active: string | null;
+  // Null or absent for a registered DRep, including one registered again after retiring.
+  retired?: string | null;
+  registered: string | null;
+  meta: { givenName?: string | null } | null;
+};
+
+export type APIGetDRepList = {
+  count: number;
+  pageNo: number;
+  limit: number;
+  dRepList: Array<APIDRep | null>;
 };
 
 export type StakePool = {

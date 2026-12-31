@@ -1,5 +1,6 @@
 import React from "react";
 import { DialogBody, DialogHeader } from "@ledgerhq/lumen-ui-react";
+import { TrackScreen } from "@shared/analytics-react";
 import { InfoState } from "@shared/ui-info-state";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import { quitConfirmationTestIds } from "../../testIds";
@@ -13,18 +14,23 @@ export function QuitConfirmationView({
   restart,
   leaveLabel,
   continueLabel,
+  screenTracking,
   onLeave,
   onContinue,
+  onDismiss = onContinue,
 }: QuitConfirmationViewProps) {
   return (
     <FunnelDialog
       isOpen={isOpen}
-      onClose={onContinue}
+      onClose={onDismiss}
       ariaLabel={title}
       testID={quitConfirmationTestIds.sheet}
     >
       <DialogBackgroundToneProvider>
-        <DialogHeader density="compact" onClose={onContinue} />
+        {isOpen && screenTracking ? (
+          <TrackScreen {...screenTracking} refreshSource={false} />
+        ) : null}
+        <DialogHeader density="compact" onClose={onDismiss} />
         <DialogBody className="flex flex-col px-24 pb-24">
           <InfoState
             preset="info"

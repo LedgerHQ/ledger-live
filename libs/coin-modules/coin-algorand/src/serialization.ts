@@ -14,14 +14,14 @@ import {
 function toResourcesRaw(r: AlgorandResources): AlgorandResourcesRaw {
   const { rewards, nbAssets } = r;
   return {
-    rewards: rewards.toString(),
+    ...(rewards ? { rewards: rewards.toString() } : {}),
     nbAssets,
   };
 }
 function fromResourcesRaw(r: AlgorandResourcesRaw): AlgorandResources {
   const { rewards, nbAssets } = r;
   return {
-    rewards: new BigNumber(rewards),
+    ...(rewards ? { rewards: new BigNumber(rewards) } : {}),
     nbAssets,
   };
 }

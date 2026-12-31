@@ -56,6 +56,8 @@ import type {
   SyncConfig,
   TransactionCommon,
   TransactionStatusCommon,
+  AnyAccountId,
+  Xpub,
 } from "@ledgerhq/types-live";
 
 type IterateParams = {
@@ -238,7 +240,7 @@ export const mergeNfts = (oldNfts: ProtoNFT[], newNfts: ProtoNFT[]): ProtoNFT[] 
   return Object.values(newNftsPerId).concat(nfts);
 };
 
-const getCustomDataFromAccountId = (accountId: string): string | undefined => {
+const getCustomDataFromAccountId = (accountId: AnyAccountId): Xpub | undefined => {
   try {
     return decodeAccountId(accountId).customData;
   } catch {
@@ -246,7 +248,7 @@ const getCustomDataFromAccountId = (accountId: string): string | undefined => {
   }
 };
 
-const getXpubOrAddressFromAccountId = (accountId: string): string | undefined => {
+const getXpubOrAddressFromAccountId = (accountId: AnyAccountId): Xpub | undefined => {
   try {
     return decodeAccountId(accountId).xpubOrAddress;
   } catch {
@@ -401,7 +403,6 @@ const deriveAtIndex = async (
     res = await getAddressWrapper(getAddressFn)(deviceId, {
       currency,
       path: freshAddressPath,
-      derivationMode,
     });
     derivationsCache[cacheKey] = res;
   }
@@ -740,7 +741,6 @@ export function makeAccountBridgeReceive<A extends Account = Account>(
     const arg = {
       verify,
       currency: account.currency,
-      derivationMode: account.derivationMode,
       path: path || account.freshAddressPath,
       ...(injectGetAddressParams && injectGetAddressParams(account)),
     };

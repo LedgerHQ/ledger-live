@@ -14,7 +14,7 @@ import {
   NAVIGATOR_CLIPBOARD,
   WALLET_FRAMEWORK_CURRENCY_TYPES,
 } from "@support/lint/restricted-imports";
-import { SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
+import { BRANDED_STRINGS_PLUGIN, SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
 import { coinFamiliesLint } from "@support/lint/coin-families";
 import { legacyUiLint } from "@support/lint/legacy-ui";
 
@@ -29,7 +29,32 @@ const MVVM_ALIAS = {
   message: "Use 'LLM' alias instead of '~/mvvm'. Replace '~/mvvm' with 'LLM' in your imports.",
 };
 
+// Ledger Sync trust goes through @features/platform-key-ring: the v1 protocol stays behind it.
+const KEY_RING_PATTERNS = [
+  {
+    group: ["@ledgerhq/ledger-key-ring-protocol", "@ledgerhq/ledger-key-ring-protocol/*"],
+    message:
+      "Use @features/platform-key-ring (KeyRingClient, session, state actions, intents, identity provider) and @domain/entity-key-ring (slice, selectors).",
+  },
+  {
+    group: ["@ledgerhq/hw-ledger-key-ring-protocol", "@ledgerhq/hw-ledger-key-ring-protocol/*"],
+    message: "Use getKeyRingDeviceRequirement from @features/platform-key-ring.",
+  },
+  {
+    group: ["@features/platform-intent-wallet-sync"],
+    message: "The Ledger Sync device intents moved to @features/platform-key-ring.",
+  },
+];
+
+// Apps never read the secrets slice: only the trust package does.
+const KEY_RING_SECRETS = {
+  name: "@domain/entity-key-ring",
+  importNames: ["selectKeyRingSecrets"],
+  message: "Apps do not read the key ring secrets: @features/platform-key-ring does.",
+};
+
 const RESTRICTED_PATHS = [
+  KEY_RING_SECRETS,
   LODASH,
   CHALK,
   GLOB,
@@ -68,6 +93,7 @@ const APP_INSTANCE_PATHS = [
 ];
 
 const RESTRICTED_PATTERNS = [
+  ...KEY_RING_PATTERNS,
   LIVE_COMMON_LIB,
   MVVM_ALIAS,
   LIVE_COMMON_FEATURE_FLAGS,
@@ -80,7 +106,12 @@ export default defineConfig({
   globals: { __DEV__: "readonly", __REDUX_DEVTOOLS_EXTENSION__: "readonly" },
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest", "jsx-a11y"],
-  jsPlugins: [SUFFIX_IMPORTS_PLUGIN, ...coinFamilies.jsPlugins, ...legacyUi.jsPlugins],
+  jsPlugins: [
+    BRANDED_STRINGS_PLUGIN,
+    SUFFIX_IMPORTS_PLUGIN,
+    ...coinFamilies.jsPlugins,
+    ...legacyUi.jsPlugins,
+  ],
   ignorePatterns: [
     "*.min.js",
     "node_modules",
@@ -91,6 +122,7 @@ export default defineConfig({
     "index.d.ts",
   ],
   rules: {
+    "branded-strings/no-plain-id": "error",
     "eslint/no-unused-vars": "warn",
     "eslint/no-empty-pattern": "warn",
     "eslint/no-constant-binary-expression": "warn",
@@ -147,6 +179,10 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/__integrations__/**", "tests/**"],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
+    {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "e2e/**/*.{ts,tsx}"],
       env: { jest: true },
       plugins: ["jest"],
@@ -183,7 +219,13 @@ export default defineConfig({
     {
       files: ACCOUNT_DATA_SETUP_FILES,
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, KEY_RING_SECRETS],
+            patterns: KEY_RING_PATTERNS,
+          },
+        ],
       },
     },
     {

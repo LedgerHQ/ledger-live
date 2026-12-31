@@ -9,14 +9,14 @@ This is a **pairing broker** built for the two-role model in `@devtools/transpor
 Every connection declares its identity in the connect URL (no in-band hello frame):
 
 ```
-ws://localhost:9090/?role=host&id=ledger-live-desktop
-ws://localhost:9090/?role=tool&id=web-tools&target=ledger-live-desktop
+ws://localhost:9090/?role=host&id=lld
+ws://localhost:9090/?role=tool&id=web-tools&target=1
 ```
 
 Two roles exist per session:
 
 - **`host`** — the Ledger Live app (desktop or mobile). It registers its own `id`.
-- **`tool`** — the DevTools UI (e.g. web-tools). It names the `target` host it wants to reach.
+- **`tool`** — the DevTools UI (e.g. web-tools). It names the `target` host it wants to reach by the session uid the relay gave that host (`1`, `2`, …), not by its `id`.
 
 When both roles of the same session are connected, the relay pairs them and forwards messages directly between the two sockets. Before that, messages from the tool are dropped with a log. If a new client connects for a slot that is already taken (e.g. a page reload), the previous occupant is evicted and the pair is reformed.
 
@@ -86,12 +86,16 @@ Mobile devices are a bit harder to handle. Here are the methods to connect to th
 
 In any case, the token is printed in the terminal at boot.
 
+Over `localhost`, the relay only accepts web pages served from `localhost`, `127.0.0.1` or the deployed web-tools (`https://live.ledger.tools`, `https://web-tools.ledgerlabs.net` and the pull request previews of the latter), so that a website open in the browser cannot control an app. Allow another one with `--allow-origin`.
+
 ## Parameters
 
 You can run the start script with the following parameters:
 
 - `--quiet`: Don't display messages sent on the server, only connections and disconnections
 - `--no-sec`: Disable token security — anyone on the same Wi-Fi can access the relay
+- `--allow-origin <url>`: Also accept a web page served from this URL
 - `--log <path>`: Output the logs to a file rather than the terminal
+- `--idle-minutes <n>`: Stop the relay once no tool, such as web-tools, has been connected for `n` minutes. Connected apps do not count
 
 

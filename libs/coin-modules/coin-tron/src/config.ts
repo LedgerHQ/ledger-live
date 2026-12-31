@@ -82,9 +82,23 @@ export const tronDefaults = {
       tronify: { url: "https://tronify.api.live.ledger.com" },
     },
   },
+  tron_testnet: {
+    status: {
+      type: "active",
+      features: [{ id: "blockchain_txs", status: "active" }],
+    },
+    name: "Tron (Nile Testnet)",
+    unit: { name: "TRX", code: "TRX", magnitude: 6 },
+    explorer: {
+      url: "https://nile.trongrid.io",
+    },
+  },
 } satisfies Record<
   string,
   Omit<TronCoinConfig, "energyRent"> & {
-    energyRent: { provider: EnergyRentConfig["provider"]; tronify: Partial<TronifyProviderConfig> };
+    energyRent?: {
+      provider: EnergyRentConfig["provider"];
+      tronify: Partial<TronifyProviderConfig>;
+    };
   }
 >;

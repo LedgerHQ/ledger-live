@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   sortContactsByLastSentThenLastAdded,
   summarizeOutgoingOperationsByContact,
@@ -18,6 +19,7 @@ export function useContactsViewModel({
 }: ContactsNativeProps): ContactsViewNativeProps {
   const { t } = useTranslation();
   const contacts = useContacts();
+  const meAvatarUrl = useMyAvatarUrl();
   const sortedContacts = useMemo(() => {
     const summaries = summarizeOutgoingOperationsByContact(contacts, outgoingOperations);
 
@@ -35,6 +37,7 @@ export function useContactsViewModel({
     title: t("payTab.contacts.title"),
     payLabel: t("payTab.contacts.pay"),
     contacts: displayedContacts,
+    meAvatarUrl,
     hasMore,
   };
 }

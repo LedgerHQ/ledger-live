@@ -5,6 +5,7 @@ import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
 import { v4 as uuid } from "uuid";
 import { addAddress, contactAddress, type ContactId } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   createContactsListViewModel,
   createContactsSearchViewModel,
@@ -350,13 +351,20 @@ export function useContactsViewModel(): ContactsPageViewModel {
       preference,
     });
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
   const viewModel = useMemo(() => {
     if (searchQuery.trim().length > 0) {
-      return createContactsSearchViewModel(meContact, contacts, searchQuery, getDisplayName);
+      return createContactsSearchViewModel(
+        meContact,
+        contacts,
+        searchQuery,
+        getDisplayName,
+        meAvatarUrl,
+      );
     }
 
-    return createContactsListViewModel(meContact, contacts);
-  }, [contacts, getDisplayName, meContact, searchQuery]);
+    return createContactsListViewModel(meContact, contacts, meAvatarUrl);
+  }, [contacts, getDisplayName, meAvatarUrl, meContact, searchQuery]);
   const onSearchQueryChange = useCallback((query: string) => {
     setSearchQuery(query);
   }, []);

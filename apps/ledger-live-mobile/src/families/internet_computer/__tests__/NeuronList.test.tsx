@@ -101,6 +101,22 @@ describe("NeuronList", () => {
     expect(screen.queryByText("3 ICP")).toBeNull();
   });
 
+  it("lists the maturity without the ICP unit the stake keeps", () => {
+    neurons = [
+      makeHealthyNeuron({
+        id: 11n,
+        cachedNeuronStakeE8s: 300_000_000n,
+        maturityE8sEquivalent: 75_000_000n,
+        stakedMaturityE8sEquivalent: 50_000_000n,
+      }),
+    ];
+
+    renderScreen();
+
+    expect(screen.getByText("3 ICP")).toBeVisible();
+    expect(screen.getByText("1.25")).toBeVisible();
+  });
+
   it("opens the details screen for the neuron that was tapped", () => {
     neurons = [makeHealthyNeuron({ id: 5n }), makeHealthyNeuron({ id: 9n })];
     renderScreen();

@@ -84,18 +84,15 @@ export function startDappTxLifecycle(
   // Every host sets this alongside the `LEDGER_CLIENT_VERSION` env read the sign events carry, so
   // the placeholder intent reports the same string as the terminal that closes it.
   const appVersion = readClientVersion();
-  sendTxLifecycle(
-    earnLifecycleProduct,
-    {
-      schema_version: 1,
-      event: "tx_intent",
-      path: "dapp",
-      platform,
-      currency_family: "other",
-      ...(appVersion ? { app_version: appVersion } : {}),
-    },
-    manifestId,
-  );
+  sendTxLifecycle(earnLifecycleProduct, {
+    schema_version: 1,
+    event: "tx_intent",
+    path: "dapp",
+    manifest_id: manifestId,
+    platform,
+    currency_family: "other",
+    ...(appVersion ? { app_version: appVersion } : {}),
+  });
 }
 
 /**

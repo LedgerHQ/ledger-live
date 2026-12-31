@@ -13,7 +13,7 @@ import type {
   Transaction as SendFlowTransaction,
   TransactionStatus,
 } from "../../../coin-modules/transaction-types";
-import { getUTXOStatus } from "../logic";
+import { getUTXOStatus } from "@ledgerhq/coin-bitcoin/utxoStatus";
 import {
   bitcoinPickingStrategy,
   type BitcoinAccount,

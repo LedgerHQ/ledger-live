@@ -25,7 +25,12 @@ setCurrenciesResolver({
 
 setWalletAPIVersion(WALLET_API_VERSION);
 
-registerAllCoins();
+registerAllCoins({
+  getCardanoKeychainObservableRange: () => {
+    const range = Number.parseInt(process.env.KEYCHAIN_OBSERVABLE_RANGE ?? "", 10);
+    return Number.isNaN(range) ? undefined : range;
+  },
+});
 
 for (const k in process.env) setEnvUnsafe(k as EnvName, process.env[k]);
 

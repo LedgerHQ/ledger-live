@@ -206,7 +206,7 @@ export default class MultiversX {
     chainId?: string,
     signature?: string,
   ): Promise<any> {
-    if (!ticker || !id || !decimals || !chainId || !signature) {
+    if (!ticker || !id || typeof decimals !== "number" || !chainId || !signature) {
       throw new Error("Invalid ESDT token credentials!");
     }
 

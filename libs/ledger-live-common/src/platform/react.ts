@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useDispatch } from "react-redux";
 import { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { InfiniteData } from "@reduxjs/toolkit/query/react";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, NonAccountString } from "@ledgerhq/types-live";
 import { makeRe } from "minimatch";
 import type { TokensDataWithPagination, PageParam } from "@domain/api-currency-token";
 import { cryptoAssetsApi } from "@domain/api-currency-token";
@@ -28,7 +28,7 @@ import { type AccountNamesState } from "@domain/entity-account-name";
  */
 export function usePlatformUrl(
   manifest: LiveAppManifest,
-  inputs?: Record<string, string | undefined>,
+  inputs?: Record<string, NonAccountString | undefined>,
 ): URL {
   return useMemo(() => {
     const url = new URL(manifest.url.toString());

@@ -10,5 +10,7 @@
   "hedera": true,
   "near": true,
   "stacks": true,
-  "cosmos": true
+  "cosmos": true,
+  "filecoin": true,
+  "algorand": true
 }

@@ -185,7 +185,10 @@ export const createBackupStateMachine = setup({
         input: ({ context }) => ({
           dmk: context.dmk,
           sessionId: context.connectedDevice.sessionId,
-          daInput: { unlockTimeout: context.unlockTimeout ?? 0 },
+          daInput: {
+            unlockTimeout: context.unlockTimeout ?? 0,
+            skipDeprecatedApps: context.deprecatedApps,
+          },
         }),
         onSnapshot: {
           actions: {

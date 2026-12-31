@@ -15,6 +15,7 @@ const render = (ui: React.ReactElement) =>
   renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
 
 const getDisplayName = (contact: Contact) => contact.name;
+const ME_AVATAR_URL = "https://cdn.test/me.png";
 
 type RenderContactsPageOptions = Readonly<{
   viewModel?: ContactsPageViewModel;
@@ -31,7 +32,7 @@ type RenderContactsPageOptions = Readonly<{
 }>;
 
 function renderContactsPage({
-  viewModel = createEmptyContactsListViewModel(mockMeContact()),
+  viewModel = createEmptyContactsListViewModel(mockMeContact(), ME_AVATAR_URL),
   isLedgerSyncChecking = false,
   isFeatureIntroductionOpen = false,
   onCompleteFeatureIntroduction = jest.fn(),
@@ -102,12 +103,23 @@ describe("ContactsPage", () => {
     expect(screen.queryByTestId("contacts-section-A")).not.toBeInTheDocument();
   });
 
+  it("renders the Me avatar from the url of the view model", () => {
+    renderContactsPage({
+      viewModel: createEmptyContactsListViewModel(mockMeContact(), "https://cdn.test/chosen.png"),
+    });
+
+    expect(screen.getByTestId("contacts-me-avatar")).toHaveAttribute(
+      "src",
+      "https://cdn.test/chosen.png",
+    );
+  });
+
   it("renders saved contacts in alphabetical sections", () => {
     const contacts = mockPopulatedContacts();
     const me = contacts.find(contact => contact.isMe) ?? mockMeContact();
 
     renderContactsPage({
-      viewModel: createPopulatedContactsListViewModel(me, contacts),
+      viewModel: createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL),
     });
 
     const contactsList = screen.getByTestId("contacts-list");
@@ -132,7 +144,7 @@ describe("ContactsPage", () => {
     const me = contacts.find(contact => contact.isMe) ?? mockMeContact();
 
     renderContactsPage({
-      viewModel: createPopulatedContactsListViewModel(me, contacts),
+      viewModel: createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL),
     });
 
     const scrollContainer = screen.getByTestId("contacts-list-scroll");
@@ -212,7 +224,13 @@ describe("ContactsPage", () => {
 
     render(
       <ContactsListView
-        viewModel={createContactsSearchViewModel(me, contacts, "ben", getDisplayName)}
+        viewModel={createContactsSearchViewModel(
+          me,
+          contacts,
+          "ben",
+          getDisplayName,
+          ME_AVATAR_URL,
+        )}
         onOpenMe={jest.fn()}
         onOpenContact={jest.fn()}
         onAddContact={jest.fn()}
@@ -235,7 +253,13 @@ describe("ContactsPage", () => {
 
     render(
       <ContactsListView
-        viewModel={createContactsSearchViewModel(me, contacts, "unknown", getDisplayName)}
+        viewModel={createContactsSearchViewModel(
+          me,
+          contacts,
+          "unknown",
+          getDisplayName,
+          ME_AVATAR_URL,
+        )}
         onOpenMe={jest.fn()}
         onOpenContact={jest.fn()}
         onAddContact={jest.fn()}

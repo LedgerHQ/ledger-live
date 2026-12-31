@@ -11,6 +11,7 @@ import type {
   Operation,
   OperationType,
   TokenAccount,
+  AccountId,
 } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import {
@@ -54,7 +55,7 @@ const getMaxSendBalanceFromAccount = (account: Account, totalGas: BigNumber) =>
 
 export const getBlankOperation = (
   tx: AptosTransaction,
-  id: string,
+  id: AccountId,
 ): Operation<Record<string, string>> => ({
   id: "",
   hash: tx.hash,
@@ -72,7 +73,11 @@ export const getBlankOperation = (
   hasFailed: false,
 });
 
-const getFeesOperation = (op: Operation, accountId: string, tx: AptosTransaction): Operation => ({
+const getFeesOperation = (
+  op: Operation,
+  accountId: AccountId,
+  tx: AptosTransaction,
+): Operation => ({
   ...op,
   id: encodeOperationId(accountId, tx.hash, OP_TYPE.OUT),
   accountId,
@@ -83,7 +88,7 @@ const getFeesOperation = (op: Operation, accountId: string, tx: AptosTransaction
 
 export const txsToOps = async (
   info: { address: string },
-  id: string,
+  id: AccountId,
   txs: (AptosTransaction | null)[],
 ): Promise<[Operation[], Operation[], Operation[]]> => {
   const { address } = info;

@@ -67,14 +67,14 @@ describe("StakeMaturity", () => {
     enter("999");
 
     expect(screen.getByTestId("icp-stake-maturity-input")).toHaveDisplayValue("100");
-    expect(screen.getByText("4 ICP")).toBeVisible();
+    expect(screen.getByText("4")).toBeVisible();
   });
 
   it("previews the share of maturity the entered percentage selects", () => {
     transaction = { type: "stake_maturity", percentageToStake: "25" };
     renderScreen();
 
-    expect(screen.getByText(/^1\b/)).toBeVisible();
+    expect(screen.getByText("1")).toBeVisible();
   });
 
   it("strips anything that is not a digit", () => {

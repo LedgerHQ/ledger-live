@@ -7,6 +7,7 @@ import {
 import { track } from "@shared/analytics";
 import { renderHook } from "@tests/test-renderer";
 import { useUnseededDoneTracking } from "./useUnseededDoneTracking";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import type { UnseededFunnel } from "@features/flow-device-onboarding";
 
 jest.mock("@shared/analytics", () => ({
@@ -32,7 +33,11 @@ function render(initialProps: Props, rootId: string | null = null) {
       trustchain: {
         ...state.trustchain,
         trustchain: rootId
-          ? { rootId, applicationPath: "path", walletSyncEncryptionKey: "key" }
+          ? {
+              rootId: KeyRingTreeIdSchema.parse(rootId),
+              applicationPath: "path",
+              walletSyncEncryptionKey: "key",
+            }
           : null,
       },
     }),

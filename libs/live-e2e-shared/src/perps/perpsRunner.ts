@@ -9,6 +9,7 @@ import {
   type PerpsOpenOrder,
 } from "./perpsRequests";
 import type { SignRequest } from "./perpsSigning";
+import type { PerpsApiError } from "../errors";
 
 export type PerpsFlow = "status" | "sweep" | "sign-check";
 
@@ -35,11 +36,19 @@ export type PerpsRunnerApi = Pick<
 >;
 
 const SIGN_CHECK_AMOUNT_USD = "11";
+const NO_OPEN_POSITION = "No open position found";
 const POSITION_POLLING: PerpsPolling = { intervalMs: 3_000, attempts: 20 };
 
 /** `sign-check` signs a real order, so it never submits. */
 export const resolveRunOptions = (options: PerpsFlowOptions): PerpsFlowOptions =>
   options.flow === "sign-check" ? { ...options, dryRun: true } : options;
+
+// The positions list can lag behind a close the backend already settled.
+const isPerpsApiError = (error: unknown): error is PerpsApiError =>
+  error instanceof Error && error.name === "PerpsApiError";
+
+const isAlreadyClosed = (error: unknown): boolean =>
+  isPerpsApiError(error) && error.status === 400 && error.detail.includes(NO_OPEN_POSITION);
 
 export class PerpsRunner {
   private readonly options: PerpsFlowOptions;
@@ -86,12 +95,21 @@ export class PerpsRunner {
     const positions = await this.api.getPositions(address, marketIds);
     if (positions.length === 0) console.log("No position to close");
     for (const request of closeRequests(address, positions)) {
-      await this.run(request);
+      await this.closeUnlessClosed(request);
     }
     // Closing can leave or cancel orders, so read them afterwards.
     const orders = await this.api.getOrders(address, marketIds);
     for (const request of cancelRequests(address, orders)) {
       await this.run(request);
+    }
+  }
+
+  private async closeUnlessClosed(request: PerpsActionRequest): Promise<void> {
+    try {
+      await this.run(request);
+    } catch (error) {
+      if (!isAlreadyClosed(error)) throw error;
+      console.log(`  already closed: ${JSON.stringify(request.args)}`);
     }
   }
 

@@ -17,14 +17,23 @@ type FilecoinCursor = {
 
 const PAGE_LIMIT = 50;
 
+// The native and ERC-20 histories are indexed separately, so an operation can show up after a newer
+// one of the other stream. An incremental read starts this many blocks below `minHeight` to pick it
+// up, the same window the legacy sync replays.
+export const REPLAY_WINDOW_BLOCKS = 1200;
+
+function startHeight(minHeight: number): number {
+  return minHeight > 0 ? Math.max(0, minHeight - REPLAY_WINDOW_BLOCKS) : 0;
+}
+
 function parseCursor(cursor: string | undefined, minHeight: number): FilecoinCursor {
   if (!cursor) {
-    return { nativeOffset: 0, tokenOffset: 0, fromHeight: minHeight };
+    return { nativeOffset: 0, tokenOffset: 0, fromHeight: startHeight(minHeight) };
   }
   try {
     return JSON.parse(cursor) as FilecoinCursor;
   } catch {
-    return { nativeOffset: 0, tokenOffset: 0, fromHeight: minHeight };
+    return { nativeOffset: 0, tokenOffset: 0, fromHeight: startHeight(minHeight) };
   }
 }
 

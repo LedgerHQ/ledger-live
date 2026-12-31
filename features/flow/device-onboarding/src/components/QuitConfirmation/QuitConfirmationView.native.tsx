@@ -1,6 +1,7 @@
 import React from "react";
 import { BottomSheetHeader, BottomSheetView, Box } from "@ledgerhq/lumen-ui-rnative";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { TrackScreen } from "@shared/analytics-react";
 import { InfoState } from "@shared/ui-info-state";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { quitConfirmationTestIds } from "../../testIds";
@@ -13,20 +14,25 @@ export function QuitConfirmationView({
   restart,
   leaveLabel,
   continueLabel,
+  screenTracking,
   onLeave,
   onContinue,
+  onDismiss = onContinue,
 }: QuitConfirmationViewProps) {
   const { bottom: bottomInset } = useSafeAreaInsets();
 
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={isOpen}
-      onClose={onContinue}
+      onClose={onDismiss}
       enableDynamicSizing
       contentHasBottomSpace
       testID={quitConfirmationTestIds.sheet}
     >
       <BottomSheetView style={{ paddingBottom: bottomInset + 24 }}>
+        {isOpen && screenTracking ? (
+          <TrackScreen {...screenTracking} refreshSource={false} />
+        ) : null}
         <BottomSheetHeader />
         <Box lx={{ paddingHorizontal: "s16" }}>
           <InfoState

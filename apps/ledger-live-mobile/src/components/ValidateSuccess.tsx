@@ -20,6 +20,8 @@ type Props = {
   iconSize?: number;
   info?: React.ReactNode;
   onLearnMore?: () => void;
+  /** Added to the events of the default buttons. */
+  eventProperties?: Record<string, unknown>;
 };
 
 function ValidateSuccess({
@@ -35,6 +37,7 @@ function ValidateSuccess({
   iconSize = 24,
   info,
   onLearnMore,
+  eventProperties,
 }: Props) {
   return (
     <SafeAreaViewFixed isFlex edges={["bottom"]} testID="validate-success-screen">
@@ -66,6 +69,7 @@ function ValidateSuccess({
           (onViewDetails && (
             <Button
               event="SendSuccessViewDetails"
+              eventProperties={eventProperties}
               type="main"
               outline={false}
               onPress={onViewDetails}
@@ -80,6 +84,7 @@ function ValidateSuccess({
             <Button
               testID="success-close-button"
               event="SendSuccessClose"
+              eventProperties={eventProperties}
               type={undefined}
               outline={false}
               onPress={onClose}

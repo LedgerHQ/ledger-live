@@ -15,6 +15,9 @@ import {
   SYNC_TYPE_SHIELDED,
   SYNC_TYPE_TRANSPARENT,
   SyncConfig,
+  AccountId,
+  OperationId,
+  Xpub,
 } from "@ledgerhq/types-live";
 import type { OperationType } from "@ledgerhq/types-live";
 import type {
@@ -101,10 +104,10 @@ export const fromWalletUtxo = (
  * Asks the chain what the explorer could not see: the fee actually paid and the
  * shielded addresses the transaction paid.
  *
- * The capability is settled for the whole platform — the React Native client
- * omits it — so it is asked about once here rather than per batch, and no sync
- * builds a request nobody can answer. Without the viewing key the fees are still
- * recoverable; only the payees are not, since they are encrypted to it.
+ * The capability is settled for the whole platform, so it is asked about once here
+ * rather than per batch, and no sync builds a request nobody can answer. Without
+ * the viewing key the fees are still recoverable; only the payees are not, since
+ * they are encrypted to it.
  */
 async function recoverTransactionDetails(
   endpoint: ZainoEndpoint,
@@ -227,7 +230,7 @@ function withRecoveredRecipients(
  * fee-corrected OUT whose recipients already match still receives the marker.
  */
 function withPrivateMarker(fetched: BtcOperation[], operations: BtcOperation[]): BtcOperation[] {
-  const privateIds = new Set<string>();
+  const privateIds = new Set<OperationId>();
   for (const op of fetched) {
     if ((op.extra as ZcashOperationExtra | undefined)?.zcashPrivate) privateIds.add(op.id);
   }
@@ -355,7 +358,7 @@ function sumValues(outputs: WalletOutput[]): BigNumber {
 
 type OperationDraft = {
   tx: TX;
-  accountId: string;
+  accountId: AccountId;
   senders: Set<string>;
   recipients: string[];
   transactionSequenceNumber: BigNumber;
@@ -392,7 +395,7 @@ function buildOperation(
  */
 function mapTxToOperations(
   tx: TX,
-  accountId: string,
+  accountId: AccountId,
   accountAddresses: Set<string>,
   changeAddresses: Set<string>,
 ): BtcOperation[] {
@@ -645,9 +648,9 @@ type XpubGenerateParameter = {
 };
 
 async function generateXpubIfNeeded(
-  providedXpub: string | undefined,
+  providedXpub: Xpub | undefined,
   params: XpubGenerateParameter,
-): Promise<string> {
+): Promise<Xpub> {
   if (providedXpub) return providedXpub;
 
   const { deviceId, signerContext, accountPath } = params;
@@ -679,7 +682,7 @@ export const zcashSyncShielded = (
   acc: AccountShapeInfo<ZcashAccount>,
   _syncConfig: SyncConfig,
   endpoint: ZainoEndpoint,
-  maxBatchSize: number,
+  configuredBatchSize: number | undefined,
 ): Observable<ShieldedSyncResult> =>
   defer(() => {
     const viewingKey = acc.initialAccount?.privateInfo?.ufvk;
@@ -723,7 +726,8 @@ export const zcashSyncShielded = (
             client.syncShielded({
               startBlockHeight,
               viewingKey,
-              maxBatchSize,
+              maxBatchSize:
+                configuredBatchSize ?? client.shieldedBatchSize ?? ZCASH_SHIELDED_BATCH_SIZE,
               ...(knownNullifiers.length > 0 && { knownNullifiers }),
             }),
           ),
@@ -807,7 +811,7 @@ function reduceUnchangedShieldedChunk(
     existingPrivateInfo: ZcashPrivateInfo;
     transparentBalance: BigNumber;
     lastProcessedBlock: number | null;
-    accountId: string;
+    accountId: AccountId;
   },
 ): ShieldedScanAccumulated {
   const { existingPrivateInfo, transparentBalance, lastProcessedBlock, accountId } = context;
@@ -859,7 +863,7 @@ export function reduceShieldedSyncResult(
   accumulated: ShieldedScanAccumulated,
   result: ShieldedSyncResult,
   info: AccountShapeInfo<ZcashAccount>,
-  accountId: string,
+  accountId: AccountId,
 ): ShieldedScanAccumulated {
   const existingPrivateInfo =
     accumulated.accountUpdate.privateInfo ||
@@ -1043,7 +1047,7 @@ export function buildExtraSyncObservable(
           info,
           syncConfig,
           zainoEndpoint(config.zaino.url, info.currency.id),
-          config.zaino.batchSize ?? ZCASH_SHIELDED_BATCH_SIZE,
+          config.zaino.batchSize,
         ),
       ).pipe(timeout(config.zaino.timeoutMs ?? ZCASH_SHIELDED_CHUNK_TIMEOUT_MS)),
     ),
@@ -1276,3 +1280,14 @@ export const postSync = (_initial: ZcashAccount, synced: ZcashAccount): ZcashAcc
   releaseRetiredReservations(synced.id, new Set(synced.operations.map(op => op.hash)));
   return reconcileConfirmedPendingOperations(synced);
 };
+
+export const makePostSync =
+  (isShieldedSendEnabled: () => boolean) =>
+  (initial: ZcashAccount, synced: ZcashAccount): ZcashAccount => {
+    const account = postSync(initial, synced);
+    if (isShieldedSendEnabled()) return account;
+    return {
+      ...account,
+      spendableBalance: getTransparentBalance(account.bitcoinResources?.utxos),
+    };
+  };

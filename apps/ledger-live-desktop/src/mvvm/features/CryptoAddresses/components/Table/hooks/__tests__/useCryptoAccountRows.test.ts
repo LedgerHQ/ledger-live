@@ -18,7 +18,7 @@ describe("useCryptoAccountRows", () => {
     const { result } = renderHook(() => useCryptoAccountRows(""), {
       initialState: {
         accounts: [parent],
-        ...createWalletState(new Map([[parent.id, "Ethereum main"]])),
+        ...createWalletState(new Map<string, string>([[parent.id, "Ethereum main"]])),
       },
     });
 
@@ -35,7 +35,7 @@ describe("useCryptoAccountRows", () => {
     const { result } = renderHook(() => useCryptoAccountRows(""), {
       initialState: {
         accounts: [account],
-        ...createWalletState(new Map([[account.id, "My Eth"]])),
+        ...createWalletState(new Map<string, string>([[account.id, "My Eth"]])),
       },
     });
 
@@ -52,7 +52,7 @@ describe("useCryptoAccountRows", () => {
       initialProps: { search: "" },
       initialState: {
         accounts: [account],
-        ...createWalletState(new Map([[account.id, "Cold storage"]])),
+        ...createWalletState(new Map<string, string>([[account.id, "Cold storage"]])),
       },
     });
 
@@ -78,7 +78,7 @@ describe("useCryptoAccountRows", () => {
       initialProps: { search: "" },
       initialState: {
         accounts: [account],
-        ...createWalletState(new Map([[account.id, "My BTC"]])),
+        ...createWalletState(new Map<string, string>([[account.id, "My BTC"]])),
       },
     });
 
@@ -98,7 +98,7 @@ describe("useCryptoAccountRows", () => {
       initialState: {
         accounts: [parent],
         ...createWalletState(
-          new Map([
+          new Map<string, string>([
             [parent.id, "Ethereum main"],
             [token.id, "USDC token"],
           ]),
@@ -118,7 +118,7 @@ describe("useCryptoAccountRows", () => {
       initialState: {
         accounts: [parent],
         ...createWalletState(
-          new Map([
+          new Map<string, string>([
             [parent.id, "Ethereum main"],
             [token.id, "USDC token"],
           ]),

@@ -13,7 +13,7 @@ import { sendFeatures } from "@ledgerhq/live-common/bridge/descriptor/send/featu
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSelector } from "~/context/hooks";
 import { accountsSelector } from "~/reducers/accounts";
@@ -43,7 +43,7 @@ type UseAddressValidationProps = Readonly<{
   account?: AccountLike;
   parentAccount?: Account | null;
   transaction?: Transaction | null;
-  currentAccountId?: string;
+  currentAccountId?: AnyAccountId;
   recipientSupportsDomain?: boolean;
   canSearchContactsByName?: boolean;
   /** Debounce before bridge validation. Pass 0 for one-shot values (e.g. clipboard). */

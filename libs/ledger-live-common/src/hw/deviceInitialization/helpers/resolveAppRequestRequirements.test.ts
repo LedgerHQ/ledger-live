@@ -52,7 +52,6 @@ describe("deviceInitialization requirements", () => {
       allowPartialDependencies: false,
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "ethM",
         path: "44'/60'/1'/0/0",
       },
     });
@@ -68,7 +67,6 @@ describe("deviceInitialization requirements", () => {
       allowPartialDependencies: false,
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "",
         path: "44'/60'/0'/0/0",
       },
     });
@@ -106,7 +104,6 @@ describe("deviceInitialization requirements", () => {
       allowPartialDependencies: false,
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "ethM",
         path: "44'/60'/0'/0/0",
       },
     });
@@ -129,7 +126,7 @@ describe("deviceInitialization requirements", () => {
 
   it("includes family-specific injected address params", async () => {
     mockLoadAccountModuleForFamily.mockReturnValue(
-      Promise.resolve({ injectGetAddressParams: jest.fn(() => ({ forceFormat: "cashaddr" })) }),
+      Promise.resolve({ injectGetAddressParams: jest.fn(() => ({ cashaddr: true })) }),
     );
 
     const account = createFixtureAccount("03", bitcoinCashCurrency);
@@ -143,8 +140,7 @@ describe("deviceInitialization requirements", () => {
       allowPartialDependencies: false,
       requiresDerivation: {
         currencyId: "bitcoin_cash",
-        derivationMode: "unsplit",
-        forceFormat: "cashaddr",
+        getAddressParams: { cashaddr: true },
         path: "44'/145'/0'/0/0",
       },
     });

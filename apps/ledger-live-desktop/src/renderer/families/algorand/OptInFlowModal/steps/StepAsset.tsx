@@ -5,6 +5,7 @@ import { StepProps } from "../types";
 import { TokenCurrency } from "@domain/entity-currency-token";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { Transaction } from "@ledgerhq/live-common/families/algorand/types";
+import { extractTokenId } from "@ledgerhq/live-common/families/algorand/tokens";
 import { TrackScreen } from "@shared/analytics-react";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
@@ -26,14 +27,15 @@ export default function StepAsset({
     (t?: TokenCurrency | null) => {
       // NOTE: to match the signature of AsaSelector, i had to change a bit the function
       if (!t) return;
-      const { id: assetId } = t;
       onUpdateTransaction(transaction =>
         bridge.updateTransaction(transaction, {
-          assetId,
+          assetId: t.id,
+          assetReference: extractTokenId(t.id),
+          assetOwner: account.freshAddress,
         }),
       );
     },
-    [bridge, onUpdateTransaction],
+    [account.freshAddress, bridge, onUpdateTransaction],
   );
   return (
     <Box flow={1}>

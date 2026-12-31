@@ -44,7 +44,6 @@
     "rimraf": "4.4.1",
     "@swc/jest": "catalog:",
     "@swc/core": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   },

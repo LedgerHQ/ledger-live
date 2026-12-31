@@ -31,7 +31,8 @@
     "@features/flow-pay-card-wallets": "workspace:^",
     "@features/platform-pay-analytics": "workspace:^",
     "@ledgerhq/crypto-icons": "catalog:",
-    "@shared/i18n": "workspace:*"
+    "@shared/i18n": "workspace:*",
+    "react-native-sortables": "catalog:"
   },
   "devDependencies": {
     "@dnd-kit/core": "catalog:",
@@ -53,7 +54,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",
@@ -61,7 +61,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",
-    "react-native-draggable-flatlist": "catalog:",
     "react-native-gesture-handler": "catalog:",
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
@@ -78,7 +77,6 @@
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
-    "react-native-draggable-flatlist": "catalog:",
     "react-native-gesture-handler": "catalog:",
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": ">=4.0.0"
@@ -103,9 +101,6 @@
       "optional": true
     },
     "@dnd-kit/utilities": {
-      "optional": true
-    },
-    "react-native-draggable-flatlist": {
       "optional": true
     },
     "react-native-gesture-handler": {

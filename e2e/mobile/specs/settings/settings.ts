@@ -85,7 +85,7 @@ export function runUserCanAccessLedgerSupportTest(options: TestMetaOptions) {
     test("Access Ledger Support web link", async () => {
       await app.mainNavigation.navigateToSettings();
       await app.settings.navigateToHelpSettings();
-      await app.settingsHelp.expectLedgerSupportUrlToBeCorrect();
+      await app.settingsHelp.expectLedgerSupportAccess();
     });
   });
 }
@@ -140,7 +140,7 @@ export function runPasswordUnlockTest(options: TestMetaOptions) {
     beforeAll(async () => {
       await initPasswordTest();
       await app.mainNavigation.navigateToSettings();
-      await app.settings.navigateToGeneralSettings();
+      await app.settings.navigateToSecuritySettings();
       await app.settingsGeneral.setupPasswordAndLock(CORRECT_PASSWORD);
       await app.passwordEntry.expectLock();
     });
@@ -165,7 +165,7 @@ export function runPasswordIncorrectTest(options: TestMetaOptions) {
     beforeAll(async () => {
       await initPasswordTest();
       await app.mainNavigation.navigateToSettings();
-      await app.settings.navigateToGeneralSettings();
+      await app.settings.navigateToSecuritySettings();
       await app.settingsGeneral.setupPasswordAndLock(CORRECT_PASSWORD);
       await app.passwordEntry.expectLock();
     });
@@ -191,7 +191,7 @@ export function runRevampedPasswordUnlockTest(options: TestMetaOptions) {
     beforeAll(async () => {
       await initPasswordTest(FF_PASSWORD_REVAMP);
       await app.mainNavigation.navigateToSettings();
-      await app.settings.navigateToGeneralSettings();
+      await app.settings.navigateToSecuritySettings();
       await app.settingsGeneral.expectPasswordToggleValue("OFF");
       await app.settingsGeneral.togglePassword();
     });
@@ -223,7 +223,7 @@ export function runRevampedPasswordIncorrectTest(options: TestMetaOptions) {
     beforeAll(async () => {
       await initPasswordTest(FF_PASSWORD_REVAMP);
       await app.mainNavigation.navigateToSettings();
-      await app.settings.navigateToGeneralSettings();
+      await app.settings.navigateToSecuritySettings();
       await app.settingsGeneral.expectPasswordToggleValue("OFF");
       await app.settingsGeneral.togglePassword();
       await app.settingsGeneral.setupRevampedPasswordAndLock(CORRECT_PASSWORD);

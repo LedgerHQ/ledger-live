@@ -65,8 +65,8 @@ export default function DelegationSelectorField({
 
   const options = data?.tokens || [];
   const value = useMemo(
-    () => (data?.tokens || []).find(({ id }) => id === transaction.assetId),
-    [data?.tokens, transaction.assetId],
+    () => (data?.tokens || []).find(({ id }) => extractTokenId(id) === transaction.assetReference),
+    [data?.tokens, transaction.assetReference],
   );
   return (
     <Box flow={1} mb={4}>

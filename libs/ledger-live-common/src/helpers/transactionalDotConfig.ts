@@ -66,6 +66,7 @@ export function getTransactionalDotConfig(
     case "UNFREEZE":
     case "LEGACY_UNFREEZE":
       return { symbol: "Snow", appearance: "muted" };
+    case "DELEGATE_VOTE":
     case "VOTE":
       return { symbol: "Mailbox", appearance: "muted" };
     default:

@@ -54,16 +54,17 @@ const MevProtectionRow = () => {
     </Flex>
   );
 
+  const title = t("settings.display.mevProtection");
+
   return (
     <>
       <Track event={mevProctection ? "mev_activated" : "mev_disactivated"} onUpdate />
-      <SettingsRow
-        event="MevProtectionRow"
-        title={t("settings.display.mevProtection")}
-        noTextDesc
-        desc={description}
-      >
-        <Switch checked={mevProctection} onChange={() => toggleMevProtection(!mevProctection)} />
+      <SettingsRow event="MevProtectionRow" title={title} noTextDesc desc={description}>
+        <Switch
+          accessibilityLabel={title}
+          checked={mevProctection}
+          onChange={() => toggleMevProtection(!mevProctection)}
+        />
       </SettingsRow>
     </>
   );

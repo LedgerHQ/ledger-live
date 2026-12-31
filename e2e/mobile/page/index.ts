@@ -26,6 +26,7 @@ import SendPage from "@e2e/page/trade/send.page";
 import SettingsGeneralPage from "@e2e/page/settings/settingsGeneral.page";
 import SettingsHelpPage from "@e2e/page/settings/settingsHelp.page";
 import SettingsPage from "@e2e/page/settings/settings.page";
+import NewSettingsPage from "@e2e/page/settings/newSettings.page";
 import SpeculosPage from "@e2e/page/speculos.page";
 import StakePage from "@e2e/page/trade/stake.page";
 import EvmStakePage from "@e2e/page/trade/evmStake.page";
@@ -95,6 +96,7 @@ export class Application {
   private sendPageInstance = lazyInit(SendPage);
   private settingsPageInstance = lazyInit(SettingsPage);
   private settingsGeneralPageInstance = lazyInit(SettingsGeneralPage);
+  private readonly newSettingsPageInstance = lazyInit(NewSettingsPage);
   private speculosPageInstance = lazyInit(SpeculosPage);
   private stakePageInstance = lazyInit(StakePage);
   private evmStakePageInstance = lazyInit(EvmStakePage);
@@ -247,6 +249,10 @@ export class Application {
 
   public get settingsGeneral() {
     return this.settingsGeneralPageInstance();
+  }
+
+  public get newSettings() {
+    return this.newSettingsPageInstance();
   }
 
   public get speculos() {

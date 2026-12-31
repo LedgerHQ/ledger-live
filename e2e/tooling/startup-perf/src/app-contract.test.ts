@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { startsBridgeOnlyWithDetox } from "../ci/prepare-build.mts";
+import { startsBridgeOnlyWithDetox, storeVersions } from "../ci/prepare-build.mts";
 import { isPrepared } from "../ci/verify-build.mts";
 import {
   ACCOUNT_KEY_PREFIX,
@@ -27,10 +27,13 @@ const PREPARED_FILES = [
   "src/mvvm/utils/logStartup/beforeJSImports.ts",
   "src/mvvm/utils/logLastStartupEvents.ts",
   "src/components/DBSave.ts",
+  "android/app/build.gradle",
+  "ios/ledgerlivemobile/Info.plist",
 ];
-const TRUSTCHAIN_SAVED_AT_START = /lense: trustchainStoreSelector,\n\s*saveAtStart: true,/;
+const TRUSTCHAIN_SAVED_AT_START = /lense: selectPersistedKeyRingState,\n\s*saveAtStart: true,/;
 
 const read = (root: string, file: string) => readFileSync(path.join(root, file), "utf8");
+const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 const assertIncludes = (source: string, line: string) =>
   assert.ok(source.includes(line), `the app's source no longer contains: ${line}`);
 const stderrOf = (error: unknown) =>
@@ -119,6 +122,19 @@ describe("the mobile app of this checkout", () => {
       assert.match(read(app, "rspack.config.mjs"), /startup-perf prod-like: no blur mock/);
       assert.doesNotMatch(read(app, ".env.mock.prerelease"), /^(MOCK|DETOX|FORCE_DEBUG_VISIBLE)=/m);
       assert.match(read(app, "src/components/DBSave.ts"), TRUSTCHAIN_SAVED_AT_START);
+      const versions = storeVersions(read(app, "package.json"));
+      assert.match(
+        read(app, "android/app/build.gradle"),
+        new RegExp(String.raw`^\s*versionName "${escapeRegExp(versions.android)}"$`, "m"),
+        `the Android build no longer gets versionName "${versions.android}" from package.json`,
+      );
+      assert.match(
+        read(app, "ios/ledgerlivemobile/Info.plist"),
+        new RegExp(
+          String.raw`<key>CFBundleShortVersionString</key>\s*<string>${escapeRegExp(versions.ios)}</string>`,
+        ),
+        `the iOS build no longer gets CFBundleShortVersionString ${versions.ios} from package.json`,
+      );
     });
   });
 

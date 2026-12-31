@@ -6,16 +6,18 @@ import { retryAxiosRequest } from "./retryAxiosRequest";
 function getSpeculosInfo(): {
   speculosApiPort: number;
   speculosAddress: string;
+  headers: Record<string, string>;
 } {
   const speculosApiPort = getEnv("SPECULOS_API_PORT");
   const speculosAddress = getSpeculosAddress();
-  return { speculosApiPort, speculosAddress };
+  const headers = getSpeculosHeaders();
+  return { speculosApiPort, speculosAddress, headers };
 }
 
 type TouchPoint = { x: number; y: number };
 
 export async function pressAndRelease(deviceLabel: string, point?: TouchPoint) {
-  const { speculosApiPort, speculosAddress } = getSpeculosInfo();
+  const { speculosApiPort, speculosAddress, headers } = getSpeculosInfo();
   let xCoord: number;
   let yCoord: number;
   if (point?.x && point?.y) {
@@ -34,13 +36,13 @@ export async function pressAndRelease(deviceLabel: string, point?: TouchPoint) {
         x: xCoord,
         y: yCoord,
       },
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
 }
 
 export async function longPressAndRelease(deviceLabel: string, delay: number) {
-  const { speculosApiPort, speculosAddress } = getSpeculosInfo();
+  const { speculosApiPort, speculosAddress, headers } = getSpeculosInfo();
   const deviceLabelCoordinates = await getDeviceLabelCoordinates(deviceLabel, speculosApiPort);
   await retryAxiosRequest(() =>
     axios.post(
@@ -51,13 +53,13 @@ export async function longPressAndRelease(deviceLabel: string, delay: number) {
         y: deviceLabelCoordinates.y,
         delay: delay,
       },
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
 }
 
 export async function swipeRight() {
-  const { speculosApiPort, speculosAddress } = getSpeculosInfo();
+  const { speculosApiPort, speculosAddress, headers } = getSpeculosInfo();
   await retryAxiosRequest(() =>
     axios.post(
       `${speculosAddress}:${speculosApiPort}/finger`,
@@ -69,7 +71,7 @@ export async function swipeRight() {
         y2: 100,
         delay: 0.5,
       },
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
 }

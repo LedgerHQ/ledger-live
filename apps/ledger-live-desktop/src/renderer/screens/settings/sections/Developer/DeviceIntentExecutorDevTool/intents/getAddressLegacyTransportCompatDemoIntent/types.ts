@@ -13,7 +13,6 @@ export type GetAddressLegacyTransportCompatDemoIntentJobState =
 export type GetAddressLegacyTransportCompatDemoIntentInput = {
   currencyId: string;
   path: string;
-  derivationMode: string;
 };
 
 export type GetAddressLegacyTransportCompatDemoIntentExtraProps = Record<string, never>;

@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { StyleEntries } from "../rows.ts";
 import type { LeftInPlaceReason } from "../types.ts";
 

@@ -24,6 +24,7 @@ import {
 } from "./index";
 
 jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => "Previous page"),
@@ -81,6 +82,8 @@ describe("onboarding tracking plan", () => {
       "Ledger Sync",
       "Ledger Sync Refused",
       "Ledger Sync Success",
+      "Drawer : Skip Ledger sync confirmation",
+      "Drawer : Pause setup confirmation",
       "Unseeded - Karaoke intro",
       "Device Name",
       "Pin setup",
@@ -114,6 +117,8 @@ describe("onboarding tracking plan", () => {
       "Learn more",
       "Enable sync",
       "Yes, skip",
+      "Leave without saving",
+      "Continue setup",
       "close",
       "Start my setup",
       "Protect my wallet",

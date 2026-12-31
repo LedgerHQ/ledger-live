@@ -41,6 +41,7 @@ export const monad = currency({
     {
       tx: "https://monadexplorer.com/tx/$hash",
       address: "https://monadexplorer.com/address/$address",
+      validator: "https://monadvision.com/validator/$address",
     },
   ],
 });

@@ -2,7 +2,6 @@ import { rspack } from "@rspack/core";
 import { defineConfig } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginNodePolyfill } from "@rsbuild/plugin-node-polyfill";
-import { pluginStyledComponents } from "@rsbuild/plugin-styled-components";
 
 export default defineConfig({
   plugins: [
@@ -24,7 +23,6 @@ export default defineConfig({
         "zlib",
       ],
     }),
-    pluginStyledComponents(),
   ],
   html: {
     template: "./src/index.html",

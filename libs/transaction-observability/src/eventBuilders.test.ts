@@ -278,6 +278,37 @@ describe("outcome events", () => {
     expect(event.errorCategory).toBe(ErrorCategory.UserModalDismissed);
   });
 
+  it("reports a minified Cardano refusal as DeviceStatusError and leaves the thrown error as is", () => {
+    const thrown = Object.assign(new Error("Action rejected by user on device."), {
+      name: "A",
+      code: 0x6985,
+    });
+    const event = buildTransactionFailureEvent(common, {
+      stage: TransactionStage.Sign,
+      error: thrown,
+    });
+
+    expect(event.error.name).toBe("DeviceStatusError");
+    expect(event.errorCategory).toBe(ErrorCategory.UserDeviceRefused);
+    expect(thrown.name).toBe("A");
+  });
+
+  it.each([
+    [TransactionStage.Sign, ErrorCategory.LedgerBackend],
+    [TransactionStage.Broadcast, ErrorCategory.Blockchain],
+  ] as const)("passes the %s stage to the classifier of a Ledger 4xx", (stage, expected) => {
+    const event = buildTransactionFailureEvent(common, {
+      stage,
+      error: Object.assign(new Error("not found"), {
+        name: "LedgerAPI4xx",
+        status: 404,
+        url: "https://cosmos.coin.ledger.com/x",
+      }),
+    });
+
+    expect(event.errorCategory).toBe(expected);
+  });
+
   it("coerces a non-Error throwable", () => {
     const event = buildTransactionFailureEvent(common, {
       stage: TransactionStage.Sign,

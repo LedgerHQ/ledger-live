@@ -117,7 +117,7 @@ describe("Settings About section", () => {
     const version = screen.getByTestId("settings-about-version");
 
     for (let tap = 0; tap < 5; tap++) await user.press(version);
-    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+    expect(store.getState().settings.developerToolsUnlocked).toBe(false);
   });
 });
 

@@ -9,6 +9,8 @@ import type {
   OperationExtraRaw,
   OperationType,
   TokenAccount,
+  AccountId,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import type {
   AssetInfo,
@@ -208,12 +210,12 @@ export function patchAccountWithViewKey(account: Account, viewKey: string): Acco
   });
 
   // Single source of truth for old → new sub-account IDs.
-  const subAccountIdMap = new Map<string, string>(
+  const subAccountIdMap = new Map<AnyAccountId, string>(
     account.subAccounts?.map(sub => [sub.id, encodeTokenAccountId(updatedAccountId, sub.token)]) ??
       [],
   );
 
-  const updateOps = (ops: Operation[], targetAccountId: string): Operation[] =>
+  const updateOps = (ops: Operation[], targetAccountId: AccountId): Operation[] =>
     ops.map(op => {
       const { hash, type } = decodeOperationId(op.id);
 
@@ -661,7 +663,7 @@ export function buildFeeConfigurationForRootIntent({
 
 export function getAleoSubAccount(
   account: AleoAccount,
-  subAccountId: string | null | undefined = "",
+  subAccountId: AnyAccountId | null | undefined = "",
 ): AleoTokenAccount | undefined {
   if (!subAccountId) {
     return undefined;

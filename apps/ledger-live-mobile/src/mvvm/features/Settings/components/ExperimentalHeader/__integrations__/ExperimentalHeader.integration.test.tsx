@@ -34,9 +34,8 @@ function renderHeader({
   return render(<ExperimentalHeader />, {
     overrideInitialState: withFlagOverrides({ newSettings: { enabled: newSettings } }, state => ({
       ...state,
-      appstate: { ...state.appstate, debugMenuVisible: false },
       featureFlags: { ...state.featureFlags, bannerVisible: flagsBannerVisible },
-      settings: { ...state.settings, hideExperimentalHeader },
+      settings: { ...state.settings, hideExperimentalHeader, developerToolsUnlocked: false },
     })),
   });
 }
@@ -78,14 +77,14 @@ describe("ExperimentalHeader", () => {
   it.each([
     { envs: ["MANAGER_DEV_MODE"], section: "developer" },
     { envs: ["ENABLE_NETWORK_LOGS"], section: "debug" },
-  ])("opens $section and unlocks debugMenuVisible on press", async ({ envs, section }) => {
+  ])("opens $section and unlocks the developer tools on press", async ({ envs, section }) => {
     mockUseExperimental.mockReturnValue(true);
     mockEnabledExperimentalFeatures.mockReturnValue(envs);
     const { user, store } = renderHeader();
 
     await user.press(await screen.findByTestId("experimental-header-experimental"));
 
-    expect(store.getState().appstate.debugMenuVisible).toBe(true);
+    expect(store.getState().settings.developerToolsUnlocked).toBe(true);
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Base, {
       screen: NavigatorName.Settings,
       params: { screen: ScreenName.SettingsSection, params: { section } },
@@ -98,7 +97,7 @@ describe("ExperimentalHeader", () => {
 
     await user.press(await screen.findByText(/Experimental/i));
 
-    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+    expect(store.getState().settings.developerToolsUnlocked).toBe(false);
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Base, {
       screen: NavigatorName.Settings,
       params: { screen: ScreenName.ExperimentalSettings },

@@ -1,45 +1,25 @@
 import { useCallback, useState } from "react";
-import type { SyncOfferPhase } from "@features/flow-device-onboarding/web";
-import {
-  useLedgerSyncActivation,
-  type LedgerSyncActivationStatus,
-} from "./useLedgerSyncActivation";
-import { useOfferSync } from "./useOfferSync";
+import { ledgerSyncOfferPhase } from "../utils/ledgerSyncOfferPhase";
+import type { LedgerSyncActivation } from "./useLedgerSyncActivation";
 
 type UseUnseededLedgerSyncOfferInput = Readonly<{
-  /** The machine is on its completed state and the Recover pitch is behind. */
-  isSetupDone: boolean;
-  isDeviceConnected: boolean;
+  isOffered: boolean;
+  activation: LedgerSyncActivation;
 }>;
 
-type OfferState = "pending" | "shown" | "closed";
-
-const phaseByStatus: Record<LedgerSyncActivationStatus, SyncOfferPhase> = {
-  idle: "offer",
-  running: "offer",
-  abandoned: "offer",
-  synchronizing: "synchronizing",
-  success: "success",
-};
-
-/** Decided once, when the setup is done. Every exit ends the offer and none completes the funnel. */
+/** Closing the offer shows the success screen. It does not end onboarding. */
 export function useUnseededLedgerSyncOffer({
-  isSetupDone,
-  isDeviceConnected,
+  isOffered,
+  activation: { status, start, activationRun },
 }: UseUnseededLedgerSyncOfferInput) {
-  const isEligible = useOfferSync({ requiresWalletSync: false });
-  const { status, start, activationRun } = useLedgerSyncActivation();
-  const [state, setState] = useState<OfferState>("pending");
-
-  if (state === "pending" && isSetupDone)
-    setState(isEligible && isDeviceConnected ? "shown" : "closed");
-
-  const end = useCallback(() => setState("closed"), []);
+  const [closed, setClosed] = useState(false);
+  const end = useCallback(() => setClosed(true), []);
+  const isOpen = isOffered && !closed;
 
   return {
-    isOpen: state === "shown",
-    phase: phaseByStatus[status],
-    activationRun: state === "shown" ? activationRun : null,
+    isOpen,
+    phase: ledgerSyncOfferPhase(status),
+    activationRun: isOpen ? activationRun : null,
     onActivate: start,
     onSkip: end,
     onQuit: end,

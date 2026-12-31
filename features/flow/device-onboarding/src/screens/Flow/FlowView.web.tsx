@@ -2,8 +2,10 @@ import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
+import { ScreenFadeIn } from "../../components/ScreenFadeIn/ScreenFadeIn";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
+import { RecoverRestoreScreen } from "../RecoverRestore/RecoverRestore";
 import { SetupScreen } from "../Setup/Setup";
 import { SuccessScreen } from "../Success/Success";
 import { UnseededIntroScreen } from "../UnseededIntro/UnseededIntro";
@@ -42,17 +44,18 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
   if (model.status !== "connecting" && model.status !== "failed") return null;
 
   return (
-    <div className="relative flex size-full flex-col bg-canvas">
+    <div className="relative isolate flex size-full flex-col bg-canvas">
       {model.onQuit ? (
         <DeviceOnboardingCloseBar
           label={model.closeLabel}
           testID="device-onboarding-flow-close"
           onPress={model.onQuit}
-          className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
         />
       ) : null}
       <div className="flex flex-1 flex-col items-center justify-center gap-16 p-16">
-        <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        {model.title ? (
+          <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        ) : null}
         {model.status === "failed" ? (
           <Button appearance="base" size="lg" onClick={model.onRetry}>
             {model.retryLabel}
@@ -112,6 +115,18 @@ function Body({
       return <SuccessScreen {...model.success} />;
     case "unseededSuccessKaraoke":
       return <UnseededSuccessScreen {...model.unseededSuccessKaraoke} />;
+    case "recoverRestore":
+      return (
+        <>
+          <RecoverRestoreScreen
+            deviceType={model.recoverRestore.deviceType}
+            deviceVersions={model.recoverRestore.deviceVersions}
+            onClose={model.recoverRestore.onClose}
+            onContinue={model.recoverRestore.onContinue}
+          />
+          <UnlockSheet model={model} renderDeviceUnlockSheet={renderDeviceUnlockSheet} />
+        </>
+      );
     case "connecting":
       return (
         <>
@@ -135,15 +150,9 @@ export function FlowView({
 
   return (
     <div className="size-full bg-canvas">
-      <style>
-        {`@keyframes deviceOnboardingFlowFadeIn { from { opacity: 0; } to { opacity: 1; } }`}
-      </style>
-      <div
-        key={transitionKey}
-        className="size-full motion-safe:[animation:deviceOnboardingFlowFadeIn_150ms_ease-out]"
-      >
+      <ScreenFadeIn key={transitionKey}>
         <Body {...props} />
-      </div>
+      </ScreenFadeIn>
       {quitConfirmation ? renderQuitConfirmation(quitConfirmation) : null}
     </div>
   );

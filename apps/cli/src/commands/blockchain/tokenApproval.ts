@@ -10,7 +10,7 @@ import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { parseCurrencyUnit } from "@ledgerhq/live-currency-format";
 import { waitForTransactionConfirmation } from "@ledgerhq/live-common/families/evm/waitForConfirmation";
-import { scan, scanCommonOpts } from "../../scan";
+import { currencyOpt, indexOpt, scan } from "../../scan";
 import type { ScanCommonOpts } from "../../scan";
 
 const modes = ["approve", "revokeApproval"] as const;
@@ -54,15 +54,14 @@ export type TokenApprovalJobOpts = ScanCommonOpts &
     token: string | string[];
     spender: string | string[];
     approveAmount: string;
-    "disable-broadcast": boolean;
     "wait-confirmation": boolean;
-    "wait-confirmation-timeout": number;
   }>;
 
 export default {
   description: "set or revoke an ERC-20 token allowance for a spender (EVM only)",
   args: [
-    ...scanCommonOpts,
+    currencyOpt,
+    indexOpt,
     {
       name: "mode",
       type: String,
@@ -86,19 +85,9 @@ export default {
       desc: "Amount to approve in token units, e.g. 1000, 0.5 or unlimited (required for mode approve).",
     },
     {
-      name: "disable-broadcast",
-      type: Boolean,
-      desc: "do not broadcast the transaction",
-    },
-    {
       name: "wait-confirmation",
       type: Boolean,
       desc: "after broadcast, wait until the transaction is confirmed on-chain",
-    },
-    {
-      name: "wait-confirmation-timeout",
-      type: Number,
-      desc: "max ms to wait for confirmation (default 120000)",
     },
   ],
   job: (opts: TokenApprovalJobOpts) =>
@@ -151,31 +140,24 @@ export default {
           throw status.errors[errorKeys[0]];
         }
 
-        if (opts["disable-broadcast"] || getEnv("DISABLE_TRANSACTION_BROADCAST")) {
+        if (getEnv("DISABLE_TRANSACTION_BROADCAST")) {
           return JSON.stringify({ mode, tokenId, spender, broadcasted: false });
         }
 
         const signedOperation: SignedOperation = await firstValueFrom(
-          bridge
-            .signOperation({ account: mainAccount, transaction, deviceId: opts.device || "" })
-            .pipe(
-              filter(
-                (e: SignOperationEvent): e is Extract<SignOperationEvent, { type: "signed" }> =>
-                  e.type === "signed",
-              ),
-              map(e => e.signedOperation),
+          bridge.signOperation({ account: mainAccount, transaction, deviceId: "" }).pipe(
+            filter(
+              (e: SignOperationEvent): e is Extract<SignOperationEvent, { type: "signed" }> =>
+                e.type === "signed",
             ),
+            map(e => e.signedOperation),
+          ),
         );
 
         const op = await bridge.broadcast({ account: mainAccount, signedOperation });
 
         if (opts["wait-confirmation"] && op.hash) {
-          const timeoutMs = opts["wait-confirmation-timeout"];
-          await waitForTransactionConfirmation(
-            mainAccount,
-            op.hash,
-            timeoutMs ? { timeoutMs } : {},
-          );
+          await waitForTransactionConfirmation(mainAccount, op.hash, {});
         }
 
         return JSON.stringify({ mode, tokenId, spender, broadcasted: true, hash: op.hash });

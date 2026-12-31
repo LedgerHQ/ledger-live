@@ -2,12 +2,10 @@ import { track } from "@shared/analytics";
 import { RecoveryKeyStatus, SeedPath } from "@features/platform-device-onboarding";
 import {
   onboardingPages,
-  onboardingScreen,
   trackOnboardingPage,
   withSource,
   type FunnelProps,
   type OnboardingPage,
-  type ScreenTracking,
 } from "./funnelTracking";
 import { yesNo } from "./internals/yesNo";
 import type { FirmwareUpdateAvailability } from "./seededTracking";
@@ -74,15 +72,6 @@ export type KaraokeTracking = (typeof karaokes)[keyof typeof karaokes];
 
 function karaokeOpening(karaoke: KaraokeTracking, phraseCount: number) {
   return { karaokeType: karaoke.karaokeType, phraseIndex: 1, phraseCount };
-}
-
-/** The karaoke page as it opens on its first phrase, for a `TrackScreen`. */
-export function karaokeScreen(
-  karaoke: KaraokeTracking,
-  props: FunnelProps,
-  phraseCount: number,
-): ScreenTracking {
-  return onboardingScreen(karaoke.page, props, karaokeOpening(karaoke, phraseCount));
 }
 
 export function trackKaraokePage(

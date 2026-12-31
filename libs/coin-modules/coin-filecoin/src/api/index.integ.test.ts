@@ -5,6 +5,7 @@ import { createApi } from ".";
 import { filecoinDefaults, type FilecoinCoinConfig } from "../config";
 import { TEST_ADDRESSES } from "../test/fixtures";
 import { createMockFilecoinContext } from "../test/context";
+import { FILECOIN_GAS_LIMIT_PARAMETER } from "../logic/transaction/estimateFees";
 
 describe("createApi (integration)", () => {
   let api: CoinModuleApi<FilecoinCoinConfig>;
@@ -72,7 +73,7 @@ describe("createApi (integration)", () => {
             value: 150_000_000_000n,
             parameters: {
               gasFeeCap: "150000",
-              gasLimit: "1000000",
+              [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
               gasPremium: "125000",
             },
           },

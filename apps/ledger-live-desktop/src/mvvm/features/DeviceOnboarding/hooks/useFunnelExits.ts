@@ -28,7 +28,6 @@ type UseFunnelExitsInput = {
   /** Off: an exit is only reported through `onExit`; nothing is saved and nothing navigates. */
   applyExits: boolean;
   onExit?: (exit: FunnelExit) => void;
-  onOfferLedgerSync: () => void;
   /** The location state of the entry, kept on the legacy onboarding (e.g. `fromQuickAction`). */
   entryState?: unknown;
 };
@@ -44,7 +43,6 @@ export function useFunnelExits({
   wasReadOnlyAtEntry,
   applyExits,
   onExit,
-  onOfferLedgerSync,
   entryState,
 }: UseFunnelExitsInput) {
   const dispatch = useDispatch();
@@ -53,6 +51,8 @@ export function useFunnelExits({
   const currentDevice = useSelector(getCurrentDevice);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
   const isOsUpdatesEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
+  const warnsTouchscreens =
+    useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
   const hasCompletedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
 
@@ -90,26 +90,25 @@ export function useFunnelExits({
           return;
         }
       }
+      // The device picker shows the counterfeit warning that a direct jump to sync skips.
+      const legacyRoute = warnsTouchscreens ? NANO_ONBOARDING_ROUTE : legacyOnboardingRoute(device);
       const outcome = exitOutcome(reason, context);
       switch (reason) {
         case "completed":
           complete();
           return;
         case "offerLedgerSync":
-          onOfferLedgerSync();
           return;
         case "resumeFirmwareUpdate": {
           const osUpdateRecoversDevice =
             isOsUpdatesEnabled && device !== null && isSyncOnboardingSupported(device.modelId);
-          navigate(
-            osUpdateRecoversDevice ? legacyOnboardingRoute(device) : FIRMWARE_RECOVERY_UPDATE_ROUTE,
-          );
+          navigate(osUpdateRecoversDevice ? legacyRoute : FIRMWARE_RECOVERY_UPDATE_ROUTE);
           return;
         }
         case "legacyFallback":
           if (outcome === "done") complete();
           else if (outcome === "aborted") goBack();
-          else navigate(legacyOnboardingRoute(device), { state: entryState });
+          else navigate(legacyRoute, { state: entryState });
           return;
         case "userQuit":
           if (outcome === "done") complete();
@@ -126,7 +125,7 @@ export function useFunnelExits({
       isOsUpdatesEnabled,
       navigate,
       onExit,
-      onOfferLedgerSync,
+      warnsTouchscreens,
     ],
   );
 }

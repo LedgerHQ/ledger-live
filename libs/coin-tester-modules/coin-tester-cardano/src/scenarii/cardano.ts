@@ -74,7 +74,6 @@ export const scenarioCardano: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: FRESH_ADDRESS_PATH,
       currency: CARDANO,
-      derivationMode: "",
     });
 
     fund(extractPaymentKeyFromAddress(address), address, INITIAL_FUNDING);

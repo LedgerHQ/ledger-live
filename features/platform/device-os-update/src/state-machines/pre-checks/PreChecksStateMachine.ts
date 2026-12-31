@@ -595,5 +595,8 @@ export const preChecksStateMachine = setup({
       },
     },
   },
-  output: ({ context }) => context.nextAction!,
+  output: ({ context }) => ({
+    nextAction: context.nextAction!,
+    deprecatedApps: context.deprecatedApps,
+  }),
 });

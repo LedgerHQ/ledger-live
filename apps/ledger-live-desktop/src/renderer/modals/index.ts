@@ -14,7 +14,6 @@ import MODAL_SETTINGS_ACCOUNT from "./SettingsAccount";
 import MODAL_TROUBLESHOOT_NETWORK from "./TroubleshootNetwork";
 import MODAL_SYSTEM_LANGUAGE_AVAILABLE from "./SystemLanguageAvailable";
 import MODAL_START_STAKE from "./StartStake";
-import MODAL_TERM_OF_USE_UPDATE from "./TermOfUseUpdate";
 import MODAL_EXCHANGE_CRYPTO_DEVICE from "./ExchangeDeviceConfirm";
 import MODAL_PLATFORM_EXCHANGE_START from "./Platform/Exchange/StartExchange";
 import MODAL_PLATFORM_EXCHANGE_COMPLETE from "./Platform/Exchange/CompleteExchange";
@@ -41,7 +40,6 @@ const globalModals: GlobalModals = {
   MODAL_SETTINGS_ACCOUNT,
   MODAL_TROUBLESHOOT_NETWORK,
   MODAL_SYSTEM_LANGUAGE_AVAILABLE,
-  MODAL_TERM_OF_USE_UPDATE,
   MODAL_BLACKLIST_TOKEN,
   MODAL_EXCHANGE_CRYPTO_DEVICE,
   MODAL_LOTTIE_DEBUGGER,

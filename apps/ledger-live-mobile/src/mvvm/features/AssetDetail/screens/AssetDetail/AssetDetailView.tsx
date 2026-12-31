@@ -20,6 +20,7 @@ import { FallbackBanner } from "./components/FallbackBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
+import { MarketDataSource } from "./components/MarketDataSource";
 import { AssetInfoSections } from "./components/AssetInfoSections";
 import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { CTAS_HEIGHT } from "./utils/constants";
@@ -40,6 +41,7 @@ type Props = Readonly<{
   hideReceiveInBalanceGraph: boolean;
   showFallbackBanner: boolean;
   showStockDisclaimerBanner: boolean;
+  isAssetNewsEnabled: boolean;
   hasPositiveBalance: boolean;
   coinOptions: AssetCoinOptionsViewModel;
   isLoading: boolean;
@@ -63,6 +65,7 @@ export function AssetDetailView({
   hideReceiveInBalanceGraph,
   showFallbackBanner,
   showStockDisclaimerBanner,
+  isAssetNewsEnabled,
   hasPositiveBalance,
   coinOptions,
   isLoading,
@@ -125,6 +128,7 @@ export function AssetDetailView({
             marketApiId={marketApiId}
             knownLedgerIds={knownLedgerIds}
             knownMarketId={knownMarketId}
+            showSourceNote={!isAssetNewsEnabled}
           />
           <Transactions
             currency={currency}
@@ -140,6 +144,7 @@ export function AssetDetailView({
             onAboutContentChange={onAboutContentChange}
           />
           <FallbackBanner show={showFallbackBanner} />
+          {isAssetNewsEnabled && <MarketDataSource />}
         </Box>
       </ScrollView>
       <Footer currency={currency} ledgerIds={ledgerIds} />

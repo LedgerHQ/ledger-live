@@ -8,6 +8,7 @@ export class PasswordlockModal extends Modal {
   private confirmPasswordInput = this.page.getByTestId("confirm-password-input");
   private currentPasswordInput = this.page.getByTestId("current-password-input");
   private disablePasswordInput = this.page.getByTestId("disable-password-input");
+  readonly inputError = this.container.getByTestId("input-error");
   readonly saveButton = this.page.getByTestId("modal-save-button");
   private cancelButton = this.page.getByTestId("modal-cancel-button");
 

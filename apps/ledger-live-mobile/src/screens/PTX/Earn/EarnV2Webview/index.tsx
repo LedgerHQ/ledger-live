@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import { isMinEarnUiVersion } from "@ledgerhq/live-common/domain/isMinEarnUiVersion";
 import { useFeature, useWalletFeaturesConfig } from "@features/platform-feature-flags";
@@ -19,6 +20,7 @@ import { computeEarnUiVersion } from "@ledgerhq/live-common/domain/computeEarnUi
 import type { WebviewState } from "~/components/Web3AppWebview/types";
 import { useEarnIntentFlowPresentation } from "../useEarnIntentFlowPresentation";
 import { shouldDisplayEarnBackgroundCanvas } from "~/components/RootNavigator/getEarnScreenOptions";
+import { withInputsInGoToURL } from "../buildEarnGoToURL";
 
 const BACKGROUND_FADE_DISTANCE = 150;
 
@@ -26,7 +28,7 @@ type WebViewScrollHandler = NonNullable<ComponentProps<typeof WebView>["onScroll
 
 type Props = {
   manifest?: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   isLwm40Enabled?: boolean;
   hideMainNavigator?: boolean;
   appManifestNotFoundError: Error;
@@ -65,6 +67,18 @@ export const EarnV2Webview = ({
   });
 
   const isPtxUiMinV2 = isMinEarnUiVersion(computedUiVersion, "v2");
+
+  const webviewInputs = withInputsInGoToURL({
+    ...inputs,
+    safeAreaTop: insets.top.toString(),
+    safeAreaBottom: insets.bottom.toString(),
+    safeAreaLeft: insets.left.toString(),
+    safeAreaRight: insets.right.toString(),
+    topNavigationHeightOffset: topBarHeight.toString(),
+    bottomNavigationHeightOffset: bottomBarHeight.toString(),
+    uiVersion: computedUiVersion,
+    lw40enabled: isLwm40Enabled ? "true" : "false",
+  });
 
   const scrollY = useSharedValue(0);
   const updateBackgroundScroll = useCallback<WebViewScrollHandler>(
@@ -105,18 +119,6 @@ export const EarnV2Webview = ({
   const displayBackgroundCanvas =
     shouldDisplayBackgroundCanvas ??
     shouldDisplayEarnBackgroundCanvas(inputs?.intent, isSwapToEarnEnabled);
-
-  const webviewInputs = {
-    ...inputs,
-    safeAreaTop: insets.top.toString(),
-    safeAreaBottom: insets.bottom.toString(),
-    safeAreaLeft: insets.left.toString(),
-    safeAreaRight: insets.right.toString(),
-    topNavigationHeightOffset: topBarHeight.toString(),
-    bottomNavigationHeightOffset: bottomBarHeight.toString(),
-    uiVersion: computedUiVersion,
-    lw40enabled: isLwm40Enabled ? "true" : "false",
-  };
 
   return (
     <View

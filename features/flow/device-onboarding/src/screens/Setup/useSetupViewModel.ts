@@ -24,40 +24,42 @@ export function useSetupViewModel({
   reportsRecoveryKey = false,
   connection = null,
   firmwareDeclined = false,
+  firmwareUpToDate = true,
   funnelProps = null,
   hasExperimentalHeader = false,
   onOpenExperimentalSettings,
 }: SetupScreenProps): SetupViewProps {
   const copy = useSetupCopy();
-  const deviceModel = useDeviceOnboardingFlowPorts().getDeviceModel(device.modelId);
+  const ports = useDeviceOnboardingFlowPorts();
+  const deviceModel = ports.getDeviceModel(device.modelId);
 
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
   const productName = deviceModel.productName || device.modelId;
-  const closeSheet = () => checks?.onCloseSheet();
-  const quitAfterClosingError = () => {
-    closeSheet();
-    onQuit?.();
-  };
+  // Closing a check error must not pause the checks: a paused check does not restart by itself.
+  const askToLeave = () => onQuit?.();
   const { allowSheet: _allowSheet, ...errorDrawers } = useChecksErrorDrawers({
     device,
     state: checks?.state ?? null,
     error: checks?.error ?? null,
     onRetry: () => checks?.onRetry(),
-    onCloseSheet: closeSheet,
-    onErrorCancel: quitAfterClosingError,
+    onCloseSheet: () => {},
+    onErrorCancel: askToLeave,
     onSkipFirmwareCheck: checks?.onSkipFirmwareCheck,
-    onAllowDismiss: () => onQuit?.(),
-    onNotGenuineClose: closeSheet,
+    onAllowDismiss: askToLeave,
+    onNotGenuineClose: askToLeave,
     onOpenExperimentalSettings,
     funnelProps,
     suspendSheets,
   });
   const offeredUpdate = checks?.state === "updating" ? checks.update : null;
+  const continueWithoutUpdate = () => checks?.onDeclineUpdate();
   const { requestUpdate, unsupportedUpdate } = useFirmwareUpdateRequest({
     device,
     update: offeredUpdate,
+    phase: stage.kind === "osCheck" ? "afterSetup" : "beforeSetup",
     onAcceptUpdate: () => checks?.onAcceptUpdate(),
+    onContinueWithoutUpdate: continueWithoutUpdate,
     onUnsupportedClosePressed: () => {
       if (funnelProps) trackOnboardingClick(onboardingButtons.close, funnelProps);
     },
@@ -73,10 +75,10 @@ export function useSetupViewModel({
     connection,
     updateOffer: {
       update: offeredUpdate,
-      confirmSkip: checks?.confirmSkipUpdate === true,
+      confirmSkip: !ports.isOsUpdateSupported && checks?.confirmSkipUpdate === true,
       suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
-      onSkip: () => checks?.onDeclineUpdate(),
+      onSkip: continueWithoutUpdate,
       ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),
     },
     productName,
@@ -90,27 +92,11 @@ export function useSetupViewModel({
       checksIdle,
       notGenuine: pausedNotGenuine,
       firmwareDeclined,
+      firmwareUpToDate,
       productName,
     },
     closeLabel: copy.closeLabel,
     onAskLeave: onQuit,
-    ...(checksIdle && !pausedNotGenuine
-      ? {
-          startLabel: copy.startLabel,
-          onStart: () => {
-            if (funnelProps) {
-              trackOnboardingClick(onboardingButtons.initiateGenuineCheck, funnelProps);
-            }
-            checks.onStart();
-          },
-        }
-      : {}),
-    ...(pausedNotGenuine
-      ? {
-          supportLabel: copy.supportLabel,
-          onContactSupport: errorDrawers.notGenuineDrawer.onContactSupport,
-        }
-      : {}),
     ...errorDrawers,
     unsupportedUpdate,
   };

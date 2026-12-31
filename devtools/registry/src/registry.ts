@@ -11,6 +11,7 @@ export const tools = {
   trustchain: platform.trustchain,
   "cloud-sync": platform.cloudSync,
   "device-onboarding": engagement.deviceOnboarding,
+  account: platform.account,
   "account-balance": walletXp.accountBalance,
   "account-staking": walletXp.accountStaking,
   "account-operation": walletXp.accountOperation,
@@ -61,6 +62,7 @@ export type DevToolConfig =
   | { id: "trustchain"; config: platform.TrustchainDevToolProps }
   | { id: "cloud-sync"; config: platform.CloudSyncDevToolProps }
   | { id: "device-onboarding"; config: engagement.DeviceOnboardingToolProps }
+  | { id: "account"; config: platform.AccountToolProps }
   | { id: "account-balance"; config: walletXp.AccountBalanceToolProps }
   | { id: "account-staking"; config: walletXp.AccountStakingToolProps }
   | { id: "account-operation"; config: walletXp.AccountOperationToolProps }

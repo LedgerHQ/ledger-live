@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import { useToolsFromConfig } from "../hooks";
+import { useDevToolsNavigation, useToolCatalog } from "../hooks";
 import { useDevToolsStorage } from "../hooks/useDevToolsStorage";
 import { useSessionToolLayout, type ToolLayout } from "../hooks/useSessionToolLayout";
-import { filterToolsByQuery } from "../utils";
 import { RECENT_TAB, type ToolTab } from "../utils/toolTabs";
 import type { DevToolsConfig, Tool, ToolId } from "@devtools/registry";
 import type { ReactNode } from "react";
@@ -42,14 +41,17 @@ export function useDevToolsViewModel({
   initialToolId,
   onClose,
 }: DevToolsInput): DevToolsViewProps {
-  const { activeTool, setActiveToolId, clearActiveTool, categories, startToolId } =
-    useToolsFromConfig(config, "web", initialToolId);
+  const { tools, categories, findTool, search } = useToolCatalog(config, "web");
+  const { activeTool, setActiveToolId, clearActiveTool, startToolId } = useDevToolsNavigation(
+    tools,
+    initialToolId,
+  );
   const { recentToolIds } = useDevToolsStorage(activeTool?.id);
 
-  const recentTools = useMemo(() => {
-    const toolById = new Map(categories.flatMap(({ tools }) => tools).map(tool => [tool.id, tool]));
-    return recentToolIds.flatMap(id => toolById.get(id) ?? []);
-  }, [categories, recentToolIds]);
+  const recentTools = useMemo(
+    () => recentToolIds.flatMap(id => findTool(id) ?? []),
+    [findTool, recentToolIds],
+  );
 
   const [pickedTab, setPickedTab] = useState<ToolTab | null>(null);
   const [query, setQuery] = useState("");
@@ -64,10 +66,10 @@ export function useDevToolsViewModel({
 
   const isSearchActive = query.trim().length > 0;
   const visibleGroups = useMemo<ToolGroup[]>(() => {
-    if (isSearchActive) return filterToolsByQuery(categories, query);
+    if (isSearchActive) return search(query);
     if (selectedTab === RECENT_TAB) return [{ category: RECENT_TAB, tools: recentTools }];
     return categories.filter(({ category }) => category === selectedTab);
-  }, [categories, isSearchActive, query, recentTools, selectedTab]);
+  }, [categories, isSearchActive, query, recentTools, search, selectedTab]);
 
   const onClearTool = useCallback(() => {
     setPickedTab(null);
@@ -88,7 +90,7 @@ export function useDevToolsViewModel({
     [setActiveToolId],
   );
 
-  const toolCount = categories.reduce((count, { tools }) => count + tools.length, 0);
+  const toolCount = categories.reduce((count, entry) => count + entry.tools.length, 0);
 
   return {
     tabs,

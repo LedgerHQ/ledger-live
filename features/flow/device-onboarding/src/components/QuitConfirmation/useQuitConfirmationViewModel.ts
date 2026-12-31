@@ -4,7 +4,9 @@ import type { QuitConfirmationProps, QuitConfirmationViewProps } from "./QuitCon
 export function useQuitConfirmationViewModel({
   isOpen,
   stepName,
+  screenTracking,
   onContinue,
+  onDismiss,
   onLeave,
 }: QuitConfirmationProps): QuitConfirmationViewProps {
   const { t } = useTranslation();
@@ -16,7 +18,9 @@ export function useQuitConfirmationViewModel({
     restart: t("deviceOnboarding.quitConfirmation.restart", { step: stepName }),
     leaveLabel: t("deviceOnboarding.quitConfirmation.leave"),
     continueLabel: t("deviceOnboarding.quitConfirmation.continue"),
+    screenTracking: screenTracking ?? null,
     onLeave,
     onContinue,
+    onDismiss,
   };
 }

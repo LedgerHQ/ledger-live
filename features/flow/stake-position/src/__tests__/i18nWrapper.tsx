@@ -25,6 +25,7 @@ export const STAKE_POSITION_COPY = {
     deactivate: "Deactivate",
     withdraw: "Withdraw",
     deactivationOngoing: "Deactivation ongoing",
+    reactivate: "Reactivate",
   },
   notice: {
     missingAuthority:

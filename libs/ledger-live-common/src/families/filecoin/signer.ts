@@ -7,7 +7,7 @@ import { createSigner as createDeviceSigner } from "./setup";
 export type FilecoinFrameworkSigner = {
   getAddress(
     path: string,
-    options?: { verify?: boolean; derivationMode?: string },
+    options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
   signTransaction(path: string, unsigned: string): Promise<string>;
 };

@@ -1,3 +1,8 @@
+import type {
+  LooseAccountId,
+  LooseAnyAccountId,
+  LooseWalletApiAccountId,
+} from "@domain/entity-account";
 import { OperationDetailsAccountNotFound, OperationDetailsOperationNotFound } from "./errors";
 import type { OperationDetailsRequest } from "./server";
 
@@ -5,15 +10,15 @@ export type OperationDetailsOperation = { hash: string; type: string };
 
 /** The fields the lookup reads, so that the apps can pass their accounts as they are. */
 export type OperationDetailsAccount<Operation extends OperationDetailsOperation> = {
-  id: string;
-  parentId?: string;
+  id: LooseAnyAccountId;
+  parentId?: LooseAccountId;
   operations: readonly Operation[];
   pendingOperations: readonly Operation[];
 };
 
 export type OperationDetailsTarget<Operation extends OperationDetailsOperation> = {
-  accountId: string;
-  parentId: string | undefined;
+  accountId: LooseAnyAccountId;
+  parentId: LooseAccountId | undefined;
   operation: Operation;
 };
 
@@ -62,7 +67,9 @@ export function findOperationDetailsTarget<Operation extends OperationDetailsOpe
     getAccountIdFromWalletAccountId,
   }: {
     accounts: readonly OperationDetailsAccount<Operation>[];
-    getAccountIdFromWalletAccountId: (walletAccountId: string) => string | undefined;
+    getAccountIdFromWalletAccountId: (
+      walletAccountId: LooseWalletApiAccountId,
+    ) => LooseAnyAccountId | undefined;
   },
 ): OperationDetailsTarget<Operation> {
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);

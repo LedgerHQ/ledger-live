@@ -1,14 +1,6 @@
-export interface AccountExistenceToolAccount {
-  readonly accountUUID: string;
-  /** The account descriptor as JSON, disclosed under the UUID. */
-  readonly descriptor?: string;
-  /** Absent until a first read answered. */
-  readonly used?: boolean;
-  readonly reading: boolean;
-  readonly error?: string;
-  readonly sourceId?: string;
-  readonly readAt?: number;
-}
+import type { AccountExistenceToolAccount } from "@devtools/account-bricks";
+
+export type { AccountExistenceToolAccount } from "@devtools/account-bricks";
 
 export interface AccountExistenceToolProps {
   readonly accounts: readonly AccountExistenceToolAccount[];

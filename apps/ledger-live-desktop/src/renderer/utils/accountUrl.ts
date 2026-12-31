@@ -1,3 +1,4 @@
+import type { AnyAccountId, AccountId } from "@ledgerhq/types-live";
 import { computeAccountAlias } from "@domain/entity-account-alias";
 import { parseAnyAccountId } from "@domain/entity-account";
 
@@ -14,7 +15,7 @@ function encodeTokenIdForAccountId(tokenId: string): string {
   return encodeURIComponent(tokenId).replace(/-/g, "~!dash!~").replace(/_/g, "~!underscore!~");
 }
 
-function getAccountIdVariants(id: string): string[] {
+function getAccountIdVariants(id: AnyAccountId): AnyAccountId[] {
   const variants = [id];
   if (id.includes("+")) {
     const [accountId, tokenId] = id.split("+");
@@ -42,7 +43,7 @@ function getAccountIdVariants(id: string): string[] {
  */
 export function findAccountById<T extends { id: string }>(
   accounts: T[],
-  id: string,
+  id: AnyAccountId,
 ): T | undefined {
   const variants = getAccountIdVariants(id);
   for (const variant of variants) {
@@ -67,7 +68,7 @@ export function findSubAccountByIdWithFallback<
   TSubAccount extends { id: string },
 >(
   account: TAccount,
-  id: string,
+  id: AnyAccountId,
   findSubAccountById: (account: TAccount, id: string) => TSubAccount | undefined,
 ): TSubAccount | undefined {
   const variants = getAccountIdVariants(id);
@@ -89,7 +90,7 @@ export function findSubAccountByIdWithFallback<
  * @param parentId - The parent account ID (optional, for token accounts)
  * @returns The URL path (e.g., "/account/{parentAlias}/{alias}" or "/account/{alias}")
  */
-export function getAccountUrl(accountId: string, parentId?: string): string {
+export function getAccountUrl(accountId: AnyAccountId, parentId?: AccountId): string {
   const alias = computeAccountAlias(parseAnyAccountId(accountId));
   if (parentId) {
     return `/account/${computeAccountAlias(parseAnyAccountId(parentId))}/${alias}`;

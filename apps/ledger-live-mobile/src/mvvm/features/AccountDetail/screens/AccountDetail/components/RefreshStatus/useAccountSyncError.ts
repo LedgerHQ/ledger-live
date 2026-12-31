@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useMemo, useState } from "react";
 import { useAccountsSyncStatus } from "@ledgerhq/live-common/bridge/react/index";
 import type { SyncState } from "@ledgerhq/live-common/bridge/react/types";
@@ -10,7 +11,7 @@ import { accountsWithUpToDateCheckSelector } from "~/reducers/accounts";
  * Account-scoped version of the Portfolio sync error rule (`usePortfolioBalance`):
  * bridge or countervalues error, account no longer up to date after having been, or offline.
  */
-export function useAccountSyncError(accountId: string, syncState: SyncState): boolean {
+export function useAccountSyncError(accountId: AnyAccountId, syncState: SyncState): boolean {
   const { isConnected, isInternetReachable } = useNetworkState();
   const cvLoadStatus = useCountervaluesLoadStatus();
 

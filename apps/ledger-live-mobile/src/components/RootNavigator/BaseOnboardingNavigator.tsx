@@ -17,6 +17,7 @@ import WalletSyncNavigator from "LLM/features/WalletSync/WalletSyncNavigator";
 import ReceiveFundsNavigator from "./ReceiveFundsNavigator";
 import DeviceSelectionNavigator from "LLM/features/DeviceSelection/Navigator";
 import AddAccountsV2Navigator from "LLM/features/Accounts/Navigator";
+import { getAddAccountsScreenOptions } from "LLM/features/Accounts/getAddAccountsScreenOptions";
 import AccountSettingsNavigator from "./AccountSettingsNavigator";
 
 export default function BaseOnboardingNavigator() {
@@ -59,7 +60,7 @@ export default function BaseOnboardingNavigator() {
       <Stack.Screen
         name={NavigatorName.AddAccounts}
         component={AddAccountsV2Navigator}
-        options={{ headerShown: false }}
+        options={({ route }) => getAddAccountsScreenOptions(route)}
       />
       <Stack.Screen
         name={NavigatorName.DeviceSelection}

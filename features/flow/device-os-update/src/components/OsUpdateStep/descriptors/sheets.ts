@@ -14,6 +14,17 @@ export function connectionTimedOutSheet(
   };
 }
 
+export function rebootTimedOutSheet(
+  { retry, cancel }: Readonly<{ retry: () => void; cancel: () => void }>,
+  trackClick: TrackClick,
+): OsUpdateSheet {
+  return {
+    type: "rebootTimedOut",
+    onContinue: trackedAction(trackClick, OsUpdateButton.CONTINUE_OS_UPDATE, retry),
+    onCancel: trackedAction(trackClick, OsUpdateButton.CANCEL_OS_UPDATE, cancel),
+  };
+}
+
 export function unexpectedErrorSheet(cancel: () => void, trackClick: TrackClick): OsUpdateSheet {
   return {
     type: "unexpectedError",

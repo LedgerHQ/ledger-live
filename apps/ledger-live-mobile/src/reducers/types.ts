@@ -32,7 +32,7 @@ import {
 import { ProtectStateNumberEnum } from "../components/ServicesWidget/types";
 import { ImageType } from "../components/CustomImage/types";
 import type { WalletState } from "./wallet";
-import type { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type { KeyRingState } from "@domain/entity-key-ring";
 import type {
   AGENT_INTENT_IDENTITY_KEY,
   AgentIntentIdentityState,
@@ -45,6 +45,7 @@ import type { ToastState } from "./toast";
 import type { ModularDrawerState } from "./modularDrawer";
 import type { LLMRTKApiState } from "~/context/rtkQueryApi";
 import type { SupportedFiatsState } from "@domain/entity-currency-fiat";
+import type { StoredAvatar } from "@domain/entity-avatar";
 import type { ContactsState } from "@domain/entity-contact";
 import type { AccountDataState } from "@domain/entity-account-data";
 import type { AccountReceivesState } from "@domain/entity-account-receive";
@@ -320,6 +321,7 @@ export type SettingsState = {
   };
   hasSeenAnalyticsOptInPrompt: boolean;
   debugOsUpdateBannerMode: DebugOsUpdateBannerMode;
+  developerToolsUnlocked: boolean;
   mockServer: MockServerSettings;
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];
@@ -501,7 +503,7 @@ export type State = LLMRTKApiState & {
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
-  trustchain: TrustchainStore;
+  trustchain: KeyRingState;
   [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   wallet: WalletState;
   walletconnect: WalletConnectState;
@@ -512,6 +514,7 @@ export type State = LLMRTKApiState & {
   liveAppModal: LiveAppModalState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  avatar: StoredAvatar;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
   accountStaking: AccountStakingState;

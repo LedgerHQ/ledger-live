@@ -19,7 +19,11 @@ export const RSPACK_LINE =
 const RSPACK_PROD_LINE =
   'const isDetoxBuild = process.env.DETOX === "1"; // startup-perf prod-like: no blur mock';
 export const JS_START_LINE = 'logStartupEvent("Before js imports");';
-const TRUSTCHAIN_LENSE = "    lense: trustchainStoreSelector,";
+// Refs older than the key ring packages still name the v1 selector.
+const TRUSTCHAIN_LENSES = new Set([
+  "    lense: selectPersistedKeyRingState,",
+  "    lense: trustchainStoreSelector,",
+]);
 const SAVE_AT_START = "    saveAtStart: true,";
 const SWAP_API_BASE = 'SWAP_API_BASE="https://swap.ledger.com/v5"';
 // Keys no store env file has.
@@ -41,11 +45,43 @@ const isE2eBuildWithDetox = (line: string) =>
 const indexesOf = (lines: string[], matches: (index: number) => boolean): number[] =>
   lines.flatMap((_, index) => (matches(index) ? [index] : []));
 const savesTrustchainAtStart = (lines: string[], index: number) =>
-  index > 0 && lines[index - 1] === TRUSTCHAIN_LENSE && lines[index] === SAVE_AT_START;
+  index > 0 && TRUSTCHAIN_LENSES.has(lines[index - 1]) && lines[index] === SAVE_AT_START;
 
 /** rspack aliases the blur to the E2E mock for any "mock" ENVFILE: kept for DETOX=1 only. */
 export const realBlur = (source: string): string =>
   textOf(linesOf(source).map(line => (line === RSPACK_LINE ? RSPACK_PROD_LINE : line)));
+
+const VERSION_NAME = /^(\s*versionName )"[^"]*"$/;
+const SHORT_VERSION_KEY = "<key>CFBundleShortVersionString</key>";
+const PLIST_STRING = /^(\s*<string>)[^<]*(<\/string>)$/;
+const PACKAGE_VERSION = /^\d+\.\d+\.\d+([-+][\w.+-]*)?$/;
+const isShortVersionValue = (lines: string[], index: number) =>
+  index > 0 && lines[index - 1].trim() === SHORT_VERSION_KEY && PLIST_STRING.test(lines[index]);
+
+/**
+ * The version a store build carries, package.json's, which the app compares with
+ * config_ll_min_version: the repo's native versions (3.x) are older than any release. iOS takes
+ * no pre-release suffix, as rspack's DETOX_APP_VERSION.
+ */
+export function storeVersions(packageJson: string): { android: string; ios: string } {
+  const version: unknown = JSON.parse(packageJson).version;
+  if (typeof version !== "string" || !PACKAGE_VERSION.test(version)) {
+    throw new StepFailure(`no X.Y.Z version in the app's package.json: ${String(version)}`);
+  }
+  return { android: version, ios: version.split(/[+-]/)[0] };
+}
+
+export const withVersionName = (buildGradle: string, version: string): string =>
+  textOf(linesOf(buildGradle).map(line => line.replace(VERSION_NAME, `$1"${version}"`)));
+
+export function withShortVersion(infoPlist: string, version: string): string {
+  const lines = linesOf(infoPlist);
+  return textOf(
+    lines.map((line, index) =>
+      isShortVersionValue(lines, index) ? line.replace(PLIST_STRING, `$1${version}$2`) : line,
+    ),
+  );
+}
 
 /** `e2e:build` without `DETOX=1`, which it sets from ef2aed228e8 on; null when it does not. */
 export function bundleWithoutDetox(packageJson: string): string | null {
@@ -123,6 +159,8 @@ interface AppFiles {
   /** Writes the startup to the device log (#24576, live-mobile@4.29.0 on), where run.ts reads it. */
   startupLog: string;
   dbSave: string;
+  buildGradle: string;
+  infoPlist: string;
 }
 
 const appFiles = (app: string): AppFiles => ({
@@ -133,6 +171,8 @@ const appFiles = (app: string): AppFiles => ({
   jsStart: path.join(app, "src/mvvm/utils/logStartup/beforeJSImports.ts"),
   startupLog: path.join(app, "src/mvvm/utils/logLastStartupEvents.ts"),
   dbSave: path.join(app, "src/components/DBSave.ts"),
+  buildGradle: path.join(app, "android/app/build.gradle"),
+  infoPlist: path.join(app, "ios/ledgerlivemobile/Info.plist"),
 });
 
 const read = (file: string) => readFileSync(file, "utf8");
@@ -144,8 +184,24 @@ function requireOne(file: string, line: string, anchor: string): void {
 
 /** Every anchor, before any file is edited. */
 function checkApp(files: AppFiles, regression: string): void {
-  for (const file of [files.env, files.index, files.rspack, files.packageJson, files.jsStart]) {
+  for (const file of [
+    files.env,
+    files.index,
+    files.rspack,
+    files.packageJson,
+    files.jsStart,
+    files.buildGradle,
+    files.infoPlist,
+  ]) {
     if (!existsSync(file)) throw new StepFailure(`${file} not found`);
+  }
+  storeVersions(read(files.packageJson));
+  if (countLines(linesOf(read(files.buildGradle)), line => VERSION_NAME.test(line)) !== 1) {
+    throw new StepFailure(`expected one versionName "…" line in ${files.buildGradle}`);
+  }
+  const plist = linesOf(read(files.infoPlist));
+  if (indexesOf(plist, index => isShortVersionValue(plist, index)).length !== 1) {
+    throw new StepFailure(`expected one CFBundleShortVersionString string in ${files.infoPlist}`);
   }
   if (read(files.packageJson).includes('"react-native-startup-time"')) {
     throw new StepFailure(
@@ -219,6 +275,11 @@ function main(): void {
   checkApp(files, regression);
 
   rewrite(files.rspack, realBlur);
+
+  const versions = storeVersions(read(files.packageJson));
+  rewrite(files.buildGradle, text => withVersionName(text, versions.android));
+  rewrite(files.infoPlist, text => withShortVersion(text, versions.ios));
+  summary(`native version ${versions.android} (iOS ${versions.ios}), as a store build`);
 
   const withoutDetox = bundleWithoutDetox(read(files.packageJson));
   if (withoutDetox !== null) {

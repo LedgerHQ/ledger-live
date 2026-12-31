@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useHardResetConfirmLabels } from "@features/flow-settings/web";
 import { useTranslation } from "@shared/i18n";
 import type { HelpLabels } from "./helpLabels.types";
 import { helpRow } from "./helpRow";
@@ -6,6 +7,7 @@ import { helpRow } from "./helpRow";
 /** Reuses the legacy desktop translation keys wherever their wording still fits. */
 export function useHelpLabels(): HelpLabels {
   const { t } = useTranslation();
+  const resetAppConfirmation = useHardResetConfirmLabels();
 
   return useMemo(
     () => ({
@@ -59,14 +61,9 @@ export function useHelpLabels(): HelpLabels {
           confirm: t("settings.profile.softReset"),
           cancel: t("common.cancel"),
         },
-        resetApp: {
-          title: t("settings.hardResetModal.title"),
-          description: `${t("settings.hardResetModal.desc")} ${t("settings.hardResetModal.warning")}`,
-          confirm: t("common.reset"),
-          cancel: t("common.cancel"),
-        },
+        resetApp: resetAppConfirmation,
       },
     }),
-    [t],
+    [t, resetAppConfirmation],
   );
 }

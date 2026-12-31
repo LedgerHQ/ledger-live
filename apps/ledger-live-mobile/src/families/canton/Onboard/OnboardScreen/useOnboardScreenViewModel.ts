@@ -22,6 +22,7 @@ export function useOnboardScreenViewModel({ navigation, route }: OnboardScreenVi
     currency,
     isReonboarding = false,
     accountToReonboard,
+    renamings: routeRenamings,
   } = route.params ?? {};
 
   const accountsToAdd = useMemo(() => routeAccountsToAdd ?? [], [routeAccountsToAdd]);
@@ -60,6 +61,7 @@ export function useOnboardScreenViewModel({ navigation, route }: OnboardScreenVi
     navigation,
     route,
     accountsToAdd,
+    accountToOnboard,
     cryptoCurrency,
     dispatch,
     existingAccounts,
@@ -127,7 +129,7 @@ export function useOnboardScreenViewModel({ navigation, route }: OnboardScreenVi
           existingAccounts,
           scannedAccounts: accountsToAdd,
           selectedIds: accountsToAdd.map(account => account.id),
-          renamings: {},
+          renamings: routeRenamings ?? {},
         }),
       );
       navigateToSuccess();
@@ -138,6 +140,7 @@ export function useOnboardScreenViewModel({ navigation, route }: OnboardScreenVi
     existingAccounts,
     accountsProcessed,
     isReonboarding,
+    routeRenamings,
     navigateToSuccess,
     markAccountsProcessed,
   ]);

@@ -1,7 +1,7 @@
 import { fetchTxs, fetchERC20Transactions } from "../../network/api";
 import { convertAddressFilToEth } from "../../network/addresses";
 import { ERC20Transfer, TransactionResponse } from "../../types";
-import { listOperations } from "./listOperations";
+import { listOperations, REPLAY_WINDOW_BLOCKS } from "./listOperations";
 
 jest.mock("../../network/api");
 jest.mock("../../network/addresses", () => ({
@@ -126,7 +126,7 @@ describe("listOperations", () => {
       cursor: "NOT-VALID-JSON",
     });
 
-    // Should fall back to default cursor (minHeight=100, offset=0)
+    // Should fall back to the default cursor (offset 0)
     expect(result.items.length).toBeGreaterThan(0);
   });
 
@@ -300,5 +300,39 @@ describe("listOperations", () => {
       "OUT",
     ]);
     expect(new Set(ops.map(o => o.id)).size).toBe(2);
+  });
+  describe("replay window", () => {
+    beforeEach(() => {
+      mockedFetchTxs.mockResolvedValue({ txs: [], metadata: { limit: 50, offset: 0 } });
+    });
+
+    it("reads both streams from the window below minHeight", async () => {
+      await listOperations(ADDRESS, { minHeight: 5_000 });
+
+      const from = 5_000 - REPLAY_WINDOW_BLOCKS;
+      expect(mockedFetchTxs).toHaveBeenCalledWith(ADDRESS, from, 0, 50);
+      expect(mockedFetchERC20).toHaveBeenCalledWith(ADDRESS, from, 0, 50);
+    });
+
+    it("starts at genesis when the window reaches past it", async () => {
+      await listOperations(ADDRESS, { minHeight: REPLAY_WINDOW_BLOCKS - 1 });
+
+      expect(mockedFetchTxs).toHaveBeenCalledWith(ADDRESS, 0, 0, 50);
+    });
+
+    it("keeps the window start in the cursor of the next page", async () => {
+      mockedFetchTxs.mockResolvedValueOnce({
+        txs: [makeNativeTx()],
+        metadata: { limit: 1, offset: 0 },
+      });
+
+      const result = await listOperations(ADDRESS, { minHeight: 5_000, limit: 1 });
+
+      expect(JSON.parse(result.next!)).toEqual({
+        nativeOffset: 1,
+        tokenOffset: 0,
+        fromHeight: 5_000 - REPLAY_WINDOW_BLOCKS,
+      });
+    });
   });
 });

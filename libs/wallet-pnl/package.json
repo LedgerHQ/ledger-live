@@ -43,7 +43,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

@@ -6,7 +6,6 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import {
   CHAIN_ID,
-  MULTIVERSX_STAKING_POOL,
   TRANSACTION_OPTIONS_TX_HASH_SIGN,
   TRANSACTION_VERSION_DEFAULT,
 } from "../../constants";
@@ -70,6 +69,28 @@ describe("craftTransaction", () => {
     expect(decoded).toContain(hexId);
     // amount 500 = 0x1f4 (odd length) must be padded to even-length "01f4"
     expect(decoded.endsWith("@01f4")).toBe(true);
+  });
+
+  it("serializes the same bytes as the legacy buildTransaction", async () => {
+    const result = await craftTransaction(
+      makeApi(1),
+      {
+        intentType: "transaction",
+        type: "send",
+        sender: SENDER,
+        recipient: "erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th",
+        amount: 1000000000000000000n,
+        asset: { type: "esdt", assetReference: "UTK-2f80e9" },
+      },
+      {
+        value: 1n,
+        parameters: { gasLimit: 50000000n },
+      },
+    );
+
+    expect(result.transaction).toBe(
+      `{"nonce":1,"value":"0","receiver":"erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th","sender":"${SENDER}","gasPrice":1000000000,"gasLimit":50000000,"data":"RVNEVFRyYW5zZmVyQDU1NTQ0YjJkMzI2NjM4MzA2NTM5QDBkZTBiNmIzYTc2NDAwMDA=","chainID":"1","version":2,"options":1}`,
+    );
   });
 
   it("crafts a delegate staking transaction", async () => {
@@ -213,22 +234,47 @@ describe("craftTransaction", () => {
     expect(tx.chainID).toBe("D");
   });
 
-  it("defaults the withdraw receiver to the staking pool when no recipient is given", async () => {
-    const api = makeApi(4);
-    const intent = {
-      intentType: "staking",
-      type: "withdraw",
-      sender: SENDER,
-      recipient: "",
-      amount: 0n,
-      asset: { type: "native" },
-    } as unknown as StakingTransactionIntent;
-    const result = await craftTransaction(api, intent);
+  it("uses the intent sequence as nonce when the network nonce is stale", async () => {
+    const api = makeApi(7);
+    const result = await craftTransaction(api, { ...nativeIntent(), sequence: 9n });
 
-    const tx = JSON.parse(result.transaction);
-    expect(tx.receiver).toBe(MULTIVERSX_STAKING_POOL);
-    expect(Buffer.from(tx.data, "base64").toString()).toBe("withdraw");
+    expect(JSON.parse(result.transaction).nonce).toBe(9);
+    expect(api.getAccountNonce).not.toHaveBeenCalled();
   });
+
+  it("rejects a sequence that does not fit a JS number exactly", async () => {
+    const api = makeApi(7);
+    const sequence = BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+
+    await expect(craftTransaction(api, { ...nativeIntent(), sequence })).rejects.toThrow(
+      `Invalid sequence: ${sequence}`,
+    );
+  });
+
+  it("fetches the nonce from the network when the intent has no sequence", async () => {
+    const api = makeApi(7);
+    await craftTransaction(api, nativeIntent());
+
+    expect(api.getAccountNonce).toHaveBeenCalledWith(SENDER);
+  });
+
+  it.each(["claimRewards", "reDelegateRewards", "withdraw", "stake.withdraw"])(
+    "rejects a %s without a recipient instead of sending it to the staking pool",
+    async type => {
+      const api = makeApi(4);
+
+      const intent = {
+        type,
+        intentType: "staking",
+        sender: SENDER,
+        recipient: "",
+        amount: 0n,
+        asset: { type: "native" },
+      } as unknown as StakingTransactionIntent;
+
+      await expect(craftTransaction(api, intent)).rejects.toThrow("Invalid recipient");
+    },
+  );
 
   it("throws for a missing recipient address", async () => {
     const api = makeApi();

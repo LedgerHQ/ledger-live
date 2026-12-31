@@ -1,6 +1,7 @@
 import { sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
 import { NavigatorName, ScreenName } from "~/const";
 import type { CustomAddAccountFlow } from "LLM/features/Accounts/utils/customAddAccountFlow";
+import ViewKeyWarningIntro from "./AddAccountFlow/ViewKeyWarningIntro";
 
 export default {
   onDeviceConnected: ({ navigation, routeParams }) => {
@@ -31,4 +32,8 @@ export default {
   },
   scanDeviceAccountsCtaI18nKey: "aleo.addAccount.stepScanAccounts.cta.shareKey",
   isAlreadyImportedAccount: sameAccountIdentity,
+  addAccountExecutor: {
+    ConnectedIntro: ViewKeyWarningIntro,
+    continueVariant: "share-view-key",
+  },
 } satisfies CustomAddAccountFlow;

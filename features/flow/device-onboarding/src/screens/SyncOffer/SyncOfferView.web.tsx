@@ -43,8 +43,8 @@ function SyncOfferLayout({
         label={closeLabel}
         testID={syncOfferTestIds.quit}
         onPress={onQuit}
-        className="flex justify-end p-16"
       />
+      <div aria-hidden className="h-[80px] shrink-0" />
       <div className="flex flex-1 flex-col items-center justify-center gap-24 px-16">
         <div
           className="flex items-center justify-center"

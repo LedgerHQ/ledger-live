@@ -25,3 +25,4 @@ Read and follow these documents for guidance:
 The following conventions MUST be adhered to when adding, changing or reviewing code in this directory:
 
 - [Shared E2E conventions](../docs/e2e-conventions.md)
+- [Mobile E2E conventions](docs/e2e-mobile-conventions.md)
