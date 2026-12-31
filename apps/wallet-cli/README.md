@@ -51,6 +51,7 @@ wallet-cli skill doctor --fix             # reinstall outdated or missing skills
 
 - A Ledger on USB, or [Speculos](#speculos), for the commands marked in the Device column. `genuine-check` needs a physical Ledger
 - On Linux, the Ledger [udev rules](https://github.com/LedgerHQ/udev-rules) so your user can open the device. No system USB library is needed
+- In a sandbox that allows only listed hosts, access to the [hosts each command calls](https://github.com/LedgerHQ/ledger-live/blob/develop/.agents/skills/ledger-wallet-cli/references/network.md)
 
 ## Environment and storage
 

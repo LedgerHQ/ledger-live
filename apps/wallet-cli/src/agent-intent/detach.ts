@@ -166,10 +166,21 @@ export const PendingLineSchema = z.object({
   keyStore: z.enum(AGENT_INTENT_KEY_STORES),
 });
 
+export const UnverifiedLineSchema = z.object({
+  type: z.literal("enrollment-unverified"),
+  message: z.string(),
+  host: z.string().optional(),
+  hint: z.string().optional(),
+});
+
 /** A JSON error envelope, as any command prints it with `--output json`. */
 export const ErrorLineSchema = z.object({
   ok: z.literal(false),
-  error: z.object({ code: z.string().optional(), message: z.string() }),
+  error: z.object({
+    code: z.string().optional(),
+    message: z.string(),
+    hint: z.string().optional(),
+  }),
 });
 
 /** Waits for the child's first NDJSON line in its log. Fails if the child exits (or cannot start)

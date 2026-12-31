@@ -45,6 +45,7 @@ afterAll(() => {
 
 const { default: waitCommand, pollEnrollment } = await import("./wait");
 const { enrollListenerPaths, withEnrollListenerLock } = await import("../../agent-intent/detach");
+const { UNVERIFIED_APPROVAL } = await import("../../agent-intent/relay");
 
 // Resolved per test: the state dir only points at the temp dir once `beforeAll` has run.
 let logPath: string;
@@ -125,6 +126,7 @@ function pollWaitJson(stdout: string[], timeoutMs?: number) {
 describe("agent-intent wait", () => {
   let restore: () => void;
   let stdout: string[];
+  let stderr: string[];
 
   beforeEach(() => {
     ({ logPath, lockPath } = enrollListenerPaths("test-agent"));
@@ -134,7 +136,8 @@ describe("agent-intent wait", () => {
     onFirstSessionRead = async () => {};
     rmSync(dirname(logPath), { recursive: true, force: true });
     stdout = [];
-    restore = installOutputCapture({ stdout: s => stdout.push(s), stderr: () => {} });
+    stderr = [];
+    restore = installOutputCapture({ stdout: s => stdout.push(s), stderr: s => stderr.push(s) });
   });
 
   afterEach(() => restore());
@@ -235,6 +238,124 @@ describe("agent-intent wait", () => {
         keyStore: "plaintext-file",
         listenerPid: process.pid,
         enrollmentUrl: "https://agent.example.com#request=opaque",
+      });
+    });
+  });
+
+  describe("when the listener could not verify an approval", () => {
+    const unverified = {
+      message: "keycloak-challenge authentication request failed with HTTP 403: blocked",
+      host: "global.api.prd.ledger.com",
+      hint: "Allow global.api.prd.ledger.com.",
+    };
+    const unverifiedLogLine = JSON.stringify({ type: "enrollment-unverified", ...unverified });
+
+    it("reports the reason in enrollment-waiting while the listener keeps waiting", async () => {
+      const profile = pendingProfile();
+      profileReads = [profile];
+      writeLog([pendingLogLine(profile.enrollmentExpiresAt), unverifiedLogLine]);
+
+      await withEnrollListenerLock("test-agent", async () => {
+        const { code, line } = await pollWaitJson(stdout, 50);
+
+        expect(code).toBe(0);
+        expect(line).toMatchObject({ type: "enrollment-waiting", unverified });
+      });
+    });
+
+    it("tells a human the reason on stderr", async () => {
+      const profile = pendingProfile();
+      profileReads = [profile];
+      writeLog([pendingLogLine(profile.enrollmentExpiresAt), unverifiedLogLine]);
+
+      await withEnrollListenerLock("test-agent", () => pollWait(50, "human"));
+
+      expect(stderr.join("")).toContain(
+        `HTTP 403: blocked). ${unverified.hint} Once that is fixed`,
+      );
+    });
+
+    it("reports no reason a log kept from an earlier enrollment of a reused profile id", async () => {
+      writeLog([pendingLogLine("2026-01-01T00:00:00.000Z"), unverifiedLogLine]);
+
+      await withEnrollListenerLock("test-agent", async () => {
+        const { line } = await pollWaitJson(stdout, 50);
+
+        expect(line).not.toHaveProperty("unverified");
+      });
+    });
+
+    it("says an expired enrollment had an approval it could not verify", async () => {
+      const profile = pendingProfile(-1_000);
+      profileReads = [profile];
+      writeLog([pendingLogLine(profile.enrollmentExpiresAt), unverifiedLogLine]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "enrollment_expired",
+          message: expect.stringContaining(
+            `before its approval could be verified (${unverified.message}). ${unverified.hint} Start`,
+          ),
+        },
+      });
+    });
+
+    it("says so when only the last error of an expired enrollment has the reason", async () => {
+      const profile = pendingProfile(-1_000);
+      profileReads = [profile];
+      const message = `Enrollment completion timed out. ${UNVERIFIED_APPROVAL}: blocked`;
+      const { hint } = unverified;
+      writeLog([
+        pendingLogLine(profile.enrollmentExpiresAt),
+        JSON.stringify({ ok: false, error: { message, hint } }),
+      ]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "enrollment_expired",
+          message: expect.stringContaining(`(last error: ${message}). ${hint} Start`),
+        },
+      });
+    });
+
+    it("says why the approval could not be verified when the listener was killed before logging a last error", async () => {
+      const profile = pendingProfile();
+      profileReads = [profile];
+      writeLog([pendingLogLine(profile.enrollmentExpiresAt), unverifiedLogLine]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "listener_exited",
+          message: expect.stringContaining(
+            `(the approval could not be verified: ${unverified.message}). ${unverified.hint} Start`,
+          ),
+        },
+      });
+    });
+
+    it("adds the hint of the listener's last error once it exited", async () => {
+      const profile = pendingProfile();
+      profileReads = [profile];
+      const { message, hint } = unverified;
+      writeLog([
+        pendingLogLine(profile.enrollmentExpiresAt),
+        unverifiedLogLine,
+        JSON.stringify({ ok: false, error: { message, hint } }),
+      ]);
+
+      const { line } = await runWaitJson(stdout);
+
+      expect(line).toMatchObject({
+        error: {
+          code: "listener_exited",
+          message: expect.stringContaining(`(last error: ${message}). ${hint} Start`),
+        },
       });
     });
   });

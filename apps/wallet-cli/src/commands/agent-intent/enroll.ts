@@ -548,6 +548,13 @@ const enrollCommand = defineCommand({
                   environment,
                   ...keycloakOverride(environment, keycloakBaseUrl),
                 }),
+              onUnverified: error =>
+                out.agentIntentApprovalUnverified({
+                  flow: "enrollment",
+                  profileId,
+                  expiresAt: enrollmentExpiresAt,
+                  error,
+                }),
               persist: relayed =>
                 withSessionLock(async () => {
                   const session = await Session.read();

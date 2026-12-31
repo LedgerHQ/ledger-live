@@ -152,6 +152,13 @@ export default defineCommand({
                 environment,
                 ...keycloakOverride(environment, profile.keycloakBaseUrl),
               }),
+            onUnverified: error =>
+              out.agentIntentApprovalUnverified({
+                flow: "recovery",
+                profileId,
+                expiresAt,
+                error,
+              }),
             persist: relayed =>
               withSessionLock(async () => {
                 const session = await Session.read();

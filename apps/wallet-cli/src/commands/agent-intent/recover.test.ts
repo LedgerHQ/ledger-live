@@ -178,6 +178,7 @@ function runRecover(overrides: Partial<RecoverFlags> = {}) {
 describe("agent-intent recover", () => {
   let restore: () => void;
   let stdout: string[];
+  let stderr: string[];
 
   beforeEach(() => {
     storedProfile = makeProfile();
@@ -200,7 +201,8 @@ describe("agent-intent recover", () => {
     };
     profileDuringWait = undefined;
     stdout = [];
-    restore = installOutputCapture({ stdout: s => stdout.push(s), stderr: () => {} });
+    stderr = [];
+    restore = installOutputCapture({ stdout: s => stdout.push(s), stderr: s => stderr.push(s) });
   });
 
   afterEach(() => restore());
@@ -391,7 +393,7 @@ describe("agent-intent recover", () => {
       authenticateOverride = () => Promise.reject(new Error("not a trustchain member"));
 
       await expect(runRecover()).rejects.toThrow(
-        /Recovery did not complete \(Enrollment completion timed out\.\).*keeps its previous enrollment/s,
+        /Recovery did not complete \(Enrollment completion timed out\. The approval arrived but could not be verified: not a trustchain member\).*keeps its previous enrollment/s,
       );
       expect(storedProfile).toMatchObject({
         trustchainId: "app18-root",
@@ -399,6 +401,39 @@ describe("agent-intent recover", () => {
       });
       expect(storedProfile?.pendingRecovery).toBeUndefined();
       expect(hostClosed).toBe(true);
+    });
+
+    it("reports a blocked host on stderr and as a json event while it keeps waiting", async () => {
+      authenticateOverride = () =>
+        Promise.reject(
+          Object.assign(new Error("The socket connection was closed unexpectedly."), {
+            path: "https://global.api.prd.ledger.com/keycloak/realms/x",
+          }),
+        );
+      hostWait = async input => {
+        await input.authenticate(makeCompletion()).catch(() => {});
+        authenticateOverride = () => Promise.resolve();
+        return relayDelivers(input);
+      };
+
+      await runRecover({ output: "json" });
+
+      const lines = stdout
+        .join("")
+        .trim()
+        .split("\n")
+        .map(line => JSON.parse(line));
+      expect(lines).toMatchObject([
+        { type: "recovery-pending" },
+        {
+          type: "recovery-unverified",
+          profileId: "test-agent",
+          host: "global.api.prd.ledger.com",
+          hint: expect.stringContaining("Could not reach global.api.prd.ledger.com."),
+        },
+        { status: "success", recovered: true },
+      ]);
+      expect(stderr.join("")).toContain("retry the delivery on the recovery page before");
     });
 
     it("clears the marker when the relay times out", async () => {

@@ -37,6 +37,18 @@ describe("findFailedRequest", () => {
     });
   });
 
+  it("leaves out the HTTP 200 of an axios answer that broke off, and keeps its timeout", () => {
+    const error = Object.assign(axiosErrorWithoutResponse(BALANCE_URL), {
+      code: "ECONNABORTED",
+      response: { status: 200 },
+    });
+    expect(findFailedRequest(error)).toEqual({
+      host: "explorers.api.live.ledger.com",
+      status: undefined,
+      noAnswerCause: { kind: "timeout", code: "ECONNABORTED" },
+    });
+  });
+
   it("finds the request in the cause of a wrapping error, as UnexpectedGetBalanceError has", () => {
     const wrapped = new Error("UnexpectedGetBalanceError", {
       cause: axiosErrorWithoutResponse(BALANCE_URL),

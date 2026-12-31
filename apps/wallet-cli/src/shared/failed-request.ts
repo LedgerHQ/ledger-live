@@ -104,10 +104,17 @@ function requestIn(chain: unknown[]): FailedRequest | undefined {
   return undefined;
 }
 
+function isSuccess(status: number | undefined): boolean {
+  return status !== undefined && status >= 200 && status < 300;
+}
+
 export function findFailedRequest(error: unknown): FailedRequest | undefined {
   const chain = causeChain(error);
-  const request = requestIn(chain);
-  if (request === undefined || request.status !== undefined) return request;
+  const found = requestIn(chain);
+  if (found === undefined) return undefined;
+  const answerBrokeOff = isSuccess(found.status);
+  const request = answerBrokeOff ? { ...found, status: undefined } : found;
+  if (request.status !== undefined) return request;
   const noAnswerCause = noAnswerCauseOf(chain);
   return noAnswerCause ? { ...request, noAnswerCause } : request;
 }

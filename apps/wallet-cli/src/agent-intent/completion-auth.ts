@@ -1,4 +1,5 @@
 import {
+  AGENT_ENROLLMENT_CHANNEL_DEFAULT_TIMEOUTS,
   AGENT_ENROLLMENT_COMPLETION_VERSION,
   AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION,
   AGENT_KEYCLOAK_ENVIRONMENTS,
@@ -11,10 +12,16 @@ import {
   type SoftwareAgentIdentity,
 } from "@ledgerhq/agent-intent-sdk";
 import type { JWT, Trustchain, TrustchainSDK } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
 import { createAgentLedgerSyncSdk } from "../key-ring/lkrp-sdk";
+import { errMessage } from "../shared/error-message";
+import { findFailedRequest } from "../shared/failed-request";
 
 // Must match the App-16 permission the frontend grants: OWNER without CAN_ADD_BLOCK.
 export const APP_16_CONTROLLED_TEST_PERMISSION = 0xfffffffb;
+
+const SDK_HOST_CHECK_LIMIT_MS = AGENT_ENROLLMENT_CHANNEL_DEFAULT_TIMEOUTS.persistTimeoutMs;
+const VERIFICATION_TIMEOUT_MS = SDK_HOST_CHECK_LIMIT_MS - 5_000;
 
 export const APP_16_PATH_RE = /^m\/0'\/16'\/\d+'$/;
 
@@ -23,7 +30,22 @@ type LedgerSyncSdk = Pick<TrustchainSDK, "restoreTrustchain" | "withAuth">;
 export type CompletionAuthDependencies = {
   createTokenProvider?: typeof createAgentTokenProvider;
   createLedgerSyncSdk?: (environment: AgentIntentEnvironment) => LedgerSyncSdk;
+  verificationTimeoutMs?: number;
 };
+
+type SignInDependencies = Pick<
+  CompletionAuthDependencies,
+  "createTokenProvider" | "verificationTimeoutMs"
+>;
+
+type SignInRequest = {
+  url: string;
+  carriesApproval: boolean;
+  status?: number;
+  isJsonAnswer?: boolean;
+};
+
+const PROXY_AUTHENTICATION_REQUIRED = 407;
 
 export type CompletionAuthInput = {
   completion: AgentEnrollmentCompletion;
@@ -42,9 +64,10 @@ export async function authenticateEnrollmentCompletion(
   dependencies: CompletionAuthDependencies = {},
 ): Promise<void> {
   const { completion } = input;
+  const deadline = verificationDeadline(dependencies);
   const receivedVersion: unknown = completion.version;
   if (completion.version === AGENT_ENROLLMENT_COMPLETION_VERSION) {
-    return authenticateApp18Membership(input, dependencies.createTokenProvider);
+    return authenticateApp18Membership(input, dependencies, deadline);
   }
   if (completion.version !== AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION) {
     throw new Error(`Unsupported enrollment completion version ${String(receivedVersion)}.`);
@@ -56,8 +79,13 @@ export async function authenticateEnrollmentCompletion(
         `enrolled against ${input.environment}.`,
     );
   }
-  await authenticateApp18Membership(input, dependencies.createTokenProvider);
-  await verifyLedgerSyncAccess(completion, input.identity, dependencies.createLedgerSyncSdk);
+  await authenticateApp18Membership(input, dependencies, deadline);
+  await Promise.race([
+    verifyLedgerSyncAccess(completion, input.identity, dependencies.createLedgerSyncSdk),
+    failAtDeadline(deadline, AGENT_INTENT_TRUSTCHAIN_URLS[accountAccess.environment]),
+  ]).catch(e => {
+    throw withoutHostOfRefusal(e);
+  });
 }
 
 /**
@@ -66,25 +94,92 @@ export async function authenticateEnrollmentCompletion(
  */
 export function authenticateRecoveryCompletion(
   input: Omit<CompletionAuthInput, "completion"> & { completion: AgentRecoveryCompletion },
-  dependencies: Pick<CompletionAuthDependencies, "createTokenProvider"> = {},
+  dependencies: SignInDependencies = {},
 ): Promise<void> {
-  return authenticateApp18Membership(input, dependencies.createTokenProvider);
+  return authenticateApp18Membership(input, dependencies, verificationDeadline(dependencies));
 }
 
-function authenticateApp18Membership(
+function verificationDeadline({ verificationTimeoutMs }: SignInDependencies): AbortSignal {
+  return AbortSignal.timeout(verificationTimeoutMs ?? VERIFICATION_TIMEOUT_MS);
+}
+
+function failAtDeadline(deadline: AbortSignal, url: string): Promise<never> {
+  return new Promise((_, reject) => {
+    const fail = () => reject(withRequest(deadline.reason, { url }));
+    if (deadline.aborted) fail();
+    else deadline.addEventListener("abort", fail, { once: true });
+  });
+}
+
+function isRefusal(status: number | undefined): boolean {
+  return (
+    status !== undefined &&
+    status >= 400 &&
+    status < 500 &&
+    status !== PROXY_AUTHENTICATION_REQUIRED
+  );
+}
+
+function withoutHostOfRefusal(error: unknown): unknown {
+  return isRefusal(findFailedRequest(error)?.status) ? new Error(errMessage(error)) : error;
+}
+
+function withHostOfNetworkFailure(error: unknown, request: SignInRequest | undefined): unknown {
+  if (!request) return error;
+  const { url, status, carriesApproval, isJsonAnswer } = request;
+  const hostAnswered = status !== undefined && status < 400;
+  const isProxyDenial = status === 403 && !isJsonAnswer;
+  const approvalRefused = carriesApproval && isRefusal(status) && !isProxyDenial;
+  if (hostAnswered || approvalRefused) return error;
+  return withRequest(error, { url, status });
+}
+
+function withRequest(error: unknown, request: { url: string; status?: number }): Error {
+  return Object.assign(new Error(errMessage(error), { cause: error }), request);
+}
+
+async function waitForWholeBody(response: Response): Promise<void> {
+  await response.clone().arrayBuffer();
+}
+
+function trackSignInRequests(signal: AbortSignal) {
+  let last: SignInRequest | undefined;
+  const trackedFetch = async (input: string | URL, init?: RequestInit) => {
+    const request: SignInRequest = {
+      url: input.toString(),
+      carriesApproval: init?.method === "POST",
+    };
+    last = request;
+    const response = await fetch(input, { ...init, signal });
+    await waitForWholeBody(response);
+    request.status = response.status;
+    request.isJsonAnswer = response.headers.get("content-type")?.includes("json");
+    return response;
+  };
+  return { fetch: trackedFetch as typeof fetch, lastRequest: () => last };
+}
+
+async function authenticateApp18Membership(
   {
     completion,
     identity,
     environment,
     keycloak,
   }: Omit<CompletionAuthInput, "completion"> & { completion: { trustchainId: string } },
-  createTokenProvider = createAgentTokenProvider,
+  { createTokenProvider = createAgentTokenProvider }: SignInDependencies,
+  deadline: AbortSignal,
 ): Promise<void> {
-  return createTokenProvider({
-    identity,
-    trustchainId: completion.trustchainId,
-    keycloak: keycloak ?? AGENT_KEYCLOAK_ENVIRONMENTS[environment],
-  }).withAccessToken(() => Promise.resolve());
+  const signIn = trackSignInRequests(deadline);
+  try {
+    await createTokenProvider({
+      identity,
+      trustchainId: completion.trustchainId,
+      keycloak: keycloak ?? AGENT_KEYCLOAK_ENVIRONMENTS[environment],
+      fetch: signIn.fetch,
+    }).withAccessToken(() => Promise.resolve());
+  } catch (e) {
+    throw withHostOfNetworkFailure(e, signIn.lastRequest());
+  }
 }
 
 async function verifyLedgerSyncAccess(
