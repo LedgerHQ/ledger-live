@@ -70,6 +70,7 @@ function WaitingHint({ onAddNewDevice }: Readonly<{ onAddNewDevice?: () => void 
           disabled={!onPress}
           onPress={onPress}
           lx={{ flexShrink: 1 }}
+          testID="connect-known-or-new-device-state-sheet-add-device"
         >
           {t("connectKnownOrNewDevice.addDevice")}
         </Button>
@@ -133,7 +134,10 @@ export function DeviceStateSheet({
         <BottomSheetHeader />
         {/* The sheet renders its content through a portal, outside the provider of the component. */}
         <DeviceIntentTrackingProvider value={trackingContext}>
-          <Box lx={{ gap: "s16" }}>
+          <Box
+            lx={{ gap: "s16" }}
+            testID={state ? `connect-known-or-new-device-state-sheet-${state.type}` : undefined}
+          >
             {state && <DeviceStateContent state={state} checkIsNewDevice={checkIsNewDevice} />}
           </Box>
         </DeviceIntentTrackingProvider>
