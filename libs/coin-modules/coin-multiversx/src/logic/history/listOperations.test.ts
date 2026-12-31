@@ -39,6 +39,35 @@ describe("listOperations (msw)", () => {
     expect(op.tx.fees).toBe(50000000000000n);
   });
 
+  it("resumes native and token history from the time of round minHeight - 1", async () => {
+    const afterParams = jest.fn();
+
+    function recordAfter(info: { request: Request }) {
+      afterParams(new URL(info.request.url).searchParams.get("after"));
+
+      return HttpResponse.json(0);
+    }
+
+    server.use(
+      http.get(`${TEST_API}/rounds/4294967295/149`, () => {
+        return HttpResponse.json({
+          round: 149,
+          timestamp: 1700000100,
+          timestampMs: 1700000100600,
+        });
+      }),
+      http.get(`${TEST_API}/accounts/:addr/transactions/count`, recordAfter),
+      http.get(`${TEST_API}/accounts/:addr/tokens/count`, () => HttpResponse.json(1)),
+      http.get(`${TEST_API}/accounts/:addr/tokens`, () => {
+        return HttpResponse.json([{ identifier: "MEX-455c57" }]);
+      }),
+    );
+
+    await listOperations(testNetworkApi(), ADDR, { minHeight: 150 });
+
+    expect(afterParams.mock.calls).toEqual([["1700000100"], ["1700000100"]]);
+  });
+
   it("stops paginating when the reported count is zero", async () => {
     const txList = jest.fn(() => HttpResponse.json([]));
     server.use(

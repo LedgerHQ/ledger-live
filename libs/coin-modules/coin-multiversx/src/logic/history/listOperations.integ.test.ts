@@ -5,6 +5,7 @@ import { API_ENDPOINT, DELEGATION_API_ENDPOINT } from "../../test/integEndpoints
 import type { Operation } from "@ledgerhq/coin-module-framework/api/index";
 import { createNetworkApi } from "../../network/api";
 import { getBlock } from "./getBlock";
+import { getBlockInfo } from "./getBlockInfo";
 import { listOperations } from "./listOperations";
 
 const ACTIVE_ADDR = "erd1spyavw0956vq68xj8y4tenjpq2wd5a9p2c6j8gsz7ztyrnpxrruqzu66jx";
@@ -17,6 +18,9 @@ const RELAYED_SENDER = "erd10srtnyng6aad7ltl6m69s0esc7pkvgvjd4pzggqxkzu306ntvxks
 const RELAYER = "erd196hwah77ctzl4g7n6077286snx0rquhzm866cxrkx5psp0qdq5hsq6hvgv";
 const RELAYED_TX = "0f37acbc037630def1914c248f30a6dc59bc967c4371528dfa526903d00d0966";
 const RELAYED_ROUND = 33315043;
+// 600 ms rounds: round BOUNDARY_ROUND - 1 falls in the same second as BOUNDARY_ROUND
+const BOUNDARY_TX = "8785d01c3b3f466572ea15fa993ad5e14b34e143de2ab9d120f2fe8144d1a2ac";
+const BOUNDARY_ROUND = 46082592;
 
 function getTypesAndAssets(items: Operation[], hash: string): string[][] {
   return items.filter(op => op.tx.hash === hash).map(op => [op.type, op.asset.type]);
@@ -62,6 +66,48 @@ describe("listOperations (integration)", () => {
       amount: "1000000000000000000",
       contract: WITHDRAW_PROVIDER,
     });
+  });
+
+  it("resumes from minHeight: fetches fewer transactions and loses none at the boundary", async () => {
+    const historySpy = jest.spyOn(api, "getHistory");
+    const tokenHistorySpy = jest.spyOn(api, "getESDTTransactionsForAddress");
+
+    async function countFetchedTransactions() {
+      const results = [...historySpy.mock.results, ...tokenHistorySpy.mock.results];
+      historySpy.mockClear();
+      tokenHistorySpy.mockClear();
+      const lists = await Promise.all(results.map(result => result.value));
+
+      return lists.reduce((sum, list) => sum + list.length, 0);
+    }
+
+    const full = await listOperations(api, ESDT_SENDER, { minHeight: 0 });
+    const fullFetched = await countFetchedTransactions();
+    const minHeight = full.items[Math.min(5, full.items.length - 1)].tx.block.height;
+    const resumed = await listOperations(api, ESDT_SENDER, { minHeight });
+    const resumedFetched = await countFetchedTransactions();
+
+    jest.restoreAllMocks();
+
+    expect(resumedFetched).toBeLessThan(fullFetched);
+
+    expect(resumed.items.map(op => op.id).sort()).toEqual(
+      full.items
+        .filter(op => op.tx.block.height >= minHeight)
+        .map(op => op.id)
+        .sort(),
+    );
+  });
+
+  it("resumes at a round that shares its second with the previous round without losing it", async () => {
+    const previousRound = await getBlockInfo(api, BOUNDARY_ROUND - 1);
+    const boundaryRound = await getBlockInfo(api, BOUNDARY_ROUND);
+    const resumed = await listOperations(api, ESDT_SENDER, { minHeight: BOUNDARY_ROUND });
+
+    expect(Math.floor(previousRound.time.getTime() / 1000)).toBe(
+      Math.floor(boundaryRound.time.getTime() / 1000),
+    );
+    expect(resumed.items.map(op => op.tx.hash)).toContain(BOUNDARY_TX);
   });
 
   it("names the relayer as the fees payer of a relayed transaction, as getBlock does", async () => {
