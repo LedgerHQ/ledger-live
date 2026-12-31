@@ -112,6 +112,7 @@ async function expectedReceive(input: {
   provider: string;
   quoted: boolean;
   needsTokenApproval: boolean;
+  needsAllowanceReset: boolean;
 }> {
   const { to, provider } = input;
   const typed =
@@ -126,11 +127,12 @@ async function expectedReceive(input: {
     providers: provider ? [provider] : AGENT_INTENT_SWAP_PROVIDERS,
   });
   spinner?.success(`Quoted by ${quote.provider}`);
-  const { needsTokenApproval } = quote;
+  const { needsTokenApproval, needsAllowanceReset } = quote;
+  const approvals = { needsTokenApproval, needsAllowanceReset };
   const quoted = quotedReceiveAmount(quote.receiveAmount, to);
   if (typed) {
     warnIfAboveQuote(typed, quote, quoted, to);
-    return { toAmount: typed, provider: quote.provider, quoted: false, needsTokenApproval };
+    return { toAmount: typed, provider: quote.provider, quoted: false, ...approvals };
   }
 
   if (!quoted) {
@@ -139,7 +141,7 @@ async function expectedReceive(input: {
         "Sell a larger --amount.",
     );
   }
-  return { toAmount: quoted, provider: quote.provider, quoted: true, needsTokenApproval };
+  return { toAmount: quoted, provider: quote.provider, quoted: true, ...approvals };
 }
 
 export default defineCommand({

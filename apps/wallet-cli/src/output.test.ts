@@ -923,6 +923,7 @@ describe.each(["human", "json"] as const)("%s proposal warnings", format => {
     provider: "okx",
     quoted: true,
     needsTokenApproval: true,
+    needsAllowanceReset: false,
   };
 
   const sendSummary: SendIntentSummary = {
@@ -958,6 +959,12 @@ describe.each(["human", "json"] as const)("%s proposal warnings", format => {
     out().agentIntentSwapDryRun(swapSummary);
 
     expect(warningsAfterResult()).toContain("⚠ Swapping USDC through okx needs an approval first.");
+  });
+
+  it("warns about the allowance reset and the approval after a dry-run swap", () => {
+    out().agentIntentSwapDryRun({ ...swapSummary, needsAllowanceReset: true });
+
+    expect(warningsAfterResult()).toContain("needs an allowance reset and an approval first.");
   });
 
   it("warns about the unreadable review link after a submitted send", () => {

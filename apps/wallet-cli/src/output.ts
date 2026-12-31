@@ -1740,6 +1740,7 @@ function swapIntentSummaryJson(summary: SwapIntentSummary): Record<string, unkno
     provider: summary.provider,
     quoted: summary.quoted,
     needsTokenApproval: summary.needsTokenApproval,
+    needsAllowanceReset: summary.needsAllowanceReset,
     ...(summary.description ? { description: summary.description } : {}),
   };
 }
@@ -1772,6 +1773,14 @@ export function warnIfTokensSkipped(skippedTokenIds: readonly TokenCurrencyId[])
 
 function warnIfTokenApprovalNeeded(summary: SwapIntentSummary): void {
   if (!summary.needsTokenApproval) return;
+  if (summary.needsAllowanceReset) {
+    writeStderr(
+      `⚠ Swapping ${summary.from.ticker} through ${summary.provider} needs an allowance reset and an ` +
+        "approval first. The reviewer resets the allowance to 0, then approves the token in Agent " +
+        "Intent, in two separate transactions, each with its own network fee, then reviews the swap.\n",
+    );
+    return;
+  }
   writeStderr(
     `⚠ Swapping ${summary.from.ticker} through ${summary.provider} needs an approval first. The ` +
       "reviewer approves it in Agent Intent, in a separate transaction with its own network fee, " +

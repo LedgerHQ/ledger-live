@@ -131,7 +131,12 @@ describe("fetchAgentSwapQuote", () => {
       }),
     );
 
-    expect(result).toEqual({ provider: "oneinch", receiveAmount: 1270, needsTokenApproval: false });
+    expect(result).toEqual({
+      provider: "oneinch",
+      receiveAmount: 1270,
+      needsTokenApproval: false,
+      needsAllowanceReset: false,
+    });
   });
 
   it("keeps a Velora quote whose permit data is only its price route, not a permit", async () => {
@@ -146,7 +151,12 @@ describe("fetchAgentSwapQuote", () => {
       }),
     );
 
-    expect(result).toEqual({ provider: "velora", receiveAmount: 1290, needsTokenApproval: false });
+    expect(result).toEqual({
+      provider: "velora",
+      receiveAmount: 1290,
+      needsTokenApproval: false,
+      needsAllowanceReset: false,
+    });
   });
 
   it("explains when every quote needs a permit or an approval the frontend can't send", async () => {
@@ -156,9 +166,8 @@ describe("fetchAgentSwapQuote", () => {
       ),
     ).rejects.toThrow(
       "Every quote needs a Permit2 signature or a token approval the Agent Intent frontend can't " +
-        "send (for example a USDT allowance that must first be reset to 0). Approve or reset the " +
-        "allowance outside Agent Intent (for example from Ledger Wallet), or pick another provider " +
-        "with --provider.",
+        "send. If you passed --provider, try another one; otherwise swap outside Agent Intent " +
+        "(for example in Ledger Wallet).",
     );
   });
 
@@ -166,11 +175,17 @@ describe("fetchAgentSwapQuote", () => {
     const USDC_CONTRACT = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
     const USDT_CONTRACT = "0xdAC17F958D2ee523a2206206994597C13D831ec7";
     const ROUTER = "111111125421ca6dc452d289314280a0f8842a65";
+    const VELORA_ROUTER = "6a000f20005980200259b80c5102003040001068";
     const APPROVE = "0x095ea7b3";
     const routerWord = ROUTER.padStart(64, "0");
     const amountWord = "5f5e100".padStart(64, "0");
     const approveCalldata = `${APPROVE}${routerWord}${amountWord}`;
     const sellUsdc = { ...request, from: USDC.id, fromContract: USDC_CONTRACT, to: ETH.id };
+    const sellUsdt = {
+      ...sellUsdc,
+      from: "ethereum/erc20/usd_tether__erc20_",
+      fromContract: USDT_CONTRACT,
+    };
     const approved = quote("oneinch", {
       receiveAmount: 1270,
       tokenAllowance: { isApproved: true },
@@ -203,6 +218,10 @@ describe("fetchAgentSwapQuote", () => {
       );
     }
 
+    function usdtApproval(approvedAmount?: string): Quote {
+      return needingApproval({ to: USDT_CONTRACT.toLowerCase(), approvedAmount });
+    }
+
     it.each(["oneinch", "velora", "okx"])(
       "keeps the best %s DEX quote when the frontend can send its approval, and says so",
       async provider => {
@@ -210,7 +229,12 @@ describe("fetchAgentSwapQuote", () => {
           response({ quotes: [needingApproval({ provider }), approved] }),
         );
 
-        expect(result).toEqual({ provider, receiveAmount: 1300, needsTokenApproval: true });
+        expect(result).toEqual({
+          provider,
+          receiveAmount: 1300,
+          needsTokenApproval: true,
+          needsAllowanceReset: false,
+        });
       },
     );
 
@@ -221,14 +245,38 @@ describe("fetchAgentSwapQuote", () => {
         }),
       );
 
-      expect(result).toEqual({ provider: "lifi", receiveAmount: 1300, needsTokenApproval: true });
+      expect(result).toEqual({
+        provider: "lifi",
+        receiveAmount: 1300,
+        needsTokenApproval: true,
+        needsAllowanceReset: false,
+      });
     });
 
-    it("accepts a USDT approval only when the quote says no allowance is left", async () => {
-      const sellUsdt = { ...sellUsdc, fromContract: USDT_CONTRACT };
-      const usdtApproval = (approvedAmount?: string) =>
-        needingApproval({ to: USDT_CONTRACT.toLowerCase(), approvedAmount });
+    it("keeps a Velora quote whose approval resets the USDT allowance left to 0", async () => {
+      const result = await fetchAgentSwapQuote({ ...sellUsdt, amount: "1.5" }, async () =>
+        response({
+          quotes: [
+            needingApproval({
+              provider: "velora",
+              to: USDT_CONTRACT.toLowerCase(),
+              calldata: `${APPROVE}${VELORA_ROUTER.padStart(64, "0")}${"0".repeat(64)}`,
+              approvedAmount: "1000000",
+            }),
+            approved,
+          ],
+        }),
+      );
 
+      expect(result).toEqual({
+        provider: "velora",
+        receiveAmount: 1300,
+        needsTokenApproval: true,
+        needsAllowanceReset: true,
+      });
+    });
+
+    it("accepts a non-zero USDT approval only when the quote says no allowance is left", async () => {
       const noneLeft = await fetchAgentSwapQuote(sellUsdt, async () =>
         response({ quotes: [usdtApproval("0"), approved] }),
       );
@@ -326,6 +374,7 @@ describe("fetchAgentSwapQuote", () => {
         provider: "oneinch",
         receiveAmount: 1270,
         needsTokenApproval: false,
+        needsAllowanceReset: false,
       });
     });
 

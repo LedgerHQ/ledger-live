@@ -1,5 +1,6 @@
 import {
   canApproveSwapQuote,
+  canResetSwapAllowance,
   isSwapApprovalRequired,
   parseBaseUnits,
   parseErc20Approval,
@@ -14,6 +15,7 @@ export type AgentSwapQuote = {
   provider: string;
   receiveAmount: number;
   needsTokenApproval: boolean;
+  needsAllowanceReset: boolean;
 };
 
 const PROVIDERS_WITH_A_FRONTEND_DEX_ENDPOINT: ReadonlySet<string> = new Set([
@@ -41,18 +43,33 @@ function swapsWithCalldata({ provider, providerDetails }: Quote): boolean {
     : PROVIDERS_ANSWERING_WITH_CALLDATA.has(provider);
 }
 
-function frontendCanApprove(quote: Quote, soldTokenContract: string | undefined): boolean {
+function approvalRuleInput(
+  quote: Quote,
+  soldTokenContract: string | undefined,
+): Parameters<typeof canResetSwapAllowance> {
   const allowance = quote.quoteDetails.tokenAllowance;
   const approval = parseErc20Approval(allowance?.approvalTransaction);
-  return canApproveSwapQuote(
+  return [
     {
       approvalRequired: needsTokenApproval(quote),
       permitRequired: needsPermit(quote),
       allowanceSpender: approval?.spender,
       allowanceToken: approval?.token,
       allowanceAmount: parseBaseUnits(allowance?.approvedAmount),
+      approvalAmount: approval?.amount,
     },
     { network: "ethereum", swapsWithCalldata: swapsWithCalldata(quote), soldTokenContract },
+  ];
+}
+
+function needsAllowanceReset(quote: Quote, soldTokenContract: string | undefined): boolean {
+  return canResetSwapAllowance(...approvalRuleInput(quote, soldTokenContract));
+}
+
+function frontendCanApprove(quote: Quote, soldTokenContract: string | undefined): boolean {
+  return (
+    canApproveSwapQuote(...approvalRuleInput(quote, soldTokenContract)) ||
+    needsAllowanceReset(quote, soldTokenContract)
   );
 }
 
@@ -106,15 +123,15 @@ export async function fetchAgentSwapQuote(
       provider: quote.provider,
       receiveAmount: quote.quoteDetails.receiveAmount,
       needsTokenApproval: needsTokenApproval(quote),
+      needsAllowanceReset: needsAllowanceReset(quote, request.fromContract),
     };
   }
 
   if (result.quotes.length > 0) {
     throw new Error(
       "Every quote needs a Permit2 signature or a token approval the Agent Intent frontend can't " +
-        "send (for example a USDT allowance that must first be reset to 0). Approve or reset the " +
-        "allowance outside Agent Intent (for example from Ledger Wallet), or pick another provider " +
-        "with --provider.",
+        "send. If you passed --provider, try another one; otherwise swap outside Agent Intent " +
+        "(for example in Ledger Wallet).",
     );
   }
   const reasons = [
