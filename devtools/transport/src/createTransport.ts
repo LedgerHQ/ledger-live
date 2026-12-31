@@ -24,6 +24,7 @@ export function createTransport<M extends MessageMap>(
 ): Transport<M> {
   const factory = config.socketFactory ?? createSocketFactory();
   const historyLimit = config.historyLimit ?? 500;
+  const unrecordedKinds = new Set<PropertyKey>(protocol.unrecordedKinds);
 
   const timerConfig = {
     enabled: config.reconnection?.enabled ?? true,
@@ -80,8 +81,9 @@ export function createTransport<M extends MessageMap>(
   }
 
   function record(env: Envelope<M>) {
-    if (historyLimit <= 0) return;
-    history = [...history, env].slice(-historyLimit);
+    if (unrecordedKinds.has(env.kind)) return;
+    if (historyLimit > 0) history = [...history, env].slice(-historyLimit);
+    emit();
   }
 
   const transport: Transport<M> = {
@@ -107,7 +109,6 @@ export function createTransport<M extends MessageMap>(
             if (!isEnvelope<M>(parsed)) throw new Error("websocket message has invalid shape");
             const env = parsed;
             record(env);
-            emit();
             protocol.onReceive(env.kind, env.payload, env);
           } catch (err) {
             const error = new Error("websocket message parse error", { cause: err });
@@ -163,7 +164,6 @@ export function createTransport<M extends MessageMap>(
       const env = createEnvelope<M, K>(config.origin, ++seq, kind, payload);
       socket?.send(JSON.stringify(env));
       record(env);
-      emit();
       return env;
     },
 

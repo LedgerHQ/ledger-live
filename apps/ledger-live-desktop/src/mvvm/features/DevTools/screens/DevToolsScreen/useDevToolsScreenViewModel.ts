@@ -55,6 +55,7 @@ import { useDeviceOnboardingTool } from "../../DeviceOnboarding/useDeviceOnboard
 import { useIntentWalletSyncTool } from "../../IntentWalletSync/useIntentWalletSyncTool";
 import { keyRingDeviceBridge } from "LLD/features/WalletSync/keyRingDeviceBridge";
 import { useAppTogglesTool } from "../../AppToggles/useAppTogglesTool";
+import { useLogsTool } from "../../AppLogs/useLogsTool";
 import { useToastsTool } from "../../Toasts/useToastsTool";
 import { useAccountDataRecorder } from "../../accountDataRecorder";
 import { getPortfolioServiceUrl } from "~/config/portfolioService";
@@ -180,6 +181,7 @@ export function useDevToolsScreenViewModel({
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const intentWalletSync = useIntentWalletSyncTool();
   const appTogglesToolProps = useAppTogglesTool();
+  const logsToolProps = useLogsTool();
   const toastsToolProps = useToastsTool();
   const accountDiscovery = useAccountDiscoveryTool();
   const accountToolProps = useAccountToolProps({
@@ -227,6 +229,7 @@ export function useDevToolsScreenViewModel({
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
+      { id: "logs", config: logsToolProps },
       { id: "toasts", config: toastsToolProps },
     ],
     [
@@ -261,6 +264,7 @@ export function useDevToolsScreenViewModel({
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,
+      logsToolProps,
       toastsToolProps,
       accountDiscovery.toolProps,
     ],

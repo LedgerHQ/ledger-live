@@ -10,6 +10,8 @@ Protocol-agnostic: the transport handles the socket lifecycle and message framin
 
 **`TransportProtocol<M>`** — the consumer-supplied strategy. Implement `onOpen`, `onReceive`, `onClose`, and `onError` to wire domain logic. In `onOpen` you receive the transport handle and can start sending or attach listeners. See `@devtools/protocols` for ready-made implementations.
 
+Messages named in its `unrecordedKinds` are delivered but kept out of the history, for payloads too large or too private to retain.
+
 **`MessageMap`** — a `Record<string, unknown>` declared by the consumer that binds message kinds to their payload types. The transport is fully typed against it.
 
 **`Envelope<M, K>`** — every message, in and out, is wrapped in an envelope stamped with `id`, `seq`, `ts`, and `origin`. Useful for dedup, ordering, and replay.

@@ -404,3 +404,21 @@ describe("createTransport — protocol callbacks", () => {
     expect(proto.onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("createTransport — unrecordedKinds", () => {
+  it("should deliver these messages without keeping or announcing them", () => {
+    const { transport, mock, proto } = makeTransport(undefined, { unrecordedKinds: ["ping"] });
+    transport.connect();
+    mock.open();
+    const listener = jest.fn();
+    transport.subscribe(listener);
+
+    transport.send("ping", "out");
+    mock.message({ id: "1", seq: 1, ts: 0, origin: "peer", kind: "ping", payload: "in" });
+
+    expect(mock.socket.send).toHaveBeenCalled();
+    expect(proto.onReceive).toHaveBeenCalledWith("ping", "in", expect.anything());
+    expect(transport.getState().history).toEqual([]);
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

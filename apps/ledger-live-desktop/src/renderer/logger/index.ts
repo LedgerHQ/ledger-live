@@ -16,14 +16,24 @@ export interface LogTransport {
 class MemoryTransport implements LogTransport {
   _logs: LogEntry[] = [];
   capacity = 3000;
+  private readonly listeners = new Set<(entry: LogEntry) => void>();
+
   getMemoryLogs() {
     return this._logs.slice(0).reverse();
+  }
+
+  subscribe(listener: (entry: LogEntry) => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   log(info: LogEntry, callback: () => void) {
     this._logs.push(info);
     const l = this._logs.length;
     if (l > this.capacity) this._logs.splice(0, l - this.capacity);
+    for (const listener of this.listeners) listener(info);
     callback();
   }
 }

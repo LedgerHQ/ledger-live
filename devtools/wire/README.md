@@ -8,6 +8,8 @@ Builders for wiring DevTools transport and protocols. Each side of the relay (to
 |---|---|
 | `buildTransport` | `createTransport` + `identityUrl` assembly + immediate connect; returns a `Wire` |
 | `buildCopyStoreProtocol` | store-aware protocol builder over `@devtools/protocols/copyStore` |
+| `buildLogsHostProtocol` | streams the logs of the app over `@devtools/protocols/logs`, only while a tool is subscribed |
+| `buildLogsToolProtocol` | `{ protocol, remoteLogs }`: the other end, with the received logs as a `getSnapshot`/`subscribe` source |
 | `combineProtocols` | fan-out across multiple `TransportProtocol` instances |
 
 `Wire<M>` holds the identity state (`hubUrl`, `role`, `target`) and exposes setters that recompute the URL and call `transport.setUrl` automatically. It follows the same `getState`/`subscribe` contract as `Transport`, so consumers can use `useSyncExternalStore` without any reactive dependency in wire itself. The underlying `Transport<M>` is available at `wire.transport` with full message types preserved.

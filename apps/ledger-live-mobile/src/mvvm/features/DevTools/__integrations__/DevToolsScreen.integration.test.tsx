@@ -76,6 +76,7 @@ jest.mock(
         setHubUrl: jest.fn(),
       }),
       buildCopyStoreProtocol: () => ({}),
+      buildLogsHostProtocol: () => ({}),
       combineProtocols: (...args: unknown[]) => args[0],
     };
   },
@@ -166,6 +167,13 @@ describe("DevToolsScreen", () => {
         id: "app-toggles",
         config: {
           toggles: [expect.objectContaining({ id: "simulate-apollo-device", isOn: false })],
+        },
+      },
+      {
+        id: "logs",
+        config: {
+          live: expect.objectContaining({ name: "this app" }),
+          onExport: expect.any(Function),
         },
       },
     ]);
