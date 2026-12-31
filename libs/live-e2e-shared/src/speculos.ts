@@ -630,6 +630,10 @@ export function drainSpeculosScreenshots(port: number): Buffer[] {
   return screenshots;
 }
 
+export function clearSpeculosScreenshots(): void {
+  _capturedSpeculosScreenshots.clear();
+}
+
 function isTransactionCheckPrompt(screenTexts: string): boolean {
   const texts = screenTexts.toLowerCase();
   return (

@@ -5,7 +5,7 @@ import cloneDeep from "lodash/cloneDeep";
 import merge from "lodash/merge";
 import * as path from "path";
 import type { PartialFeatures } from "@shared/feature-flags";
-import { getEnv, setEnv } from "@shared/env";
+import { setEnv } from "@shared/env";
 
 import { Application } from "tests/page";
 import { safeAppendFile, NANO_APP_CATALOG_PATH } from "tests/utils/fileUtils";
@@ -37,7 +37,7 @@ import {
   type CliCommand,
 } from "tests/utils/cliFixtureUtils";
 import {
-  drainSpeculosScreenshots,
+  clearSpeculosScreenshots,
   getSpeculosAddress,
   SpeculosDevice,
 } from "@ledgerhq/live-e2e-shared/speculos";
@@ -268,7 +268,7 @@ export const test = base.extend<TestFixtures>({
       },
     };
 
-    drainSpeculosScreenshots(getEnv("SPECULOS_API_PORT"));
+    clearSpeculosScreenshots();
 
     try {
       setEnv("PLAYWRIGHT_RUN", true);
