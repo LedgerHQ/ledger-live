@@ -186,13 +186,6 @@ const info: Record<string, { accounts: Partial<Record<AccountType, AccountInfo>>
         big: { address: "0xb0894ec7992e2ca4322dbd2eb99fa39448fe2d72" },
       },
     },
-    icon: {
-      accounts: {
-        pristine: { address: "hx4d932cbcffcc95fbac52fcb388fa20c868673a96" },
-        average: { address: "hx2124c477a48c589f377aebfd8028bd4a8d7c0d2d" },
-        big: { address: "hxd75467e3e4ce64e3424c747dfb71503017440433" },
-      },
-    },
     stellar: {
       accounts: {
         pristine: { address: accounts.stellar.pristine.address },
