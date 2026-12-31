@@ -506,9 +506,32 @@ export class SwapPage extends WebViewAppPage {
     });
   }
 
+  @step("Wait for the $0 quote card to finish expanding")
+  private async waitForQuoteCardToFinishExpanding(provider: string) {
+    const webview = await this.getWebView();
+    const quoteCard = webview.locator(this.providerContainerSelector(provider)).first();
+    await expect
+      .poll(
+        () =>
+          quoteCard.evaluate(
+            card =>
+              card
+                .getAnimations({ subtree: true })
+                .filter(
+                  animation =>
+                    animation.playState === "running" &&
+                    animation.effect?.getComputedTiming().iterations !== Infinity,
+                ).length,
+          ),
+        { intervals: [INTERVAL.instant] },
+      )
+      .toBe(0);
+  }
+
   @step("Click Exchange button")
   async clickExchangeButton(provider: string) {
     const webview = await this.getWebView();
+    await this.waitForQuoteCardToFinishExpanding(provider);
     await webview
       .locator(this.providerContainerSelector(provider))
       .getByTestId(this.swapBtn)
