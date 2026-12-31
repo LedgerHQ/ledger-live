@@ -51,6 +51,7 @@ function loadUtils(version: string, env: NodeJS.ProcessEnv) {
     NIGHTLY: undefined,
     TESTING: undefined,
     STAGING: undefined,
+    LOCK_DOWN_LAUNCH: undefined,
     NODE_ENV: "production",
     ...env,
   };
@@ -64,3 +65,44 @@ function loadUtils(version: string, env: NodeJS.ProcessEnv) {
   });
   return utils;
 }
+
+describe("__LOCKED_DOWN__", () => {
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it.each([
+    {
+      build: "a release built by tools/dist",
+      version: "4.27.0",
+      env: { LOCK_DOWN_LAUNCH: "1" },
+      lockedDown: true,
+    },
+    {
+      build: "a prerelease built by tools/dist",
+      version: "4.27.0-next.1",
+      env: { LOCK_DOWN_LAUNCH: "1" },
+      lockedDown: true,
+    },
+    {
+      build: "a production bundle built by build:js for e2e",
+      version: "4.27.0",
+      env: {},
+      lockedDown: false,
+    },
+    {
+      build: "a staging bundle asking for lockdown",
+      version: "4.27.0",
+      env: { STAGING: "1", LOCK_DOWN_LAUNCH: "1" },
+      lockedDown: false,
+    },
+    { build: "a testing release", version: "4.27.0", env: { TESTING: "1" }, lockedDown: false },
+    { build: "a nightly", version: "4.27.0", env: { NIGHTLY: "1" }, lockedDown: false },
+  ])("should be $lockedDown for $build", ({ version, env, lockedDown }) => {
+    const utils = loadUtils(version, env);
+
+    expect(utils.buildMainEnv("production")).toMatchObject({
+      __LOCKED_DOWN__: JSON.stringify(lockedDown),
+    });
+  });
+});

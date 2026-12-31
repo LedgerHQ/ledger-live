@@ -102,6 +102,7 @@ const compileAssetsTask = args => ({
           DATADOG_CLIENT_TOKEN: process.env.DATADOG_CLIENT_TOKEN,
           DATADOG_SITE: process.env.DATADOG_SITE || defaultDatadogSite,
           DATADOG_ENV: "production",
+          LOCK_DOWN_LAUNCH: "1",
         }
       : args.pre
         ? {
@@ -109,6 +110,7 @@ const compileAssetsTask = args => ({
             DATADOG_CLIENT_TOKEN: process.env.DATADOG_CLIENT_TOKEN,
             DATADOG_SITE: process.env.DATADOG_SITE || defaultDatadogSite,
             DATADOG_ENV: "staging",
+            LOCK_DOWN_LAUNCH: "1",
           }
         : args.nightly
           ? {
@@ -214,12 +216,17 @@ const signMacAppIfNeeded = async (args, appPath) => {
 
 // Likewise on Windows, `--prepackaged` signs the installer, uninstaller and
 // elevate.exe but not the executables `pack` left unsigned. Mirrors
-// electron-builder's winPackager signApp: top-level and asar-unpacked .exe.
-const listExes = dir =>
+// electron-builder's winPackager signApp.
+const UNPACKED_SIGNABLE_EXTS = [".exe", ".node"];
+const listUnpackedSignables = dir =>
   fs.existsSync(dir)
     ? fs
         .readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith(".exe"))
+        .filter(
+          entry =>
+            entry.isFile() &&
+            UNPACKED_SIGNABLE_EXTS.some(ext => entry.name.toLowerCase().endsWith(ext)),
+        )
         .map(entry => path.join(entry.parentPath, entry.name))
     : [];
 
@@ -234,11 +241,13 @@ const signWindowsAppIfNeeded = async appDir => {
     .readdirSync(appDir)
     .filter(name => name.toLowerCase().endsWith(".exe"))
     .map(name => path.join(appDir, name));
-  const unpackedExes = listExes(path.join(appDir, "resources", "app.asar.unpacked"));
+  const unpackedSignables = listUnpackedSignables(
+    path.join(appDir, "resources", "app.asar.unpacked"),
+  );
 
   const { default: signWindows } = await import("../../scripts/sign-windows.js");
-  for (const exePath of [...topLevelExes, ...unpackedExes]) {
-    await signWindows({ path: exePath });
+  for (const filePath of [...topLevelExes, ...unpackedSignables]) {
+    await signWindows({ path: filePath });
   }
 };
 

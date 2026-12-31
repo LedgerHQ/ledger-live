@@ -112,6 +112,7 @@ export default defineConfig({
     __APP_VERSION__: "readonly",
     __GIT_REVISION__: "readonly",
     __PRODUCTION__: "readonly",
+    __LOCKED_DOWN__: "readonly",
     __PRERELEASE__: "readonly",
     __CHANNEL__: "readonly",
     __static: "readonly",
