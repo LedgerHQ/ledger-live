@@ -34,7 +34,8 @@ sorting and error digestion of quotes stay with the caller.
     `SWAP_API_BASE` while the app runs.
   - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
     `undefined` when the IP is empty.
-  - `DEFAULT_SWAP_TIMEOUT_MS` is the request timeout.
+  - `DEFAULT_SWAP_TIMEOUT_MS` is the timeout of the `/currencies` requests only.
+    The swap payload, state and status calls have no timeout.
   - `flattenV5CurrenciesAll` and `flattenV5CurrenciesToAndFrom` give the unique
     currency ids of a `/currencies` response.
   - The request and response types: `SwapStatusRequest`, `SwapStatus`,
@@ -61,6 +62,14 @@ sorting and error digestion of quotes stay with the caller.
   `/swap/cancelled` calls, in `src/state/`. They take a `SwapRequestContext`
   first, log failures and return `null`. When `useMocks` is set, they call the
   `./mock` functions and make no request.
+- `getMultipleStatus` — the `POST /swap/status` request, in `src/status/`. It
+  takes a `SwapRequestContext` and a list of `SwapStatusRequest`, and returns
+  the status of each swap (`provider`, `swapId`, `status`, optional
+  `finalAmount`, `txHash` and `payinTxHash`). `txHash` is the payout hash.
+  `payinTxHash` is the payin hash, which a pending `swapkit_hyperliquid`
+  withdrawal returns before it has a payout hash. When `useMocks` is set, it calls
+  `mockGetStatus` and makes no request. It rejects when the request fails. It
+  has no timeout.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
