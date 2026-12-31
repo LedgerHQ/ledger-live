@@ -74,15 +74,21 @@ export function SwapTermsFooter({ provider, detailed, sponsored }: Props) {
   }, [provider, needsLinks]);
 
   if (!terms && !sponsored) return null;
-  const links = needsLinks ? [terms, config?.usefulUrls?.[1], config?.usefulUrls?.[2]] : [terms];
+  const links = [{ id: "terms", url: terms }];
+  if (needsLinks) {
+    links.push(
+      { id: "amlKyc", url: config?.usefulUrls?.[1] },
+      { id: "support", url: config?.usefulUrls?.[2] },
+    );
+  }
   return (
     <p className="text-center body-2 text-muted" data-testid="swap-drawer-footer-terms">
       {terms && (
         <Trans
           i18nKey={key}
           values={{ provider: name }}
-          components={links.map((url, index) =>
-            url ? <ExchangeLink key={url} href={url} /> : <span key={index} />,
+          components={links.map(({ id, url }) =>
+            url ? <ExchangeLink key={id} href={url} /> : <span key={id} />,
           )}
         />
       )}

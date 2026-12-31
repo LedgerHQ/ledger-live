@@ -46,7 +46,7 @@ export type ExchangeSessionPhase = SessionPhase<Bindings>;
 export type ExchangeSession = SessionSnapshot<Bindings>;
 type Broadcast = Extract<ExchangeSessionPhase, { step: "broadcast" }>;
 type Outcome = StartExchangeIntentResult | CompleteExchangeIntentResult;
-type Attempt = symbol;
+type FailedOutcome = Extract<Outcome, { status: "failed" }>;
 
 function initialize(exchange: Partial<Exchange> | undefined) {
   return buildDeviceInitializationInput({
@@ -66,7 +66,7 @@ function isDisconnect(error: Error): boolean {
 export class ExchangeDeviceSession {
   private readonly core = new SessionCore<Bindings>();
   exchangeType?: number;
-  private attempt: Attempt = Symbol();
+  private attempt: symbol = Symbol();
   private opening?: Start | Confirm;
   private preparingBroadcast?: Broadcast;
   private outcome?: Outcome;
@@ -82,11 +82,11 @@ export class ExchangeDeviceSession {
     private readonly prepare = initialize,
   ) {}
 
-  get currentAttempt(): Attempt {
+  get currentAttempt(): symbol {
     return this.attempt;
   }
 
-  owns(attempt: Attempt): boolean {
+  owns(attempt: symbol): boolean {
     return !this.closed && !this.signal.aborted && this.attempt === attempt;
   }
 
@@ -176,40 +176,49 @@ export class ExchangeDeviceSession {
     }
   }
 
-  failPhase(
-    phase: ExchangeSessionPhase,
-    error: Error,
-    result?: Extract<Outcome, { status: "failed" }>,
-  ) {
+  failPhase(phase: ExchangeSessionPhase, error: Error, result?: FailedOutcome) {
     const session = this.getSnapshot();
     if (session?.phase !== phase) return;
     this.outcome = undefined;
     if (phase.step === "start") {
-      if (isDisconnect(error)) {
-        this.core.open({ ...phase }, session.initializationInput);
-        return;
-      }
-      this.core.transition({ step: "error", details: { error } });
-      phase.request.onCancel(error, result && "device" in result ? result.device : undefined);
+      this.failStart(phase, session.initializationInput, error, result);
     } else if (phase.step === "confirm" || phase.step === "broadcast") {
-      const params = phase.request.exchangeParams;
-      if (getIsSwapRetryPending(params, error)) {
-        this.core.transition({ step: "awaiting-complete" });
-      } else {
-        const { exchange, provider } = params;
-        this.core.transition({
-          step: "error",
-          details: {
-            error,
-            provider,
-            deviceModelId: result && "deviceModelId" in result ? result.deviceModelId : undefined,
-            sourceCurrencyId: exchange.fromCurrency.id,
-            targetCurrencyId: "toCurrency" in exchange ? exchange.toCurrency?.id : undefined,
-          },
-        });
-      }
-      phase.request.onCancel(error);
+      this.failConfirmation(phase.request, error, result);
     }
+  }
+
+  private failStart(
+    phase: Extract<ExchangeSessionPhase, { step: "start" }>,
+    initializationInput: InitializationInput,
+    error: Error,
+    result?: FailedOutcome,
+  ) {
+    if (isDisconnect(error)) {
+      this.core.open({ ...phase }, initializationInput);
+      return;
+    }
+    this.core.transition({ step: "error", details: { error } });
+    phase.request.onCancel(error, result && "device" in result ? result.device : undefined);
+  }
+
+  private failConfirmation(request: Confirm, error: Error, result?: FailedOutcome) {
+    const params = request.exchangeParams;
+    if (getIsSwapRetryPending(params, error)) {
+      this.core.transition({ step: "awaiting-complete" });
+    } else {
+      const { exchange, provider } = params;
+      this.core.transition({
+        step: "error",
+        details: {
+          error,
+          provider,
+          deviceModelId: result && "deviceModelId" in result ? result.deviceModelId : undefined,
+          sourceCurrencyId: exchange.fromCurrency.id,
+          targetCurrencyId: "toCurrency" in exchange ? exchange.toCurrency?.id : undefined,
+        },
+      });
+    }
+    request.onCancel(error);
   }
 
   showError(error: Error): boolean {

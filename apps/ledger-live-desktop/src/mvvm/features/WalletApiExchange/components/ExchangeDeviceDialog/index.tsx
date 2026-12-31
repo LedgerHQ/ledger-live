@@ -16,10 +16,10 @@ import {
 function ExchangeDeviceExecutor({
   store,
   session,
-}: {
+}: Readonly<{
   store: ExchangeDeviceSession;
   session: ExchangeSession;
-}) {
+}>) {
   const { job, executor, disconnectedError } = useExchangeDeviceExecutorViewModel(store, session);
   if (disconnectedError) {
     return (
@@ -38,14 +38,9 @@ function ExchangeDeviceExecutor({
       </Dialog>
     );
   }
-  switch (job.step) {
-    case "start":
-      return <DeviceIntentExecutor {...executor} intent={job.intent} />;
-    case "confirm":
-      return <DeviceIntentExecutor {...executor} intent={job.intent} />;
-    case "error":
-      return <DeviceIntentExecutor {...executor} intent={job.intent} />;
-  }
+  if (job.step === "start") return <DeviceIntentExecutor {...executor} intent={job.intent} />;
+  if (job.step === "confirm") return <DeviceIntentExecutor {...executor} intent={job.intent} />;
+  return <DeviceIntentExecutor {...executor} intent={job.intent} />;
 }
 
 function ExchangeSessionDialog({ store }: { store: ExchangeDeviceSession }) {

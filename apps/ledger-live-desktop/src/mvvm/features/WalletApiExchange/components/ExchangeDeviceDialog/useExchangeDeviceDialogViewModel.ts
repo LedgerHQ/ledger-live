@@ -29,7 +29,8 @@ const deviceConnectionParams = { acceptedDeviceModelIds: [] };
 
 export function useExchangeDeviceDialogViewModel(signal: AbortSignal) {
   const dialog = useSyncExternalStore(deviceOwnership.subscribe, deviceOwnership.getSnapshot);
-  if (!dialog || dialog.signal !== signal) return null;
+  if (!dialog) return null;
+  if (dialog.signal !== signal) return null;
   return { dialog, onClose: () => deviceOwnership.dismiss(dialog) };
 }
 

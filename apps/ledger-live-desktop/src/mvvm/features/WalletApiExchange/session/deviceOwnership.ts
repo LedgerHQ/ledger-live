@@ -26,7 +26,7 @@ export class DeviceOwnership {
     for (const listener of this.listeners) listener();
   }
 
-  private abort = () => {
+  private readonly abort = () => {
     if (this.dialog) this.dismiss(this.dialog);
   };
 

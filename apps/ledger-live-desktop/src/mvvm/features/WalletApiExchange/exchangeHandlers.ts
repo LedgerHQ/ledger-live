@@ -164,8 +164,8 @@ export function createExchangeHandlers({
         deviceOwnership.assertAvailable();
         return legacy[method](request, context, walletHandlers);
       }
-      const run = async (uiHooks: ExchangeUiHooks) =>
-        handlers({ ...deps, uiHooks })[method](request, context, walletHandlers);
+      const run = (uiHooks: ExchangeUiHooks) =>
+        Promise.resolve(handlers({ ...deps, uiHooks })[method](request, context, walletHandlers));
       if (!exchangeEnabled)
         return runLegacyExchange(signal, deps.uiHooks, captureDrawerCleanup, run);
       const store = deviceOwnership.claimExchange(signal, deps.manifest);

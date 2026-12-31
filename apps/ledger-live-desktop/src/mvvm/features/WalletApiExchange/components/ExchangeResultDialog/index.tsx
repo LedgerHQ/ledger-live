@@ -25,7 +25,13 @@ export function ExchangeResultDialog(props: ExchangeResultDialogProps) {
 
 type ViewProps = ReturnType<typeof useExchangeResultDialogViewModel>;
 
-function ExchangeResultDialogView({ title, description, tracking, swap, onClose }: ViewProps) {
+function ExchangeResultDialogView({
+  title,
+  description,
+  tracking,
+  swap,
+  onClose,
+}: Readonly<ViewProps>) {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
@@ -75,7 +81,7 @@ function SwapDetails({
   providerName,
   onFeedback,
   onSupport,
-}: NonNullable<ViewProps["swap"]>) {
+}: Readonly<NonNullable<ViewProps["swap"]>>) {
   const { t } = useTranslation();
   return (
     <>
