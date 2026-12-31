@@ -2,12 +2,17 @@ import { byId } from "@e2e/helpers/elements/native";
 import { Step } from "jest-allure2-reporter/api";
 import { ONBOARDING_STEP } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 import { MockServerSessionHandle } from "@ledgerhq/live-e2e-shared/mockServer/session";
-import { INTERVAL } from "@e2e/utils/timeouts";
+import { INTERVAL, TIMEOUT } from "@e2e/utils/timeouts";
 
 const DASHBOARD_RENAME_APDU_PREFIX = "e02e";
 const EDIT_CONTACT_NAME_STRUCT = "2e";
 const HMAC_NAME_HEX = "11".repeat(32);
 const SUCCESS_STATUS_WORD = "9000";
+
+type OpenAppInExecutorOptions = {
+  isIntentReady: () => Promise<boolean>;
+  timeout?: number;
+};
 
 export class MockServerDevicePage extends MockServerSessionHandle {
   private readonly prompt = (testId: string) => byId(testId);
@@ -31,6 +36,12 @@ export class MockServerDevicePage extends MockServerSessionHandle {
     await prompt.waitVisible();
     await this.approvePromptsUntil(async () => !(await prompt.isVisible(INTERVAL.tick)));
     await this.dismissDeviceCompletionStatus();
+  }
+
+  @Step("Connect the device and open the app in the executor")
+  async openAppInExecutor(options: OpenAppInExecutorOptions) {
+    const { isIntentReady, timeout = TIMEOUT.xxxlarge } = options;
+    await this.approvePromptsUntil(isIntentReady, timeout);
   }
 
   @Step("Dismiss the device completion status")

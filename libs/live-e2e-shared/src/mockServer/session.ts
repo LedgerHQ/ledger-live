@@ -27,7 +27,7 @@ type PromptProgress = {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-const isIdleScreen = (text: string) => text.trim() === "" || /is ready/i.test(text);
+const isIdleScreen = (text: string) => text.trim() === "" || /is ready|quit app/i.test(text);
 
 /** Status the device shows after the host already has the result. It lingers until a button or its timer. */
 const isCompletionStatus = (text: string) =>
@@ -75,15 +75,22 @@ const mockServerClient = (options: MockServerClientOptions) => {
 
 type MockServerSessionOptions = { baseUrl: string; token: string };
 
+type ProvisionMockServerSessionOptions = { seed?: string };
+
 /** Creates a session and imports `devices`. The caller owns the token and passes it to the app. */
 export async function provisionMockServerSession(
   devices: DeviceConfig[],
+  options?: ProvisionMockServerSessionOptions,
 ): Promise<{ baseUrl: string; token: string }> {
   await assertMockServerReachable();
   const baseUrl = mockServerBaseUrl();
   const client = mockServerClient({ baseUrl });
   const token = await client.authenticate();
   try {
+    const seed = options?.seed?.trim();
+    if (seed) {
+      await client.setSeed(seed);
+    }
     await client.importSession({ devices });
   } catch (error) {
     await disposeMockServerSession({ baseUrl, token }).catch(() => undefined);

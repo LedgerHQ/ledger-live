@@ -26,6 +26,8 @@ type MockServerFixtures = {
   osUpToDate: boolean;
   /** Manager catalog provider used to resolve install hashes and `FORCE_PROVIDER`. */
   catalogProvider: number;
+  /** Mnemonic passed to the mock server session as `MOCK_SERVER_SEED`. */
+  mockDeviceSeed: string | undefined;
   mockServer: MockServerDevicePage;
 };
 
@@ -39,6 +41,7 @@ export const test = base.extend<MockServerFixtures>({
   osUpdateAvailable: [false, { option: true }],
   osUpToDate: [false, { option: true }],
   catalogProvider: [1, { option: true }],
+  mockDeviceSeed: [undefined, { option: true }],
 
   mockDevice: async ({ mockDeviceParams, osUpdateAvailable, osUpToDate, userdataFile }, use) => {
     const device = { ...deviceUnderTest(), ...mockDeviceParams };
@@ -66,7 +69,7 @@ export const test = base.extend<MockServerFixtures>({
     await use(new MockServerDevicePage({ baseUrl: mockServerBaseUrl(), token }));
   },
 
-  env: async ({ mockDevice, catalogProvider }, use) => {
+  env: async ({ mockDevice, catalogProvider, mockDeviceSeed }, use) => {
     await assertMockServerReachable();
 
     // `apps` entries that do not pin a hash get one looked up for the device under test,
@@ -86,7 +89,7 @@ export const test = base.extend<MockServerFixtures>({
         : mockDevice,
     ];
 
-    const launchEnv = await mockServerEnv({ devices });
+    const launchEnv = await mockServerEnv({ devices, seed: mockDeviceSeed });
     if (catalogProvider !== 1) {
       launchEnv.FORCE_PROVIDER = String(catalogProvider);
     }

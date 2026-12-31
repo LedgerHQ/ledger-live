@@ -12,6 +12,11 @@ const SUCCESS_STATUS_WORD = "9000";
 
 const CUSTOM_IMAGE_REMOVE_APDU_PREFIX = "e063";
 
+type OpenAppInExecutorOptions = {
+  isIntentReady: () => Promise<boolean>;
+  timeout?: number;
+};
+
 export class MockServerDevicePage extends MockServerSessionHandle {
   @step("Expect the device to report the language $0")
   async expectDeviceLanguage(language: string, timeout = TIMEOUT.medium) {
@@ -53,5 +58,11 @@ export class MockServerDevicePage extends MockServerSessionHandle {
     await expect(dialog).toBeVisible();
     await this.approvePromptsUntil(() => dialog.isHidden());
     await this.dismissCompletionStatus();
+  }
+
+  @step("Connect the device and open the app in the executor")
+  async openAppInExecutor(options: OpenAppInExecutorOptions) {
+    const { isIntentReady, timeout = TIMEOUT.xxxlarge } = options;
+    await this.approvePromptsUntil(isIntentReady, timeout);
   }
 }
