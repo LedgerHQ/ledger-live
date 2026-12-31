@@ -5,6 +5,7 @@ import { genericSignOperation } from "../signOperation";
 import { FeeNotLoaded, UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { getCoinModuleApi } from "../api";
 import { getBridgeApi } from "../bridge";
+import { admitTransferToSign } from "../sponsoredTransfer";
 import { buildOptimisticOperation } from "../utils";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { ExpertModeRequired } from "@ledgerhq/coin-cosmos/errors";
@@ -24,6 +25,11 @@ jest.mock("../bridge", () => ({
 jest.mock("@ledgerhq/live-signer-cosmos", () => ({
   LegacySignerCosmos: jest.fn(),
   DmkSignerCosmos: jest.fn(),
+}));
+
+jest.mock("../sponsoredTransfer", () => ({
+  ...jest.requireActual("../sponsoredTransfer"),
+  admitTransferToSign: jest.fn(),
 }));
 
 jest.mock("../utils", () => ({
@@ -433,6 +439,92 @@ describe("genericSignOperation", () => {
 
     expect(craftTransaction).toHaveBeenCalledTimes(1);
     expect("sponsored" in craftTransaction.mock.calls[0][2].customFees.parameters).toBe(false);
+  });
+
+  describe("the transfer of a paid rent", () => {
+    const mockAdmit = jest.mocked(admitTransferToSign);
+    const sign = () =>
+      genericSignOperation("mainnet", "local")(mockSignerContext)({
+        account,
+        transaction: { ...transaction, sponsoredPaymentTxId: "txA" },
+        deviceId: "",
+      });
+
+    it("is checked as crafted before the device is asked, and keeps what it burns", async () => {
+      (buildOptimisticOperation as jest.Mock).mockReturnValue({
+        id: "mock-op",
+        transactionRaw: { family: "tron" },
+      });
+      mockAdmit.mockImplementation(async () => {
+        expect(mockSigner.signTransaction).not.toHaveBeenCalled();
+        return 345_000n;
+      });
+
+      const events = await lastValueFrom(sign().pipe(toArray()));
+
+      expect(mockAdmit).toHaveBeenCalledWith(account, "local", "txA", "unsignedTx");
+      expect(events.at(-1)).toMatchObject({
+        type: "signed",
+        signedOperation: { operation: { transactionRaw: { sponsoredBurn: "345000" } } },
+      });
+    });
+
+    it("never reaches the device when it can't be sent", async () => {
+      const blocked = new Error("blocked");
+      mockAdmit.mockRejectedValue(blocked);
+      const events: unknown[] = [];
+
+      await expect(lastValueFrom(sign().pipe(tap(event => events.push(event))))).rejects.toBe(
+        blocked,
+      );
+
+      expect(events).toEqual([]);
+      expect(mockSigner.signTransaction).not.toHaveBeenCalled();
+    });
+
+    it("never reaches the device once the user left during the check", async () => {
+      let admit: (burn: bigint) => void = () => {};
+      mockAdmit.mockReturnValue(new Promise(resolve => (admit = resolve)));
+      const next = jest.fn();
+      const subscription = sign().subscribe(next);
+      await new Promise(setImmediate);
+      expect(mockAdmit).toHaveBeenCalledTimes(1);
+
+      subscription.unsubscribe();
+      admit(0n);
+      await new Promise(setImmediate);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(mockSigner.signTransaction).not.toHaveBeenCalled();
+    });
+
+    it("is refused rather than signed unchecked when its payment is unknown", async () => {
+      mockAdmit.mockRejectedValue(new Error("blocked"));
+
+      await expect(
+        lastValueFrom(
+          genericSignOperation("mainnet", "local")(mockSignerContext)({
+            account,
+            transaction: { ...transaction, sponsoredPaymentTxId: "" },
+            deviceId: "",
+          }),
+        ),
+      ).rejects.toThrow("blocked");
+
+      expect(mockAdmit).toHaveBeenCalledWith(account, "local", "", "unsignedTx");
+    });
+
+    it("isn't checked for any other transaction", async () => {
+      await lastValueFrom(
+        genericSignOperation("mainnet", "xrp")(mockSignerContext)({
+          account,
+          transaction,
+          deviceId: "",
+        }),
+      );
+
+      expect(mockAdmit).not.toHaveBeenCalled();
+    });
   });
 
   describe("cosmos", () => {

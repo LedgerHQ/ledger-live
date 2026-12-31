@@ -1,4 +1,4 @@
-import type { Account, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, Operation, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
 
 /**
  * Whether the swap history changed in what is saved: a swap added or removed, or an existing one
@@ -86,7 +86,7 @@ export function accountPersistedStateChanged(prev: Account, next: Account): bool
   if (
     prev.operationsCount !== next.operationsCount ||
     prev.operations.length !== next.operations.length ||
-    prev.pendingOperations.length !== next.pendingOperations.length
+    pendingOperationsChanged(prev.pendingOperations, next.pendingOperations)
   ) {
     return true;
   }
@@ -164,7 +164,30 @@ function tokenAccountPersistedStateChanged(prev: TokenAccount, next: TokenAccoun
     prev.id !== next.id ||
     !prev.balance.eq(next.balance) ||
     prev.operationsCount !== next.operationsCount ||
+    // A pending operation reserves balance until its operation is seen, so it must survive a restart.
+    pendingOperationsChanged(prev.pendingOperations, next.pendingOperations) ||
     // As for main accounts: swaps recorded on a token account (e.g. a perps withdraw) are saved.
     swapHistoryChanged(prev.swapHistory, next.swapHistory)
   );
+}
+
+/** By what a pending operation reserves: one can replace another, or be resent with another burn,
+ * without changing the count. */
+function pendingOperationsChanged(prev: readonly Operation[], next: readonly Operation[]): boolean {
+  if (prev === next) return false;
+  return prev.length !== next.length || prev.some((op, i) => reservationChanged(op, next[i]));
+}
+
+function reservationChanged(prev: Operation, next: Operation): boolean {
+  return (
+    prev.id !== next.id ||
+    !prev.fee.eq(next.fee) ||
+    !prev.value.eq(next.value) ||
+    sponsoredBurnOf(prev) !== sponsoredBurnOf(next)
+  );
+}
+
+function sponsoredBurnOf(op: Operation): unknown {
+  const raw = op.transactionRaw;
+  return raw && "sponsoredBurn" in raw ? raw.sponsoredBurn : undefined;
 }

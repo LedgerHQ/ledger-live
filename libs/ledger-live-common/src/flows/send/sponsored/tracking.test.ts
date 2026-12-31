@@ -2,11 +2,12 @@ import BigNumber from "bignumber.js";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
+import { RENT_TERMS } from "./fixtures/rent";
 import { IDLE_SPONSORED_STATE } from "./fixtures/state";
 import { USDT_FEE_ASSET, USDT_RENT_PAYMENT } from "./fixtures/usdt";
 import {
   getSponsoredOrderStatus,
-  getSponsoredSendEvent,
+  getSponsoredSendEvents,
   getSponsoredSendTrackingProperties,
 } from "./tracking";
 import {
@@ -15,6 +16,7 @@ import {
   SPONSORED_PHASE,
   SPONSORED_SEND_EVENT,
   type ApprovedSponsoredOffer,
+  type SponsoredFailureKind,
   type SponsoredPhase,
   type SponsoredState,
 } from "./types";
@@ -25,6 +27,7 @@ const ORDER = {
   payCoinCode: "USDT",
   payCoinAmt: "3.2",
   paymentExpiresAt: Date.now() + 6 * 60_000,
+  delivery: RENT_TERMS,
 };
 
 const stateWith = (overrides: Partial<SponsoredState> = {}): SponsoredState => ({
@@ -41,12 +44,17 @@ const withOrder = (phase: SponsoredPhase, overrides: Partial<SponsoredState> = {
     ...overrides,
   });
 
-describe("getSponsoredSendEvent", () => {
+const delivered = (phase: SponsoredPhase, overrides: Partial<SponsoredState> = {}) =>
+  withOrder(phase, { energyDelivered: true, ...overrides });
+
+describe("getSponsoredSendEvents", () => {
   it("reports a new order once", () => {
     const crafted = withOrder(SPONSORED_PHASE.RENT_SIGNING);
 
-    expect(getSponsoredSendEvent(stateWith(), crafted)).toBe(SPONSORED_SEND_EVENT.ORDER_CREATED);
-    expect(getSponsoredSendEvent(crafted, { ...crafted, toSign: "again" })).toBeNull();
+    expect(getSponsoredSendEvents(stateWith(), crafted)).toEqual([
+      SPONSORED_SEND_EVENT.ORDER_CREATED,
+    ]);
+    expect(getSponsoredSendEvents(crafted, { ...crafted, toSign: "again" })).toEqual([]);
   });
 
   it("reports the order a retry crafts", () => {
@@ -54,55 +62,62 @@ describe("getSponsoredSendEvent", () => {
       order: { ...ORDER, orderId: "order-2" },
     });
 
-    expect(getSponsoredSendEvent(withOrder(SPONSORED_PHASE.RENT_SIGNING), retried)).toBe(
+    expect(getSponsoredSendEvents(withOrder(SPONSORED_PHASE.RENT_SIGNING), retried)).toEqual([
       SPONSORED_SEND_EVENT.ORDER_CREATED,
-    );
+    ]);
   });
 
-  it.each([SPONSORED_PHASE.POLLING, SPONSORED_PHASE.RENT_SIGNING])(
-    "reports delivery on %s → TRANSFER",
-    from => {
-      expect(getSponsoredSendEvent(withOrder(from), withOrder(SPONSORED_PHASE.TRANSFER))).toBe(
-        SPONSORED_SEND_EVENT.ENERGY_DELIVERED,
-      );
-    },
-  );
+  it("reports the delivery once, whatever the transfer does next", () => {
+    const polling = withOrder(SPONSORED_PHASE.POLLING);
+    const transfer = delivered(SPONSORED_PHASE.TRANSFER);
+    const failed = delivered(SPONSORED_PHASE.FAILED);
 
-  it("does not report delivery again when a retry resumes the transfer", () => {
-    const failed = withOrder(SPONSORED_PHASE.FAILED, {
-      failureKind: SPONSORED_FAILURE_KIND.TRANSFER,
-    });
+    expect(getSponsoredSendEvents(polling, transfer)).toEqual([
+      SPONSORED_SEND_EVENT.ENERGY_DELIVERED,
+    ]);
+    expect(getSponsoredSendEvents(failed, transfer)).toEqual([]);
+  });
 
-    expect(getSponsoredSendEvent(failed, withOrder(SPONSORED_PHASE.TRANSFER))).toBeNull();
+  it("reports a delivery whose transfer is blocked, then the failure", () => {
+    expect(
+      getSponsoredSendEvents(
+        withOrder(SPONSORED_PHASE.POLLING),
+        delivered(SPONSORED_PHASE.FAILED, {
+          failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+        }),
+      ),
+    ).toEqual([SPONSORED_SEND_EVENT.ENERGY_DELIVERED, SPONSORED_SEND_EVENT.SEND_FAILED]);
   });
 
   it("reports success and failure", () => {
-    const transfer = withOrder(SPONSORED_PHASE.TRANSFER);
+    const transfer = delivered(SPONSORED_PHASE.TRANSFER);
 
-    expect(getSponsoredSendEvent(transfer, withOrder(SPONSORED_PHASE.DONE))).toBe(
+    expect(getSponsoredSendEvents(transfer, delivered(SPONSORED_PHASE.DONE))).toEqual([
       SPONSORED_SEND_EVENT.SEND_SUCCESS,
-    );
-    expect(getSponsoredSendEvent(transfer, withOrder(SPONSORED_PHASE.FAILED))).toBe(
+    ]);
+    expect(getSponsoredSendEvents(transfer, delivered(SPONSORED_PHASE.FAILED))).toEqual([
       SPONSORED_SEND_EVENT.SEND_FAILED,
-    );
+    ]);
   });
 
   it("reports a craft failure that leaves no order", () => {
     expect(
-      getSponsoredSendEvent(
+      getSponsoredSendEvents(
         stateWith({ phase: SPONSORED_PHASE.RENT_SIGNING }),
         stateWith({ phase: SPONSORED_PHASE.FAILED }),
       ),
-    ).toBe(SPONSORED_SEND_EVENT.SEND_FAILED);
+    ).toEqual([SPONSORED_SEND_EVENT.SEND_FAILED]);
   });
 
   it.each<[SponsoredPhase, SponsoredPhase]>([
     [SPONSORED_PHASE.IDLE, SPONSORED_PHASE.RENT_SIGNING],
     [SPONSORED_PHASE.RENT_SIGNING, SPONSORED_PHASE.POLLING],
     [SPONSORED_PHASE.DONE, SPONSORED_PHASE.IDLE],
-    [SPONSORED_PHASE.FAILED, SPONSORED_PHASE.RENT_SIGNING],
+    [SPONSORED_PHASE.FAILED, SPONSORED_PHASE.POLLING],
   ])("reports nothing on %s → %s", (from, to) => {
-    expect(getSponsoredSendEvent(stateWith({ phase: from }), stateWith({ phase: to }))).toBeNull();
+    expect(getSponsoredSendEvents(stateWith({ phase: from }), stateWith({ phase: to }))).toEqual(
+      [],
+    );
   });
 });
 
@@ -111,21 +126,26 @@ describe("getSponsoredOrderStatus", () => {
     expect(getSponsoredOrderStatus(stateWith({ phase: SPONSORED_PHASE.FAILED }))).toBeNull();
   });
 
-  it.each<[SponsoredPhase, string]>([
-    [SPONSORED_PHASE.RENT_SIGNING, SPONSORED_ORDER_STATUS.CREATED],
-    [SPONSORED_PHASE.POLLING, SPONSORED_ORDER_STATUS.SUBMITTED],
-    [SPONSORED_PHASE.TRANSFER, SPONSORED_ORDER_STATUS.DELIVERED],
-    [SPONSORED_PHASE.DONE, SPONSORED_ORDER_STATUS.DELIVERED],
-  ])("maps %s to %s", (phase, expected) => {
-    expect(getSponsoredOrderStatus(withOrder(phase))).toBe(expected);
+  it.each<[SponsoredState, string]>([
+    [withOrder(SPONSORED_PHASE.RENT_SIGNING), SPONSORED_ORDER_STATUS.CREATED],
+    [withOrder(SPONSORED_PHASE.POLLING), SPONSORED_ORDER_STATUS.SUBMITTED],
+    [delivered(SPONSORED_PHASE.POLLING), SPONSORED_ORDER_STATUS.DELIVERED],
+    [delivered(SPONSORED_PHASE.TRANSFER), SPONSORED_ORDER_STATUS.DELIVERED],
+    [delivered(SPONSORED_PHASE.DONE), SPONSORED_ORDER_STATUS.DELIVERED],
+  ])("maps $phase (energy delivered: $energyDelivered) to %s", (state, expected) => {
+    expect(getSponsoredOrderStatus(state)).toBe(expected);
   });
 
-  it.each<[Partial<SponsoredState>, string]>([
-    [{ failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT }, SPONSORED_ORDER_STATUS.CREATED],
-    [{ failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED }, SPONSORED_ORDER_STATUS.SUBMITTED],
-    [{ failureKind: SPONSORED_FAILURE_KIND.TRANSFER }, SPONSORED_ORDER_STATUS.DELIVERED],
-  ])("maps a failure (%o) to %s", (failure, expected) => {
-    expect(getSponsoredOrderStatus(withOrder(SPONSORED_PHASE.FAILED, failure))).toBe(expected);
+  it.each<[SponsoredFailureKind, boolean, string]>([
+    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, false, SPONSORED_ORDER_STATUS.CREATED],
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, false, SPONSORED_ORDER_STATUS.SUBMITTED],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, false, SPONSORED_ORDER_STATUS.SUBMITTED],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, true, SPONSORED_ORDER_STATUS.DELIVERED],
+    [SPONSORED_FAILURE_KIND.TRANSFER, true, SPONSORED_ORDER_STATUS.DELIVERED],
+  ])("maps %s (energy delivered: %s) to %s", (failureKind, energyDelivered, expected) => {
+    const state = withOrder(SPONSORED_PHASE.FAILED, { failureKind, energyDelivered });
+
+    expect(getSponsoredOrderStatus(state)).toBe(expected);
   });
 });
 

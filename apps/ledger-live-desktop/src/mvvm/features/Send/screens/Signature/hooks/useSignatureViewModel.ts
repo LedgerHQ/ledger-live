@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "LLD/hooks/redux";
 import { useTransactionAction } from "~/renderer/hooks/useConnectAppAction";
 import { selectIsBuyDeviceOpen } from "LLD/features/BuyDevice/buyDeviceDialog";
@@ -13,14 +13,28 @@ export function useSignatureViewModel() {
     account,
     parentAccount,
     transaction,
-    request,
+    request: liveRequest,
     onDeviceActionResult,
     finishWithError,
     onLockedDeviceShown,
     onDeviceConfirmationShown,
     isSponsoredTransfer,
+    isSettlingTransfer,
   } = useSendSignatureSession();
   const deviceName = useConnectedDeviceName();
+
+  // An account sync rebuilds a sponsored transfer's transaction, which restarts its signing.
+  const [firstTransaction, setFirstTransaction] = useState(liveRequest?.transaction ?? null);
+  if (firstTransaction === null && liveRequest !== null) {
+    setFirstTransaction(liveRequest.transaction);
+  }
+  const request = useMemo(
+    () =>
+      isSponsoredTransfer && liveRequest && firstTransaction
+        ? { ...liveRequest, transaction: firstTransaction }
+        : liveRequest,
+    [isSponsoredTransfer, liveRequest, firstTransaction],
+  );
 
   const wasBuyDeviceOpenRef = useRef(false);
   const isBuyDeviceOpen = useSelector(selectIsBuyDeviceOpen);
@@ -50,6 +64,7 @@ export function useSignatureViewModel() {
     onLockedDeviceShown,
     onDeviceConfirmationShown,
     isSponsoredTransfer,
+    isSettlingTransfer,
     deviceName,
   };
 }

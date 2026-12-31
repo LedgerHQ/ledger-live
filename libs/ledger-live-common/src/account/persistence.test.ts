@@ -166,6 +166,53 @@ describe("account persistence predicates", () => {
       expect(accountPersistedStateChanged(account, withSwap)).toBe(true);
     });
 
+    describe("pending operations", () => {
+      const parent = genAccount("seed-pending", { currency: Ethereum, operationsSize: 2 });
+      const token = { ...genTokenAccount(0, parent, usdcToken), pendingOperations: [] };
+      const [first, second] = parent.operations;
+      const withToken = (pendingOperations: Account["pendingOperations"]): Account => ({
+        ...parent,
+        pendingOperations: [],
+        subAccounts: [{ ...token, pendingOperations }],
+      });
+
+      it("saves when a token account gains or replaces a pending operation", () => {
+        expect(accountPersistedStateChanged(withToken([]), withToken([first]))).toBe(true);
+        expect(accountPersistedStateChanged(withToken([first]), withToken([second]))).toBe(true);
+      });
+
+      it("saves when a main account's pending operation is replaced", () => {
+        const before = { ...parent, pendingOperations: [first] };
+        const after = { ...parent, pendingOperations: [second] };
+        expect(accountPersistedStateChanged(before, after)).toBe(true);
+      });
+
+      it("saves when a resent pending operation keeps its id but burns another amount", () => {
+        const sponsored = (sponsoredBurn: string) => ({
+          ...first,
+          transactionRaw: {
+            sponsored: true,
+            sponsoredBurn,
+          } as unknown as typeof first.transactionRaw,
+        });
+        expect(
+          accountPersistedStateChanged(withToken([sponsored("10")]), withToken([sponsored("20")])),
+        ).toBe(true);
+        expect(
+          accountPersistedStateChanged(
+            { ...parent, pendingOperations: [sponsored("10")] },
+            { ...parent, pendingOperations: [sponsored("20")] },
+          ),
+        ).toBe(true);
+      });
+
+      it("doesn't save when the pending operations are the same", () => {
+        expect(accountPersistedStateChanged(withToken([first]), withToken([{ ...first }]))).toBe(
+          false,
+        );
+      });
+    });
+
     it("returns true when an existing swap got anchored or changed status, false otherwise", () => {
       const swap: SwapOperation = {
         provider: "swapkit_hyperliquid",

@@ -128,9 +128,6 @@ export class NewSendModal extends Modal {
   private readonly sponsoredPolling = this.dialog.getByTestId("send-sponsored-polling");
   private readonly sponsoredFailure = this.dialog.getByTestId("send-sponsored-failure");
   private readonly sponsoredFailureRetry = this.dialog.getByTestId("send-sponsored-failure-retry");
-  private readonly sponsoredFailureRetryBlocked = this.dialog.getByTestId(
-    "send-sponsored-failure-retry-blocked",
-  );
   private readonly sponsoredFailureCancel = this.dialog.getByTestId(
     "send-sponsored-failure-cancel",
   );
@@ -708,10 +705,17 @@ export class NewSendModal extends Modal {
     await expect(this.sponsoredFailure).toContainText(message);
   }
 
-  @step("Verify Retry is locked while the paid rent may still land")
-  async expectRetryLocked() {
-    await expect(this.sponsoredFailureRetry).toBeDisabled();
-    await expect(this.sponsoredFailureRetryBlocked).toBeVisible();
+  @step("Fast-forward the app past its energy delivery deadline")
+  async skipEnergyDeliveryWait() {
+    await this.page.clock.install();
+    await this.page.clock.fastForward(TIMEOUT.xxxlarge);
+  }
+
+  @step("Verify the paid rent's energy did not arrive in time")
+  async expectEnergyNotDelivered() {
+    await expect(this.sponsoredFailure).toContainText(
+      "We couldn't confirm that the energy arrived.",
+    );
   }
 
   @step("Verify Retry is offered as: $0")

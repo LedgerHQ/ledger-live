@@ -92,10 +92,10 @@ describe("removePendingOperation", () => {
     const [account, op] = reserved(accountId);
     expect(pendingOf(account)).toEqual([op]);
 
-    expect(pendingOf(removePendingOperation(account, op.id))).toEqual([]);
+    expect(pendingOf(removePendingOperation(account, op.hash))).toEqual([]);
   });
 
-  it("returns the same account when nothing has the id", () => {
+  it("returns the same account when no operation is of that transaction", () => {
     const [account] = reserved(TOKEN_ID);
 
     expect(removePendingOperation(account, "unknown")).toBe(account);

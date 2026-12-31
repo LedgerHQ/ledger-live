@@ -94,6 +94,9 @@ type DatabaseValues = {
   payCard: PayCard;
   receiveVerifyHint: ReceiveVerifyHintState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
+  sponsoredRents: unknown[];
+  sponsoredRentsApart: unknown[];
+  sponsoredRentsInUse: "sponsoredRents" | "sponsoredRentsApart";
 };
 
 // Infers the type seen from the user side (non-raw).
@@ -265,6 +268,30 @@ export async function persistAgentIntentIdentity(
   await db.setKey("app", "agentIntentIdentity", value as Serializable);
   await db.saveNow("app");
   assertNotReset();
+}
+
+/**
+ * Makes a writer that sends a key straight to main and resolves once it is saved on disk. After a
+ * reset it rejects instead: a write queued before the reset must not bring the old data back.
+ */
+export function saveKeyNowUntilReset() {
+  const generation = writeGeneration;
+  const assertNotReset = () => {
+    if (generation !== writeGeneration) {
+      throw new Error("The database was reset since this writer was made");
+    }
+  };
+  return async <K extends keyof DatabaseValues>(
+    ns: "app",
+    keyPath: K,
+    value: DatabaseValues[K],
+  ): Promise<void> => {
+    assertNotReset();
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    await db.setKey(ns, keyPath, value as Serializable);
+    await db.saveNow(ns);
+    assertNotReset();
+  };
 }
 
 export const resetAll = () => {

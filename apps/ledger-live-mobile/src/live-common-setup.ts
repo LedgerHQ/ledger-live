@@ -21,6 +21,7 @@ import {
 import { setCurrenciesResolver } from "@ledgerhq/ledger-wallet-framework/currencies";
 import "./experimental";
 import logger, { ConsoleLogger } from "./logger";
+import { restoreSponsoredRents } from "./sponsoredRents";
 import * as secp256k1 from "./logic/secp256k1";
 import BigNumber from "bignumber.js";
 
@@ -41,6 +42,7 @@ listen(log => {
 });
 
 setGlobalOnBridgeError(e => logger.critical(e));
+restoreSponsoredRents().catch(error => logger.critical(error));
 setDeviceMode("event");
 setWalletAPIVersion(WALLET_API_VERSION);
 liveBlindSigningReporter.setContext({

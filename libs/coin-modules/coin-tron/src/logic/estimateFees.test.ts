@@ -1315,6 +1315,7 @@ describe("estimateSponsoredFeeQuote", () => {
       },
       value: TRONIFY_VALUE,
       networkFees: { rentPayment: 0n, transfer: 0n },
+      topUp: { total: 800_000n, forPayment: 350_000n },
       originalValue: STANDARD_BURN,
       resources: expect.objectContaining({ energyRequired: String(ENERGY_USED) }),
     });
@@ -1433,16 +1434,24 @@ describe("sponsored fees per pay coin", () => {
     expect(inUsdt.originalValue).toBe(350_000n);
     expect(inUsdt.networkFees).toEqual({ rentPayment: 0n, transfer: 0n });
     expect(inTrx.networkFees).toEqual({ rentPayment: 270_000n, transfer: 350_000n });
+    expect(inTrx.topUp).toEqual({ total: 0n, forPayment: 0n });
   });
 
   it.each([
-    ["the rent payment first, then part of the transfer", 1500, 0.8, 0n, 250_000n],
-    ["part of the rent payment only", 3000, 0.8, 250_000n, 1_050_000n],
-    ["an amount a float multiplication gets wrong, to the sun", 3000, 1.005, 45_000n, 1_050_000n],
-    ["whole sun only", 3000, 0.8000009, 250_000n, 1_050_000n],
+    ["the rent payment first, then part of the transfer", 1500, 0.8, 0n, 250_000n, 525_000n],
+    ["part of the rent payment only", 3000, 0.8, 250_000n, 1_050_000n, 800_000n],
+    [
+      "an amount a float multiplication gets wrong, to the sun",
+      3000,
+      1.005,
+      45_000n,
+      1_050_000n,
+      1_005_000n,
+    ],
+    ["whole sun only", 3000, 0.8000009, 250_000n, 1_050_000n, 800_000n],
   ])(
     "spends the top-up on %s",
-    async (_label, transactionFee, rentalExtraTrx, rentPayment, transfer) => {
+    async (_label, transactionFee, rentalExtraTrx, rentPayment, transfer, forPayment) => {
       mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee });
 
       const quote = await estimateSponsoredFeeQuote(
@@ -1452,6 +1461,7 @@ describe("sponsored fees per pay coin", () => {
       );
 
       expect(quote.networkFees).toEqual({ rentPayment, transfer });
+      expect(quote.topUp.forPayment).toBe(forPayment);
     },
   );
 
@@ -1479,6 +1489,7 @@ describe("sponsored fees per pay coin", () => {
     const quote = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
 
     expect(quote.networkFees).toEqual({ rentPayment: 0n, transfer: 250_000n });
+    expect(quote.topUp).toEqual({ total: 800_000n, forPayment: 0n });
   });
 
   it("reports the account's own resources, the total needed and the energy rented separately", async () => {
@@ -1579,8 +1590,8 @@ describe("buildEnergyRentRequest paid in TRX", () => {
   const trxBalance = (value: bigint, locked = 0n) =>
     mockGetBalance.mockResolvedValue([{ value, locked, asset: { type: "native" } }]);
 
-  const build = (config = trxConfig, fee = TRX_RENT) =>
-    buildEnergyRentRequest(mockLogger, config, sendTrc20, fee, "TRX");
+  const build = (config = trxConfig, fee = TRX_RENT, topUp?: bigint) =>
+    buildEnergyRentRequest(mockLogger, config, sendTrc20, fee, "TRX", topUp);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1601,6 +1612,10 @@ describe("buildEnergyRentRequest paid in TRX", () => {
       maxPayCoinAmt: "4.43625",
       maxPayCoinCode: "TRX",
     });
+  });
+
+  it("asks for no top-up even when given one", async () => {
+    await expect(build(trxConfig, TRX_RENT, 800_000n)).resolves.not.toHaveProperty("extraTrx");
   });
 
   it("applies the coin-config price margin, 0 included", async () => {
@@ -1683,6 +1698,14 @@ describe("buildEnergyRentRequest", () => {
       maxPayCoinCode: "USDT",
     });
     expect(mockGetEnergyRentQuote).not.toHaveBeenCalled();
+  });
+
+  it("asks for the top-up Review counted on, whatever coin-config became", async () => {
+    config = tronifyConfigWith({ rentalExtraTrx: 2 });
+
+    await expect(
+      buildEnergyRentRequest(mockLogger, config, sendTrc20, REVIEW_FEE, "USDT", 1_005_000n),
+    ).resolves.toMatchObject({ extraTrx: 1.005 });
   });
 
   it("rents the whole need without reading the account's resources, even when it has the energy", async () => {

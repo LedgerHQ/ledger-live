@@ -1,41 +1,64 @@
-import type { AccountId } from "@ledgerhq/types-live";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  type Dispatch,
-  type MutableRefObject,
-} from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
+import type { Account, AccountId, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import type {
   EnergyRentOrder,
   EnergyRentRequest,
+  RentNetworkFees,
   RentOrderRejection,
   RentPayment,
   SponsoredCoinApi,
   SponsoredFeeAsset,
-  SponsoredFeeQuote,
+  SponsoredTransferBlock,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import {
+  PAYMENT_EXPIRY_MARGIN_MS,
+  getRent,
+  getRentHold,
+  whenRentsRestored,
+  dropRent,
+  holdRent,
+  markRentSubmitted,
+  refreshRentHold,
+  settleRent,
+  type RentedTransfer,
+  type SignedTransfer,
+} from "../../../bridge/generic-coin-framework/sponsoredRents";
+import { SponsoredTransferBlockedError } from "../../../bridge/generic-coin-framework/sponsoredTransfer";
 import { sameAsset, sameTransfer, sponsoredTransferOf } from "./approvedOffer";
 import {
+  awaitRentedTransfer,
+  NOTHING_SEEN,
+  type RentSeenEarlier,
+  type RentedTransferWait,
+} from "./awaitRentedTransfer";
+import {
   SponsoredAmountShortfallError,
+  SponsoredDeliveryTimeoutError,
   SponsoredFeeNotApprovedError,
   SponsoredPayAssetMismatchError,
   SponsoredPaymentExpiredError,
+  SponsoredPaymentFailedError,
+  SponsoredPaymentNeverLandedError,
+  SponsoredPaymentUnconfirmedError,
   SponsoredRentNotReservedError,
   SponsoredRentPendingError,
   SponsoredRentShortfallError,
+  SponsoredSendClosedError,
   SponsoredSendUnavailableError,
   SponsoredTransferChangedError,
 } from "./errors";
 import type { SponsoredShortfall } from "./offerAffordability";
-import { PENDING_RENT_EXPIRY_MARGIN_MS, getPendingRent, recordPendingRent } from "./pendingRents";
+import { sendSponsoredTransfer, type Broadcast } from "./sendSponsoredTransfer";
 import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE } from "./types";
-import type { ApprovedSponsoredOffer, SponsoredState, SponsoredTransfer } from "./types";
+import type {
+  ApprovedSponsoredOffer,
+  SponsoredFailureKind,
+  SponsoredState,
+  SponsoredTransfer,
+} from "./types";
 
 const LOG_TYPE = "sponsored-send";
 
@@ -52,33 +75,22 @@ export type UseSponsoredSendOrchestrationParams = Readonly<{
   network: string; // parent-chain currency id — NOT a token id
   kind: string;
   intent: SponsoredTransfer | null;
-  pollOpts?: { intervalMs?: number; timeoutMs?: number };
-  /** Held from a payment's submit until it lands; another Send's pending rent blocks a new order
-   * and payment. */
-  mainAccountId?: AccountId | null;
+  /** Held from a payment's submit until it's settled on-chain: no order or payment is made while
+   * another one holds it. */
+  mainAccountId: AccountId | null;
+  /** The live account, whose pending operations count against the transfer. */
+  getMainAccount: () => Account | null;
   /** What paying this rent now would lack, net of pending sends: the chain doesn't show those, so
    * the coin's own balance check misses them. */
-  getRentShortfall: (
-    rent: RentPayment,
-    networkFees: SponsoredFeeQuote["networkFees"],
-  ) => SponsoredShortfall | null;
+  getRentShortfall: (rent: RentPayment, networkFees: RentNetworkFees) => SponsoredShortfall | null;
   /** Whether the sent token covers this amount now, net of pending sends. */
   isAmountCovered: (amount: bigint) => boolean;
   /** Locks the rent on the account that pays it. Called right before the payment is submitted: a
    * throw keeps it from being sent. */
   reserveRentPayment: (reservation: RentReservation) => void;
-  // Fires even after reset/unmount: TX-A may already be on-chain.
-  onRentPaymentBroadcast?: (info: {
-    paymentTxId?: string;
-    payerAddress: string;
-    rentPayment: RentPayment;
-    orderId: string;
-    receiverAddress: string | null;
-    energyNeeded: bigint | null;
-    paymentExpiresAt: number;
-    /** The provider reported it failed, yet it may still land: remember it, but release its lock. */
-    reportedFailed?: boolean;
-  }) => void;
+  filePendingOperation: (operation: Operation) => void;
+  /** Drops the pending operations of a transaction that failed for good. */
+  releasePendingOperation: (txId: string) => void;
 }>;
 
 export type SponsoredSendActions = Readonly<{
@@ -89,10 +101,17 @@ export type SponsoredSendActions = Readonly<{
   craftRent: (approvedOffer: ApprovedSponsoredOffer | null) => Promise<void>;
   // Callbacks pass the paymentTxId captured when their device step started; a stale cycle's is dropped.
   startRentPayment: (combinedSignature: string, signedPaymentTxId: string | null) => Promise<void>;
+  /** Broadcasts the rent's signed transfer, or settles the one sent before. */
+  sendTransfer: (
+    signedOperation: SignedOperation,
+    signedPaymentTxId: string | null,
+    broadcast: Broadcast,
+  ) => Promise<Operation>;
   onTransferSuccess: (signedPaymentTxId: string | null) => void;
   onTransferError: (error: Error, signedPaymentTxId: string | null) => void;
-  /** A no-op while `retryLockedUntil` is ahead. After a price rise, retrying accepts the offered
-   * price and binds the next order to it. */
+  /** Orders again only when nothing was sent: else it checks the same order or transfer. After a
+   * price rise it accepts the offered price and binds the next order to it. A payment that failed
+   * on-chain resets the flow: its approval is spent. */
   retry: () => void;
   reset: () => void;
 }>;
@@ -106,10 +125,13 @@ const initialState: SponsoredState = {
   receiverAddress: null,
   energyNeeded: null,
   paymentTxId: null,
+  energyDelivered: false,
   failureKind: null,
   failureError: null,
   rentOrderRejection: null,
-  retryLockedUntil: null,
+  rentClosed: false,
+  transferBlock: null,
+  unresolvedTransfer: null,
   reviewedOffer: null,
   boundOffer: null,
 };
@@ -128,21 +150,73 @@ type Action =
       energyNeeded: bigint;
     }
   | { type: "CRAFT_FAILURE"; error: Error; rejection: RentOrderRejection | null }
-  | { type: "SUBMIT_FAILURE"; error: Error; paymentSent: boolean }
-  | { type: "POLLING_START"; paymentTxId?: string }
-  | { type: "DELIVERY_SUCCESS"; paymentTxId?: string }
-  | { type: "DELIVERY_FAILURE"; error: Error; paymentTxId?: string }
+  | { type: "SUBMIT_FAILURE"; error: Error }
+  | { type: "POLLING_START" }
+  | { type: "POLLING_SUCCESS" }
+  | { type: "POLLING_FAILURE"; failure: PollingFailure }
   | { type: "TRANSFER_SUCCESS"; signedPaymentTxId: string | null }
-  | { type: "TRANSFER_FAILURE"; error: Error; signedPaymentTxId: string | null }
+  | {
+      type: "TRANSFER_FAILURE";
+      error: Error;
+      signedPaymentTxId: string | null;
+      unresolvedTransfer: SignedTransfer | null;
+    }
+  | { type: "RENT_CLOSED" }
   | { type: "RETRY" }
   | { type: "RESET" };
+
+type PollingFailure = Readonly<{
+  kind: SponsoredFailureKind;
+  error: Error;
+  block?: SponsoredTransferBlock;
+}>;
 
 function isCurrentCycle(state: SponsoredState, signedPaymentTxId: string | null): boolean {
   return signedPaymentTxId !== null && signedPaymentTxId === state.paymentTxId;
 }
 
-const retryLockFor = (order: EnergyRentOrder | null): number | null =>
-  order ? order.paymentExpiresAt + PENDING_RENT_EXPIRY_MARGIN_MS : null;
+function blockOf(error: Error): SponsoredTransferBlock | null {
+  return error instanceof SponsoredTransferBlockedError ? error.reason : null;
+}
+
+function transferFailureKind(
+  error: Error,
+  unresolvedTransfer: SignedTransfer | null,
+): SponsoredFailureKind {
+  if (unresolvedTransfer) return SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED;
+  return blockOf(error) === null
+    ? SPONSORED_FAILURE_KIND.TRANSFER
+    : SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED;
+}
+
+function pollingFailureOf(
+  wait: Exclude<RentedTransferWait, { status: "ready" }>,
+  uploadError: Error | null,
+): PollingFailure {
+  switch (wait.status) {
+    case "blocked":
+      return {
+        kind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+        error: new SponsoredTransferBlockedError(wait.reason),
+        block: wait.reason,
+      };
+    case "paymentFailed":
+      return {
+        kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+        error: new SponsoredPaymentFailedError(),
+      };
+    case "undelivered":
+      return {
+        kind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
+        error: new SponsoredDeliveryTimeoutError(),
+      };
+    default:
+      return {
+        kind: SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED,
+        error: uploadError ?? new SponsoredPaymentUnconfirmedError(),
+      };
+  }
+}
 
 // A higher price in another asset than the approved one can't be accepted as is.
 const showableRejection = (
@@ -202,7 +276,6 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         failureKind: null,
         failureError: null,
         rentOrderRejection: null,
-        retryLockedUntil: null,
       };
     case "CRAFT_FAILURE":
       return {
@@ -219,39 +292,38 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
         failureError: action.error,
         rentOrderRejection: rejectionOfShortfall(action.error),
-        // The provider may still hold a payment it reported as failed.
-        retryLockedUntil: action.paymentSent ? retryLockFor(state.order) : null,
       };
     case "POLLING_START":
       return {
         ...state,
         phase: SPONSORED_PHASE.POLLING,
-        paymentTxId: action.paymentTxId ?? state.paymentTxId,
+        failureKind: null,
+        failureError: null,
+        rentClosed: false,
+        transferBlock: null,
       };
-    case "DELIVERY_SUCCESS":
+    case "POLLING_SUCCESS":
+      return { ...state, phase: SPONSORED_PHASE.TRANSFER, energyDelivered: true };
+    case "POLLING_FAILURE": {
+      const { kind, error, block } = action.failure;
       return {
         ...state,
-        phase: SPONSORED_PHASE.TRANSFER,
-        paymentTxId: action.paymentTxId ?? state.paymentTxId,
+        phase: SPONSORED_PHASE.FAILED,
+        energyDelivered: state.energyDelivered || block !== undefined,
+        failureKind: kind,
+        failureError: error,
+        transferBlock: block ?? null,
       };
+    }
+    case "RENT_CLOSED":
+      return { ...state, rentClosed: true };
     case "TRANSFER_SUCCESS":
       if (state.phase !== SPONSORED_PHASE.TRANSFER) return state;
       if (!isCurrentCycle(state, action.signedPaymentTxId)) return state;
       return {
         ...state,
         phase: SPONSORED_PHASE.DONE,
-        failureKind: null,
-        failureError: null,
-      };
-    case "DELIVERY_FAILURE":
-      // Funds may have moved: never RENT_PAYMENT, or a retry would pay twice.
-      return {
-        ...state,
-        phase: SPONSORED_PHASE.FAILED,
-        failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
-        failureError: action.error,
-        paymentTxId: action.paymentTxId ?? state.paymentTxId,
-        retryLockedUntil: retryLockFor(state.order),
+        unresolvedTransfer: null,
       };
     case "TRANSFER_FAILURE":
       if (state.phase !== SPONSORED_PHASE.TRANSFER) return state;
@@ -259,13 +331,14 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
       return {
         ...state,
         phase: SPONSORED_PHASE.FAILED,
-        failureKind: SPONSORED_FAILURE_KIND.TRANSFER,
+        failureKind: transferFailureKind(action.error, action.unresolvedTransfer),
         failureError: action.error,
+        transferBlock: blockOf(action.error),
+        unresolvedTransfer: action.unresolvedTransfer,
       };
     case "RETRY": {
       switch (state.failureKind) {
         case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
-        case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
           return {
             ...state,
             phase: SPONSORED_PHASE.RENT_SIGNING,
@@ -279,14 +352,15 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
             failureKind: null,
             failureError: null,
             rentOrderRejection: null,
-            retryLockedUntil: null,
           };
         case SPONSORED_FAILURE_KIND.TRANSFER:
+        case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
           return {
             ...state,
             phase: SPONSORED_PHASE.TRANSFER,
             failureKind: null,
             failureError: null,
+            transferBlock: null,
           };
         default:
           return state;
@@ -299,180 +373,33 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
   }
 }
 
-/** On-chain is authoritative; provider status is advisory (ADR-058 C4). */
-async function onChainDelivered(
-  seam: SponsoredCoinApi,
-  target: { receiverAddress: string; energyNeeded: bigint },
-): Promise<boolean> {
-  try {
-    return await seam.isEnergyDelivered(target);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * ADR-058 C4: delivered on-chain → TX-C; never sent, or reported failed → SUBMIT_FAILURE;
- * otherwise DELIVERY_FAILURE, so a retry never pays twice. NOTE(LIVE-32780): DELIVERY_FAILED still
- * re-crafts.
- */
-async function reconcileSubmitFailure(
-  error: Error,
-  ctx: Readonly<{
-    submitAttempted: boolean;
-    seam: SponsoredCoinApi | null;
-    orderId: string;
-    payerAddress?: string;
-    paymentTxId?: string;
-    target?: { receiverAddress: string; energyNeeded: bigint };
-  }>,
-): Promise<Action> {
-  const { submitAttempted, seam, orderId, payerAddress, paymentTxId, target } = ctx;
-  if (!submitAttempted || !seam) return { type: "SUBMIT_FAILURE", error, paymentSent: false };
-  const readFundsMayHaveMoved = async (): Promise<boolean> => {
-    if (!payerAddress) return true;
-    try {
-      const status = await seam.getEnergyRentStatus({ orderId, payerAddress });
-      return status !== "failed";
-    } catch {
-      // Unconfirmed: assume it may have landed, to avoid a double charge.
-      return true;
-    }
+/** What the paid rent's transfer is checked against before it's signed. */
+function rentedTransferOf(
+  offer: ApprovedSponsoredOffer,
+  order: EnergyRentOrder,
+  rentPayment: RentPayment,
+): RentedTransfer {
+  const { sender, recipient, asset, amount } = offer.transfer;
+  const tokenAddress = "assetReference" in asset ? asset.assetReference : undefined;
+  if (!tokenAddress) throw new SponsoredSendUnavailableError();
+  return {
+    sender,
+    recipient,
+    tokenAddress,
+    amount,
+    approval: {
+      payCoin: order.delivery.payment.payCoin,
+      rentApproved: offer.rent,
+      rentPaid: rentPayment.amount,
+      networkFees: offer.networkFees,
+      topUp: offer.topUp,
+    },
   };
-  // Only after a submit: prior on-chain energy isn't this order's delivery.
-  const readDelivered = async (): Promise<boolean> =>
-    target ? onChainDelivered(seam, target) : false;
-  // Both reads catch internally, so Promise.all never short-circuits.
-  const [fundsMayHaveMoved, delivered] = await Promise.all([
-    readFundsMayHaveMoved(),
-    readDelivered(),
-  ]);
-  if (delivered) {
-    return { type: "DELIVERY_SUCCESS", paymentTxId };
-  }
-  return fundsMayHaveMoved
-    ? { type: "DELIVERY_FAILURE", error, paymentTxId }
-    : { type: "SUBMIT_FAILURE", error, paymentSent: true };
-}
-
-/** A failed or timed-out delivery isn't definitive: one last on-chain read can salvage it
- * (ADR-058 C4). */
-async function reconcileDeliveryOutcome(
-  error: Error & { paymentTxId?: string },
-  ctx: Readonly<{
-    seam: SponsoredCoinApi;
-    target: { receiverAddress: string; energyNeeded: bigint };
-  }>,
-): Promise<Action> {
-  return (await onChainDelivered(ctx.seam, ctx.target))
-    ? { type: "DELIVERY_SUCCESS" }
-    : { type: "DELIVERY_FAILURE", error, paymentTxId: error?.paymentTxId };
-}
-
-type RentFlowContext = Readonly<{
-  generation: number;
-  generationRef: MutableRefObject<number>;
-  dispatch: Dispatch<Action>;
-}>;
-
-/** The seam on a clean submit; null once a terminal action was dispatched or the flow was superseded. */
-async function submitRentPayment(
-  combinedSignature: string,
-  args: Readonly<{
-    order: EnergyRentOrder;
-    payerAddress: string | null;
-    paymentTxId?: string;
-    target?: { receiverAddress: string; energyNeeded: bigint };
-    getSeam: () => Promise<SponsoredCoinApi | null>;
-    acquireHold: (seam: SponsoredCoinApi) => boolean;
-    onPaymentSent: (reportedFailed?: boolean) => void;
-  }>,
-  ctx: RentFlowContext,
-): Promise<SponsoredCoinApi | null> {
-  let seam: SponsoredCoinApi | null = null;
-  let submitAttempted = false;
-  try {
-    seam = await args.getSeam();
-    // Checked before the irreversible submit, not after.
-    if (ctx.generation !== ctx.generationRef.current) return null;
-    if (!seam) throw new SponsoredSendUnavailableError();
-    // Signing can take long enough that the provider couldn't land the payment in time.
-    if (Date.now() >= args.order.paymentExpiresAt - PENDING_RENT_EXPIRY_MARGIN_MS) {
-      throw new SponsoredPaymentExpiredError();
-    }
-    const signedTransaction = seam.buildSignedEnergyRentTransaction(
-      args.order.transaction,
-      combinedSignature,
-    );
-    // Taken with no await before the submit, so no other Send can pay too.
-    if (!args.acquireHold(seam)) throw new SponsoredRentPendingError();
-    submitAttempted = true;
-    await seam.submitEnergyRentPayment({ orderId: args.order.orderId, signedTransaction });
-  } catch (error) {
-    log(LOG_TYPE, "rent payment submit failed", { error });
-    const action = await reconcileSubmitFailure(error as Error, {
-      submitAttempted,
-      seam,
-      orderId: args.order.orderId,
-      payerAddress: args.payerAddress ?? undefined,
-      paymentTxId: args.paymentTxId,
-      target: args.target,
-    });
-    if (action.type === "DELIVERY_SUCCESS" || action.type === "DELIVERY_FAILURE") {
-      args.onPaymentSent();
-    } else if (action.type === "SUBMIT_FAILURE" && action.paymentSent) {
-      // Before the generation check, so a Send closed meanwhile still holds it.
-      args.onPaymentSent(true);
-    }
-    if (ctx.generation !== ctx.generationRef.current) return null;
-    ctx.dispatch(action);
-    return null;
-  }
-  args.onPaymentSent();
-  return seam;
-}
-
-async function runDeliveryPoll(
-  seam: SponsoredCoinApi,
-  args: Readonly<{
-    order: EnergyRentOrder;
-    payerAddress: string;
-    receiverAddress: string;
-    energyNeeded: bigint;
-    paymentTxId?: string;
-    pollOpts?: { intervalMs?: number; timeoutMs?: number };
-  }>,
-  ctx: RentFlowContext & { pollAbortRef: MutableRefObject<AbortController | null> },
-): Promise<void> {
-  const abortController = new AbortController();
-  ctx.pollAbortRef.current = abortController;
-  ctx.dispatch({ type: "POLLING_START", paymentTxId: args.paymentTxId });
-  try {
-    await seam.awaitEnergyDelivery(
-      { orderId: args.order.orderId, payerAddress: args.payerAddress },
-      { receiverAddress: args.receiverAddress, energyNeeded: args.energyNeeded },
-      { ...args.pollOpts, paymentTxId: args.paymentTxId, signal: abortController.signal },
-    );
-    if (ctx.generation !== ctx.generationRef.current) return;
-    ctx.dispatch({ type: "DELIVERY_SUCCESS" });
-  } catch (err) {
-    // Aborted by reset/unmount: the flow that asked is gone.
-    if (abortController.signal.aborted) return;
-    log(LOG_TYPE, "energy delivery failed", { error: err });
-    const error = err as Error & { paymentTxId?: string };
-    const action = await reconcileDeliveryOutcome(error, {
-      seam,
-      target: { receiverAddress: args.receiverAddress, energyNeeded: args.energyNeeded },
-    });
-    if (ctx.generation !== ctx.generationRef.current) return;
-    ctx.dispatch(action);
-  } finally {
-    if (ctx.pollAbortRef.current === abortController) ctx.pollAbortRef.current = null;
-  }
 }
 
 /**
- * TRON Tronify sponsored send: pay TX-A (rent), await on-chain delivery, then the caller sends TX-C.
+ * TRON Tronify sponsored send: pay TX-A (rent), await this very order's delivery, then the caller
+ * signs TX-C.
  * The phases model this mechanism only (see SponsoredCoinApi).
  */
 export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrationParams): {
@@ -490,10 +417,11 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   // Bumped by reset()/unmount; async results from an older generation are dropped.
   const generationRef = useRef(0);
 
-  const pollAbortRef = useRef<AbortController | null>(null);
+  // A signature can land after the flow closed: its transfer must not go out then.
+  const closedRef = useRef(false);
 
-  // TX-A is irreversible: never submit it twice concurrently.
-  const inFlightRef = useRef(false);
+  // The generation that is paying or polling. TX-A is irreversible: never submit it twice at once.
+  const inFlightRef = useRef<number | null>(null);
 
   // Only the latest craftRent may commit: overlapping calls share a generation.
   const craftSeqRef = useRef(0);
@@ -501,12 +429,11 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   // The live offers reload and can be withdrawn mid-cycle; a retry keeps the offer the user approved.
   const bindingRef = useRef<RentBinding | null>(null);
 
-  // Payments sent since the last reset: their retry lock, not the pending-rent store, gates a retry.
-  const sentTxIdsRef = useRef(new Set<string>());
-  const heldByAnotherRent = useCallback((): boolean => {
-    const held = params.mainAccountId ? getPendingRent(params.mainAccountId) : null;
-    return held !== null && !sentTxIdsRef.current.has(held.paymentTxId);
-  }, [params.mainAccountId]);
+  const { mainAccountId } = params;
+  const isRentHeld = useCallback(
+    (): boolean => mainAccountId !== null && getRentHold(mainAccountId) !== null,
+    [mainAccountId],
+  );
 
   const seamCacheRef = useRef<{ key: string; promise: Promise<SponsoredCoinApi | null> } | null>(
     null,
@@ -575,7 +502,8 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       let seam: SponsoredCoinApi | null = null;
       let approvedAsset: SponsoredFeeAsset | null = null;
       try {
-        if (heldByAnotherRent()) throw new SponsoredRentPendingError();
+        await whenRentsRestored();
+        if (isRentHeld()) throw new SponsoredRentPendingError();
         const binding = bind(generation, approvedOffer);
         const { offer } = binding;
         approvedAsset = offer.asset;
@@ -587,7 +515,12 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         if (!seam) throw new SponsoredSendUnavailableError();
         // Before the order exists, then at its own price, which can be above the approved one.
         assertCovered({ asset: offer.asset, amount: offer.rent }, offer);
-        const built = await seam.buildEnergyRentRequest(intent, offer.rent, offer.feeOptionId);
+        const built = await seam.buildEnergyRentRequest(
+          intent,
+          offer.rent,
+          offer.feeOptionId,
+          offer.topUp.total,
+        );
         if (isStale()) return;
         const request = boundRequest(binding, built);
         const order = await seam.craftEnergyRentTransaction(request, offer.feeOptionId);
@@ -624,144 +557,201 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         });
       }
     },
-    [getSeam, params.intent, heldByAnotherRent, bind, boundRequest, assertCovered],
+    [getSeam, params.intent, isRentHeld, bind, boundRequest, assertCovered],
+  );
+
+  const { getMainAccount, reserveRentPayment, filePendingOperation, releasePendingOperation } =
+    params;
+
+  /** Runs one payment or check at a time, and drops what it finds once the flow is reset. */
+  const runExclusively = useCallback(
+    async (run: (isStale: () => boolean) => Promise<void>): Promise<void> => {
+      const generation = generationRef.current;
+      if (inFlightRef.current === generation) return;
+      inFlightRef.current = generation;
+      try {
+        await run(() => generation !== generationRef.current);
+      } finally {
+        if (inFlightRef.current === generation) inFlightRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const pollDelivery = useCallback(
+    async (
+      seam: SponsoredCoinApi,
+      paymentTxId: string,
+      uploadError: Error | null,
+      isStale: () => boolean,
+      earlier: RentSeenEarlier = NOTHING_SEEN,
+    ) => {
+      dispatch({ type: "POLLING_START" });
+      const wait = await awaitRentedTransfer({
+        seam,
+        paymentTxId,
+        getAccount: getMainAccount,
+        uploadFailed: uploadError !== null,
+        isStale,
+        earlier,
+      });
+      if (!wait || isStale()) return null;
+      if (wait.status === "ready") {
+        dispatch({ type: "POLLING_SUCCESS" });
+        return wait;
+      }
+      if (wait.status === "paymentFailed") {
+        settleRent(paymentTxId);
+        releasePendingOperation(paymentTxId);
+      }
+      dispatch({ type: "POLLING_FAILURE", failure: pollingFailureOf(wait, uploadError) });
+      return wait;
+    },
+    [getMainAccount, releasePendingOperation],
   );
 
   const startRentPayment = useCallback(
     async (combinedSignature: string, signedPaymentTxId: string | null) => {
       const s = stateRef.current;
-      const order = s.order;
-      if (!order) return;
+      const { order, paymentTxId } = s;
       // Only RENT_SIGNING may broadcast TX-A; the order outlives it.
-      if (s.phase !== SPONSORED_PHASE.RENT_SIGNING) return;
+      if (!order || !paymentTxId || s.phase !== SPONSORED_PHASE.RENT_SIGNING) return;
       if (!isCurrentCycle(s, signedPaymentTxId)) return;
-      if (inFlightRef.current) return;
-      inFlightRef.current = true;
-      try {
-        const generation = generationRef.current;
-        const paymentTxId = s.paymentTxId ?? undefined;
 
-        const holdAccount = (submitting: boolean) => {
-          const mainAccountId = params.mainAccountId;
-          if (
-            !mainAccountId ||
-            !paymentTxId ||
-            !s.payerAddress ||
-            !s.receiverAddress ||
-            s.energyNeeded == null
-          ) {
-            return;
-          }
-          recordPendingRent(
-            {
-              mainAccountId,
-              orderId: order.orderId,
-              payerAddress: s.payerAddress,
-              paymentTxId,
-              receiverAddress: s.receiverAddress,
-              energyNeeded: s.energyNeeded,
-              submitting,
-            },
-            order.paymentExpiresAt,
-          );
-        };
-
+      const holdAccount = (seam: SponsoredCoinApi) => {
+        if (isRentHeld()) throw new SponsoredRentPendingError();
+        const { payerAddress, receiverAddress, energyNeeded, rentPayment, boundOffer } = s;
+        if (
+          !mainAccountId ||
+          !payerAddress ||
+          !receiverAddress ||
+          energyNeeded === null ||
+          !rentPayment ||
+          !boundOffer
+        ) {
+          throw new SponsoredRentNotReservedError();
+        }
+        // The balance can have changed while the device was signing.
+        assertCovered(rentPayment, boundOffer);
+        const transfer = rentedTransferOf(boundOffer, order, rentPayment);
         // The rent is locked first: if that throws, nothing is held and nothing is sent.
-        const acquireHold = (seam: SponsoredCoinApi): boolean => {
-          if (heldByAnotherRent()) return false;
-          if (!paymentTxId || !s.payerAddress || !s.rentPayment || !s.boundOffer) {
-            throw new SponsoredRentNotReservedError();
-          }
-          // The balance can have changed while the device was signing.
-          assertCovered(s.rentPayment, s.boundOffer);
-          params.reserveRentPayment({
-            paymentTxId,
-            payerAddress: s.payerAddress,
-            rentPayment: s.rentPayment,
-            networkFee: s.boundOffer.networkFees.rentPayment,
-            reservationSequence: seam.reservationDedupKey(paymentTxId),
-          });
-          sentTxIdsRef.current.add(paymentTxId);
-          holdAccount(true);
-          return true;
-        };
-
-        const onPaymentSent = (reportedFailed = false) => {
-          // The submit returned, so the chain can now show this payment's energy.
-          holdAccount(false);
-          if (!s.payerAddress || !s.rentPayment) return;
-          params.onRentPaymentBroadcast?.({
-            paymentTxId,
-            payerAddress: s.payerAddress,
-            rentPayment: s.rentPayment,
+        reserveRentPayment({
+          paymentTxId,
+          payerAddress,
+          rentPayment,
+          networkFee: boundOffer.networkFees.rentPayment,
+          reservationSequence: seam.reservationDedupKey(paymentTxId),
+        });
+        return holdRent({
+          mainAccountId,
+          rent: {
             orderId: order.orderId,
-            receiverAddress: s.receiverAddress,
-            energyNeeded: s.energyNeeded,
-            paymentExpiresAt: order.paymentExpiresAt,
-            reportedFailed,
-          });
-        };
-
-        const ctx = { generation, generationRef, dispatch };
-        const seam = await submitRentPayment(
-          combinedSignature,
-          {
-            order,
-            payerAddress: s.payerAddress,
+            payerAddress,
+            receiverAddress,
             paymentTxId,
-            // No target → no on-chain confirm → TX-C is never released.
-            target:
-              s.receiverAddress && s.energyNeeded != null
-                ? { receiverAddress: s.receiverAddress, energyNeeded: s.energyNeeded }
-                : undefined,
-            getSeam,
-            acquireHold,
-            onPaymentSent,
+            terms: order.delivery,
           },
-          ctx,
-        );
-        if (!seam) return;
+          energyNeeded,
+          transfer,
+        });
+      };
 
-        const payerAddress = s.payerAddress;
-        const receiverAddress = s.receiverAddress;
-        const energyNeeded = s.energyNeeded;
-        if (!payerAddress || !receiverAddress || energyNeeded == null) {
-          if (generation !== generationRef.current) return;
-          dispatch({
-            type: "DELIVERY_FAILURE",
-            error: new Error("Missing rent order details; cannot poll energy delivery"),
-          });
+      await runExclusively(async isStale => {
+        let seam: SponsoredCoinApi | null;
+        let signedTransaction: unknown;
+        let held: Promise<void>;
+        try {
+          seam = await getSeam();
+          await whenRentsRestored();
+          // Checked before the irreversible submit, not after.
+          if (isStale()) return;
+          if (!seam) throw new SponsoredSendUnavailableError();
+          // Signing can take long enough that the provider couldn't land the payment in time.
+          if (Date.now() >= order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS) {
+            throw new SponsoredPaymentExpiredError();
+          }
+          signedTransaction = seam.buildSignedEnergyRentTransaction(
+            order.transaction,
+            combinedSignature,
+          );
+          // No await from the check to the hold, so no other Send can pay too.
+          held = holdAccount(seam);
+        } catch (error) {
+          log(LOG_TYPE, "rent payment not sent", { error });
+          if (!isStale()) dispatch({ type: "SUBMIT_FAILURE", error: error as Error });
           return;
         }
 
-        if (generation !== generationRef.current) return;
-        await runDeliveryPoll(
-          seam,
-          {
-            order,
-            payerAddress,
-            receiverAddress,
-            energyNeeded,
-            paymentTxId,
-            pollOpts: params.pollOpts,
-          },
-          { ...ctx, pollAbortRef },
-        );
-      } finally {
-        inFlightRef.current = false;
-      }
+        // The hold must be saved before the payment, or a restart could lose it and pay again.
+        try {
+          await held;
+          if (isStale()) throw new SponsoredSendClosedError();
+          if (Date.now() >= order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS) {
+            throw new SponsoredPaymentExpiredError();
+          }
+        } catch (error) {
+          log(LOG_TYPE, "rent payment not sent", { error });
+          // Nothing was paid: the account may rent again, and its balance is free.
+          dropRent(paymentTxId);
+          releasePendingOperation(paymentTxId);
+          if (!isStale()) dispatch({ type: "SUBMIT_FAILURE", error: error as Error });
+          return;
+        }
+
+        let uploadError: Error | null = null;
+        try {
+          await seam.submitEnergyRentPayment({ orderId: order.orderId, signedTransaction });
+        } catch (error) {
+          // It may have reached the chain all the same: only the chain tells.
+          log(LOG_TYPE, "rent payment submit failed", { error });
+          uploadError = error as Error;
+        }
+        markRentSubmitted(paymentTxId);
+        if (!isStale()) await pollDelivery(seam, paymentTxId, uploadError, isStale);
+      });
     },
     [
-      // Reads go through stateRef; oxlint miscounts the member dep.
-      // oxlint-disable-next-line react/memo-dependencies
       getSeam,
-      params.pollOpts,
-      params.reserveRentPayment,
-      params.onRentPaymentBroadcast,
-      params.mainAccountId,
-      heldByAnotherRent,
+      isRentHeld,
+      mainAccountId,
       assertCovered,
+      reserveRentPayment,
+      releasePendingOperation,
+      runExclusively,
+      pollDelivery,
     ],
+  );
+
+  const sendTransfer = useCallback(
+    async (
+      signedOperation: SignedOperation,
+      signedPaymentTxId: string | null,
+      broadcast: Broadcast,
+    ) => {
+      // A callback kept from a reset flow would take the new flow's generation: it sends only the
+      // transfer of the rent the flow holds now.
+      if (
+        closedRef.current ||
+        (signedPaymentTxId !== null && stateRef.current.paymentTxId !== signedPaymentTxId)
+      ) {
+        throw new SponsoredSendClosedError();
+      }
+      const generation = generationRef.current;
+      const seam = await getSeam();
+      const account = getMainAccount();
+      if (!seam || !account || !signedPaymentTxId) throw new SponsoredSendUnavailableError();
+      return sendSponsoredTransfer({
+        seam,
+        account,
+        paymentTxId: signedPaymentTxId,
+        signedOperation,
+        broadcast,
+        filePendingOperation,
+        releasePendingOperation,
+        isStale: () => generation !== generationRef.current,
+      });
+    },
+    [getSeam, getMainAccount, filePendingOperation, releasePendingOperation],
   );
 
   const onTransferSuccess = useCallback((signedPaymentTxId: string | null) => {
@@ -769,12 +759,124 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   }, []);
 
   const onTransferError = useCallback((error: Error, signedPaymentTxId: string | null) => {
-    dispatch({ type: "TRANSFER_FAILURE", error, signedPaymentTxId });
+    const rent = signedPaymentTxId === null ? null : getRent(signedPaymentTxId);
+    dispatch({
+      type: "TRANSFER_FAILURE",
+      error,
+      signedPaymentTxId,
+      unresolvedTransfer: rent?.signedTransfer ?? null,
+    });
   }, []);
 
+  const reset = useCallback(() => {
+    generationRef.current += 1;
+    dispatch({ type: "RESET" });
+  }, []);
+
+  /** Asks whether the rent's order closed, then checks its delivery again from what was seen. */
+  const checkRentAgain = useCallback(
+    async (
+      seam: SponsoredCoinApi,
+      paymentTxId: string,
+      mainAccountId: AccountId,
+      isStale: () => boolean,
+      before: Readonly<{
+        failureKind: SponsoredFailureKind;
+        transferBlock: SponsoredTransferBlock | null;
+      }>,
+    ) => {
+      // Releases on the same answers as the idle check, and frees the balance as it does.
+      // Another rent on the account leaves the delivery to answer.
+      const refresh = await refreshRentHold(
+        seam,
+        mainAccountId,
+        releasePendingOperation,
+        paymentTxId,
+      );
+      if (isStale()) return;
+      const seenPaid =
+        before.failureKind !== SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED ||
+        refresh?.payment?.status === "paid";
+      const settlement = refresh?.settlement ?? null;
+      if (settlement === "paymentFailed") {
+        // Only a payment no read ever found was surely not charged: a failed one may cost a fee.
+        const neverLanded = !seenPaid && refresh?.payment?.status === "unknown";
+        const failure = neverLanded
+          ? {
+              kind: SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED,
+              error: new SponsoredPaymentNeverLandedError(),
+            }
+          : {
+              kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+              error: new SponsoredPaymentFailedError(),
+            };
+        dispatch({ type: "POLLING_FAILURE", failure });
+        return;
+      }
+      // A settled rent was paid: its energy may still be usable, else the refund is owed.
+      const earlier = {
+        paid: seenPaid || settlement === "settled",
+        block:
+          before.failureKind === SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED
+            ? before.transferBlock
+            : null,
+      };
+      const wait = await pollDelivery(seam, paymentTxId, null, isStale, earlier);
+      // Only an undelivered paid rent ends with its order: a delivered one keeps its energy.
+      if (settlement === "settled" && wait?.status === "undelivered" && !isStale()) {
+        dispatch({ type: "RENT_CLOSED" });
+      }
+    },
+    [pollDelivery, releasePendingOperation],
+  );
+
   const retry = useCallback(() => {
-    const { retryLockedUntil, rentOrderRejection } = stateRef.current;
-    if (retryLockedUntil !== null && Date.now() < retryLockedUntil) return;
+    const {
+      failureKind,
+      failureError,
+      paymentTxId,
+      rentOrderRejection,
+      transferBlock,
+      rentClosed,
+    } = stateRef.current;
+    if (rentClosed && failureKind === SPONSORED_FAILURE_KIND.DELIVERY_FAILED) {
+      reset();
+      return;
+    }
+    switch (failureKind) {
+      case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+      case SPONSORED_FAILURE_KIND.PAYMENT_EXPIRED:
+        reset();
+        return;
+      case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
+      case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
+      case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
+        runExclusively(async isStale => {
+          const seam = await getSeam();
+          if (!seam || !paymentTxId || !mainAccountId || isStale()) return;
+          // Shows the check running: the order's state can take long to read on a slow node.
+          dispatch({ type: "POLLING_START" });
+          try {
+            await checkRentAgain(seam, paymentTxId, mainAccountId, isStale, {
+              failureKind,
+              transferBlock,
+            });
+          } catch (error) {
+            log(LOG_TYPE, "rent check failed", { error });
+            if (!isStale()) {
+              dispatch({
+                type: "POLLING_FAILURE",
+                failure: {
+                  kind: failureKind,
+                  error: failureError ?? new SponsoredPaymentUnconfirmedError(),
+                  block: transferBlock ?? undefined,
+                },
+              });
+            }
+          }
+        }).catch(error => log(LOG_TYPE, "rent check not started", { error }));
+        return;
+    }
     const binding = bindingRef.current;
     // Accepting the new price is a new approval of the same offer: its ceiling is fixed again.
     if (rentOrderRejection?.reason === "priceAboveApproved" && binding) {
@@ -783,35 +885,39 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       dispatch({ type: "BIND", offer });
     }
     dispatch({ type: "RETRY" });
-  }, []);
-
-  const reset = useCallback(() => {
-    generationRef.current += 1;
-    sentTxIdsRef.current = new Set();
-    pollAbortRef.current?.abort();
-    dispatch({ type: "RESET" });
-  }, []);
+  }, [getSeam, runExclusively, checkRentAgain, reset, mainAccountId]);
 
   // Unmount skips reset(): invalidate so an in-flight submit is dropped.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // StrictMode runs this cleanup and setup again on a live flow.
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
       generationRef.current += 1;
-      pollAbortRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const actions = useMemo(
     () => ({
       approveOffer,
       craftRent,
       startRentPayment,
+      sendTransfer,
       onTransferSuccess,
       onTransferError,
       retry,
       reset,
     }),
-    [approveOffer, craftRent, startRentPayment, onTransferSuccess, onTransferError, retry, reset],
+    [
+      approveOffer,
+      craftRent,
+      startRentPayment,
+      sendTransfer,
+      onTransferSuccess,
+      onTransferError,
+      retry,
+      reset,
+    ],
   );
 
   return { state, actions };

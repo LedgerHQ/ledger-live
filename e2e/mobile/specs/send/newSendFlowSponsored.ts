@@ -7,7 +7,8 @@ import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import {
   FAKE_TRONIFY_RENT,
   RENT_ORDER_PATH,
-  RENT_QUOTE_PATH,
+  RENT_ORDER_READ_PATH,
+  RENT_PAYMENT_UPLOAD_PATH,
   TRONIFY_E2E_PAYEES,
   TRONIFY_OPTION_ID,
   USDT_UNIT,
@@ -30,6 +31,7 @@ import {
 import { overrideLiveConfig } from "@e2e/bridge/server";
 import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
 import { beforeAllTokenFunction } from "@e2e/specs/send/newSendFlow";
+import { retryUntilTimeout } from "@e2e/utils/retry";
 
 const FEATURE_FLAGS = { ...FF_NEW_SEND_FLOW_ENABLED, gasSponsorship: { enabled: true } };
 const NOT_ENOUGH_USDT =
@@ -39,6 +41,12 @@ const USDT_FOR_AMOUNT_OR_RENT_NOT_BOTH = 4_000_000;
 
 const requestCount = (fake: FakeTronify, prefix: string) =>
   fake.log().filter(({ path }) => path.startsWith(prefix)).length;
+
+// A second read starts only once the first one, which saw the payment, has finished.
+const waitForRentDeliveryCheck = (fake: FakeTronify) =>
+  retryUntilTimeout({
+    fn: async () => jestExpect(requestCount(fake, RENT_ORDER_READ_PATH)).toBeGreaterThan(1),
+  });
 
 const appFormattedFee = (usdt: string) =>
   formatFeeCurrencyAmount(USDT_UNIT, new BigNumber(usdt).shiftedBy(USDT_UNIT.magnitude));
@@ -128,7 +136,7 @@ async function reachAmountStep(transaction: TransactionType) {
   await app.newSend.setAmountNewFlow(transaction.amount);
 }
 
-async function payRentAndEndDeliveryWait(fake: FakeTronify) {
+async function signRentPayment(fake: FakeTronify) {
   await app.newSend.waitForRentSignature();
   await expectRentOrderedFromFake(fake);
   await app.speculos.signTronRentPayment({
@@ -137,7 +145,6 @@ async function payRentAndEndDeliveryWait(fake: FakeTronify) {
   });
   await app.speculos.resetSpeculosEvents();
   await app.newSend.expectSponsoredPolling();
-  fake.endDeliveryWait();
 }
 
 export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
@@ -159,7 +166,8 @@ export function runNewSendFlowSponsoredTest(options: SponsoredTestOptions) {
       await app.newSend.confirmFeePayment();
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await payRentAndEndDeliveryWait(fake);
+      await signRentPayment(fake);
+      fake.endDeliveryWait();
 
       await app.newSend.waitForSignature();
       await app.speculos.signSendTransaction(transaction);
@@ -198,21 +206,20 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
   sponsoredSendSuite({
     ...options,
     suite: "energy delivery timeout",
-    test: "Send paying the network fee in USDT fails with Retry locked when energy never arrives, and a reopened Send waits for it",
+    test: "Send paying the network fee in USDT offers no second rent when energy never arrives, and a reopened Send waits for it",
     scenario: "deliveryTimeout",
     body: async fake => {
       await reachAmountStep(transaction);
       await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
       await app.newSend.expectSponsoredFeeSelected();
       await app.newSend.tapReviewNewFlow();
-      await payRentAndEndDeliveryWait(fake);
+      await signRentPayment(fake);
+      await waitForRentDeliveryCheck(fake);
+      await app.newSend.skipEnergyDeliveryWait();
 
-      await app.newSend.expectSponsoredFailure("Energy was not delivered.");
-      await app.newSend.expectRetryLocked();
-      // The locked Retry must not order a second rent.
-      jestExpect(requestCount(fake, RENT_ORDER_PATH)).toBe(1);
+      await app.newSend.expectSponsoredFailure("We couldn't confirm that the energy arrived.");
+      await app.newSend.expectRetryOffered("Check again");
       await app.newSend.cancelSponsoredFailure();
-      const quotesBefore = requestCount(fake, RENT_QUOTE_PATH);
 
       // The paid rent may still land: a reopened Send must not rent again meanwhile.
       await reachAmountStep(transaction);
@@ -220,10 +227,12 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
       const feeBefore = await app.newSend.settledNetworkFeeTrx();
       // Once the step has settled: an offer would follow a quote.
       await app.newSend.expectNoFeePaymentOffer();
-      jestExpect(requestCount(fake, RENT_QUOTE_PATH)).toBe(quotesBefore);
 
       fake.landPaidRents();
       await app.newSend.expectFeeDroppedOnRentDelivery(feeBefore);
+      jestExpect(requestCount(fake, RENT_ORDER_PATH)).toBe(1);
+      jestExpect(requestCount(fake, RENT_PAYMENT_UPLOAD_PATH)).toBe(1);
+      jestExpect(fake.broadcasts()).toHaveLength(0);
     },
   });
 }

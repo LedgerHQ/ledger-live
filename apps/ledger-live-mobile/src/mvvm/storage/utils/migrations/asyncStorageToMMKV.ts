@@ -1,13 +1,19 @@
 import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
 import { log } from "@ledgerhq/logs";
 import type { StorageState } from "LLM/storage/types";
-import { STORAGE_TYPE } from "LLM/storage/constants";
+import { SPONSORED_RENTS_KEY, STORAGE_TYPE } from "LLM/storage/constants";
 import { scrubError } from "LLM/storage/scrubError";
 import { MIGRATION_STATUS_KEY, MIGRATION_STATUS } from "./constants";
 import mmkvStorage from "LLM/storage/mmkvStorageWrapper";
 import asyncStorage, { CHUNKED_KEY } from "LLM/storage/asyncStorageWrapper";
 import { MigrationStatus } from "./types";
 import { trackStorageMigration } from "./analytics";
+
+/** Kept in MMKV whatever the migration selects: a migration never copies them, a reset keeps them. */
+const MMKV_ONLY_KEYS: ReadonlySet<string> = new Set([
+  AGENT_INTENT_IDENTITY_KEY,
+  SPONSORED_RENTS_KEY,
+]);
 
 export const migrator = {
   /**
@@ -53,8 +59,7 @@ export const migrator = {
     await asyncStorage.keys().then(keys =>
       Promise.all(
         keys
-          // The App-18 identity lives in MMKV only: an AsyncStorage copy must never replace it.
-          .filter(key => !key.includes(CHUNKED_KEY) && key !== AGENT_INTENT_IDENTITY_KEY)
+          .filter(key => !key.includes(CHUNKED_KEY) && !MMKV_ONLY_KEYS.has(key))
           .map(key =>
             asyncStorage.getString(key).then(value => {
               if (value !== null) {
@@ -79,8 +84,7 @@ export const migrator = {
     state.lastError = undefined;
 
     try {
-      // The App-18 identity lives in MMKV only, whatever the migration selects: a reset keeps it.
-      await mmkvStorage.delete(mmkvStorage.keys().filter(key => key !== AGENT_INTENT_IDENTITY_KEY));
+      await mmkvStorage.delete(mmkvStorage.keys().filter(key => !MMKV_ONLY_KEYS.has(key)));
     } catch (e) {
       console.warn("Failed to delete all data from MMKV during reset", scrubError(e));
     }

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import {
   RENT_ORDER_PATH,
+  RENT_ORDER_READ_PATH,
   RENT_PAYMENT_UPLOAD_PATH,
   RENT_QUOTE_PATH,
   hasUsdtTransferBroadcast,
@@ -59,6 +60,14 @@ export class FakeTronifyChecks {
       .toEqual({ orders: 1, uploads: 1 });
   }
 
+  @step("Expect the app to have checked the paid rent's delivery")
+  async expectRentDeliveryChecked() {
+    // A second read starts only once the first one, which saw the payment, has finished.
+    await expect
+      .poll(() => this.requestCount(RENT_ORDER_READ_PATH), { timeout: FAKE_TIMEOUT_MS })
+      .toBeGreaterThan(1);
+  }
+
   @step("Count the rent quotes the app asked for")
   rentQuoteCount(): Promise<number> {
     return Promise.resolve(this.requestCount(RENT_QUOTE_PATH));
@@ -83,6 +92,12 @@ export class FakeTronifyChecks {
   @step("End the energy delivery wait of every paid rent")
   endDeliveryWait(): Promise<void> {
     this.fake.endDeliveryWait();
+    return Promise.resolve();
+  }
+
+  @step("Expect the app to have broadcast nothing")
+  expectNothingBroadcast(): Promise<void> {
+    expect(this.fake.broadcasts()).toHaveLength(0);
     return Promise.resolve();
   }
 

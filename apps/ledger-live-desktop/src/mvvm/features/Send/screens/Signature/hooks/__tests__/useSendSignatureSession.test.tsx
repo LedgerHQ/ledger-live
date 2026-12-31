@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "tests/testSetup";
-import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
+import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { useSendSignatureSession } from "../useSendSignatureSession";
 
@@ -35,7 +35,11 @@ jest.mock("../../../../context/SendFlowContext", () => ({
   useSendFlowActions: () => ({ operation: mockOperation, status: mockStatus }),
   useSendFlowData: () => ({ state: mockState, source: undefined }),
 }));
-const mockSponsoredActions = { onTransferSuccess: jest.fn(), onTransferError: jest.fn() };
+const mockSponsoredActions = {
+  sendTransfer: jest.fn(),
+  onTransferSuccess: jest.fn(),
+  onTransferError: jest.fn(),
+};
 let mockSponsoredState: Record<string, unknown> = {};
 jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({ state: mockSponsoredState, actions: mockSponsoredActions }),
@@ -76,7 +80,7 @@ function refreshTransactionAndStatus() {
 describe("useSendSignatureSession", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSponsoredState = { phase: SPONSORED_PHASE.IDLE, paymentTxId: null, boundOffer: null };
+    mockSponsoredState = IDLE_SPONSORED_STATE;
     mockState = {
       ...mockState,
       transaction: { transaction: { family: "evm", nonce: 1 }, status: { errors: {} } },
@@ -113,32 +117,50 @@ describe("useSendSignatureSession", () => {
     expect(mockNavigation.goToNextStep).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    {
-      name: "records the TRX a transfer burns once its energy is rented",
+  describe("for the transfer a rent was paid for", () => {
+    const SIGNED = { signature: "signed-c" } as never;
+    const TRANSFER = {
+      ...IDLE_SPONSORED_STATE,
       phase: SPONSORED_PHASE.TRANSFER,
-      transactionRaw: { family: "tron", sponsoredBurn: "132000" },
-    },
-    {
-      name: "records no burn on a send without a rent",
-      phase: SPONSORED_PHASE.IDLE,
-      transactionRaw: { family: "tron" },
-    },
-  ])("$name", async ({ phase, transactionRaw }) => {
-    mockSponsoredState = { phase, paymentTxId: "rent-tx", boundOffer: TRX_APPROVED_OFFER };
-    mockBroadcast.mockResolvedValue({ id: "op", transactionRaw: { family: "tron" } });
-    const { result } = renderHook(() => useSendSignatureSession());
+      paymentTxId: "rent-tx",
+    };
 
-    act(() => {
-      result.current.onDeviceActionResult({ signedOperation: {} as never, device: {} });
+    it("ties the transfer to the rent's payment and sends it through the sponsored flow", async () => {
+      mockSponsoredState = TRANSFER;
+      mockSponsoredActions.sendTransfer.mockResolvedValue({ id: "op" });
+      const { result } = renderHook(() => useSendSignatureSession());
+
+      expect(result.current.isSettlingTransfer).toBe(false);
+      expect(result.current.request?.transaction).toMatchObject({
+        sponsoredPaymentTxId: "rent-tx",
+      });
+
+      act(() => result.current.onDeviceActionResult({ signedOperation: SIGNED, device: {} }));
+
+      await waitFor(() =>
+        expect(mockSponsoredActions.onTransferSuccess).toHaveBeenCalledWith("rent-tx"),
+      );
+      expect(mockSponsoredActions.sendTransfer).toHaveBeenCalledWith(
+        SIGNED,
+        "rent-tx",
+        mockBroadcast,
+      );
+      expect(mockBroadcast).not.toHaveBeenCalled();
     });
 
-    await waitFor(() =>
-      expect(mockOperation.onOperationBroadcasted).toHaveBeenCalledWith({
-        id: "op",
-        transactionRaw,
-      }),
-    );
+    it("settles a transfer sent before without asking for another signature", async () => {
+      mockSponsoredState = {
+        ...TRANSFER,
+        unresolvedTransfer: { txId: "txC", signedOperation: SIGNED, sent: null },
+      };
+      mockSponsoredActions.sendTransfer.mockResolvedValue({ id: "op" });
+      const { result } = renderHook(() => useSendSignatureSession());
+
+      expect(result.current.isSettlingTransfer).toBe(true);
+      expect(result.current.request).toBeNull();
+      await waitFor(() => expect(mockNavigation.goToNextStep).toHaveBeenCalledTimes(1));
+      expect(mockSponsoredActions.sendTransfer).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("follows the live transaction when not pinned", () => {

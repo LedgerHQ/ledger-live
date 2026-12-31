@@ -13,6 +13,7 @@ import { fetchTrustchain } from "~/renderer/actions/trustchain";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import { useHardReset } from "~/renderer/reset";
 import { hasBeenDecrypted, isEncryptionKeyCorrect, setEncryptionKey } from "~/renderer/storage";
+import { restoreSponsoredRents } from "~/renderer/sponsoredRents";
 import type { UnlockScreenViewModel } from "./types";
 
 export function useUnlockScreenViewModel(): UnlockScreenViewModel {
@@ -53,11 +54,17 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
 
       try {
         const isAccountDecrypted = await hasBeenDecrypted();
+        // Restored once the password is known good, whatever loads after: an attempt that failed
+        // after decrypting leaves the next one on the second branch. Restoring again keeps the
+        // rents held in memory.
         if (!isAccountDecrypted) {
           await setEncryptionKey(password);
+          restoreSponsoredRents();
           await dispatch(fetchAccounts());
           await dispatch(fetchTrustchain());
-        } else if (!(await isEncryptionKeyCorrect(password))) {
+        } else if (await isEncryptionKeyCorrect(password)) {
+          restoreSponsoredRents();
+        } else {
           throw new PasswordIncorrectError();
         }
         await dispatch(fetchAgentIntentIdentity());

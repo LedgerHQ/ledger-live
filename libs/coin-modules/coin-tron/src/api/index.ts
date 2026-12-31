@@ -48,25 +48,25 @@ import {
 } from "../logic/constants";
 import { TRONIFY_PROVIDER } from "../logic/energyProviders";
 import {
-  awaitEnergyDelivery,
   broadcastEnergyRentTransaction,
   buildSignedEnergyRentTransaction,
   classifyRentOrderError,
   craftEnergyRentTransaction,
   getEnergyProvider,
   getEnergyRentSignaturePayload,
-  getEnergyRentStatus,
   isEnergyDeliveredOnChain,
   rentPayment,
   reservationDedupKey,
 } from "../logic/energyRent";
 import type {
   EnergyRentOrder,
-  EnergyRentOrderRef,
   EnergyRentRequest,
   EnergyRentSignedTransaction,
   EnergyRentUnsignedTransaction,
 } from "../logic/energyRent";
+import { readRentDelivery, readRentSettlement, type RentToDeliver } from "../logic/rentDelivery";
+import { describeSentTransfer, readSentTransfer } from "../logic/sentTransfer";
+import { checkSponsoredTransfer, type SponsoredTransferToCheck } from "../logic/transferPreflight";
 import { defaultFetchParams, findBlock, getLastBlock } from "../network";
 import type { TronMemo, TronTxData } from "../types";
 import { EnergyRentUnsupportedIntent, TronifyApiError } from "../types/errors";
@@ -77,6 +77,12 @@ const MAX_TRONGRID_LIMIT = 200;
 export { TRONIFY_FEE_OPTION_ID, TRONIFY_TRX_FEE_OPTION_ID };
 export type { EnergyRentSignedTransaction, EnergyRentUnsignedTransaction };
 export type { TronResourceBreakdown } from "../logic/estimateFees";
+export type { RentDeliveryState, RentDeliveryTerms, RentToDeliver } from "../logic/rentDelivery";
+export type {
+  SponsoredTransferApproval,
+  SponsoredTransferCheck,
+  SponsoredTransferToCheck,
+} from "../logic/transferPreflight";
 
 // Checked against CoinModuleImpl with `satisfies` rather than annotated as it, so the precise shape
 // survives and a caller sees exactly which methods exist.
@@ -220,10 +226,18 @@ export function createSponsoredSendApi(context: TronContext) {
       intent: TransactionIntent<TronMemo, TronTxData>,
       approvedFee: bigint,
       feeOptionId: string = TRONIFY_FEE_OPTION_ID,
+      approvedTopUp?: bigint,
     ) => {
       const payCoin = requireRentPayCoin(feeOptionId);
       const config = await context.config();
-      return buildEnergyRentRequest(context.logger, config, intent, approvedFee, payCoin);
+      return buildEnergyRentRequest(
+        context.logger,
+        config,
+        intent,
+        approvedFee,
+        payCoin,
+        approvedTopUp,
+      );
     },
     craftEnergyRentTransaction: async (
       request: EnergyRentRequest,
@@ -242,19 +256,17 @@ export function createSponsoredSendApi(context: TronContext) {
       orderId: string;
       signedTransaction: EnergyRentSignedTransaction;
     }) => broadcastEnergyRentTransaction(context.logger, await context.config(), payment),
-    getEnergyRentStatus: async (ref: EnergyRentOrderRef) =>
-      getEnergyRentStatus(context.logger, await context.config(), ref),
-    awaitEnergyDelivery: async (
-      ref: EnergyRentOrderRef,
-      target: { receiverAddress: string; energyNeeded: bigint },
-      opts?: {
-        intervalMs?: number;
-        timeoutMs?: number;
-        paymentTxId?: string;
-        signal?: AbortSignal;
-      },
-    ) => awaitEnergyDelivery(context.logger, await context.config(), ref, target, opts),
-    // The provider's advisory "delivered" must be corroborated on-chain before TX-C releases (ADR-058 C4).
+    readRentDelivery: async (
+      rent: RentToDeliver,
+      known?: { claimedElsewhere?: readonly string[]; proven?: readonly string[] },
+    ) => readRentDelivery(context.logger, await context.config(), rent, known),
+    readRentSettlement: async (rent: RentToDeliver, proofIds: readonly string[]) =>
+      readRentSettlement(context.logger, await context.config(), rent, proofIds),
+    checkSponsoredTransfer: async (transfer: SponsoredTransferToCheck) =>
+      checkSponsoredTransfer(context.logger, await context.config(), transfer),
+    describeSentTransfer,
+    readSentTransfer: async (txId: string) =>
+      readSentTransfer(context.logger, await context.config(), txId),
     isEnergyDelivered: async (target: { receiverAddress: string; energyNeeded: bigint }) =>
       isEnergyDeliveredOnChain(context.logger, await context.config(), target),
     // Wire transforms kept behind the seam so the generic Send flow never handles coin-tron's Tronify payload.

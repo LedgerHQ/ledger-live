@@ -46,6 +46,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
     expect(typeof data.trustchain).toBe("string");
     expect(typeof data.agentIntentIdentity).toBe("string");
     expect(typeof data.wallet).toBe("string");
+    expect(typeof data.sponsoredRents).toBe("string");
   }
 
   function expectUnencryptedAttributes(data: Record<string, unknown>) {
@@ -55,6 +56,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
     expect(typeof data.trustchain).toBe("object");
     expect(typeof data.agentIntentIdentity).toBe("object");
     expect(typeof data.wallet).toBe("object");
+    expect(typeof data.sponsoredRents).toBe("object");
   }
 
   it("drops unknown keys at load and does not write them back", async () => {
@@ -353,6 +355,54 @@ describe("db (app namespace allow list + keepLegacy)", () => {
       const written = await writtenAfterASave();
       expect(written.agentIntentIdentity).toBe(UNREADABLE);
       expect(typeof written.accounts).toBe("string");
+    });
+
+    it("should unlock when only the saved Tronify rents can't be decrypted", async () => {
+      readFileMock.mockResolvedValueOnce(
+        appJson({
+          settings: { loaded: true },
+          accounts: [{ id: "account-1" }],
+          sponsoredRents: [],
+        }),
+      );
+      await db.setEncryptionKey("test-password");
+      readFileMock.mockResolvedValueOnce(
+        appJson({ ...getWrittenData(), sponsoredRents: UNREADABLE }),
+      );
+      db.init(testDir);
+      await db.load("app");
+
+      await expect(db.setEncryptionKey("test-password")).resolves.toBe(true);
+
+      expect(await db.getKey("app", "accounts", undefined)).toEqual([{ id: "account-1" }]);
+      expect(await db.getKey("app", "sponsoredRents", undefined)).toBe(UNREADABLE);
+    });
+
+    it("should keep Tronify rents apart, encrypted, while the saved ones can't be decrypted", async () => {
+      readFileMock.mockResolvedValueOnce(
+        appJson({
+          settings: { loaded: true },
+          accounts: [{ id: "account-1" }],
+          sponsoredRents: [],
+        }),
+      );
+      await db.setEncryptionKey("test-password");
+      readFileMock.mockResolvedValueOnce(
+        appJson({ ...getWrittenData(), sponsoredRents: UNREADABLE }),
+      );
+      db.init(testDir);
+      await db.load("app");
+      await db.setEncryptionKey("test-password");
+      const apart = [{ $unreadableSince: 1 }];
+
+      await db.setKey("app", "sponsoredRentsApart", apart);
+      await db.flush();
+
+      const written = getWrittenData();
+      expect(written.sponsoredRents).toBe(UNREADABLE);
+      expect(typeof written.sponsoredRentsApart).toBe("string");
+      expect(written.sponsoredRentsApart).not.toContain("unreadableSince");
+      expect(await db.getKey("app", "sponsoredRentsApart", undefined)).toEqual(apart);
     });
 
     it("should still refuse a wrong password", async () => {

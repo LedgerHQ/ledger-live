@@ -62,10 +62,11 @@ export function upstreamTronGrid(): string {
   return process.env.API_TRONGRID_PROXY || "https://tron.coin.ledger.com";
 }
 
-/** The Tronify endpoints that quote a rent, place its order and report its payment, as the fake logs them. */
+/** The Tronify endpoints that quote a rent, place its order, report its payment and read it back, as the fake logs them. */
 export const RENT_QUOTE_PATH = "/api/tronRent/queryPreorderInfo";
 export const RENT_ORDER_PATH = "/api/tronRent/addTronRentRecord";
 export const RENT_PAYMENT_UPLOAD_PATH = "/api/tronRent/uploadHash";
+export const RENT_ORDER_READ_PATH = "/api/tronRent/tradeInfo";
 const FAKE_POLL_MS = 250;
 
 type PollUntilOptions = { done: () => boolean; timeoutMs: number; failure: string };
@@ -171,8 +172,8 @@ export type FakeTronify = {
   broadcasts(): FakeBroadcast[];
   /** The rent orders placed since the scenario was set, oldest first. */
   orders(): FakeOrder[];
-  /** Settles every paid order, which waits until then: `deliveryTimeout` times it out, the other
-   * scenarios deliver its energy. */
+  /** Delivers the energy of every paid order, which waits until then. Under `deliveryTimeout` it
+   * keeps waiting. */
   endDeliveryWait(): void;
   /** Delivers the energy of every paid order, even under `deliveryTimeout`: a rent landing late. */
   landPaidRents(): void;
@@ -199,6 +200,13 @@ const RENT_PAYMENT_ENERGY = 64_400;
 const USDT_TRANSFER_ENERGY = 64_285;
 // The daily free bandwidth of an active mainnet account.
 const FREE_NET_LIMIT = 600;
+// What turns staked TRX into energy network-wide, as mainnet had it in December 2026.
+const ENERGY_STAKE_TOTALS = { limit: 180_000_000_000n, weight: 18_585_927_287n };
+const SUN_PER_TRX = 1_000_000n;
+const BLOCK_INTERVAL_MS = 3_000;
+// java-tron dates a transaction it builds from its head block, plus this.
+const NODE_TRANSACTION_LIFETIME_MS = 60_000;
+const TRC20_TRANSFER_TOPIC = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 // Stale TAPOS (the June 2026 payment's) on purpose: a TX-A signed by a funded seed can't land on chain.
 const REF_BLOCK = { bytes: "8ed0", hash: "7280df3dd121c50c" };
 const PAYMENT_LIFETIME_MS = 6 * 60_000;
@@ -217,17 +225,19 @@ type OrderRequest = {
   sourceFlag: string;
 };
 
+type Block = { height: number; time: number };
+
 type Order = {
   orderId: string;
   payee: string;
   fromAddress: string;
   pledgeAddress: string;
   pledgeNum: number;
-  pledgeDay: string;
-  createdAt: number;
-  paid: boolean;
-  /** The payment upload was refused. */
-  refused: boolean;
+  rent: bigint;
+  paymentTxId: string;
+  delegationTxId: string;
+  /** The block that includes the payment, once it's uploaded. */
+  paidIn: Block | null;
   deliveryWaitEnded: boolean;
   /** Delivered by `landPaidRents`, whatever the scenario. */
   landedLate: boolean;
@@ -242,8 +252,8 @@ const stringField = (body: Json | undefined, key: string): string => {
 };
 
 const success = (data: unknown) => ({ resCode: 100, resMsg: "Success", data });
-const failure = (message: string) => ({
-  resCode: 500,
+const failure = (message: string, resCode = 500) => ({
+  resCode,
   resMsg: `fake Tronify: ${message}`,
   data: {},
 });
@@ -277,13 +287,24 @@ export const FAKE_TRONIFY_RENT = {
 const toHex = (address: string): string =>
   /^41[0-9a-f]{40}$/i.test(address) ? address.toLowerCase() : base58ToHex(address);
 
+/** The TRX a delegation stakes to give `energy`, in sun. */
+const delegatedSun = (energy: number): bigint => {
+  const { limit, weight } = ENERGY_STAKE_TOTALS;
+  return (BigInt(energy) * SUN_PER_TRX * weight + limit - 1n) / limit;
+};
+
+const uint256 = (value: bigint): string => value.toString(16).padStart(64, "0");
+const addressWord = (hex: string): string => hex.slice(-40).padStart(64, "0");
+
 const isUsdt = (address: unknown): boolean =>
   typeof address === "string" && (address === USDT || address.toLowerCase() === USDT_CONTRACT_HEX);
 
 // The desktop renderer calls cross-origin.
 const CORS_HEADERS = { "access-control-allow-origin": "*" };
 
-// Hop-by-hop and length headers belong to each leg, not to the request.
+// Hop-by-hop and length headers belong to each leg, not to the request. A conditional one would
+// let TronGrid's "not modified" stand for a reply the fake patched: the Android app's client then
+// serves its cached copy, from before a rent landed.
 const UNFORWARDED_HEADERS = new Set([
   "host",
   "connection",
@@ -293,6 +314,11 @@ const UNFORWARDED_HEADERS = new Set([
   "accept-encoding",
   "upgrade",
   "expect",
+  "if-modified-since",
+  "if-none-match",
+  "if-match",
+  "if-unmodified-since",
+  "if-range",
 ]);
 
 type SendOptions = { res: http.ServerResponse; status: number; payload: unknown };
@@ -318,6 +344,16 @@ function redactSigned(value: unknown): unknown {
       return [key, signed ? REDACTED : redactSigned(entry)];
     }),
   );
+}
+
+type NodeBlock = { block_header?: { raw_data?: { number?: number; timestamp?: number } } };
+
+// TronGrid's nodes don't all have the same head: an older one must not take the chain back.
+function latestBlock(known: Block, answer: NodeBlock): Block {
+  const { number: height, timestamp: time } = answer.block_header?.raw_data ?? {};
+  return height !== undefined && time !== undefined && height > known.height
+    ? { height, time }
+    : known;
 }
 
 async function readBody(req: http.IncomingMessage): Promise<Buffer> {
@@ -361,12 +397,16 @@ type TronGridOptions = {
 
 /**
  * A fake Tronify, plus a TronGrid proxy that feeds coin-tron what each scenario needs: the payer's
- * balances, its energy before and after the rent, and a USDT transfer simulation.
+ * balances, its energy before and after the rent, a USDT transfer simulation, and the transactions
+ * of the rents and of the app's own broadcasts. These are finalized at once, so no spec waits the
+ * minute mainnet takes.
  */
 export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTronify> {
   const upstreamTronGrid = trimEnd({ text: opts.upstreamTronGrid, char: "/" });
   const requests: FakeRequest[] = [];
-  const broadcasts: FakeBroadcast[] = [];
+  const broadcasts: (FakeBroadcast & { block: Block })[] = [];
+  // TronGrid's head, as the app last read it.
+  let head: Block = { height: 0, time: Date.now() };
   let scenario: FakeTronifyScenario = "happy";
   let params: Record<string, unknown> = {};
   let orders: Order[] = [];
@@ -390,18 +430,30 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       : 1n;
   };
 
-  // Tronify's "timeout" is coin-tron's "failed" (its ORDER_STATUS map). After a refused upload
-  // live-common reads it as the payment not having landed; while polling, as a failed delivery.
-  function statusOf(order: Order): string {
-    // So a refused upload ends as a failed rent payment with retry locked (SUBMIT_FAILURE).
-    if (order.refused) return "timeout";
-    if (!order.paid) return "wait_deposit_send";
-    if (delivered(order)) return "complete";
-    return order.deliveryWaitEnded ? "timeout" : "wait_sale";
-  }
+  const nextBlock = (): Block => ({
+    height: head.height + 1,
+    time: head.time + BLOCK_INTERVAL_MS,
+  });
 
   const delivered = (order: Order) =>
-    order.landedLate || (order.deliveryWaitEnded && scenario !== "deliveryTimeout");
+    order.paidIn !== null &&
+    (order.landedLate || (order.deliveryWaitEnded && scenario !== "deliveryTimeout"));
+
+  function statusOf(order: Order): string {
+    if (!order.paidIn) return "wait_deposit_send";
+    return delivered(order) ? "complete" : "wait_sale";
+  }
+
+  const paidOrdersOf = (hex: string) =>
+    orders.filter(order => order.paidIn && toHex(order.fromAddress) === hex);
+
+  /** The USDT an address holds once its rents are paid. The app's own transfers don't change it. */
+  function usdtLeft(hex: string): bigint | undefined {
+    const balance = usdtBalance();
+    if (balance === undefined) return undefined;
+    const left = paidOrdersOf(hex).reduce((rest, { rent }) => rest - rent, balance);
+    return left > 0n ? left : 0n;
+  }
 
   // The fields a quote and an order share.
   const offer = (body: OrderRequest, rent: bigint) => ({
@@ -452,22 +504,24 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       memo,
     });
     const terms = offer(body, rent);
+    const orderId = randomUUID().replaceAll("-", "_");
+    const paymentTxId = tronTxId(rawDataHex);
     const order: Order = {
-      orderId: randomUUID().replaceAll("-", "_"),
+      orderId,
       payee,
       fromAddress: body.fromAddress,
       pledgeAddress: body.pledgeAddress,
       pledgeNum: terms.pledgeNum,
-      pledgeDay: body.pledgeDay,
-      createdAt: timestamp,
-      paid: false,
-      refused: false,
+      rent,
+      paymentTxId,
+      delegationTxId: tronTxId(Buffer.from(orderId, "utf8").toString("hex")),
+      paidIn: null,
       deliveryWaitEnded: false,
       landedLate: false,
     };
     orders.push(order);
     return {
-      orderId: order.orderId,
+      orderId,
       platformAddr: payee,
       ...terms,
       transaction: {
@@ -493,7 +547,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
           fee_limit: PAYMENT_FEE_LIMIT,
         },
         raw_data_hex: rawDataHex,
-        txID: tronTxId(rawDataHex),
+        txID: paymentTxId,
         visible: false,
       },
     };
@@ -502,36 +556,95 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   function uploadHash({ orderId }: { orderId: string }) {
     const order = orders.find(entry => entry.orderId === orderId);
     if (!order) return failure(`unknown order ${orderId}`);
-    if (scenario === "submitFailed") {
-      order.refused = true;
-      return failure("payment upload rejected");
-    }
-    order.paid = true;
+    if (scenario === "submitFailed") return failure("payment upload rejected");
+    order.paidIn ??= nextBlock();
     return success({});
   }
 
-  function myPayOrder({ fromAddress, page, pageSize }: Json) {
-    const data = orders
-      .filter(order => order.fromAddress === fromAddress)
-      .map(order => {
-        const status = statusOf(order);
-        const sold = status === "complete" ? order.pledgeNum : 0;
-        return {
-          orderId: order.orderId,
-          fromAddress: order.fromAddress,
-          pledgeAddress: order.pledgeAddress,
-          pledgeNum: order.pledgeNum,
-          salePledgeNum: sold,
-          freezePledgeNum: sold,
-          leftPledgeNum: order.pledgeNum - sold,
-          orderPrice: "65",
-          orderType: "ENERGY",
-          pledgeDay: order.pledgeDay,
-          orderStatus: status,
-          createTime: new Date(order.createdAt).toISOString(),
-        };
-      });
-    return { data, pagination: { page, pageSize, total: data.length } };
+  function tradeInfo({ orderId }: Json) {
+    const order = orders.find(entry => entry.orderId === orderId);
+    if (!order) return failure(`unknown order ${String(orderId)}`, 105);
+    const landed = delivered(order);
+    const sold = landed ? order.pledgeNum : 0;
+    const info = {
+      orderId: order.orderId,
+      pledgeNum: order.pledgeNum,
+      salePledgeNum: sold,
+      freezePledgeNum: sold,
+      orderStatus: statusOf(order),
+      pledgeTxIds: landed ? [{ pledgeHash: order.delegationTxId }] : [],
+    };
+    return success(info);
+  }
+
+  type IncludedOptions = { txid: string; block: Block; transaction?: Json; info?: Json };
+
+  const included = ({ txid, block, transaction, info }: IncludedOptions) => ({
+    transaction: { txID: txid, ret: [{ contractRet: "SUCCESS" }], ...transaction },
+    info: {
+      id: txid,
+      blockNumber: block.height,
+      blockTimeStamp: block.time,
+      receipt: { result: "SUCCESS" },
+      ...info,
+    },
+  });
+
+  const paymentOf = (order: Order, block: Block) =>
+    included({
+      txid: order.paymentTxId,
+      block,
+      info: {
+        log: [
+          {
+            address: USDT_CONTRACT_HEX.slice(2),
+            topics: [
+              TRC20_TRANSFER_TOPIC,
+              addressWord(toHex(order.fromAddress)),
+              addressWord(toHex(order.payee)),
+            ],
+            data: uint256(order.rent),
+          },
+        ],
+      },
+    });
+
+  const delegationOf = (order: Order, paidIn: Block) =>
+    included({
+      txid: order.delegationTxId,
+      block: { height: paidIn.height + 1, time: paidIn.time + BLOCK_INTERVAL_MS },
+      transaction: {
+        raw_data: {
+          contract: [
+            {
+              type: "DelegateResourceContract",
+              parameter: {
+                value: {
+                  owner_address: toHex(order.payee),
+                  receiver_address: toHex(order.pledgeAddress),
+                  resource: "ENERGY",
+                  balance: Number(delegatedSun(order.pledgeNum)),
+                },
+                type_url: "type.googleapis.com/protocol.DelegateResourceContract",
+              },
+            },
+          ],
+        },
+      },
+    });
+
+  const NOT_FOUND = { transaction: {}, info: {} };
+
+  /** A transaction of a rent or of the app, or undefined when TronGrid is the one to ask. */
+  function findTransaction(txid: string): { transaction: Json; info: Json } | undefined {
+    const paid = orders.find(order => order.paymentTxId === txid);
+    if (paid) return paid.paidIn ? paymentOf(paid, paid.paidIn) : NOT_FOUND;
+    const rented = orders.find(order => order.delegationTxId === txid);
+    if (rented) {
+      return rented.paidIn && delivered(rented) ? delegationOf(rented, rented.paidIn) : NOT_FOUND;
+    }
+    const sent = broadcasts.find(broadcast => broadcast.txid === txid);
+    return sent && included({ ...sent, transaction: { raw_data_hex: sent.rawDataHex } });
   }
 
   function tronify(endpoint: string, body: unknown) {
@@ -546,15 +659,15 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
         return success(placeOrder(body as OrderRequest));
       case "uploadHash":
         return uploadHash(body as { orderId: string });
-      case "mypayorder":
-        return success(myPayOrder(body as Json));
+      case "tradeInfo":
+        return tradeInfo(body as Json);
       default:
         return undefined;
     }
   }
 
   function patchAccount(address: string, upstream: { data?: Account[] }) {
-    const usdt = usdtBalance();
+    const usdt = usdtLeft(toHex(address));
     const trx = opts.trxBalanceSun;
     if (usdt === undefined && trx === undefined) return upstream;
     // An address TronGrid has no data for is inactive: give it a minimal active account.
@@ -570,6 +683,17 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     return { ...upstream, data: [patched, ...others] };
   }
 
+  /** The node's own view of an account, with the time of the block before its last transaction. */
+  function patchNodeAccount(address: string, upstream: Json) {
+    const trx = opts.trxBalanceSun;
+    const paidIn = paidOrdersOf(toHex(address)).at(-1)?.paidIn;
+    return {
+      ...upstream,
+      ...(trx === undefined ? {} : { balance: Number(trx) }),
+      ...(paidIn ? { latest_opration_time: paidIn.time - BLOCK_INTERVAL_MS } : {}),
+    };
+  }
+
   // Zero energy until a rent lands, so coin-tron always offers the rent.
   function patchEnergy(address: string, upstream: Json) {
     const hex = toHex(address);
@@ -581,7 +705,16 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     const activated = usdtBalance() !== undefined || opts.trxBalanceSun !== undefined;
     const freeNet =
       activated && upstream.freeNetLimit === undefined ? { freeNetLimit: FREE_NET_LIMIT } : {};
-    return { ...upstream, ...freeNet, EnergyLimit: rented, EnergyUsed: 0 };
+    // The test account also sends real transfers, so its free bandwidth left varies by run.
+    return {
+      ...upstream,
+      ...freeNet,
+      freeNetUsed: 0,
+      EnergyLimit: rented,
+      EnergyUsed: 0,
+      TotalEnergyLimit: Number(ENERGY_STAKE_TOTALS.limit),
+      TotalEnergyWeight: Number(ENERGY_STAKE_TOTALS.weight),
+    };
   }
 
   async function proxy(options: ProxyOptions) {
@@ -604,60 +737,83 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     };
   }
 
+  /** Takes a broadcast without forwarding it. */
+  function acceptBroadcast(path: string, body: Json | undefined) {
+    const viaHex = path.endsWith("/broadcasthex");
+    const rawDataHex = viaHex
+      ? signedTransactionRawDataHex(String(body?.transaction))
+      : stringField(body, "raw_data_hex");
+    const txid = viaHex ? tronTxId(rawDataHex) : String(body?.txID);
+    broadcasts.push({ txid, rawDataHex, block: nextBlock() });
+    return { result: true, code: "SUCCESS", txid };
+  }
+
+  function callUsdt(body: Json | undefined) {
+    // TronGrid would revert the simulation for the empty test account.
+    if (body?.function_selector === "transfer(address,uint256)") {
+      return {
+        result: { result: true },
+        energy_used: USDT_TRANSFER_ENERGY,
+        constant_result: ["1".padStart(64, "0")],
+      };
+    }
+    if (body?.function_selector !== "balanceOf(address)") return undefined;
+    const balance = usdtLeft(`41${stringField(body, "parameter").slice(-40)}`);
+    if (balance === undefined) return undefined;
+    return {
+      result: { result: true },
+      constant_result: [uint256(balance)],
+      transaction: {
+        ret: [{}],
+        raw_data: { expiration: Date.now() + NODE_TRANSACTION_LIFETIME_MS },
+      },
+    };
+  }
+
+  /** What the fake knows better than TronGrid, or undefined when TronGrid is the one to ask. */
+  function answerForTronGrid(path: string, body: Json | undefined): unknown {
+    // SAFETY: a broadcast is answered here and never forwarded — the specs sign with funded seeds.
+    if (/broadcast/i.test(path)) return acceptBroadcast(path, body);
+    if (path === "/wallet/triggerconstantcontract" && isUsdt(body?.contract_address)) {
+      return callUsdt(body);
+    }
+    const lookup = /^\/wallet(?:solidity)?\/gettransaction(info)?byid$/.exec(path);
+    const found = lookup && findTransaction(stringField(body, "value"));
+    return lookup?.[1] ? found?.info : found?.transaction;
+  }
+
+  /** TronGrid's reply with the test's balances and rents in it, or undefined to pass it through. */
+  function patchReply({ url, body }: TronGridOptions, path: string, reply: Buffer): unknown {
+    const parse = () => JSON.parse(reply.toString("utf8"));
+    const account = /^\/v1\/accounts\/([^/]+)$/.exec(path)?.[1];
+    if (account) return patchAccount(account, parse());
+    switch (path) {
+      case "/wallet/getnowblock":
+        head = latestBlock(head, parse());
+        return undefined;
+      case "/wallet/getaccount":
+        return patchNodeAccount(stringField(body, "address"), parse());
+      case "/wallet/getaccountresource":
+        return patchEnergy(url.searchParams.get("address") ?? String(body?.address), parse());
+      default:
+        return undefined;
+    }
+  }
+
   async function tronGrid(options: TronGridOptions) {
     const { req, res, url, raw, body } = options;
     const rawPath = url.pathname.slice("/trongrid".length);
     const path = decodePath(rawPath);
-    // SAFETY: a broadcast is answered here and never forwarded — the specs sign with funded seeds.
-    // A path that won't decode can't be ruled out as one, so it is refused.
-    if (path === undefined)
+    // A path that won't decode can't be ruled out as a broadcast, so it is refused.
+    if (path === undefined) {
       return send({ res, status: 400, payload: { error: `fake Tronify: bad path ${rawPath}` } });
-    if (/broadcast/i.test(path)) {
-      const viaHex = path.endsWith("/broadcasthex");
-      const rawDataHex = viaHex
-        ? signedTransactionRawDataHex(String(body?.transaction))
-        : stringField(body, "raw_data_hex");
-      const txid = viaHex ? tronTxId(rawDataHex) : String(body?.txID);
-      broadcasts.push({ txid, rawDataHex });
-      return send({ res, status: 200, payload: { result: true, code: "SUCCESS", txid } });
     }
-    // TronGrid would revert the simulation for the empty test account.
-    if (
-      path === "/wallet/triggerconstantcontract" &&
-      isUsdt(body?.contract_address) &&
-      body?.function_selector === "transfer(address,uint256)"
-    ) {
-      return send({
-        res,
-        status: 200,
-        payload: {
-          result: { result: true },
-          energy_used: USDT_TRANSFER_ENERGY,
-          constant_result: ["1".padStart(64, "0")],
-        },
-      });
-    }
+    const answer = answerForTronGrid(path, body);
+    if (answer) return send({ res, status: 200, payload: answer });
 
     const upstream = await proxy({ req, pathAndQuery: rawPath + url.search, raw });
-    const account = /^\/v1\/accounts\/([^/]+)$/.exec(path)?.[1];
-    const resourceOwner =
-      path === "/wallet/getaccountresource"
-        ? (url.searchParams.get("address") ?? String(body?.address))
-        : undefined;
-    if (upstream.status === 200 && account) {
-      return send({
-        res,
-        status: 200,
-        payload: patchAccount(account, JSON.parse(upstream.body.toString("utf8"))),
-      });
-    }
-    if (upstream.status === 200 && resourceOwner) {
-      return send({
-        res,
-        status: 200,
-        payload: patchEnergy(resourceOwner, JSON.parse(upstream.body.toString("utf8"))),
-      });
-    }
+    const patched = upstream.status === 200 ? patchReply(options, path, upstream.body) : undefined;
+    if (patched) return send({ res, status: 200, payload: patched });
     res.writeHead(upstream.status, { ...CORS_HEADERS, "content-type": upstream.contentType });
     res.end(upstream.body);
   }
@@ -735,13 +891,13 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     tronGridUrl: `${url}/trongrid`,
     setScenario,
     log: () => [...requests],
-    broadcasts: () => [...broadcasts],
+    broadcasts: () => broadcasts.map(({ txid, rawDataHex }) => ({ txid, rawDataHex })),
     orders: () => orders.map(({ orderId, payee }) => ({ orderId, payee })),
     endDeliveryWait: () => {
-      for (const order of orders) if (order.paid) order.deliveryWaitEnded = true;
+      for (const order of orders) if (order.paidIn) order.deliveryWaitEnded = true;
     },
     landPaidRents: () => {
-      for (const order of orders) if (order.paid) order.landedLate = true;
+      for (const order of orders) if (order.paidIn) order.landedLate = true;
     },
     close: () =>
       new Promise<void>((resolve, reject) => {

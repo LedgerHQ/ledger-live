@@ -7,13 +7,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type {
-  Account,
-  Operation,
-  TokenAccount,
-  AccountId,
-  OperationId,
-} from "@ledgerhq/types-live";
+import type { Account, Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
@@ -136,11 +130,11 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     [reduxDispatch],
   );
   const releasePendingOperation = useCallback(
-    (mainAccountId: AccountId, operationId: OperationId) => {
+    (mainAccountId: AccountId, txId: string) => {
       reduxDispatch(
         updateAccountWithUpdater({
           accountId: mainAccountId,
-          updater: (acc: Account) => removePendingOperation(acc, operationId),
+          updater: (acc: Account) => removePendingOperation(acc, txId),
         }),
       );
     },

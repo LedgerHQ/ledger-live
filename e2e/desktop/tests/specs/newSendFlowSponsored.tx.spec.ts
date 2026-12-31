@@ -123,7 +123,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
     test.use({ tronifyScenario: { scenario: "deliveryTimeout" } });
 
     test(
-      `[${label}] - Send - fee paid in USDT - retry locked until energy arrives`,
+      `[${label}] - Send - fee paid in USDT - no second rent until energy arrives`,
       testOptions("B2CQA-6707"),
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
@@ -138,12 +138,13 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         const payee = await tronify.expectRentOrdered();
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
-        await tronify.endDeliveryWait();
-
-        await app.newSendFlow.expectSponsoredFailure("Energy was not delivered.");
-        await app.newSendFlow.expectRetryLocked();
-        await app.newSendFlow.cancelSponsoredFailure();
+        await tronify.expectRentDeliveryChecked();
         const quotesBefore = await tronify.rentQuoteCount();
+        await app.newSendFlow.skipEnergyDeliveryWait();
+
+        await app.newSendFlow.expectEnergyNotDelivered();
+        await app.newSendFlow.expectRetryOffered("Check again");
+        await app.newSendFlow.cancelSponsoredFailure();
 
         // The paid rent may still land: a reopened Send must not rent again meanwhile.
         await reachAmountStepFromCurrentAccount(app, tx);
@@ -156,6 +157,8 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
 
         await tronify.landPaidRents();
         await app.newSendFlow.expectFeeDroppedOnRentDelivery(feeBefore);
+        await tronify.expectRentPaidOnce();
+        await tronify.expectNothingBroadcast();
       },
     );
   });
