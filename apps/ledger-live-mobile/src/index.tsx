@@ -122,6 +122,7 @@ import { resolveSuiTransport, setSuiTransport } from "@ledgerhq/live-common/fami
 import useCheckAccountWithFunds from "./logic/postOnboarding/useCheckAccountWithFunds";
 import { useAutoFinishPostOnboarding } from "LLM/features/PostOnboarding/hooks/useAutoFinishPostOnboarding";
 import { useZcashShieldedMirror } from "./hooks/useZcashShieldedMirror";
+import FamilyAppEffects from "./components/FamilyAppEffects";
 logStartupEvent("After js imports");
 
 if (Config.DISABLE_YELLOW_BOX) {
@@ -338,6 +339,7 @@ function App() {
       <ConfigureDBSaveEffects />
       <SyncNewAccounts priority={5} />
       <TransactionsAlerts />
+      <FamilyAppEffects />
       {datadogFF?.enabled ? (
         <DatadogProvider configuration={datadogAutoInstrumentation}>
           <AppView />

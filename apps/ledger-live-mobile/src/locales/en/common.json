@@ -14018,5 +14018,41 @@
       },
       "processing": "This can take a few minutes."
     }
+  },
+  "zcash": {
+    "activation": {
+      "entry": {
+        "button": "Enable private balance"
+      },
+      "steps": {
+        "birthday": "Birthday",
+        "ufvk": "Export your key",
+        "device": "Connect your Ledger",
+        "confirmation": "Done"
+      },
+      "birthday": {
+        "text": "The birth height is the point on the blockchain where your wallet begins scanning for your funds.",
+        "cta": "Learn more",
+        "label": "Birthday date",
+        "error": "Invalid date",
+        "height": "Block height: {{height}}",
+        "syncFromZero": "This account received shielded ZEC in the past, but I can't retrieve the birth height. Scan from block 0 (this may take a long time).",
+        "costNotice": "Scanning from an earlier date downloads and processes more blocks. It uses more data and battery, and can take up to 2 hours. Keep the app open until syncing finishes."
+      },
+      "ufvk": {
+        "text": "To begin, you must export your Unified Full Viewing Key (UFVK). This action requires your confirmation on your Ledger device."
+      },
+      "device": {
+        "text": "Confirm UFVK export on your Ledger device"
+      },
+      "confirmation": {
+        "title": "UFVK successfully imported",
+        "text": "You will be able to see your private balance and receive shielded ZEC. Sending shielded ZEC is not available in this app yet.",
+        "info": "Your Unified Full Viewing Key is stored on this phone. Your phone's backup may include it.",
+        "warning": "Accounts with an older birth height may require a longer synchronisation (up to 2 hours). Please keep the app open until syncing finishes.",
+        "startSync": "Start sync now",
+        "later": "Later"
+      }
+    }
   }
 }

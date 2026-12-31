@@ -145,6 +145,15 @@ export type RecoverRouteParams = {
   date?: string;
 };
 
+type ZcashActivationParams = { accountId: AccountId };
+
+export type ZcashActivationFlowParamList = {
+  [ScreenName.ZcashActivationBirthday]: ZcashActivationParams;
+  [ScreenName.ZcashActivationUfvk]: ZcashActivationParams;
+  [ScreenName.ZcashActivationDevice]: ZcashActivationParams;
+  [ScreenName.ZcashActivationConfirmation]: ZcashActivationParams;
+};
+
 export type BaseNavigatorStackParamList = {
   [NavigatorName.Main]?: NavigatorScreenParams<MainNavigatorParamList> & {
     hideTabNavigation?: boolean;
@@ -293,6 +302,9 @@ export type BaseNavigatorStackParamList = {
   [NavigatorName.AleoBondPublicFlow]: NavigatorScreenParams<AleoBondPublicFlowParamList>;
   [NavigatorName.AleoClaimUnbondFlow]: NavigatorScreenParams<AleoClaimUnbondFlowParamList>;
   [NavigatorName.AleoUnbondFlow]: NavigatorScreenParams<AleoUnbondFlowParamList>;
+
+  // Zcash
+  [NavigatorName.ZcashActivationFlow]: NavigatorScreenParams<ZcashActivationFlowParamList>;
 
   // Stacks
   [NavigatorName.StacksStakingFlow]: NavigatorScreenParams<StacksStakingFlowParamList>;
