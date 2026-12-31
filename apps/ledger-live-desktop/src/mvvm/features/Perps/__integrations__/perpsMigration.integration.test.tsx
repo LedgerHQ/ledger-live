@@ -8,6 +8,7 @@ import {
   setWalletApiIdForAccountId,
 } from "@ledgerhq/live-common/wallet-api/converters";
 import { cancelMigrationRequest } from "@ledgerhq/live-common/wallet-api/Perps/migrationRequest";
+import { hasCurrencyRegionCheck } from "@ledgerhq/live-common/bridge/generic-coin-framework/regionRestriction";
 import { act, render, renderHook, screen } from "tests/testSetup";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { usePerpsHandlers } from "../hooks/usePerpsHandlers";
@@ -104,6 +105,7 @@ async function scan(accounts: Account[]) {
 }
 
 describe("Perps migration integration", () => {
+  beforeAll(() => hasCurrencyRegionCheck(getCryptoCurrencyById("hypercore")));
   beforeEach(() => jest.mocked(setDrawer).mockClear());
   afterEach(() => cancelMigrationRequest());
 
