@@ -37,6 +37,7 @@ export default function OpenOrInstallTrustChainApp({ goNext }: Props) {
       request={initialization.appRequest}
       onResult={({ device }) => goNext(device)}
       overridesPreferredDeviceModel={DeviceModelId.stax}
+      readOnlyModeExitSource="wallet_sync"
     />
   );
 }

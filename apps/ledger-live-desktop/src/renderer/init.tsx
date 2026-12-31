@@ -28,6 +28,7 @@ import "~/renderer/styles/global";
 import { registerTransportModules } from "~/renderer/live-common-setup";
 import { bootstrapMockServerTransport } from "~/renderer/mockServerTransport";
 import { seedMockServerKnownDevice } from "~/renderer/reducers/knownDevices";
+import { readOnlyModeAnalyticsMiddleware } from "~/renderer/middlewares/readOnlyModeAnalytics";
 import {
   getDeviceManagementKit,
   getMockServerSessionToken,
@@ -181,6 +182,7 @@ async function init() {
   }
   const store = createStore({
     dbMiddleware,
+    analyticsMiddleware: readOnlyModeAnalyticsMiddleware,
     countervalues: appCountervaluesSources,
     appConfig: loadAppConfig(configStorage),
   });

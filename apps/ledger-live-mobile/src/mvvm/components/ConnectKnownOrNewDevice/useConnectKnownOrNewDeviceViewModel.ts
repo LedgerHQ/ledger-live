@@ -34,7 +34,7 @@ import {
   trackDeviceflowCanceled,
 } from "LLM/components/DeviceIntentExecutor/utils/trackDeviceIntent";
 import { removeKnownBleDevice } from "~/actions/ble";
-import { setLastConnectedDevice, setReadOnlyMode } from "~/actions/settings";
+import { setLastConnectedDevice, exitReadOnlyMode } from "~/actions/settings";
 import useIsAppInBackground from "~/components/useIsAppInBackground";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { knownDevicesSelector, removeKnownDevice } from "~/reducers/knownDevices";
@@ -243,7 +243,7 @@ export function useConnectKnownOrNewDeviceViewModel({
           });
         }
         saveConnectedDevice(connectedDevice);
-        dispatch(setReadOnlyMode(false));
+        dispatch(exitReadOnlyMode("device_connection"));
         latestRef.current.onConnected(result);
       },
       onAddNewDevice: hasOnAddDevice

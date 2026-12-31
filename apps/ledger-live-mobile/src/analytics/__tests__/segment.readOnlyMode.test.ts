@@ -7,7 +7,12 @@ import { waitFor } from "@testing-library/react-native";
 import { configureStore } from "@reduxjs/toolkit";
 import reducers from "~/reducers";
 import type { AppStore } from "~/reducers";
-import { setAnalytics, setAnalyticsConsentInfo, setReadOnlyMode } from "~/actions/settings";
+import {
+  forceSetReadOnlyMode,
+  setAnalytics,
+  setAnalyticsConsentInfo,
+  setReadOnlyMode,
+} from "~/actions/settings";
 import * as segment from "../segment";
 
 jest.unmock("../segment");
@@ -79,10 +84,10 @@ describe("segment readOnlyMode", () => {
     );
   });
 
-  it("track() includes readOnlyMode from state at runtime after setReadOnlyMode(true)", async () => {
+  it("track() includes readOnlyMode from state at runtime after forceSetReadOnlyMode(true)", async () => {
     await segment.start(store);
     store.dispatch(setReadOnlyMode(false));
-    store.dispatch(setReadOnlyMode(true));
+    store.dispatch(forceSetReadOnlyMode(true));
     mockTrack.mockClear();
 
     track("TestEvent", {});

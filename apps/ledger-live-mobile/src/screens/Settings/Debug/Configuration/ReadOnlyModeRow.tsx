@@ -2,7 +2,7 @@ import { Track } from "@shared/analytics-react";
 import React from "react";
 import { useSelector, useDispatch } from "~/context/hooks";
 import SettingsRow from "~/components/SettingsRow";
-import { setReadOnlyMode } from "~/actions/settings";
+import { forceSetReadOnlyMode } from "~/actions/settings";
 import { reboot } from "~/actions/appstate";
 import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import Switch from "~/components/Switch";
@@ -13,7 +13,7 @@ const ReadOnlyModeRow = () => {
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
 
   const setReadOnlyModeAndReset = (enabled: boolean) => {
-    dispatch(setReadOnlyMode(enabled));
+    dispatch(forceSetReadOnlyMode(enabled));
     dispatch(reboot());
   };
 

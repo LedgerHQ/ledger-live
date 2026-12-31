@@ -1,5 +1,6 @@
 import type { AccountComparator } from "@ledgerhq/live-common/account/ordering";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import type {
   Account,
   AccountUserData,
@@ -240,6 +241,8 @@ export enum SettingsActionTypes {
   SETTINGS_COMPLETE_CUSTOM_IMAGE_FLOW = "SETTINGS_COMPLETE_CUSTOM_IMAGE_FLOW",
   SETTINGS_SET_HAS_INSTALLED_ANY_APP = "SETTINGS_SET_HAS_INSTALLED_ANY_APP",
   SETTINGS_SET_READONLY_MODE = "SETTINGS_SET_READONLY_MODE",
+  SETTINGS_EXIT_READONLY_MODE = "SETTINGS_EXIT_READONLY_MODE",
+  SETTINGS_FORCE_SET_READONLY_MODE = "SETTINGS_FORCE_SET_READONLY_MODE",
   SETTINGS_SWITCH_COUNTERVALUE_FIRST = "SETTINGS_SWITCH_COUNTERVALUE_FIRST",
   SETTINGS_SET_SIMULATE_APOLLO_DEVICE = "SETTINGS_SET_SIMULATE_APOLLO_DEVICE",
   SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER = "SETTINGS_SET_HIDE_EXPERIMENTAL_HEADER",
@@ -289,6 +292,7 @@ export type SettingsSetPairsPayload = { pairs: Array<Pair> };
 export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRange"];
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
 export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"];
+export type SettingsExitReadOnlyModePayload = ReadOnlyModeExitSource;
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
 export type SettingsSetHideExperimentalHeaderPayload = SettingsState["hideExperimentalHeader"];
 export type SettingsDismissBannerPayload = string;
@@ -357,6 +361,7 @@ export type SettingsPayload =
   | SettingsSetSelectedTimeRangePayload
   | SettingsSetHasInstalledAnyAppPayload
   | SettingsSetReadOnlyModePayload
+  | SettingsExitReadOnlyModePayload
   | SettingsSetSimulateApolloDevicePayload
   | SettingsSetHideExperimentalHeaderPayload
   | SettingsDismissBannerPayload

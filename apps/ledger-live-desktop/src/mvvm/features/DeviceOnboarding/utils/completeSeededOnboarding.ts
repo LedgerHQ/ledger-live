@@ -24,7 +24,7 @@ export function completeSeededOnboarding({
   setsOnboardingUseCase = true,
 }: CompleteSeededOnboardingInput) {
   dispatch(saveSettings({ hasCompletedOnboarding: true }));
-  dispatch(setLastOnboardedDevice(device));
+  dispatch(setLastOnboardedDevice(device, "seeded_onboarding"));
   if (!wasReadOnlyAtEntry) return;
   dispatch(setHasRedirectedToPostOnboarding(false));
   dispatch(setHasBeenUpsoldRecover(false));

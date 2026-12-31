@@ -65,6 +65,7 @@ export function FirmwareRecoveryView({
       onError={onError}
       onRepairCancelled={onRecoveryEnd}
       location={HOOKS_TRACKING_LOCATIONS.managerDashboard}
+      readOnlyModeExitSource="seeded_onboarding"
     />
   );
 }

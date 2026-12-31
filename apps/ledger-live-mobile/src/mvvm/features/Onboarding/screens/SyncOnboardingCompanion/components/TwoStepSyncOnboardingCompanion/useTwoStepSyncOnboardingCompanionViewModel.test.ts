@@ -7,7 +7,7 @@ import {
   setHasOrderedNano,
   setIsOnboardingFlow,
   setIsOnboardingFlowReceiveSuccess,
-  setReadOnlyMode,
+  exitReadOnlyMode,
 } from "~/actions/settings";
 import type { State } from "~/reducers/types";
 import type { TwoStepSyncOnboardingCompanionProps } from "./types";
@@ -59,7 +59,7 @@ jest.mock("~/actions/settings", () => ({
     type: "setIsOnboardingFlowReceiveSuccess",
     payload: value,
   })),
-  setReadOnlyMode: jest.fn((value: boolean) => ({ type: "setReadOnlyMode", payload: value })),
+  exitReadOnlyMode: jest.fn((source: string) => ({ type: "exitReadOnlyMode", payload: source })),
 }));
 
 const withReceiveSuccess =
@@ -104,7 +104,7 @@ describe("useTwoStepSyncOnboardingCompanionViewModel", () => {
       result.current.handleSecondStepFinish(false);
     });
 
-    expect(dispatchRedux).toHaveBeenCalledWith(setReadOnlyMode(false));
+    expect(dispatchRedux).toHaveBeenCalledWith(exitReadOnlyMode("sync_onboarding"));
     expect(dispatchRedux).toHaveBeenCalledWith(setHasOrderedNano(false));
     expect(dispatchRedux).toHaveBeenCalledWith(completeOnboarding());
     expect(mockNavigate).toHaveBeenCalledWith(ScreenName.SyncOnboardingCompletion, {

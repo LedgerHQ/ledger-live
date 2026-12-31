@@ -169,6 +169,7 @@ const DeviceDashboard = ({
       setLastSeenDeviceInfo({
         lastSeenDevice,
         latestFirmware: firmware,
+        source: "device_connection",
       }),
     );
     reduxDispatch(addNewDeviceModel({ deviceModelId: lastSeenDevice.modelId }));

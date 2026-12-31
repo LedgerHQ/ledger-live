@@ -21,9 +21,11 @@ const VALID_ONBOARDED_DEVICE: Device = {
 const createState = ({
   lastSeenDevice = undefined,
   lastOnboardedDevice = null,
+  hasLeftReadOnlyMode = false,
 }: {
   lastSeenDevice?: DeviceModelInfo | null;
   lastOnboardedDevice?: Device | null;
+  hasLeftReadOnlyMode?: boolean;
 } = {}) =>
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   ({
@@ -31,6 +33,7 @@ const createState = ({
       ...INITIAL_STATE,
       lastSeenDevice,
       lastOnboardedDevice,
+      hasLeftReadOnlyMode,
     },
   }) as unknown as State;
 
@@ -80,5 +83,22 @@ describe("hasOnboardedDeviceSelector", () => {
         createState({ lastSeenDevice: invalidDevice, lastOnboardedDevice: null }),
       ),
     ).toBe(false);
+  });
+
+  it("should return true when hasLeftReadOnlyMode is true even if lastSeenDevice has an unrecognized modelId", () => {
+    const invalidDevice: DeviceModelInfo = {
+      ...VALID_LAST_SEEN_DEVICE,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+      modelId: "unknownModel" as DeviceModelId,
+    };
+    expect(
+      hasOnboardedDeviceSelector(
+        createState({
+          lastSeenDevice: invalidDevice,
+          lastOnboardedDevice: null,
+          hasLeftReadOnlyMode: true,
+        }),
+      ),
+    ).toBe(true);
   });
 });

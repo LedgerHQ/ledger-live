@@ -32,7 +32,7 @@ export function useLeaveDeviceStepOnTrustchainJoined(sourcePage?: AnalyticsPage)
       if (sourcePage === AnalyticsPage.Onboarding) {
         if (!isOnboardingNewDeviceInitial.current) {
           dispatch(saveSettings({ hasCompletedOnboarding: true }));
-          dispatch(setLastOnboardedDevice(device));
+          dispatch(setLastOnboardedDevice(device, "wallet_sync"));
           navigate("/");
         }
         dispatch(setDrawerVisibility(false));

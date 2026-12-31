@@ -288,6 +288,7 @@ const EarlySecurityChecks = ({
             apps: installed.map(({ name, version }) => ({ name, version })),
           },
           latestFirmware,
+          source: "sync_onboarding",
         }),
       );
 

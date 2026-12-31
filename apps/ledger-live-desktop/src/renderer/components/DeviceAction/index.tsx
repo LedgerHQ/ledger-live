@@ -79,6 +79,7 @@ import { useTrackGenericDAppTransactionSend } from "~/renderer/analytics/hooks/u
 import { useTrackTransactionChecksFlow } from "~/renderer/analytics/hooks/useTrackTransactionChecksFlow";
 import { useTrackDmkErrorsEvents } from "~/renderer/analytics/hooks/useTrackDmkErrorsEvents";
 import { identitiesSlice, DeviceId } from "@domain/entity-client-identity";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import { useBuyDeviceIntercept } from "~/renderer/hooks/useBuyDeviceIntercept";
 import {
   DeviceDeprecationScreen,
@@ -175,6 +176,7 @@ type InnerProps<P> = {
   // Replaces the on-device exchange confirmation with a caller-owned screen, for
   // flows that reuse the exchange behind their own design.
   renderExchangeConfirmation?: () => React.ReactNode;
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
 };
 
 type Props<H extends States, P> = InnerProps<P> & {
@@ -209,6 +211,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   analyticsPropertyFlow,
   location,
   renderExchangeConfirmation,
+  readOnlyModeExitSource = "device_connection",
 }: Props<H, P> & {
   request?: R;
 }) => {
@@ -375,10 +378,16 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
         deviceInfo,
         apps: [],
       };
-      dispatch(setLastSeenDeviceInfo({ lastSeenDevice, latestFirmware }));
+      dispatch(
+        setLastSeenDeviceInfo({
+          lastSeenDevice,
+          latestFirmware,
+          source: readOnlyModeExitSource,
+        }),
+      );
       dispatch(addNewDeviceModel({ deviceModelId: lastSeenDevice.modelId }));
     }
-  }, [dispatch, device, deviceInfo, latestFirmware]);
+  }, [dispatch, device, deviceInfo, latestFirmware, readOnlyModeExitSource]);
 
   // Add deviceId to identities store when detected
   useEffect(() => {

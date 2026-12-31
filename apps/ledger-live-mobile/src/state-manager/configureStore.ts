@@ -8,6 +8,7 @@ import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import reducers from "~/reducers";
 import { subscribeToNetworkState } from "@shared/network-status";
 import { rebootMiddleware } from "~/middleware/rebootMiddleware";
+import { readOnlyModeAnalyticsMiddleware } from "~/middleware/readOnlyModeAnalyticsMiddleware";
 import { rozeniteDevToolsEnhancer } from "@rozenite/redux-devtools-plugin";
 import { apiServices, applyLlmRTKApiMiddlewares } from "~/context/rtkQueryApi";
 import { setupCryptoAssetsStore, setupRateLookups } from "~/config/bridge-setup";
@@ -62,6 +63,7 @@ export const store = configureStore({
     )
       .concat(createMobileAuthMiddleware(appConfig, keyRing.keyRingRuntime))
       .concat(rebootMiddleware)
+      .concat(readOnlyModeAnalyticsMiddleware)
       .concat(
         createIdentitiesSyncMiddleware({
           pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL").trim(),

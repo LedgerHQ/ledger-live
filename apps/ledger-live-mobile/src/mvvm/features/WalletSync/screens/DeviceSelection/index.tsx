@@ -139,6 +139,7 @@ const WalletSyncActivationDeviceSelection: React.FC<ChooseDeviceProps> = ({
           onSelect={selectDevice}
           stopBleScanning={!!device || !isFocused}
           requestToSetHeaderOptions={requestToSetHeaderOptions}
+          readOnlyModeExitSource="wallet_sync"
         />
       </Flex>
       <DeviceActionModal

@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
+import type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 import { setCounterValue as setCounterValueAction } from "@features/platform-settings-currency";
 import {
   setLanguage as setLanguageAction,
@@ -220,16 +222,31 @@ export const setPreferredDeviceModel = (preferredDeviceModel: DeviceModelId) =>
 export const setLastSeenDeviceInfo = ({
   lastSeenDevice,
   latestFirmware,
+  source,
+  sourceFlow,
 }: {
   lastSeenDevice: DeviceModelInfo;
   latestFirmware: unknown;
-}) => ({
-  type: "LAST_SEEN_DEVICE_INFO",
-  payload: {
-    lastSeenDevice,
-    latestFirmware,
-  },
-});
+  source?: ReadOnlyModeExitSource;
+  sourceFlow?: SourceFlow;
+}) => {
+  const meta =
+    source !== undefined || sourceFlow !== undefined
+      ? {
+          ...(source !== undefined ? { readOnlyExitSource: source } : {}),
+          ...(sourceFlow !== undefined ? { readOnlyExitSourceFlow: sourceFlow } : {}),
+        }
+      : undefined;
+
+  return {
+    type: "LAST_SEEN_DEVICE_INFO",
+    payload: {
+      lastSeenDevice,
+      latestFirmware,
+    },
+    ...(meta ? { meta } : {}),
+  };
+};
 export const setLastSeenDevice = ({ deviceInfo }: { deviceInfo: DeviceInfo }) => ({
   type: "LAST_SEEN_DEVICE",
   payload: {
@@ -290,9 +307,13 @@ export const setHasRedirectedToPostOnboarding = (payload: boolean) => ({
   payload,
 });
 
-export const setLastOnboardedDevice = (payload: Device | null) => ({
+export const setLastOnboardedDevice = (
+  payload: Device | null,
+  source?: ReadOnlyModeExitSource,
+) => ({
   type: "SET_LAST_ONBOARDED_DEVICE",
   payload,
+  ...(source ? { meta: { readOnlyExitSource: source } } : {}),
 });
 
 export const toggleShouldDisplayMemoTagInfo = (payload: boolean) => {

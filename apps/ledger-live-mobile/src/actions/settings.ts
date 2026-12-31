@@ -19,6 +19,7 @@ import {
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
+  SettingsExitReadOnlyModePayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
   SettingsActionTypes,
@@ -68,6 +69,12 @@ export const importSettings = createAction<SettingsImportPayload>(
 
 export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_SET_READONLY_MODE,
+);
+export const exitReadOnlyMode = createAction<SettingsExitReadOnlyModePayload>(
+  SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE,
+);
+export const forceSetReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
+  SettingsActionTypes.SETTINGS_FORCE_SET_READONLY_MODE,
 );
 export const setSelectedTimeRange = createAction<SettingsSetSelectedTimeRangePayload>(
   SettingsActionTypes.SETTINGS_SET_SELECTED_TIME_RANGE,
