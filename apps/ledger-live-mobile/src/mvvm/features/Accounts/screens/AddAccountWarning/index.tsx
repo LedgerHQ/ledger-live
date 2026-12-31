@@ -42,7 +42,7 @@ const View = ({
         <Circle size={24} bg={rgba(statusColor, 0.05)} style={styles.iconWrapper}>
           <Icons.WarningFill size="L" color={statusColor} />
         </Circle>
-        <Text style={styles.title}>
+        <Text style={styles.title} testID="add-account-warning">
           {emptyAccount
             ? t("addAccounts.addAccountsWarning.cantCreateAccount.title", {
                 accountName: emptyAccountName,

@@ -3,6 +3,6 @@ import { runAddAccountDeviceIntentTest } from "@e2e/specs/addAccount/addAccount"
 
 runAddAccountDeviceIntentTest({
   currency: Currency.SOL,
-  tmsLinks: ["B2CQA-7683", "B2CQA-7688"],
+  tmsLinks: ["B2CQA-7683"],
   tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5", `@solana`, `@family-solana`],
 });

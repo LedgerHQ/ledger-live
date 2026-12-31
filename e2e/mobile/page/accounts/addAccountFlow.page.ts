@@ -12,6 +12,7 @@ export default class AddAccountFlowPage extends CommonPage {
   private readonly continueButton = byId("enabled-add-account-continue");
   private readonly viewKeyApproval = byId("account-completion-scanning");
   private readonly addedAccountsList = byId("added-accounts-list");
+  private readonly scanWarning = byId("add-account-warning");
   private readonly foundAccountRow = (index: number) => byId(/add-account-row-.*/, index);
 
   @Step("Check if the found accounts are listed")
@@ -21,8 +22,7 @@ export default class AddAccountFlowPage extends CommonPage {
 
   @Step("Wait for the found accounts to be ready")
   async waitForAccountsReady() {
-    await this.disableSynchronization();
-    await this.continueButton.waitVisible(ACCOUNT_DISCOVERY_TIMEOUT);
+    await this.continueButton.waitVisible(ACCOUNT_DISCOVERY_TIMEOUT, this.scanWarning);
   }
 
   @Step("Keep only the first found account selected")
