@@ -1,4 +1,4 @@
-import type { BalanceHistoryGroup } from "@domain/api-account-portfolio";
+import type { BalanceHistoryGroup, PortfolioAccountId } from "@domain/api-account-portfolio";
 import type { BalanceHistoryRange } from "@domain/entity-account-balance-history";
 import type { PortfolioId } from "@domain/entity-client-identity";
 import type { PortfolioClient } from "../../client";
@@ -19,7 +19,7 @@ export type HistoryRead = {
 export async function readHistory(
   client: PortfolioClient,
   portfolioId: PortfolioId,
-  account: string,
+  account: PortfolioAccountId,
   range: BalanceHistoryRange,
   fiat?: Fiat,
   signal?: AbortSignal,

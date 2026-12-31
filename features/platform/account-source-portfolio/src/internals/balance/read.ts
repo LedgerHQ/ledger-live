@@ -1,4 +1,4 @@
-import type { BalanceGroup, BalancePage } from "@domain/api-account-portfolio";
+import type { BalanceGroup, BalancePage, PortfolioAccountId } from "@domain/api-account-portfolio";
 import type { PortfolioId } from "@domain/entity-client-identity";
 import type { PortfolioClient } from "../../client";
 import { PortfolioReadCancelledError } from "../portfolio";
@@ -10,10 +10,10 @@ const MAX_PAGES = 50;
 
 /** `truncated`: the scan stopped at its page cap with pages left. `failed`: accounts whose own filtered read failed or did not end. */
 export type BalanceRead = {
-  readonly groups: ReadonlyMap<string, BalanceGroup>;
+  readonly groups: ReadonlyMap<PortfolioAccountId, BalanceGroup>;
   readonly truncated: boolean;
   readonly calls: number;
-  readonly failed?: ReadonlySet<string>;
+  readonly failed?: ReadonlySet<PortfolioAccountId>;
 };
 
 /** An account split over pages is one group; a failed group, told by its `error` even when it carries items, wins over the others. */
@@ -42,7 +42,7 @@ async function readPages(
   return readPages(read, keep, signal, next, calls + 1);
 }
 
-const keeperOf = (groups: Map<string, BalanceGroup>) => (page: BalancePage) =>
+const keeperOf = (groups: Map<PortfolioAccountId, BalanceGroup>) => (page: BalancePage) =>
   page.items.forEach(group =>
     groups.set(group.account_id, mergeGroup(groups.get(group.account_id), group)),
   );
@@ -51,11 +51,11 @@ const keeperOf = (groups: Map<string, BalanceGroup>) => (page: BalancePage) =>
 async function readEach(
   client: PortfolioClient,
   portfolioId: PortfolioId,
-  serverIds: readonly string[],
+  serverIds: readonly PortfolioAccountId[],
   signal: AbortSignal | undefined,
   callsBefore = 0,
 ): Promise<BalanceRead> {
-  const groups = new Map<string, BalanceGroup>();
+  const groups = new Map<PortfolioAccountId, BalanceGroup>();
   const keep = keeperOf(groups);
   let calls = callsBefore;
   const reads = await Promise.allSettled(
@@ -70,7 +70,7 @@ async function readEach(
       ),
     ),
   );
-  const failed = new Set<string>();
+  const failed = new Set<PortfolioAccountId>();
   reads.forEach((read, index) => {
     if (read.status === "rejected" || !read.value.ended) failed.add(serverIds[index]);
   });
@@ -81,13 +81,13 @@ async function readEach(
 export async function readBalanceGroups(
   client: PortfolioClient,
   portfolioId: PortfolioId,
-  serverIds: readonly string[],
+  serverIds: readonly PortfolioAccountId[],
   signal?: AbortSignal,
 ): Promise<BalanceRead> {
   if (serverIds.length <= FILTERED_READS_UP_TO) {
     return readEach(client, portfolioId, serverIds, signal);
   }
-  const groups = new Map<string, BalanceGroup>();
+  const groups = new Map<PortfolioAccountId, BalanceGroup>();
   let scanned = 0;
   try {
     const { calls, ended } = await readPages(

@@ -1,3 +1,4 @@
+import type { PortfolioAccountId } from "@domain/api-account-portfolio";
 import {
   AccountAssetBalanceSchema,
   type AccountAssetBalance,
@@ -21,8 +22,8 @@ const zeroNative = (descriptor: AccountDescriptor): AccountAssetBalance =>
 
 /** Every entry names the group's account and network: the group is picked by its account id only. */
 const isOwnedBy =
-  (group: { account_id: string; network: string }) =>
-  (entry: { account_id: string; network: string }) =>
+  (group: { account_id: PortfolioAccountId; network: string }) =>
+  (entry: { account_id: PortfolioAccountId; network: string }) =>
     entry.account_id === group.account_id && entry.network === group.network;
 
 /**
@@ -31,7 +32,7 @@ const isOwnedBy =
  */
 export function verdictOf(
   descriptor: AccountDescriptor,
-  id: string,
+  id: PortfolioAccountId,
   { groups, truncated, failed }: Pick<BalanceRead, "groups" | "truncated" | "failed">,
 ): Verdict {
   if (failed?.has(id)) return { status: "failed", detail: "Its balance call failed" };

@@ -1,3 +1,4 @@
+import type { PortfolioId } from "@domain/entity-client-identity";
 import type { z } from "zod";
 import type {
   BALANCE_RANGES,
@@ -8,13 +9,17 @@ import type {
   BalanceEntrySchema,
   BalanceGroupSchema,
   BalancePageSchema,
+  PortfolioAccountIdSchema,
   PortfolioAccountSchema,
   PortfolioRegistrationEntrySchema,
+  PortfolioRegistrationIdSchema,
   PortfolioSchema,
   UpdatesPageSchema,
   UpdateViewSchema,
 } from "./schema";
 
+export type PortfolioAccountId = z.infer<typeof PortfolioAccountIdSchema>;
+export type PortfolioRegistrationId = z.infer<typeof PortfolioRegistrationIdSchema>;
 export type Portfolio = z.infer<typeof PortfolioSchema>;
 export type PortfolioRegistrationEntry = z.infer<typeof PortfolioRegistrationEntrySchema>;
 export type PortfolioAccount = z.infer<typeof PortfolioAccountSchema>;
@@ -30,11 +35,11 @@ export type BalancePage = z.infer<typeof BalancePageSchema>;
  * the OpenAPI spec leaves `type` out of the xpub shape, but the service requires it.
  */
 export type PortfolioRegistration =
-  | { type: "account"; accountId: string; network: string; addresses: string[] }
+  | { type: "account"; accountId: PortfolioAccountId; network: string; addresses: string[] }
   | { type: "auto_derive"; network: string; xpub: string; derivationPath: string }
   | { type: "evm" | "solana"; address: string };
 
-export type PortfolioParams = { portfolioId: string };
+export type PortfolioParams = { portfolioId: PortfolioId };
 
 /** Query shared by the paginated reads. `account` is the registered `accountId`. */
 export type PortfolioReadParams = PortfolioParams & {
@@ -43,21 +48,26 @@ export type PortfolioReadParams = PortfolioParams & {
   order?: "ASC" | "DESC";
   token?: string;
   network?: string;
-  account?: string;
+  account?: PortfolioAccountId;
   asset?: string;
 };
 
 export type AddRegistrationsParams = PortfolioParams & { registrations: PortfolioRegistration[] };
 
 /** `registrationIds` are the ids a portfolio lists in its `registrations`. */
-export type RemoveRegistrationsParams = PortfolioParams & { registrationIds: string[] };
+export type RemoveRegistrationsParams = PortfolioParams & {
+  registrationIds: PortfolioRegistrationId[];
+};
 
 /**
  * `accountId` is the id the service gave the account, as `GET /portfolio/{id}` lists it. Only the
  * `account` kind of update is supported; `cardano` takes lists by role instead, and `evm` is
  * refused by the service.
  */
-export type AddAddressesParams = PortfolioParams & { accountId: string; addresses: string[] };
+export type AddAddressesParams = PortfolioParams & {
+  accountId: PortfolioAccountId;
+  addresses: string[];
+};
 
 export type BalanceRange = (typeof BALANCE_RANGES)[number];
 export type BalanceHistoryPoint = z.infer<typeof BalanceHistoryPointSchema>;

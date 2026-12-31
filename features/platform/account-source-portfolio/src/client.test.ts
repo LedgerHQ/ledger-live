@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { PortfolioAccountIdSchema } from "@domain/api-account-portfolio";
 import { calApi, calApiExtra, portfolioApi, portfolioApiExtra } from "@shared/api-services";
 import { PORTFOLIO_ID } from "./internals/fakeService.mock";
 import { PortfolioServiceError, portfolioClientOf } from "./client";
@@ -20,6 +21,7 @@ const createStore = () =>
     reducer: { [portfolioApi.reducerPath]: portfolioApi.reducer },
     middleware: getDefaultMiddleware =>
       getDefaultMiddleware({
+        serializableCheck: false,
         thunk: { extraArgument: portfolioApiExtra({ portfolioServiceUrl: SERVICE_URL }) },
       }).concat(portfolioApi.middleware),
   });
@@ -74,7 +76,11 @@ describe("portfolioClientOf", () => {
 
   describe("getUpdates", () => {
     const UPDATES_URL = `${PORTFOLIO_URL}/updates`;
-    const params = { account: "ethereum:0xa", size: 5, token: "t1" };
+    const params = {
+      account: PortfolioAccountIdSchema.parse("ethereum:0xa"),
+      size: 5,
+      token: "t1",
+    };
 
     it("reads newest first, forwarding the account, the page size and the token", async () => {
       let url: URL | undefined;

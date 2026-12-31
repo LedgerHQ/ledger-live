@@ -21,4 +21,4 @@ No app ranks it. Only a devtool is meant to create it with `createPortfolioSourc
   - [`addressAccount.ts`](./src/addressAccount.ts): one `account` registration per address, under our id `<service network>:<address>`, for the networks the service synchronizes: Tron, Tezos, Sui, Stellar, Canton.
   - A family or network the service does not synchronize is not supported: the router keeps it on its other sources.
 
-The portfolio is the install's `PortfolioId`, whose raw value leaves its wrapper only in [`src/client.ts`](./src/client.ts).
+The portfolio is the install's `PortfolioId`, passed as is to `@domain/api-account-portfolio`, which unwraps it to build the URL.

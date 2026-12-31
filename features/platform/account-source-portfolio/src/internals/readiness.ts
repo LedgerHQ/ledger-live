@@ -1,9 +1,9 @@
-import type { Portfolio } from "@domain/api-account-portfolio";
+import type { Portfolio, PortfolioAccountId } from "@domain/api-account-portfolio";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { portfolioAccountOf } from "../registration";
 
 export type Readiness =
-  | { state: "ready"; serverAccountId: string }
+  | { state: "ready"; serverAccountId: PortfolioAccountId }
   | { state: "pending"; detail: string }
   | { state: "failed"; detail: string };
 

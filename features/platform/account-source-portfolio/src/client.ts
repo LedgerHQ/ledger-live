@@ -5,7 +5,9 @@ import {
   type BalancePage,
   type BalanceRange,
   type Portfolio,
+  type PortfolioAccountId,
   type PortfolioRegistration,
+  type PortfolioRegistrationId,
   type UpdatesPage,
 } from "@domain/api-account-portfolio";
 import { cryptoAssetsApi } from "@domain/api-currency-token";
@@ -14,10 +16,10 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 
 export type PortfolioDispatch = ThunkDispatch<unknown, unknown, UnknownAction>;
 
-export type BalanceReadParams = { account?: string; size: number; token?: string };
+export type BalanceReadParams = { account?: PortfolioAccountId; size: number; token?: string };
 
 export type BalanceHistoryReadParams = {
-  account: string;
+  account: PortfolioAccountId;
   range: BalanceRange;
   size: number;
   token?: string;
@@ -26,7 +28,7 @@ export type BalanceHistoryReadParams = {
 };
 
 export type UpdatesReadParams = {
-  account: string;
+  account: PortfolioAccountId;
   size: number;
   token?: string;
   /** The service's asset: `native`, or a token as `<standard>.<contract>`. */
@@ -44,7 +46,10 @@ export type PortfolioClient = {
     portfolioId: PortfolioId,
     registrations: PortfolioRegistration[],
   ): Promise<Portfolio>;
-  removeRegistrations(portfolioId: PortfolioId, registrationIds: string[]): Promise<Portfolio>;
+  removeRegistrations(
+    portfolioId: PortfolioId,
+    registrationIds: PortfolioRegistrationId[],
+  ): Promise<Portfolio>;
   /** An abort cancels the request. */
   getBalance(
     portfolioId: PortfolioId,
@@ -99,8 +104,6 @@ async function called<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-const idOf = (portfolioId: PortfolioId) => portfolioId.exportPortfolioIdForPortfolioService();
-
 /** Aborts the request once `signal` does, also when it already has. */
 async function untilAborted<T>(
   request: { abort(): void; unwrap(): Promise<T> },
@@ -119,9 +122,7 @@ async function untilAborted<T>(
 export function portfolioClientOf(dispatch: PortfolioDispatch): PortfolioClient {
   return {
     async getPortfolio(portfolioId, signal) {
-      const request = dispatch(
-        endpoints.getPortfolio.initiate({ portfolioId: idOf(portfolioId) }, QUERY),
-      );
+      const request = dispatch(endpoints.getPortfolio.initiate({ portfolioId }, QUERY));
       try {
         return await untilAborted(request, signal);
       } catch (error) {
@@ -131,34 +132,24 @@ export function portfolioClientOf(dispatch: PortfolioDispatch): PortfolioClient 
     },
     createPortfolio: portfolioId =>
       called(() =>
-        dispatch(
-          endpoints.createPortfolio.initiate({ portfolioId: idOf(portfolioId) }, MUTATION),
-        ).unwrap(),
+        dispatch(endpoints.createPortfolio.initiate({ portfolioId }, MUTATION)).unwrap(),
       ),
     addRegistrations: (portfolioId, registrations) =>
       called(() =>
         dispatch(
-          endpoints.addRegistrations.initiate(
-            { portfolioId: idOf(portfolioId), registrations },
-            MUTATION,
-          ),
+          endpoints.addRegistrations.initiate({ portfolioId, registrations }, MUTATION),
         ).unwrap(),
       ),
     removeRegistrations: (portfolioId, registrationIds) =>
       called(() =>
         dispatch(
-          endpoints.removeRegistrations.initiate(
-            { portfolioId: idOf(portfolioId), registrationIds },
-            MUTATION,
-          ),
+          endpoints.removeRegistrations.initiate({ portfolioId, registrationIds }, MUTATION),
         ).unwrap(),
       ),
     getBalance: (portfolioId, params, signal) =>
       called(() =>
         untilAborted(
-          dispatch(
-            endpoints.getBalance.initiate({ portfolioId: idOf(portfolioId), ...params }, QUERY),
-          ),
+          dispatch(endpoints.getBalance.initiate({ portfolioId, ...params }, QUERY)),
           signal,
         ),
       ),
@@ -166,10 +157,7 @@ export function portfolioClientOf(dispatch: PortfolioDispatch): PortfolioClient 
       called(() =>
         untilAborted(
           dispatch(
-            endpoints.getBalanceHistory.initiate(
-              { portfolioId: idOf(portfolioId), order: "ASC", ...params },
-              QUERY,
-            ),
+            endpoints.getBalanceHistory.initiate({ portfolioId, order: "ASC", ...params }, QUERY),
           ),
           signal,
         ),
@@ -177,12 +165,7 @@ export function portfolioClientOf(dispatch: PortfolioDispatch): PortfolioClient 
     getUpdates: (portfolioId, params, signal) =>
       called(() =>
         untilAborted(
-          dispatch(
-            endpoints.getUpdates.initiate(
-              { portfolioId: idOf(portfolioId), order: "DESC", ...params },
-              QUERY,
-            ),
-          ),
+          dispatch(endpoints.getUpdates.initiate({ portfolioId, order: "DESC", ...params }, QUERY)),
           signal,
         ),
       ),

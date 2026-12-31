@@ -1,3 +1,4 @@
+import { PortfolioAccountIdSchema } from "@domain/api-account-portfolio";
 import type {
   AccountDescriptor,
   AddressAccountDescriptor,
@@ -36,7 +37,9 @@ export const evmFamily: PortfolioFamily = {
     isEvmAccount(descriptor)
       ? {
           registration: { type: "evm", address: descriptor.key },
-          serverAccountId: `${descriptor.network}:${descriptor.key.toLowerCase()}`,
+          serverAccountId: PortfolioAccountIdSchema.parse(
+            `${descriptor.network}:${descriptor.key.toLowerCase()}`,
+          ),
         }
       : undefined,
   keyOf: ({ type, address }) =>

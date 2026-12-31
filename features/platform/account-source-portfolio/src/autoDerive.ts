@@ -1,5 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { PortfolioAccountIdSchema } from "@domain/api-account-portfolio";
 import type { AccountDescriptor, LooseAccountKey } from "@domain/entity-account-descriptor";
 import type { PortfolioFamily } from "./family";
 import { base58CheckPayload } from "./internals/base58check";
@@ -53,7 +54,7 @@ export const autoDeriveFamily: PortfolioFamily = {
     if (!derived) return undefined;
     return {
       registration: { type: "auto_derive", network: descriptor.network, ...derived },
-      serverAccountId: bytesToHex(sha256(asciiBytes(derived.xpub))),
+      serverAccountId: PortfolioAccountIdSchema.parse(bytesToHex(sha256(asciiBytes(derived.xpub)))),
     };
   },
   keyOf: ({ type, network, xpub }) =>

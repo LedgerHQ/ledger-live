@@ -1,5 +1,5 @@
 import { DateTimeIsoSchema } from "@shared/schema-primitives";
-import { ETH, historyGroup, point, serverAccountId } from "../fakeService.mock";
+import { ETH, evm, historyGroup, point, serverAccountId } from "../fakeService.mock";
 import { verdictOf } from "./verdict";
 
 const read = (groups: Parameters<typeof verdictOf>[2]["groups"], truncated = false) => ({
@@ -80,7 +80,7 @@ describe("verdictOf", () => {
 
   it("fails a group holding a point of another account or network", () => {
     const strays = [
-      historyGroup(ETH, [point(ETH, { account_id: "ethereum:0xother" })]),
+      historyGroup(ETH, [point(ETH, { account_id: serverAccountId(evm(2)) })]),
       historyGroup(ETH, [point(ETH, { network: "polygon" })]),
     ];
     for (const stray of strays) {
