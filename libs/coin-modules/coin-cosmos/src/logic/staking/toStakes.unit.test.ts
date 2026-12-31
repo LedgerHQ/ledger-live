@@ -6,7 +6,7 @@ describe("logic/staking/toStakes", () => {
     jest.useRealTimers();
   });
 
-  it("maps a bonded delegation to an active stake with principal amount", () => {
+  it("maps a bonded delegation to an active stake whose amount includes the pending rewards", () => {
     const [s] = buildStakes("cosmos1a", {
       delegations: [
         {
@@ -20,7 +20,7 @@ describe("logic/staking/toStakes", () => {
     } as any);
     expect(s.state).toBe("active");
     expect(s.delegate).toBe("cosmosvaloper1v");
-    expect(s.amount).toBe(1_000_000n); // principal, excludes rewards
+    expect(s.amount).toBe(1_002_500n);
     expect(s.amountDeposited).toBe(1_000_000n);
     expect(s.amountRewarded).toBe(2_500n);
     expect(s.actions).toContain("claim_reward");

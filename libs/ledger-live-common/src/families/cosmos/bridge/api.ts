@@ -1,5 +1,6 @@
 import { getRedelegations } from "@ledgerhq/coin-cosmos/logic/staking/getRedelegations";
 import cryptoFactory from "@ledgerhq/coin-cosmos/chain/chain";
+import { stakePrincipal } from "@ledgerhq/coin-cosmos/logic/staking/toStakes";
 import { buildSignRawOperation } from "@ledgerhq/coin-cosmos/signRawOperation";
 import {
   resolveSourceValidator,
@@ -68,6 +69,7 @@ export default function cosmosBridge(_currency: CryptoCurrency): BridgeApi {
       redelegations: await getRedelegations(currency.id, currency.units[1].code, address),
     }),
     describeOptimisticOperation,
+    getDelegatedAmount: stakePrincipal,
     getDeviceSignOptions,
     signRawOperation: buildSignRawOperation(executeWithSigner(createSigner)),
   };

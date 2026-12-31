@@ -47,6 +47,14 @@ describe("cosmos bridge", () => {
     });
   });
 
+  describe("getDelegatedAmount", () => {
+    it("counts a stake without its pending rewards", () => {
+      const stake = { amount: 1_002_500n, amountDeposited: 1_000_000n, amountRewarded: 2_500n };
+
+      expect(cosmosBridge(cosmos).getDelegatedAmount!(stake as never)).toBe(1_000_000n);
+    });
+  });
+
   describe("enrichStakingResources", () => {
     const base: StakingResources = {
       delegations: [],

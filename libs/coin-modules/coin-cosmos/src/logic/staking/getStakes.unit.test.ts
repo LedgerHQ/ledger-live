@@ -33,7 +33,7 @@ describe("logic/staking/getStakes", () => {
     expect(s.delegate).toBe("cosmosvaloper1v");
     expect(s.amountDeposited).toBe(1000000n);
     expect(s.amountRewarded).toBe(2500n);
-    expect(s.amount).toBe(1000000n); // principal only
+    expect(s.amount).toBe(1002500n);
     expect(s.actions).toContain("claim_reward");
     expect(s.actions).toContain("undelegate");
   });
