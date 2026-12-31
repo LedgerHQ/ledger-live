@@ -27,7 +27,13 @@ const mockUpdateTransaction = jest.fn(
   }),
 );
 const mockPrepareTransaction = jest.fn((_account: unknown, tx: unknown) => Promise.resolve(tx));
-const mockGetTransactionStatus = jest.fn(() => Promise.resolve({ errors: {}, warnings: {} }));
+type MockTransactionStatus = {
+  errors: Record<string, Error | undefined>;
+  warnings: Record<string, Error>;
+};
+const mockGetTransactionStatus = jest.fn((): Promise<MockTransactionStatus> =>
+  Promise.resolve({ errors: {}, warnings: {} }),
+);
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({
   getAccountBridge: jest.fn(() =>
     Promise.resolve({
@@ -463,6 +469,75 @@ describe("useTransactionSignatureDrawerViewModel", () => {
 
       expect(result.current.feeStep).toBeNull();
     });
+  });
+
+  describe("high fee confirmation", () => {
+    beforeEach(() => {
+      mockGetTransactionStatus.mockResolvedValueOnce({
+        errors: {},
+        warnings: { feeTooHigh: new Error("FeeTooHigh") },
+      });
+    });
+
+    it("waits for the user to accept high fees before the device step", async () => {
+      const { result, onError } = setup();
+      await waitFor(() => expect(result.current.highFeeStep?.isOpen).toBe(true));
+
+      expect(result.current.isDeviceStep).toBe(false);
+      expect(result.current.signatureIntent).toBeNull();
+
+      act(() => {
+        result.current.highFeeStep!.onConfirm();
+      });
+
+      await waitFor(() =>
+        expect(result.current.signatureIntent).toMatchObject({ uuid: "intent-1" }),
+      );
+      expect(result.current.isDeviceStep).toBe(true);
+      expect(result.current.highFeeStep?.isOpen).toBe(false);
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("rejects with UserRefusedOnDevice and closes when the user declines high fees", async () => {
+      const { result, onError, onClose } = setup();
+      await waitFor(() => expect(result.current.highFeeStep?.isOpen).toBe(true));
+
+      act(() => {
+        result.current.highFeeStep!.onReject();
+      });
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError.mock.calls[0][0]).toBeInstanceOf(UserRefusedOnDevice);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(result.current.signatureIntent).toBeNull();
+    });
+
+    it("ignores the sheet close that follows the confirmation", async () => {
+      const { result, onError, onClose } = setup();
+      await waitFor(() => expect(result.current.highFeeStep?.isOpen).toBe(true));
+      const { onConfirm, onReject, onHidden } = result.current.highFeeStep!;
+
+      act(() => {
+        onConfirm();
+      });
+      act(() => {
+        onReject();
+        onHidden();
+      });
+
+      await waitFor(() => expect(result.current.signatureIntent).not.toBeNull());
+      expect(result.current.highFeeStep).toBeNull();
+      expect(onError).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  it("goes straight to the device step when the fees are not high", async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.signatureIntent).not.toBeNull());
+
+    expect(result.current.highFeeStep).toBeNull();
+    expect(result.current.isDeviceStep).toBe(true);
   });
 
   it("keeps the signing error while the executor shows its error screens", async () => {

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { createAction as appCreateAction } from "@ledgerhq/live-common/hw/actions/app";
 import { createAction as transactionCreateAction } from "@ledgerhq/live-common/hw/actions/transaction";
-import { createAction as rawTransactionCreateAction } from "@ledgerhq/live-common/hw/actions/rawTransaction";
 import { createAction as startExchangeCreateAction } from "@ledgerhq/live-common/hw/actions/startExchange";
 import { createAction as managerCreateAction } from "@ledgerhq/live-common/hw/actions/manager";
 import { createAction as signMessageCreateAction } from "@ledgerhq/live-common/hw/signMessage/index";
@@ -54,14 +53,6 @@ export function useTransactionDeviceAction() {
   const mock = useEnv("MOCK");
   return useMemo(
     () => transactionCreateAction(mock ? connectAppExecMock : connectAppFactory()),
-    [mock],
-  );
-}
-
-export function useRawTransactionDeviceAction() {
-  const mock = useEnv("MOCK");
-  return useMemo(
-    () => rawTransactionCreateAction(mock ? connectAppExecMock : connectAppFactory()),
     [mock],
   );
 }

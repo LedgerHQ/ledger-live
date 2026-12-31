@@ -28,13 +28,14 @@ import {
 } from "LLM/components/DeviceIntentExecutor";
 import { useDeviceIntentFeeSelectionEnabled } from "../../hooks/useDeviceIntentSignEnabled";
 import type { FeeSelectionStepProps } from "../FeeSelectionStep";
+import type { HighFeeConfirmationSheetProps } from "../HighFeeConfirmation";
 import { signTransactionIntentPlatformDefinition } from "./intentDefinition";
 import type {
   SignTransactionIntentComponentExtraProps,
   WalletApiDeviceIntentSignRequest,
 } from "./types";
 
-type SignatureStep = "fees" | "device";
+type SignatureStep = "fees" | "highFee" | "device";
 
 type Props = Readonly<{
   request: WalletApiDeviceIntentSignRequest;
@@ -51,6 +52,7 @@ export type TransactionSignatureDrawerViewModel = UseDeviceIntentSignRequestResu
   Readonly<{
     sourceFlow: SourceFlow;
     feeStep: FeeSelectionStepProps | null;
+    highFeeStep: HighFeeConfirmationSheetProps | null;
     isDeviceStep: boolean;
     analyticsProperties: DeviceIntentTrackingProperties;
     intentComponentExtraProps: SignTransactionIntentComponentExtraProps;
@@ -97,6 +99,19 @@ export function useTransactionSignatureDrawerViewModel({
     null,
   );
   const resolveFeeTransactionRef = useRef<((tx: Transaction) => void) | null>(null);
+  const [isHighFeeSheetMounted, setIsHighFeeSheetMounted] = useState(false);
+  const resolveHighFeeRef = useRef<(() => void) | null>(null);
+
+  const waitForHighFeeConfirmation = useCallback(
+    () =>
+      new Promise<void>(resolve => {
+        resolveHighFeeRef.current = resolve;
+        stepRef.current = "highFee";
+        setStep("highFee");
+        setIsHighFeeSheetMounted(true);
+      }),
+    [],
+  );
 
   const prepare = useCallback(
     async (
@@ -147,33 +162,37 @@ export function useTransactionSignatureDrawerViewModel({
         };
       }
 
-      const [preparedTransaction, deviceInitializationInput] = await Promise.all([
+      const [{ transaction, hasHighFees }, deviceInitializationInput] = await Promise.all([
         prepareSignTransaction(reqAccount, reqParentAccount ?? undefined, reqLiveTx).then(
-          async transaction => {
+          async signTransaction => {
             const bridge = await getAccountBridge(mainAccount);
-            const prepared = await bridge.prepareTransaction(mainAccount, transaction);
+            const prepared = await bridge.prepareTransaction(mainAccount, signTransaction);
             const status = await bridge.getTransactionStatus(mainAccount, prepared);
             const statusError = status.errors.sender ?? Object.values(status.errors).find(Boolean);
             if (statusError) {
               throw statusError;
             }
-            return prepared;
+            return { transaction: prepared, hasHighFees: Boolean(status.warnings?.feeTooHigh) };
           },
         ),
         deviceInitPromise,
       ]);
+
+      if (hasHighFees) {
+        await waitForHighFeeConfirmation();
+      }
 
       return {
         deviceInitializationInput,
         intentInput: {
           account: reqAccount,
           parentAccount: reqParentAccount ?? undefined,
-          transaction: preparedTransaction,
+          transaction,
           tokenCurrency,
         },
       };
     },
-    [hasFeeStep],
+    [hasFeeStep, waitForHighFeeConfirmation],
   );
 
   // transaction.sign has no cancel channel: a dismissed request maps to UserRefusedOnDevice.
@@ -240,6 +259,33 @@ export function useTransactionSignatureDrawerViewModel({
     ],
   );
 
+  const onHighFeeConfirmed = useCallback(() => {
+    stepRef.current = "device";
+    setStep("device");
+    resolveHighFeeRef.current?.();
+    resolveHighFeeRef.current = null;
+  }, []);
+
+  const onHighFeeRejected = useCallback(() => {
+    if (stepRef.current !== "highFee") return;
+    onUserCancel();
+  }, [onUserCancel]);
+
+  const onHighFeeSheetHidden = useCallback(() => setIsHighFeeSheetMounted(false), []);
+
+  const highFeeStep = useMemo<HighFeeConfirmationSheetProps | null>(
+    () =>
+      isHighFeeSheetMounted
+        ? {
+            isOpen: step === "highFee",
+            onConfirm: onHighFeeConfirmed,
+            onReject: onHighFeeRejected,
+            onHidden: onHighFeeSheetHidden,
+          }
+        : null,
+    [isHighFeeSheetMounted, onHighFeeConfirmed, onHighFeeRejected, onHighFeeSheetHidden, step],
+  );
+
   const analyticsProperties = useMemo<DeviceIntentTrackingProperties>(
     () => ({ manifestId, manifestName }),
     [manifestId, manifestName],
@@ -259,6 +305,7 @@ export function useTransactionSignatureDrawerViewModel({
   return {
     sourceFlow,
     feeStep,
+    highFeeStep,
     isDeviceStep: step === "device",
     analyticsProperties,
     intentComponentExtraProps,

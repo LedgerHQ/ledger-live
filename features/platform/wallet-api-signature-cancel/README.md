@@ -12,4 +12,4 @@ The Live App tags its `transaction.sign`, `transaction.signAndBroadcast` and `me
 - `handlers({ cancelSignatures })` returns the handler to merge into a live app player's custom handlers. The app implements `cancelSignatures(requestGroupId)`, which rejects the requests of the group and returns how many there were.
 - `getSignatureRequestGroupId(meta)` reads the group of a sign request from its `meta`, for the Wallet API server to pass it to the app's sign UI.
 
-Only Ledger Wallet Mobile's device-intent sign flow (`llmWalletApiDeviceIntentSign`) exposes the method: the other sign flows cannot cancel a request, so they don't expose it.
+Only Ledger Wallet Mobile exposes the method, to every Wallet API live app.

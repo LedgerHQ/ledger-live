@@ -2,6 +2,7 @@ import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import { FeeSelectionStep } from "../FeeSelectionStep";
+import { HighFeeConfirmationSheet } from "../HighFeeConfirmation";
 import { useTransactionSignatureDrawerViewModel } from "./useTransactionSignatureDrawerViewModel";
 import type { WalletApiDeviceIntentSignRequest } from "./types";
 
@@ -19,6 +20,7 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
   const {
     sourceFlow,
     feeStep,
+    highFeeStep,
     isDeviceStep,
     analyticsProperties,
     intentComponentExtraProps,
@@ -33,7 +35,7 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
 
   const isDeviceStepReady = isDeviceStep && !!deviceInitializationInput && !!signatureIntent;
 
-  if (!feeStep && !isDeviceStepReady) {
+  if (!feeStep && !highFeeStep && !isDeviceStepReady) {
     return null;
   }
 
@@ -44,6 +46,7 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
       testID="wallet-api-signature-step"
     >
       {feeStep ? <FeeSelectionStep {...feeStep} /> : null}
+      {highFeeStep ? <HighFeeConfirmationSheet {...highFeeStep} /> : null}
       {isDeviceStepReady ? (
         <DeviceIntentExecutor
           enabled

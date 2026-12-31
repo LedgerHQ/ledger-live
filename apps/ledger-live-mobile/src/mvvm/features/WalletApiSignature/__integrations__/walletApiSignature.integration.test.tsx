@@ -63,14 +63,15 @@ const mockUpdateTransaction = jest.fn(
   }),
 );
 const mockPrepareTransaction = jest.fn((_account: unknown, tx: unknown) => Promise.resolve(tx));
+const mockTransactionStatus = {
+  errors: {},
+  warnings: {} as Record<string, Error>,
+  amount: new BigNumber(0),
+  estimatedFees: new BigNumber("21000000000000"),
+  totalSpent: new BigNumber("21000000000000"),
+};
 const mockGetTransactionStatus = jest.fn((_account: unknown, _tx: unknown) =>
-  Promise.resolve({
-    errors: {},
-    warnings: {},
-    amount: new BigNumber(0),
-    estimatedFees: new BigNumber("21000000000000"),
-    totalSpent: new BigNumber("21000000000000"),
-  }),
+  Promise.resolve(mockTransactionStatus),
 );
 const mockBridge = {
   prepareTransaction: mockPrepareTransaction,
@@ -569,6 +570,53 @@ describe("WalletApiSignature feature", () => {
 
       await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
       expect(queryByTestId("wallet-api-fee-step")).toBeNull();
+    });
+  });
+
+  describe("high fees without a fee step", () => {
+    beforeEach(() => {
+      mockGetTransactionStatus.mockResolvedValueOnce({
+        ...mockTransactionStatus,
+        warnings: { feeTooHigh: new Error("FeeTooHigh") },
+      });
+    });
+
+    it("opens the device step only once the user accepts the high fees", async () => {
+      const { request, onError } = buildFeeRequest({ manifestId: "swap-live-app" });
+
+      const { findByText, getByTestId, queryByTestId, user } = render(
+        <TransactionSignatureDrawer request={request} onClose={jest.fn()} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      expect(
+        await findByText(
+          "Be careful, network fees are greater than 10% of the amount. Do you want to continue?",
+        ),
+      ).toBeVisible();
+      expect(queryByTestId("device-intent-executor")).toBeNull();
+
+      await user.press(getByTestId("wallet-api-high-fee-confirm"));
+
+      await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("rejects the request when the user declines the high fees", async () => {
+      const { request, onError } = buildFeeRequest({ canEditFees: false, hasFeesProvided: true });
+      const onClose = jest.fn();
+
+      const { findByTestId, queryByTestId, user } = render(
+        <TransactionSignatureDrawer request={request} onClose={onClose} />,
+        { overrideInitialState: withFeeSelection },
+      );
+
+      await user.press(await findByTestId("wallet-api-high-fee-cancel"));
+
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+      expect(onError.mock.calls[0][0]).toBeInstanceOf(UserRefusedOnDevice);
+      expect(onClose).toHaveBeenCalled();
+      expect(queryByTestId("device-intent-executor")).toBeNull();
     });
   });
 
