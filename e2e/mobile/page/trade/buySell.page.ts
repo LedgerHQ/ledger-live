@@ -111,6 +111,7 @@ export default class BuySellPage {
 
   @Step("Choose crypto asset if not selected {{{0.accountName}}}")
   async chooseAssetIfNotSelected(account: AccountType) {
+    await this.cryptoCurrencySelector.waitEnabled(CRYPTO_CURRENCY_SELECTOR_TIMEOUT);
     await this.cryptoCurrencySelector.tap();
     await app.modularDrawer.selectAsset(account);
     await this.cryptoCurrencySelector.expectText(account.currency.ticker);
