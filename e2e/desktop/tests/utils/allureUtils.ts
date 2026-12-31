@@ -216,15 +216,9 @@ export async function attachSpeculinhoLogs(testInfo: TestInfo, deviceId: string)
 
 async function attachSpeculosScreenshots(testInfo: TestInfo): Promise<void> {
   const speculosPort = getEnv("SPECULOS_API_PORT");
-  const navigatedScreenshots = drainSpeculosScreenshots(speculosPort);
-
-  let screenshots: Buffer[];
-  if (navigatedScreenshots.length > 0) {
-    screenshots = navigatedScreenshots;
-  } else {
-    const fallback = await takeScreenshot();
-    screenshots = fallback ? [fallback] : [];
-  }
+  const screenshots = drainSpeculosScreenshots(speculosPort);
+  const currentScreen = await takeScreenshot();
+  if (currentScreen) screenshots.push(currentScreen);
 
   if (screenshots.length === 0) {
     console.warn(
