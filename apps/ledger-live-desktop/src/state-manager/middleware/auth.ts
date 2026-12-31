@@ -3,7 +3,7 @@ import {
   createKeyRingIdentityProvider,
   type KeyRingRuntime,
 } from "@features/platform-key-ring/store";
-import { createAuthMiddleware } from "@shared/auth";
+import { createAuthMiddleware, withAuthTimeout, withChallengeTimeout } from "@shared/auth";
 import { selectFeature } from "@shared/feature-flags";
 import type { State } from "~/renderer/reducers";
 import type { loadAppConfig } from "~/setup";
@@ -22,7 +22,10 @@ export function createDesktopAuthMiddleware(
     createAuthProvider: () =>
       new AuthSDK(
         { clientId: keycloakClientId, keycloakBaseUrl, keycloakRealm, disablePkce: true },
-        { provider: createKeyRingIdentityProvider(keyRingRuntime) },
+        {
+          provider: withAuthTimeout(() => createKeyRingIdentityProvider(keyRingRuntime)),
+          fetch: withChallengeTimeout((input, init) => globalThis.fetch(input, init)),
+        },
       ),
   });
 }
