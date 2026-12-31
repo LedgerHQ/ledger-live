@@ -5,9 +5,10 @@ import { useRestoreKeyRing } from "./useRestoreKeyRing";
 
 /**
  * Recovers from a key ring error of the members list: `member-removed` and `not-allowed` reset
- * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when the backend lost
- * the key tree of this instance (`isLedgerSyncTreeGone`). With `resetOnUnresolvedMembers`, a
- * members query that resolved no members resets too. A reset stores a new member key, forgets the
+ * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when
+ * `isLedgerSyncTreeGone` says so under `namedTreeNotFound`: pass the same policy to the helper
+ * where the screen decides what to show. A members query that resolved no members resets as
+ * `unresolvedMembers` says. A reset stores a new member key, forgets the
  * members cache, so an instance that joins the same stream again does not meet the failure that
  * caused the reset, tracks `ledgersync_deactivated`, runs `onReset`, then drops the cached access
  * token. `useLedgerSyncMembers` passes each failing request once.
@@ -17,14 +18,16 @@ import { useRestoreKeyRing } from "./useRestoreKeyRing";
  * const { handleError } = useLedgerSyncErrorRecovery({
  *   client,
  *   onReset: () => dispatch(setFlow({ flow: Flow.Activation, step: Step.CreateOrSynchronize })),
- *   resetOnUnresolvedMembers: false,
+ *   namedTreeNotFound: "reset",
+ *   unresolvedMembers: "ignore",
  * });
  * ```
  */
 export function useLedgerSyncErrorRecovery({
   client,
   onReset,
-  resetOnUnresolvedMembers,
+  namedTreeNotFound,
+  unresolvedMembers,
   logError,
 }: LedgerSyncErrorRecoveryOptions): LedgerSyncErrorRecovery {
   const store = useLedgerSyncStore();
@@ -34,7 +37,16 @@ export function useLedgerSyncErrorRecovery({
   return {
     handleError: error =>
       handleRecoveryError(
-        { store, dispatch, client, restoreKeyRing, onReset, resetOnUnresolvedMembers, logError },
+        {
+          store,
+          dispatch,
+          client,
+          restoreKeyRing,
+          onReset,
+          namedTreeNotFound,
+          unresolvedMembers,
+          logError,
+        },
         error,
       ),
   };

@@ -33,7 +33,12 @@ import {
  *
  * @example
  * ```ts
- * const { handleError } = useLedgerSyncErrorRecovery({ client, onReset });
+ * const { handleError } = useLedgerSyncErrorRecovery({
+ *   client,
+ *   onReset,
+ *   namedTreeNotFound: "reset",
+ *   unresolvedMembers: "ignore",
+ * });
  * const { data: instances, isLoading } = useLedgerSyncMembers({ client, onError: handleError });
  * ```
  */

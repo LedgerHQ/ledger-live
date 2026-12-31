@@ -1,4 +1,9 @@
-import { classifyKeyRingError, keyRingErrorForDisplay } from "@features/platform-key-ring";
+import {
+  classifyKeyRingError,
+  keyRingErrorForDisplay,
+  keyRingTreeNotFoundSource,
+} from "@features/platform-key-ring";
+import type { LedgerSyncErrorRecoveryOptions } from "../types";
 
 /**
  * The error an error screen shows for a Ledger Sync failure, with its existing translation: the
@@ -15,16 +20,24 @@ export function ledgerSyncErrorForDisplay(error: Error): Error {
 }
 
 /**
- * True when the backend no longer has the key tree this instance is a member of: a
- * `tree-not-found` error while the store still holds a key tree. Without one, the instance has no
- * key tree to lose: the error comes from a call made without a key tree, not from the backend.
+ * True when the members recovery resets Ledger Sync for a missing key tree: a `tree-not-found`
+ * error while the store still holds a key tree, under the app's `namedTreeNotFound` policy. With
+ * `reset`, any such error counts; with `ignore`, only one `keyRingTreeNotFoundSource` traces to
+ * the backend. Without a key tree, the instance has none to lose: the error comes from a call made
+ * without one, not from the backend. Pass the policy given to `useLedgerSyncErrorRecovery`, so
+ * the screen and the recovery agree.
  *
  * @example
  * ```ts
  * const isMember = useSelector(selectIsKeyRingMember);
- * if (error && !isLedgerSyncTreeGone(error, isMember)) showAlert(error);
+ * if (error && !isLedgerSyncTreeGone(error, isMember, "ignore")) showAlert(error);
  * ```
  */
-export function isLedgerSyncTreeGone(error: unknown, isKeyRingMember: boolean): boolean {
-  return isKeyRingMember && classifyKeyRingError(error) === "tree-not-found";
+export function isLedgerSyncTreeGone(
+  error: unknown,
+  isKeyRingMember: boolean,
+  namedTreeNotFound: LedgerSyncErrorRecoveryOptions["namedTreeNotFound"],
+): boolean {
+  if (!isKeyRingMember || classifyKeyRingError(error) !== "tree-not-found") return false;
+  return namedTreeNotFound === "reset" || keyRingTreeNotFoundSource(error) === "backend";
 }

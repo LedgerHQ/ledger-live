@@ -36,6 +36,14 @@ import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 
 const RESET = "trustchain/keyRingReset";
 
+const NO_KEY_TREE = mockKeyRingState({ trustchain: null });
+const WITH_KEY_TREE = mockKeyRingState();
+const DESKTOP_POLICY = { namedTreeNotFound: "reset", unresolvedMembers: "ignore" } as const;
+const MOBILE_POLICY = {
+  namedTreeNotFound: "ignore",
+  unresolvedMembers: "reset-without-key-tree",
+} as const;
+
 function renderRecovery(
   options: Partial<LedgerSyncErrorRecoveryOptions> = {},
   trustchain: KeyRingState = mockKeyRingState(),
@@ -56,7 +64,7 @@ function renderRecovery(
       useLedgerSyncErrorRecovery({
         client,
         onReset,
-        resetOnUnresolvedMembers: false,
+        ...DESKTOP_POLICY,
         ...options,
       }),
     { sequence, trustchain },
@@ -67,6 +75,10 @@ function renderRecovery(
 
 function api4xx(message: string): Error {
   return Object.assign(new Error(message), { name: "LedgerAPI4xx" });
+}
+
+function v1Error(): Error {
+  return Object.assign(new Error("TrustchainNotFound"), { name: "TrustchainNotFound" });
 }
 
 afterEach(stopAnalytics);
@@ -135,16 +147,57 @@ describe("useLedgerSyncErrorRecovery", () => {
   });
 
   it.each([
-    ["without the option", {}, 0],
-    ["with resetOnUnresolvedMembers", { resetOnUnresolvedMembers: true }, 1],
-  ])("should reset on unresolved members only %s", (_case, options, resets) => {
-    const { result, onReset } = renderRecovery(options, mockKeyRingState({ trustchain: null }));
+    ["the desktop policy, without a key tree", DESKTOP_POLICY, NO_KEY_TREE, 0],
+    ["the desktop policy, with a key tree", DESKTOP_POLICY, WITH_KEY_TREE, 0],
+    ["the mobile policy, without a key tree", MOBILE_POLICY, NO_KEY_TREE, 1],
+    ["the mobile policy, with a key tree", MOBILE_POLICY, WITH_KEY_TREE, 0],
+  ])("should reset on unresolved members as %s says", (_case, policy, trustchain, resets) => {
+    const { result, onReset } = renderRecovery(policy, trustchain);
 
     act(() =>
       result.current.handleError(new LedgerSyncMembersUnresolvedError(["useGetMembers", null])),
     );
 
     expect(onReset).toHaveBeenCalledTimes(resets);
+  });
+
+  it.each([
+    [
+      "the client maps it",
+      new KeyRingTreeNotFoundError("TrustchainNotFound", { cause: v1Error() }),
+    ],
+    ["it lost its prototype", v1Error()],
+  ])(
+    "should reset on a named TrustchainNotFound when %s only with the desktop policy",
+    (_case, error) => {
+      const desktop = renderRecovery(DESKTOP_POLICY);
+      const mobile = renderRecovery(MOBILE_POLICY);
+
+      act(() => desktop.result.current.handleError(error));
+      act(() => mobile.result.current.handleError(error));
+
+      expect(desktop.onReset).toHaveBeenCalledTimes(1);
+      expect(mobile.onReset).not.toHaveBeenCalled();
+      expect(selectIsKeyRingMember(mobile.store.getState())).toBe(true);
+    },
+  );
+
+  it.each([
+    ["a backend 4xx reporting a missing tree", api4xx("No such trustchain 02ab")],
+    [
+      "its mapped key ring error",
+      new KeyRingTreeNotFoundError("No such trustchain 02ab", {
+        cause: api4xx("No such trustchain 02ab"),
+      }),
+    ],
+    ["member-removed", new KeyRingMemberRemovedError()],
+    ["not-allowed", new KeyRingNotAllowedError()],
+  ])("should still reset on %s with the mobile policy", (_case, error) => {
+    const { result, sequence } = renderRecovery(MOBILE_POLICY);
+
+    act(() => result.current.handleError(error));
+
+    expect(sequence).toEqual([RESET, "track", "onReset", "invalidateAuth"]);
   });
 
   it("should forget the members cache with the reset, so a rejoined stream starts clean", async () => {
@@ -164,7 +217,10 @@ describe("useLedgerSyncErrorRecovery", () => {
   });
 
   it("should not reset on an error that only reads like unresolved members", () => {
-    const { result, onReset } = renderRecovery({ resetOnUnresolvedMembers: true });
+    const { result, onReset } = renderRecovery(
+      MOBILE_POLICY,
+      mockKeyRingState({ trustchain: null }),
+    );
 
     act(() => result.current.handleError(new Error('["useGetMembers",null] data is undefined')));
 
@@ -205,7 +261,7 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
       const { handleError } = useLedgerSyncErrorRecovery({
         client,
         onReset,
-        resetOnUnresolvedMembers: false,
+        ...DESKTOP_POLICY,
       });
       return useLedgerSyncMembers({ client, onError: handleError });
     });
@@ -235,7 +291,7 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
       const { handleError } = useLedgerSyncErrorRecovery({
         client,
         onReset,
-        resetOnUnresolvedMembers: false,
+        ...DESKTOP_POLICY,
       });
       return [
         useLedgerSyncMembers({ client, onError: handleError }),
@@ -259,7 +315,7 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
       const { handleError } = useLedgerSyncErrorRecovery({
         client,
         onReset: jest.fn(),
-        resetOnUnresolvedMembers: false,
+        ...DESKTOP_POLICY,
       });
       return useLedgerSyncMembers({ client, onError: handleError });
     });

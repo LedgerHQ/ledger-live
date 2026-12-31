@@ -39,6 +39,12 @@ export type KeyRingDeviceInitialization =
  */
 export type KeyRingErrorCategory = z.infer<typeof KeyRingErrorCategorySchema>;
 
+/**
+ * Who reported a `tree-not-found`: `backend` when the key ring backend has no such key tree,
+ * `client` when the client found no key tree in the session and called no backend.
+ */
+export type KeyRingTreeNotFoundSource = "backend" | "client";
+
 /** What happened to the key tree, as `KeyRingLifecycle.subscribe` reports it. */
 export type KeyRingLifecycleEvent = z.infer<typeof KeyRingLifecycleEventSchema>;
 

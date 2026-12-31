@@ -78,10 +78,22 @@ export type LedgerSyncErrorRecoveryOptions = Readonly<{
   /** The app's move back to the activation, run after the reset and before `invalidateAuth`. */
   onReset: () => void;
   /**
-   * True: a members query that resolved no members (`LedgerSyncMembersUnresolvedError`) resets
-   * Ledger Sync too. False: it is ignored. Each app states its policy: no default favours one.
+   * A members `tree-not-found` that `keyRingTreeNotFoundSource` of `@features/platform-key-ring`
+   * does not trace to the backend: one the client raised, or one whose source is lost. Each app
+   * states its policy: no default favours one.
+   * - `reset`: resets Ledger Sync, as any `tree-not-found` while the store holds a key tree.
+   * - `ignore`: left to the app, whose screen stays open (the user can delete the sync from it).
+   *
+   * A `tree-not-found` the backend reported resets with both values.
    */
-  resetOnUnresolvedMembers: boolean;
+  namedTreeNotFound: "reset" | "ignore";
+  /**
+   * A members query that resolved no members (`LedgerSyncMembersUnresolvedError`, a `refetch`
+   * without a member key). Each app states its policy: no default favours one.
+   * - `ignore`: never resets.
+   * - `reset-without-key-tree`: resets Ledger Sync only when the store holds no key tree either.
+   */
+  unresolvedMembers: "ignore" | "reset-without-key-tree";
   /** Called first with every handled error, for the app's log. */
   logError?: (error: Error) => void;
 }>;
