@@ -5,6 +5,7 @@ export type DeviceUnlockSheetProps = Readonly<{
   deviceModelId: DeviceActionModelId | null;
   productName: string;
   deviceName?: string;
+  onClose?: () => void;
   testID?: string;
 }>;
 
@@ -14,5 +15,6 @@ export type DeviceUnlockSheetViewProps = Readonly<{
   deviceName?: string;
   title: string;
   description: string;
+  onClose?: () => void;
   testID: string;
 }>;

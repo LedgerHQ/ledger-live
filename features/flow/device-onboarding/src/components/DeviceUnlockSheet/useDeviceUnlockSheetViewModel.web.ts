@@ -7,6 +7,7 @@ export function useDeviceUnlockSheetViewModel({
   deviceModelId,
   productName,
   deviceName,
+  onClose,
   testID,
 }: DeviceUnlockSheetProps): DeviceUnlockSheetViewProps {
   const { t } = useTranslation();
@@ -15,6 +16,7 @@ export function useDeviceUnlockSheetViewModel({
     isOpen,
     deviceModelId,
     deviceName,
+    onClose,
     title: t("deviceIntentExecutor.genericStates.unlockDevice.title", { productName }),
     description: t("deviceOnboarding.continueOnDevice.description"),
     testID: testID ?? funnelTestIds.unlockSheet,

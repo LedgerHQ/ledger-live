@@ -92,15 +92,18 @@ const firmwareUpdateDelegated = {
         "startReturningFromFirmwareUpdate",
       ],
     },
-    FIRMWARE_UPDATE_FLOW_CLOSED: {
-      target: "#deviceOnboarding.readingState",
-      actions: [
-        "forgetFirmwareCheck",
-        "forgetAttestationAfterUpdate",
-        "rememberUpdateFlowClosed",
-        "startReturningFromFirmwareUpdate",
-      ],
-    },
+    FIRMWARE_UPDATE_FLOW_CLOSED: [
+      { guard: "dismissedUnlockOnSameSession", target: "firmwareUpdateOffered" },
+      {
+        target: "#deviceOnboarding.readingState",
+        actions: [
+          "forgetFirmwareCheck",
+          "forgetAttestationAfterUpdate",
+          "rememberUpdateFlowClosed",
+          "startReturningFromFirmwareUpdate",
+        ],
+      },
+    ],
   },
 } as const;
 
@@ -207,6 +210,10 @@ export const deviceOnboardingMachine = setup({
     offerSync: ({ context }) => context.offerSync,
     isReplacementSession: ({ context, event }) =>
       event.type === "SESSION_CHANGED" && event.sessionId !== context.sessionId,
+    dismissedUnlockOnSameSession: ({ context, event }) =>
+      event.type === "FIRMWARE_UPDATE_FLOW_CLOSED" &&
+      event.reason === "unlockDismissed" &&
+      event.sessionId === context.sessionId,
     deviceReadIsBusy: ({ context, event }) =>
       context.onboardedOnEntry === null &&
       event.type === "DEVICE_STATE_FAILED" &&

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { selectHasOsUpdates, type DeviceBackup } from "@domain/entity-device-os-update";
+import { selectHasOsUpdates } from "@domain/entity-device-os-update";
 import type { OsUpdateOnboarding } from "@features/flow-device-os-update";
 import type { DeviceBackupStorage } from "@features/platform-device-os-update";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
@@ -7,24 +7,10 @@ import { useStore } from "LLD/hooks/redux";
 import { toOsUpdateDevice } from "../../ports/osUpdateDevice";
 import { useOsUpdatePortsAdapter } from "../../ports/useOsUpdatePortsAdapter";
 
-function createSessionBackupStorage(): DeviceBackupStorage {
-  let backup: DeviceBackup | undefined;
-  return {
-    getBackup: () => Promise.resolve(backup),
-    saveBackup: (_, value) => {
-      backup = value;
-      return Promise.resolve();
-    },
-    removeBackup: () => {
-      backup = undefined;
-      return Promise.resolve();
-    },
-  };
-}
-
 export type OnboardingOsUpdateProps = Readonly<{
   device: Device;
   onboarding?: OsUpdateOnboarding;
+  backupStorage?: DeviceBackupStorage;
   onStart?: () => void;
   /** Leaves the flow. `completed` tells whether the OS update went through. */
   onLeave: (completed: boolean) => void;
@@ -35,6 +21,7 @@ export type OnboardingOsUpdateProps = Readonly<{
 export function useOnboardingOsUpdateViewModel({
   device,
   onboarding,
+  backupStorage,
   onStart,
   onLeave,
   onDismiss,
@@ -48,11 +35,9 @@ export function useOnboardingOsUpdateViewModel({
   const store = useStore();
   const ports = useOsUpdatePortsAdapter();
   const osUpdateDevice = useMemo(() => toOsUpdateDevice(device), [device]);
-  const [sessionStorage] = useState(createSessionBackupStorage);
   const updatePorts = useMemo(
-    () =>
-      onboarding?.phase === "beforeSetup" ? { ...ports, backupStorage: sessionStorage } : ports,
-    [onboarding?.phase, ports, sessionStorage],
+    () => (backupStorage ? { ...ports, backupStorage } : ports),
+    [backupStorage, ports],
   );
 
   const [hadOsUpdates] = useState(() => !onboarding && selectHasOsUpdates(store.getState()));

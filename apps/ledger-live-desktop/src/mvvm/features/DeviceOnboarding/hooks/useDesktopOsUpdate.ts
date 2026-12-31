@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { defer, map, of, skipWhile, timeout } from "rxjs";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { combineLatest, defer, map, of, skipWhile, timeout } from "rxjs";
 import { DEFAULT_UNLOCK_TIMEOUT_MS } from "@ledgerhq/device-management-kit";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
@@ -14,16 +14,17 @@ import {
   useResolveOsUpdatesForSession,
 } from "@features/platform-device-os-update";
 import type { OnboardingOsUpdateProps } from "LLD/features/OsUpdate/screens/OnboardingOsUpdate/useOnboardingOsUpdateViewModel";
+import { createRunBackupStorage } from "../utils/createRunBackupStorage";
 
 export type OsUpdateOffer = Pick<
   DeviceOnboardingContext,
-  "dmk" | "sessionId" | "deviceModelId" | "firmwareVersion" | "isOnboarded"
+  "dmk" | "sessionId" | "deviceId" | "deviceModelId" | "firmwareVersion" | "isOnboarded"
 >;
 
 type Blocked = "multipleDevices" | "unsupported";
 export type DesktopOsUpdateFlow =
   | { readonly phase: "blocked"; readonly reason: Blocked; readonly onClose: () => void }
-  | { phase: "unlock" }
+  | { readonly phase: "unlock"; readonly onClose: () => void }
   | { phase: "osUpdate"; props: OnboardingOsUpdateProps };
 
 type UsbTarget = "checking" | "ready" | "unavailable" | Blocked;
@@ -44,20 +45,22 @@ function useUsbTarget(offer: OsUpdateOffer | undefined): UsbTarget {
       ) {
         return of<UsbTarget>("unavailable");
       }
-      return dmk.listenToAvailableDevices({ transport: selected.transport }).pipe(
+      const discovered = dmk.listenToAvailableDevices({ transport: selected.transport }).pipe(
         map(devices => devices.filter(device => device.deviceModel.model === deviceModelId)),
         skipWhile(sameModel => sameModel.length === 0),
+      );
+      return combineLatest([discovered, dmk.listenToConnectedDevices()]).pipe(
         timeout({ first: reconnectTimeoutMs }),
-        map((sameModel): UsbTarget => {
-          if (!sameModel.length) return "unavailable";
-          const otherSession = dmk
-            .listConnectedDevices()
-            .some(
-              device =>
-                device.type === "USB" &&
-                device.modelId === deviceModelId &&
-                device.sessionId !== sessionId,
-            );
+        map(([sameModel, sessions]): UsbTarget => {
+          if (!sameModel.length || !sessions.some(device => device.sessionId === sessionId)) {
+            return "unavailable";
+          }
+          const otherSession = sessions.some(
+            device =>
+              device.type === "USB" &&
+              device.modelId === deviceModelId &&
+              device.sessionId !== sessionId,
+          );
           return sameModel.length > 1 || otherSession ? "multipleDevices" : "ready";
         }),
       );
@@ -93,18 +96,25 @@ function toLatestFirmware(
 
 function useOsUpdatePreflight(offer: OsUpdateOffer | undefined, shouldResolve: boolean) {
   const target = useUsbTarget(offer);
+  const [unlockDismissed, setUnlockDismissed] = useState(false);
+  if (!offer && unlockDismissed) setUnlockDismissed(false);
+
+  // Cancel before handing back control: DMK can emit LOCKED as the request is cancelled.
   const { osUpdates, unlockRequired } = useResolveOsUpdatesForSession({
-    enabled: shouldResolve && (target === "ready" || target === "unavailable"),
+    enabled: shouldResolve && !unlockDismissed && (target === "ready" || target === "unavailable"),
     dmk: offer?.dmk,
     sessionId: target === "ready" && offer ? offer.sessionId : null,
     unlockTimeout: DEFAULT_UNLOCK_TIMEOUT_MS,
   });
   const blocked: Blocked | null =
     target === "multipleDevices" || target === "unsupported" ? target : null;
+  const latestFirmware: LatestFirmware<OsUpdateOnboarding> = unlockDismissed
+    ? { status: "unlockDismissed" }
+    : toLatestFirmware(offer, osUpdates);
   return {
-    latestFirmware: toLatestFirmware(offer, osUpdates),
+    latestFirmware,
     blocked,
-    unlockRequired,
+    dismissUnlock: unlockRequired ? () => setUnlockDismissed(true) : null,
     unavailable: target === "unavailable",
   };
 }
@@ -119,8 +129,13 @@ type Input = Readonly<{
 export function useDesktopOsUpdate({ enabled, device, currentSessionId, offer }: Input) {
   const [active, setActive] = useState<OnboardingOsUpdateProps | null>(null);
   const [started, setStarted] = useState(false);
+  const runDeviceId = offer?.deviceId;
+  const runBackup = useMemo(
+    () => (runDeviceId === undefined ? undefined : createRunBackupStorage()),
+    [runDeviceId],
+  );
   const selected = enabled && !started && offer?.sessionId === currentSessionId ? offer : undefined;
-  const { latestFirmware, blocked, unlockRequired, unavailable } = useOsUpdatePreflight(
+  const { latestFirmware, blocked, dismissUnlock, unavailable } = useOsUpdatePreflight(
     selected,
     enabled && !active,
   );
@@ -136,16 +151,20 @@ export function useDesktopOsUpdate({ enabled, device, currentSessionId, offer }:
       setActive({
         device,
         onboarding,
+        backupStorage: onboarding.phase === "beforeSetup" ? runBackup : undefined,
         onStart: () => setStarted(true),
         onLeave: updated => handlers.onLeaveUpdateFlow({ updated }),
       });
     },
-    [device],
+    [device, runBackup],
   );
 
-  let flow: DesktopOsUpdateFlow | null = null;
   const lostTarget = enabled && active && !started && unavailable;
-  if (enabled && active && !lostTarget) flow = { phase: "osUpdate", props: active };
-  else if (unlockRequired) flow = { phase: "unlock" };
-  return { latestFirmware, open, flow, blocked, onTargetLost: lostTarget ? active.onLeave : null };
+  function getFlow(onClose: () => void): DesktopOsUpdateFlow | null {
+    if (blocked) return { phase: "blocked", reason: blocked, onClose };
+    if (enabled && active && !lostTarget) return { phase: "osUpdate", props: active };
+    if (dismissUnlock) return { phase: "unlock", onClose: dismissUnlock };
+    return null;
+  }
+  return { latestFirmware, open, getFlow, onTargetLost: lostTarget ? active.onLeave : null };
 }

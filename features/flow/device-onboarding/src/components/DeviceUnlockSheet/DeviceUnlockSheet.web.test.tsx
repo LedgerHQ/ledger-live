@@ -68,6 +68,14 @@ describe("DeviceUnlockSheet (web)", () => {
     expect(screen.getByTestId(funnelTestIds.unlockSheet)).toBeVisible();
   });
 
+  it("should show a close button only while dismissal is allowed", () => {
+    const { rerender } = renderSheet({ onClose: jest.fn() });
+    expect(screen.getByRole("button", { name: /close/i })).toBeVisible();
+
+    rerender({ onClose: undefined });
+    expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
+  });
+
   it("closes once the device is unlocked", () => {
     const { rerender } = renderSheet();
 

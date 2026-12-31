@@ -1,9 +1,7 @@
 import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { clearOsUpdates, setOsUpdates } from "@domain/entity-device-os-update";
-import { mockDeviceBackup, mockOsUpdate } from "@domain/entity-device-os-update/schema.mock";
 import { act, renderHook } from "tests/testSetup";
-import { deviceBackupStorage } from "../../storage/deviceBackupStorage";
 import { useOnboardingOsUpdateViewModel } from "./useOnboardingOsUpdateViewModel";
 
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
@@ -29,34 +27,6 @@ function setup(osUpdates: never[]) {
 }
 
 describe("useOnboardingOsUpdateViewModel", () => {
-  it("should isolate an unseeded Ledger's language from another Ledger's saved apps", async () => {
-    const model = DmkDeviceModelId.FLEX;
-    const savedApps = mockDeviceBackup();
-    const language = mockDeviceBackup({ languageId: 2, installedApps: [] });
-    await deviceBackupStorage.saveBackup(model, savedApps);
-    try {
-      const { result } = renderHook(() =>
-        useOnboardingOsUpdateViewModel({
-          device,
-          onboarding: {
-            sessionId: "new-ledger",
-            phase: "beforeSetup",
-            osUpdates: [mockOsUpdate()],
-          },
-          onLeave: jest.fn(),
-        }),
-      );
-      const storage = result.current.ports.backupStorage;
-      expect(await storage.getBackup(model)).toBeUndefined();
-      await storage.saveBackup(model, language);
-      expect(await storage.getBackup(model)).toEqual(language);
-      await storage.removeBackup(model);
-      expect(await deviceBackupStorage.getBackup(model)).toEqual(savedApps);
-    } finally {
-      await deviceBackupStorage.removeBackup(model);
-    }
-  });
-
   it("gives the flow the DMK side of the device", () => {
     const { result } = setup([]);
 

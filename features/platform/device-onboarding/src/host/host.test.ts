@@ -404,7 +404,7 @@ describe("nextStatesFrom", () => {
     ]);
   });
 
-  it("lists the state a firmware update can return to", () => {
+  it("lists the states a firmware update can return to", () => {
     const snapshot = {
       status: "active",
       value: { checks: "firmwareUpdateDelegated" },
@@ -415,6 +415,7 @@ describe("nextStatesFrom", () => {
         event: "FIRMWARE_UPDATE_RECONNECT_REQUIRED",
         state: "awaitingSessionAfterFirmwareUpdate",
       },
+      { event: "FIRMWARE_UPDATE_FLOW_CLOSED", state: "checks.firmwareUpdateOffered" },
       { event: "FIRMWARE_UPDATE_FLOW_CLOSED", state: "readingState" },
     ]);
   });

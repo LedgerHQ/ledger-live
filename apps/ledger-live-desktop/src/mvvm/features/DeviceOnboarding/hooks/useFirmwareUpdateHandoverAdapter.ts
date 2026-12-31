@@ -252,8 +252,6 @@ export function useFirmwareUpdateHandoverAdapter({
 
   return {
     close: handover.close,
-    updateFlow: osUpdate.blocked
-      ? { phase: "blocked", reason: osUpdate.blocked, onClose: handover.close }
-      : (osUpdate.flow ?? updateFlow),
+    updateFlow: osUpdate.getFlow(handover.close) ?? updateFlow,
   };
 }

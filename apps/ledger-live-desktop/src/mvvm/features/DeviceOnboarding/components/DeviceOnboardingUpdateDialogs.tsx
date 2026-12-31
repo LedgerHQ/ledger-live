@@ -63,6 +63,7 @@ export function DeviceOnboardingUpdateDialogs({
     return (
       <DeviceUnlockSheet
         isOpen
+        onClose={updateFlow.onClose}
         deviceModelId={deviceModel.actionModelId}
         productName={deviceModel.productName}
         deviceName={device?.name ?? ""}
