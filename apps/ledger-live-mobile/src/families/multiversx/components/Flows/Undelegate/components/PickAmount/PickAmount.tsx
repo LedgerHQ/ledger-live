@@ -47,7 +47,7 @@ const PickAmount = (props: PickAmountPropsType) => {
     account,
     transaction: bridge.updateTransaction(bridge.createTransaction(account), {
       recipient: validator.contract,
-      mode: "unDelegate",
+      mode: "undelegate",
       amount,
     }),
   }));

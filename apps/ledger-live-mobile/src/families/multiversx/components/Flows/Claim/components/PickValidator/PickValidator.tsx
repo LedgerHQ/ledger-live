@@ -7,6 +7,7 @@ import { getMainAccount } from "@ledgerhq/ledger-wallet-framework/account";
 
 import BigNumber from "bignumber.js";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
+import { useMultiversXProviders } from "@ledgerhq/live-common/families/multiversx/react";
 
 import { ScreenName } from "~/const";
 import Item from "./components/Item";
@@ -28,15 +29,16 @@ const PickValidator = (props: PickValidatorPropsType) => {
   const mainAccount = getMainAccount(account, undefined);
   const bridge = useAccountBridge<MultiversXTransaction>(account, undefined);
   const unit = useAccountUnit(account);
+  const validators = useMultiversXProviders(account.currency.id);
 
   /*
-   * Initialize a new transaction on mount and set the mode to "claimRewards".
+   * Initialize a new transaction on mount and set the mode to "claimReward".
    */
 
   const { transaction } = useBridgeTransaction(bridge, () => ({
     account,
     transaction: bridge.updateTransaction(bridge.createTransaction(mainAccount), {
-      mode: "claimRewards",
+      mode: "claimReward",
     }),
   }));
 
@@ -46,8 +48,13 @@ const PickValidator = (props: PickValidatorPropsType) => {
 
   const data = useMemo(
     () =>
-      delegations.filter(delegation => new BigNumber(delegation.claimableRewards).isGreaterThan(0)),
-    [delegations],
+      delegations
+        .filter(delegation => new BigNumber(delegation.claimableRewards).isGreaterThan(0))
+        .map(delegation => {
+          const validator = validators.find(item => item.contract === delegation.contract);
+          return { ...delegation, validator: validator ?? delegation.validator };
+        }),
+    [delegations, validators],
   );
 
   /*

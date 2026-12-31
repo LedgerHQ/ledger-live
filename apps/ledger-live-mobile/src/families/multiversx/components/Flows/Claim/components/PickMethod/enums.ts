@@ -1,6 +1,12 @@
 enum TransactionMethodEnum {
-  reDelegateRewards = "reDelegateRewards",
-  claimRewards = "claimRewards",
+  compoundReward = "compoundReward",
+  claimReward = "claimReward",
 }
 
-export { TransactionMethodEnum };
+// The copy keys still use the legacy mode names
+const copyKeys: Record<string, string> = {
+  [TransactionMethodEnum.claimReward]: "claimRewards",
+  [TransactionMethodEnum.compoundReward]: "reDelegateRewards",
+};
+
+export { TransactionMethodEnum, copyKeys };
