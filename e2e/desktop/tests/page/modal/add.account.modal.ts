@@ -3,6 +3,7 @@ import { Modal } from "tests/component/modal.component";
 import { step } from "tests/misc/reporters/step";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 export class AddAccountModal extends Modal {
   private selectAccount = this.page.locator("text=Choose a crypto asset"); // FIXME: I need an id
@@ -117,6 +118,11 @@ export class AddAccountModal extends Modal {
   async waitForSync() {
     await this.stopButton.waitFor({ state: "hidden" });
     await this.addAccountsButton.waitFor({ state: "visible" });
+  }
+
+  @step("Expect the Concordium onboarding modal")
+  async expectConcordiumOnboardingVisible() {
+    await expect(this.title).toHaveText("Add Concordium Account", { timeout: TIMEOUT.xxxlarge });
   }
 
   @step("Check that add account modal elements are visible")

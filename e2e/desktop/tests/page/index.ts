@@ -2,6 +2,7 @@ import { AccountPage } from "tests/page/account.page";
 import { AccountsPage } from "tests/page/accounts.page";
 import { AnalyticsPage } from "tests/page/analytics.page";
 import { AddAccountModal } from "tests/page/modal/add.account.modal";
+import { AddAccountFlowDrawer } from "tests/page/drawer/add.account.flow.drawer";
 import { AssetDrawer } from "tests/page/drawer/asset.drawer";
 import { AssetDetailPage } from "tests/page/assetDetail.page";
 import { AssetPage } from "tests/page/asset.page";
@@ -86,6 +87,7 @@ export class Application extends PageHolder {
   public accounts = new AccountsPage(this.page);
   public analytics = new AnalyticsPage(this.page);
   public addAccount = new AddAccountModal(this.page);
+  public addAccountFlow = new AddAccountFlowDrawer(this.page);
   public assetDrawer = new AssetDrawer(this.page);
   public assetDetail = (assetId: string) => new AssetDetailPage(this.page, assetId);
   public assetPage = new AssetPage(this.page);

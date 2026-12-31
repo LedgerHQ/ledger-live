@@ -35,9 +35,9 @@ export class ModularAssetDialog extends Dialog {
   }
 
   @step("Select asset by ticker")
-  async selectAssetByTicker(currency: Currency) {
+  async selectAssetByTicker(currency: Currency, searchTerm: string = currency.ticker) {
     await expect(this.searchInput).toBeVisible();
-    await this.searchInput.fill(currency.ticker);
+    await this.searchInput.fill(searchTerm);
     const row = this.assetItemRow(currency.ticker).first();
     await expect(row).toBeVisible();
     await this.assetListContainer.hover();
