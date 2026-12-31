@@ -1,5 +1,4 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
-import { getValidators, lastBlock } from "@ledgerhq/coin-aleo/logic";
 import { ALEO_VALIDATORS_CACHE_MINUTES } from "@ledgerhq/coin-aleo/constants";
 import { getCurrencyConfiguration } from "../../../config/index";
 import type { AleoCoinConfig, AleoValidator } from "../types";
@@ -12,6 +11,8 @@ export const aleoApi = createApi({
       queryFn: async currencyId => {
         try {
           const config = getCurrencyConfiguration<AleoCoinConfig>(currencyId);
+          // Loaded on first query: coin-aleo's logic index is too heavy to load with the app's store.
+          const { lastBlock } = await import("@ledgerhq/coin-aleo/logic");
           const { height } = await lastBlock(config);
           return { data: height };
         } catch (error) {
@@ -24,6 +25,7 @@ export const aleoApi = createApi({
       queryFn: async currencyId => {
         try {
           const config = getCurrencyConfiguration<AleoCoinConfig>(currencyId);
+          const { getValidators } = await import("@ledgerhq/coin-aleo/logic");
           return { data: await getValidators(config) };
         } catch (error) {
           return { error: error instanceof Error ? error : new Error(String(error)) };

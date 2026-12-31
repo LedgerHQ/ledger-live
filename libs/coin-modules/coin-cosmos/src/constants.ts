@@ -1,0 +1,1 @@
+export const COSMOS_MAX_MEMO_LENGTH = 256;
