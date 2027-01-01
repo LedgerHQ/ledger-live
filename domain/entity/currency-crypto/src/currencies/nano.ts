@@ -19,11 +19,8 @@ export const nano = currency({
   ],
   explorerViews: [
     {
-      tx: "https://nanolooker.com/block/$hash",
-      address: "https://nanolooker.com/account/$address",
-    },
-    {
-      tx: "https://nanoexplorer.io/blocks/$hash",
+      tx: "https://nanexplorer.com/nano/blocks/$hash",
+      address: "https://nanexplorer.com/nano/accounts/$address",
     },
   ],
 });
