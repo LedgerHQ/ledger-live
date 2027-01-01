@@ -6,7 +6,6 @@ import { FRESH_INSTALL_SETTINGS } from "tests/utils/userdata";
 
 const FUNNEL_TAGS = ["@onboarding", ...deviceTagsWithoutLNS()];
 const COUNTERFEIT_TAGS = ["@onboarding", "@NanoSP", "@NanoX"];
-const TMS_TO_ASSIGN = "B2CQA-0000";
 
 const UNSEEDED_DEVICE = {
   teamOwner: Team.ENGAGEMENT,
@@ -24,7 +23,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "New seed - no Ledger Sync offer and no Recover",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7828" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -45,7 +44,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "Counterfeit warning - acknowledged",
-      { tag: COUNTERFEIT_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: COUNTERFEIT_TAGS, annotation: { type: "TMS", description: "B2CQA-7829" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -68,7 +67,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "New seed - skip the Recover pitch",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7830" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -88,7 +87,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "New seed - remind me later from the Recover detail dialog",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7831" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -114,7 +113,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "New seed - skip the Ledger Sync offer",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7832" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -131,7 +130,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "New seed - close the Ledger Sync offer",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7833" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -150,7 +149,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "Restore - with a Secret Recovery Phrase",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7834" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -170,7 +169,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "Restore - close the Recover restore screen, then use the words",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7835" } },
       async ({ app, mockServer }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
         await app.deviceOnboardingFunnel.continueFromIntro();
@@ -187,7 +186,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
     test(
       "Quit on the intro - Continue setup stays, Leave without saving returns to Welcome",
-      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+      { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: "B2CQA-7836" } },
       async ({ app }) => {
         await app.deviceOnboardingFunnel.startFromFreshInstall();
 
