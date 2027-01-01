@@ -1,10 +1,30 @@
-name: "[Coin] - Test Coin modules - Scheduled"
+name: "[Coin] - Test Coin modules - Scheduled and Manual"
 
 on:
   schedule:
     - cron: "20 9 * * *"
 
-  pull_request:
+  workflow_call:
+    inputs:
+      coins:
+        description: "Space-separated coin modules to test on a pull request"
+        type: string
+        required: true
+    secrets:
+      AWS_ACCOUNT_ID_PROD:
+        required: false
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH:
+        required: false
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP:
+        required: false
+      AWS_CACHE_REGION:
+        required: false
+      AWS_CACHE_ROLE_NAME:
+        required: false
+      NX_KEY:
+        required: false
+      SLACK_BOT_USER_OAUTH_ACCESS_TOKEN:
+        required: false
 
   workflow_dispatch:
     inputs:
@@ -17,34 +37,11 @@ permissions:
   contents: read
 
 jobs:
-  is-affected:
-    outputs:
-      is-affected: ${{ steps.set-affected.outputs.is-affected }}
-      paths: ${{ steps.affected.outputs.paths }}
-      coins: ${{ steps.affected.outputs.coins }}
-    runs-on: ubuntu-22.04
-    permissions:
-      pull-requests: read
-    steps:
-      - uses: LedgerHQ/ledger-live/tools/actions/composites/live-common-affected@develop
-        id: affected
-      - name: Force affected on schedule
-        id: set-affected
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "Forcing affected=true (scheduled run)"
-            echo "is-affected=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is-affected=${{ steps.affected.outputs.is-affected }}" >> "$GITHUB_OUTPUT"
-          fi
-
   integ-tests:
     name: "Coin modules integration tests"
     permissions:
       id-token: write
       contents: read
-    needs: is-affected
-    if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-22.04' || 'ledger-wallet-4cpu-aws-public-cached' }}
     outputs:
       failed_packages: ${{ steps.test-scheduled.outputs.failed_packages }}
@@ -86,7 +83,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         shell: bash
         env:
-          FILTER: ${{ needs.is-affected.outputs.coins }}
+          FILTER: ${{ inputs.coins }}
           VERBOSE_FILE: logs.txt
         run: |
           if [ -z "$FILTER" ]; then
@@ -100,9 +97,9 @@ jobs:
             $cmd
           fi
 
-      - name: Test (Scheduled)
+      - name: Test (all coin modules)
         id: test-scheduled
-        if: ${{ github.event_name == 'schedule' }}
+        if: ${{ github.event_name != 'pull_request' }}
         shell: bash
         env:
           VERBOSE_FILE: logs.txt

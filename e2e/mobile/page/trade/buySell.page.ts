@@ -85,23 +85,23 @@ export default class BuySellPage {
   @Step("Expect Buy screen to be visible")
   async expectBuyScreenToBeVisible() {
     await this.cryptoCurrencySelector.waitVisible(CRYPTO_CURRENCY_SELECTOR_TIMEOUT);
-    await this.youWillPayText.expectExist();
-    await this.amountInputSection.expectExist();
-    await this.buyQuickAmountButton("400").expectExist();
-    await this.buyQuickAmountButton("800").expectExist();
-    await this.buyQuickAmountButton("1600").expectExist();
-    await this.fiatAmountOptionButton.expectExist();
+    await this.youWillPayText.waitVisible();
+    await this.amountInputSection.waitVisible();
+    await this.buyQuickAmountButton("400").waitVisible();
+    await this.buyQuickAmountButton("800").waitVisible();
+    await this.buyQuickAmountButton("1600").waitVisible();
+    await this.fiatAmountOptionButton.waitVisible();
   }
 
   @Step("Expect Sell screen to be visible")
   async expectSellScreenToBeVisible() {
     await this.cryptoCurrencySelector.waitVisible(CRYPTO_CURRENCY_SELECTOR_TIMEOUT);
-    await this.youWillSellText.expectExist();
-    await this.amountInputSection.expectExist();
-    await this.sellPercentageButton("25%").expectExist();
-    await this.sellPercentageButton("50%").expectExist();
-    await this.sellPercentageButton("75%").expectExist();
-    await this.sellPercentageButton("max").expectExist();
+    await this.youWillSellText.waitVisible();
+    await this.amountInputSection.waitVisible();
+    await this.sellPercentageButton("25%").waitVisible();
+    await this.sellPercentageButton("50%").waitVisible();
+    await this.sellPercentageButton("75%").waitVisible();
+    await this.sellPercentageButton("max").waitVisible();
   }
 
   @Step("Select currency {{{0}}}")
@@ -111,6 +111,7 @@ export default class BuySellPage {
 
   @Step("Choose crypto asset if not selected {{{0.accountName}}}")
   async chooseAssetIfNotSelected(account: AccountType) {
+    await this.cryptoCurrencySelector.waitEnabled(CRYPTO_CURRENCY_SELECTOR_TIMEOUT);
     await this.cryptoCurrencySelector.tap();
     await app.modularDrawer.selectAsset(account);
     await this.cryptoCurrencySelector.expectText(account.currency.ticker);

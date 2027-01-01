@@ -26,6 +26,14 @@ export const FF_ANALYTICS_OPTIN_DISABLED = {
   analyticsOptIn: { enabled: false },
 } satisfies PartialFeatures;
 
+export const FF_ADD_ACCOUNT_DEVICE_INTENT_ENABLED = {
+  addAccountDeviceIntent: { enabled: true, params: { excludedCurrencyIds: [] } },
+} satisfies PartialFeatures;
+
+export const FF_ADD_ACCOUNT_DEVICE_INTENT_DISABLED = {
+  addAccountDeviceIntent: { enabled: false },
+} satisfies PartialFeatures;
+
 // Onboarding specs run on the Welcome analytics opt-in screen production shows (V2, not the legacy drawer).
 export const FF_ANALYTICS_OPT_IN_SCREEN_V2 = {
   lwdAnalyticsOptInScreenV2: { enabled: true },
@@ -175,6 +183,14 @@ export const FF_EARN_V2_DESKTOP_WITH_SIMULATOR = {
       earnSimulator: true,
     },
   },
+} satisfies PartialFeatures;
+
+export const FF_SOL_EARN_STAKING_DISABLED = {
+  ptxEarnSolStaking: { enabled: false },
+} satisfies PartialFeatures;
+
+export const FF_SOL_EARN_STAKING_ENABLED = {
+  ptxEarnSolStaking: { enabled: true },
 } satisfies PartialFeatures;
 
 export const FF_STAKE_PROGRAMS_MODAL = {
@@ -334,6 +350,7 @@ export const getMergedFeatureFlags = ({
   const defaultFlags: PartialFeatures = {
     // explicit defaults
     newReceiveFlow: { enabled: false },
+    newSettings: { enabled: true },
     onboardingWidget: { enabled: true },
     largeScreenUpsell: { enabled: false },
     releaseTour: { enabled: false },

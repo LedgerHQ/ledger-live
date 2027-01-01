@@ -1,4 +1,5 @@
-import { renderHook, withReadOnlyDisabled } from "@tests/test-renderer";
+import { act, renderHook, withReadOnlyDisabled } from "@tests/test-renderer";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useNavigation } from "@react-navigation/native";
 import { useNavigation as useNavigationCore } from "@react-navigation/core";
 import { AddAccountContexts } from "../../Accounts/screens/AddAccount/enums";
@@ -137,6 +138,42 @@ describe("useSelectDeviceViewModel — onResult navigation", () => {
       }),
     });
     expect(mockOnDeviceConnected).not.toHaveBeenCalled();
+  });
+
+  it("opens Add Account on the executor in place of the device list once a device is picked", () => {
+    const replace = jest.fn();
+    (useNavigationCore as jest.Mock).mockReturnValue({
+      navigate: mockNavigate,
+      addListener: jest.fn(),
+      getParent: () => ({ replace }),
+    });
+    const onCloseNavigation = jest.fn();
+    const route = {
+      key: "SelectDevice-route-key",
+      params: {
+        context: AddAccountContexts.AddAccounts,
+        currency: bitcoinCurrency,
+        addAccountOnExecutor: true,
+        onCloseNavigation,
+      },
+    } as unknown as Parameters<typeof useSelectDeviceViewModel>[0];
+
+    const { result } = renderHook(() => useSelectDeviceViewModel(route), {
+      overrideInitialState: withReadOnlyDisabled,
+    });
+
+    act(() => result.current.selectDevice({ deviceId: "device-id" } as Device));
+
+    expect(replace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+      screen: ScreenName.AddAccountOnExecutor,
+      params: {
+        context: AddAccountContexts.AddAccounts,
+        currency: bitcoinCurrency,
+        createTokenAccount: undefined,
+        onCloseNavigation,
+      },
+    });
+    expect(result.current.device).toBeNull();
   });
 
   it("navigates to ScanDeviceAccounts when a custom flow exists but has no onDeviceConnected handler", () => {

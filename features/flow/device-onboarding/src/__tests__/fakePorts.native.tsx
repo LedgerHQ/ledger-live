@@ -135,6 +135,7 @@ export function createFakePorts(
       ) : null,
     hasExperimentalHeader: false,
     onOpenExperimentalSettings: () => undefined,
+    isNewSettingsEnabled: false,
     counterfeitWarningEnabled: false,
     renderDeviceUnlockSheet: () => <Text>unlock-sheet</Text>,
     renderPowerOnSheet: ({ onQuit }) => (

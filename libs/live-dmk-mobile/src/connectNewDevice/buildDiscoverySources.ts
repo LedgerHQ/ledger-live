@@ -7,6 +7,7 @@ import { MockServerDeviceDiscoverySource } from "../deviceConnectivity/discovery
 import { RnBleDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnBleDeviceDiscoverySource";
 import { RnHidDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/RnHidDeviceDiscoverySource";
 import { SpeculosDeviceDiscoverySource } from "../deviceConnectivity/discoveryService/sources/SpeculosDeviceDiscoverySource";
+import { isBleAvailable } from "../utils/isBleAvailable";
 
 export const buildDiscoverySources = (
   dmk: DeviceManagementKit,
@@ -16,7 +17,7 @@ export const buildDiscoverySources = (
   const sources: Array<DeviceDiscoverySource<MobileDiscoveryError>> = isMockServerEnabled
     ? [new MockServerDeviceDiscoverySource(dmk)]
     : [
-        new RnBleDeviceDiscoverySource(dmk),
+        ...(isBleAvailable() ? [new RnBleDeviceDiscoverySource(dmk)] : []),
         ...(platformOS === "android" ? [new RnHidDeviceDiscoverySource(dmk)] : []),
         new SpeculosDeviceDiscoverySource(dmk),
       ];

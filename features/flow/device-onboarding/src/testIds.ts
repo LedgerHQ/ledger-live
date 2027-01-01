@@ -67,8 +67,6 @@ export const checksTestIds = {
 export const setupTestIds = {
   screen: "device-onboarding-setup",
   close: "device-onboarding-setup-close",
-  start: "device-onboarding-setup-start",
-  contactSupport: "device-onboarding-setup-contact-support",
   stepper: "device-onboarding-setup-stepper",
   glow: "device-onboarding-setup-glow",
   stageTitle: "device-onboarding-setup-stage-title",

@@ -1,11 +1,11 @@
 import { accounts } from "@ledgerhq/coin-module-framework/test-utils";
-import { DerivationMode } from "@ledgerhq/types-live";
+import { DerivationMode, Xpub } from "@ledgerhq/types-live";
 
 export type AccountType = "big" | "average" | "pristine";
 
 export interface AccountInfo {
   address: string;
-  xpub?: string;
+  xpub?: Xpub;
   derivationMode?: DerivationMode;
 }
 
@@ -184,13 +184,6 @@ const info: Record<string, { accounts: Partial<Record<AccountType, AccountInfo>>
         pristine: { address: "0x5034aa590125b64023a0262112b98d72e3c8e40e" },
         average: { address: "0x23a93f95b5bafbf063cf63a129deca068de23288" },
         big: { address: "0xb0894ec7992e2ca4322dbd2eb99fa39448fe2d72" },
-      },
-    },
-    icon: {
-      accounts: {
-        pristine: { address: "hx4d932cbcffcc95fbac52fcb388fa20c868673a96" },
-        average: { address: "hx2124c477a48c589f377aebfd8028bd4a8d7c0d2d" },
-        big: { address: "hxd75467e3e4ce64e3424c747dfb71503017440433" },
       },
     },
     stellar: {

@@ -1,7 +1,7 @@
 import { decodeAccountId, encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
-import { Account, OperationType } from "@ledgerhq/types-live";
+import { Account, OperationType, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import flatMap from "lodash/flatMap";
@@ -130,7 +130,7 @@ function reconciliatePublicKey(publicKey?: string, initialAccount?: Account): st
   throw new Error("publicKey wasn't properly restored");
 }
 
-export const mapTxToOps = (accountId: string, address: string) => {
+export const mapTxToOps = (accountId: AccountId, address: string) => {
   return (txInfo: TransactionWithId): InternetComputerOperation[] => {
     const { transaction: txn } = txInfo;
     const ops: InternetComputerOperation[] = [];

@@ -8,7 +8,7 @@ import type { ContactAvatarProps } from "@features/platform-contacts";
 
 export type ContactDetailViewProps = Readonly<{
   contact: Contact;
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   onAddAddress: () => void;
   ledgerWalletAccountsIntent?: ContactDetailLedgerWalletAccountsIntent;
   onOpenLedgerWalletAccounts?: (intent: ContactDetailLedgerWalletAccountsIntent) => void;

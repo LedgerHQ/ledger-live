@@ -16,6 +16,12 @@ export class ModularScanAccountsDrawer extends Drawer {
   private successAddLabel = this.page.getByTestId("accounts-added-title");
   private viewKeyWarningStep = this.page.getByTestId("view-key-warning-step");
   private viewKeyConfirmationStep = this.page.getByTestId("view-key-confirmation-step");
+  private readonly legacyScanTitle = this.page.getByTestId("scan-accounts-title");
+
+  @step("Expect the legacy account scan")
+  async expectLegacyScanVisible() {
+    await expect(this.legacyScanTitle).toBeVisible({ timeout: TIMEOUT.xxxlarge });
+  }
 
   @step("Click Confirm button on scan accounts drawer")
   private async clickConfirmButton() {

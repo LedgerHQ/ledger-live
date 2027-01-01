@@ -1,15 +1,10 @@
 import BigNumber from "bignumber.js";
 import { isSwapOperationPending } from "./";
 import { getSwapStatusNetwork, getSwapStatuses } from "./getSwapStatuses";
-import type {
-  TokenAccount,
-  Account,
-  AccountLike,
-  SwapOperation,
-  Operation,
-} from "@ledgerhq/types-live";
+import type { TokenAccount, Account, AccountLike, SwapOperation } from "@ledgerhq/types-live";
 import type { SwapStatus, SwapStatusRequest, UpdateAccountSwapStatus } from "./types";
 import { log } from "@ledgerhq/logs";
+import { getHashFromOperationId } from "./getHashFromOperationId";
 import { swapProviderRequiresOperationId } from "./providersRequiringOperationId";
 import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 
@@ -29,10 +24,10 @@ export function hasSwapsAwaitingPayoutHash(accounts: AccountLike[]): boolean {
 }
 
 const maybeGetUpdatedSwapHistory = async (
-  swapHistory: SwapOperation[] | null | undefined,
-  operations: Operation[] | null | undefined,
+  account: AccountLike,
   network: string,
 ): Promise<SwapOperation[] | null | undefined> => {
+  const { swapHistory, operations } = account;
   const pendingSwapIds: SwapStatusRequest[] = [];
   const atomicSwapIds: SwapStatus[] = [];
   let accountNeedsUpdating = false;
@@ -67,15 +62,19 @@ const maybeGetUpdatedSwapHistory = async (
           }
         } else {
           // Collect all others swaps that need status update via getMultipleStatus
-          const requiresOperationId = swapProviderRequiresOperationId(provider);
+          const requiresOperationId =
+            Boolean(operationId) && swapProviderRequiresOperationId(provider);
           const relatedTransactionId = requiresOperationId
             ? operations?.find(op => op.id.includes(operationId))?.hash
+            : undefined;
+          const operationHash = requiresOperationId
+            ? (relatedTransactionId ?? getHashFromOperationId(operationId, account))
             : undefined;
           pendingSwapIds.push({
             provider,
             swapId,
             transactionId: relatedTransactionId,
-            ...(requiresOperationId && { operationId }),
+            ...(operationHash && { operationId: operationHash }),
           });
         }
       }
@@ -143,22 +142,14 @@ const maybeGetUpdatedSwapHistory = async (
 
 const updateAccountSwapStatus: UpdateAccountSwapStatus = async (account: Account) => {
   const network = getSwapStatusNetwork(account);
-  const swapHistoryUpdated = await maybeGetUpdatedSwapHistory(
-    account.swapHistory,
-    account.operations,
-    network,
-  );
+  const swapHistoryUpdated = await maybeGetUpdatedSwapHistory(account, network);
   let subAccountSwapHistoryUpdated = false;
   let subAccounts: TokenAccount[] = [];
 
   if (account.type === "Account" && account.subAccounts?.length) {
     subAccounts = await Promise.all(
       account.subAccounts.map(async (subAccount: TokenAccount): Promise<TokenAccount> => {
-        const updatedSwapHistory = await maybeGetUpdatedSwapHistory(
-          subAccount.swapHistory,
-          subAccount.operations,
-          network,
-        );
+        const updatedSwapHistory = await maybeGetUpdatedSwapHistory(subAccount, network);
         //As soon as we get one update, we will need to update the parent account
         if (updatedSwapHistory) subAccountSwapHistoryUpdated = true;
         return {

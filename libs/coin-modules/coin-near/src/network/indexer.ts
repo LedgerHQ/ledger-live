@@ -1,7 +1,7 @@
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
-import { Operation, OperationType } from "@ledgerhq/types-live";
+import { Operation, OperationType, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { type NearConfig } from "../config";
 import {
@@ -293,7 +293,7 @@ export const readReceiptTransfers = async (
 };
 
 const receiptTransferToOperation = (
-  accountId: string,
+  accountId: AccountId,
   address: string,
   transfer: NearReceiptTransfer,
 ): Operation => ({
@@ -409,7 +409,7 @@ function getOperationValue(transaction: NearTransaction, type: OperationType): B
 }
 
 async function transactionToOperation(
-  accountId: string,
+  accountId: AccountId,
   address: string,
   transaction: NearTransaction,
 ): Promise<Operation> {
@@ -462,7 +462,7 @@ export type LegacyHistory = {
  */
 export const fetchLegacyHistory = async (
   config: NearConfig,
-  accountId: string,
+  accountId: AccountId,
   address: string,
   knownHashes: ReadonlySet<string> = new Set(),
   unsettledHashes: ReadonlySet<string> = new Set(),

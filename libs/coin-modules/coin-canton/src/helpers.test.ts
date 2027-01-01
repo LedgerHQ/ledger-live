@@ -8,6 +8,7 @@ const createMockSubAccount = (overrides: Partial<TokenAccount> = {}): TokenAccou
   const tokenAccount: TokenAccount = {
     ...account,
     type: "TokenAccount",
+    id: "token-account-id",
     parentId: "parent-id",
     token: {
       type: "TokenCurrency",

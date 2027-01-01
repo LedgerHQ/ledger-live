@@ -10,7 +10,7 @@ import { AccountShapeInfo } from "@ledgerhq/ledger-wallet-framework/bridge/jsHel
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
 import { getEnv } from "@ledgerhq/live-env";
 import { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { Operation, TokenAccount } from "@ledgerhq/types-live";
+import { Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { AptosAPI } from "../network";
 import type { AptosAccount, AptosStakingPosition } from "../types";
@@ -96,7 +96,7 @@ export const mergeSubAccounts = (
 export const getSubAccountShape = async (
   currency: CryptoCurrency,
   address: string,
-  parentId: string,
+  parentId: AccountId,
   token: TokenCurrency,
   operations: Operation[],
 ): Promise<TokenAccount> => {
@@ -130,7 +130,7 @@ export const getSubAccountShape = async (
 export const getSubAccounts = async (
   infos: AccountShapeInfo<AptosAccount>,
   address: string,
-  accountId: string,
+  accountId: AccountId,
   lastTokenOperations: Operation[],
 ): Promise<TokenAccount[]> => {
   const { currency } = infos;

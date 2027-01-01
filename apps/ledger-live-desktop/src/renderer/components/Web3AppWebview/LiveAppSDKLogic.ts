@@ -1,5 +1,11 @@
 import { Dispatch } from "redux";
-import { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountLike,
+  Operation,
+  SignedOperation,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import { addPendingOperation, getMainAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { getEnv } from "@shared/env";
@@ -69,7 +75,7 @@ export const requestAccountLogic = async (
 
 export const broadcastTransactionLogic = (
   { manifest, dispatch, accounts, tracking, mevProtected }: WebPlatformContext,
-  accountId: string,
+  accountId: AnyAccountId,
   signedTransaction: RawPlatformSignedTransaction,
   showBroadcastToast: ShowBroadcastToast,
   session: BridgeSession,

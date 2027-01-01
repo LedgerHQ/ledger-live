@@ -4,6 +4,7 @@ import { buildTransaction } from "./buildTransaction";
 import {
   CardanoInvalidDRepId,
   CardanoMinAmountError,
+  CardanoNotEnoughFunds,
   CardanoSyncRequired,
   CardanoVoteDelegationRequired,
 } from "./errors";
@@ -14,7 +15,12 @@ import {
   NO_CONFIDENCE_VOTE_TARGET,
   type VoteTarget,
 } from "./logic/voteTarget";
-import { CARDANO_UTXO_MODEL_VERSION, Transaction } from "./types";
+import {
+  CARDANO_UTXO_MODEL_VERSION,
+  type CardanoOperation,
+  type CardanoDelegation,
+  type Transaction,
+} from "./types";
 describe("buildTransaction", () => {
   const txPayload: Transaction = {
     family: "cardano",
@@ -336,6 +342,22 @@ describe("buildTransaction", () => {
     });
   });
 
+  it("refuses to undelegate without a UTXO, even when the rewards could pay the fee", async () => {
+    const account = getCardanoAccountFixture({
+      delegation: {
+        status: true,
+        deposit: (2e6).toString(),
+        dRepHex: "2",
+        rewards: new BigNumber(10e6),
+      },
+      utxos: [],
+    });
+
+    await expect(
+      buildTransaction(account, { ...txPayload, mode: "undelegate" }),
+    ).rejects.toBeInstanceOf(CardanoNotEnoughFunds);
+  });
+
   describe("delegate transaction", () => {
     it("should build delegate transaction with stake key registration", async () => {
       const account = getCardanoAccountFixture({
@@ -414,6 +436,59 @@ describe("buildTransaction", () => {
             c.cert.dRep.type === TyphonTypes.DRepType.ABSTAIN,
         );
       expect(hasAbstain).toBe(true);
+      expect(transaction.getWithdrawals()).toEqual([]);
+    });
+
+    describe("with rewards and a vote delegation", () => {
+      const REWARDS = new BigNumber(10e6);
+      const DREP_HEX = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
+      const DREP_ID = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
+      const voteForDRep = {
+        date: new Date("2026-09-21T18:17:19.000Z"),
+        extra: { voteTarget: { type: "drep", dRepId: DREP_ID } },
+      } as CardanoOperation;
+      const activeDRep = {
+        dRepHex: DREP_HEX,
+        dRepRetired: false,
+        dRepRegisteredAt: "2026-08-11T12:33:00.000Z",
+      };
+
+      const delegateToPool = (voteDelegation: Partial<CardanoDelegation>) =>
+        buildTransaction(
+          {
+            ...getCardanoAccountFixture({
+              delegation: {
+                status: true,
+                deposit: (2e6).toString(),
+                rewards: REWARDS,
+                ...voteDelegation,
+              },
+            }),
+            operations: [voteForDRep],
+          },
+          {
+            family: "cardano",
+            recipient: "",
+            amount: new BigNumber(0),
+            mode: "delegate",
+            poolId: "7df262feae9201d1b2e32d4c825ca91b29fbafb2b8e556f6efb7f549",
+            protocolParams: getProtocolParamsFixture(),
+          },
+        );
+
+      it.each<[string, Partial<CardanoDelegation>, BigNumber[]]>([
+        ["withdraws the rewards with Always Abstain", { dRepHex: "2" }, [REWARDS]],
+        ["withdraws the rewards with an active DRep", activeDRep, [REWARDS]],
+        ["keeps the rewards with a retired DRep", { ...activeDRep, dRepRetired: true }, []],
+        ["keeps the rewards with an unknown DRep status", { dRepHex: DREP_HEX }, []],
+      ])("%s, and does not change the vote", async (_name, voteDelegation, withdrawals) => {
+        const transaction = await delegateToPool(voteDelegation);
+
+        expect(transaction.getWithdrawals().map(w => w.amount)).toEqual(withdrawals);
+        expect(transaction.getCertificates().map(c => c.type)).toEqual([
+          TyphonTypes.CertificateType.STAKE_DELEGATION,
+        ]);
+      });
     });
   });
 
@@ -571,6 +646,39 @@ describe("buildTransaction", () => {
         const transaction = await buildTransaction(account, voteTx(ABSTAIN_VOTE_TARGET));
 
         expect(transaction.getInputs().map(i => i.txId)).toEqual(["a".repeat(64), "c".repeat(64)]);
+      });
+    });
+
+    describe("with little ADA", () => {
+      const EXACT_FEE = 170_253;
+      const [defaultUtxo] = getCardanoAccountFixture({}).cardanoResources.utxos;
+      const buildWithUtxos = (amounts: number[], delegation?: Partial<CardanoDelegation>) =>
+        buildTransaction(
+          getCardanoAccountFixture({
+            ...(delegation && { delegation }),
+            utxos: amounts.map((amount, index) => ({
+              ...defaultUtxo,
+              index,
+              amount: new BigNumber(amount),
+            })),
+          }),
+          voteTx(ABSTAIN_VOTE_TARGET),
+        );
+
+      it.each([
+        ["the fee would take all the ADA", [1e6], registered],
+        ["the fee and the deposit would take all the ADA", [2.5e6], undefined],
+      ])("refuses to build when %s", async (_name, amounts, delegation) => {
+        await expect(buildWithUtxos(amounts, delegation)).rejects.toBeInstanceOf(
+          CardanoNotEnoughFunds,
+        );
+      });
+
+      it("builds without change when another UTXO stays unspent", async () => {
+        const transaction = await buildWithUtxos([2e6 + EXACT_FEE, 1.5e6]);
+
+        expect(transaction.getInputs()).toHaveLength(1);
+        expect(transaction.getOutputs()).toHaveLength(0);
       });
     });
 

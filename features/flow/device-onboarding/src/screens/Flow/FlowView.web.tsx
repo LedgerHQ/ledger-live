@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
+import { ScreenFadeIn } from "../../components/ScreenFadeIn/ScreenFadeIn";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
 import { RecoverRestoreScreen } from "../RecoverRestore/RecoverRestore";
@@ -52,7 +53,9 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
         />
       ) : null}
       <div className="flex flex-1 flex-col items-center justify-center gap-16 p-16">
-        <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        {model.title ? (
+          <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        ) : null}
         {model.status === "failed" ? (
           <Button appearance="base" size="lg" onClick={model.onRetry}>
             {model.retryLabel}
@@ -147,15 +150,9 @@ export function FlowView({
 
   return (
     <div className="size-full bg-canvas">
-      <style>
-        {`@keyframes deviceOnboardingFlowFadeIn { from { opacity: 0; } to { opacity: 1; } }`}
-      </style>
-      <div
-        key={transitionKey}
-        className="size-full motion-safe:[animation:deviceOnboardingFlowFadeIn_150ms_ease-out]"
-      >
+      <ScreenFadeIn key={transitionKey}>
         <Body {...props} />
-      </div>
+      </ScreenFadeIn>
       {quitConfirmation ? renderQuitConfirmation(quitConfirmation) : null}
     </div>
   );

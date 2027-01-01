@@ -10,7 +10,8 @@ export function AddAccount<SetupInput, Flow extends string>(
 ) {
   const { onPageVisibleChange } = props;
   const model = useAddAccountFlowViewModel(props);
-  const pageVisible = model.view.visible || model.view.scanning !== null;
+  const pageVisible =
+    model.view.visible || model.view.scanning !== null || Boolean(model.view.intro);
   useEffect(() => {
     onPageVisibleChange?.(pageVisible);
   }, [onPageVisibleChange, pageVisible]);
@@ -18,7 +19,7 @@ export function AddAccount<SetupInput, Flow extends string>(
     <>
       {model.scan ? <ScanSession {...model.scan} /> : null}
       {model.complete ? <CompleteSession {...model.complete} /> : null}
-      <AddAccountView {...model.view} pageBackground={props.pageBackground} />
+      <AddAccountView {...model.view} scanningBackground={props.scanningBackground} />
     </>
   );
 }

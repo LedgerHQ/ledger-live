@@ -1191,6 +1191,7 @@ jobs:
           SLACK_CHANNEL: CTMQ0S5SB
           SLACK_SECONDARY_CHANNEL: ${{ (github.event_name == 'schedule' || inputs.slack_notif) && 'C05FKJ7DFAP' || '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
           PRESET: ${{ needs.plan.outputs.preset }}
           # Names a scheduled run, nightly or anchor, even when the plan failed.
           SCHEDULE: ${{ github.event.schedule }}

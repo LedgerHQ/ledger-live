@@ -189,6 +189,31 @@ export function readDiscoveredBalances(
   ).then(({ data }) => data);
 }
 
+/** The address and native balance of a discovered account. One whose key is not its receive address takes a detached sync for both. */
+export function readDiscoveredAccount(
+  descriptor: AccountDescriptor,
+  getState: () => State,
+  dispatch: ThunkDispatch<unknown, unknown, UnknownAction>,
+  signal: AbortSignal,
+): Promise<{ address: string; balance: string }> {
+  return dispatch((_dispatch, _getState, extra) =>
+    getAccountDataRuntime(extra).router.read("receive", descriptor, { signal }),
+  ).then(
+    async ({ data: { address } }) => {
+      const [native] = await readDiscoveredBalances(descriptor, dispatch, signal);
+      return { address, balance: native?.balance ?? "0" };
+    },
+    async () => {
+      const account = await syncDetached(
+        descriptor,
+        { prepareCurrency, blacklistedTokenIds: blacklistedTokenIdsSelector(getState()) },
+        signal,
+      );
+      return { address: account.freshAddress, balance: account.balance.toFixed() };
+    },
+  );
+}
+
 /** Syncs each selected account without adding it: the legacy accounts a family modal takes over before it adds them. */
 export function syncDiscoveredAccounts(
   accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],

@@ -67,6 +67,21 @@ describe("MarketTile", () => {
     });
   });
 
+  describe("Large price change display", () => {
+    it.each([
+      [999.5, "+999.50%"],
+      [1312935.17, "+1312935%"],
+      [-1000, "-1000%"],
+    ])("displays a change of %p as %s on a single line", (change, expected) => {
+      const item = createMockMarketPerformer({ priceChangePercentage24h: change });
+      const { getByText } = render(
+        <MarketTile item={item} index={0} range="day" onPress={mockOnPress} />,
+      );
+
+      expect(getByText(expected).props.numberOfLines).toBe(1);
+    });
+  });
+
   describe("Portfolio range handling", () => {
     it("uses 24h change for 'day' range", () => {
       const { getByTestId } = render(

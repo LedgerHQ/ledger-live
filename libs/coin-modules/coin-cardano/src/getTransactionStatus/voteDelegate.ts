@@ -6,7 +6,8 @@ import {
   CardanoStakeKeyDepositError,
   CardanoVoteDelegationUnchanged,
 } from "../errors";
-import { isSameVoteTarget, normalizeVoteTarget, type VoteTarget } from "../logic/voteTarget";
+import { isVoteAlreadyInForce } from "../logic/voteDelegationEffect";
+import { normalizeVoteTarget, type VoteTarget } from "../logic/voteTarget";
 import type { CardanoAccount, Transaction, TransactionStatus } from "../types";
 import { isRecoverableBuildError } from "./buildErrors";
 
@@ -57,7 +58,7 @@ export async function getVoteDelegateTransactionStatus(
   }
 
   if (target) {
-    if (isSameVoteTarget(target, delegation?.dRepHex)) {
+    if (isVoteAlreadyInForce(account, target)) {
       warnings.voteTarget = new CardanoVoteDelegationUnchanged();
     }
 

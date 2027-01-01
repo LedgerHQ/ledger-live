@@ -9,7 +9,7 @@ Ledger Wallet Desktop (LWD) is the Electron app for Ledger hardware wallets on m
 
 Releases are signed, and the updater verifies signatures before applying a new
 version. Hash/signature verification details are available on
-[live.ledger.tools/lld-signatures](https://live.ledger.tools/lld-signatures).
+[ledger.com/ledger-live/lld-signatures](https://www.ledger.com/ledger-live/lld-signatures).
 
 ## Architecture
 

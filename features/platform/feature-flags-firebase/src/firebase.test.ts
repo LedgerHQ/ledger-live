@@ -93,6 +93,16 @@ describe("parseFirebaseFeatures", () => {
 
 const remote = (raw: string) => ({ asString: () => raw, getSource: () => "remote" });
 
+it("should register the onboarding OS update disabled by default and read its Remote Config key", () => {
+  const key = "feature_device_onboarding_os_update";
+  expect(formatDefaultFeatures(FEATURE_FLAGS_DEFAULTS)[key]).toBe(
+    JSON.stringify({ enabled: false }),
+  );
+  expect(parseFirebaseFeatures({ [key]: remote(JSON.stringify({ enabled: true })) })).toEqual({
+    deviceOnboardingOsUpdate: { enabled: true },
+  });
+});
+
 describe("ptxEarnSolStaking", () => {
   const FIREBASE_KEY = "feature_ptx_earn_sol_staking";
   const flagValue = {

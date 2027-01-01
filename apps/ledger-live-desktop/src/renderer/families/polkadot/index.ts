@@ -9,6 +9,8 @@ import operationDetails from "./operationDetails";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import transactionConfirmFields from "./TransactionConfirmFields";
 import AccountBodyHeader from "./AccountBodyHeader";
+import AccountDetailBalanceSummary from "./AccountDetailBalanceSummary";
+import AccountDetailDelegations from "./AccountDetailDelegations";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 
 const family: LLDCoinFamily<PolkadotAccount, Transaction, TransactionStatus, PolkadotOperation> = {
@@ -16,6 +18,8 @@ const family: LLDCoinFamily<PolkadotAccount, Transaction, TransactionStatus, Pol
   accountHeaderManageActions,
   transactionConfirmFields,
   AccountBodyHeader,
+  AccountDetailBalanceSummary,
+  AccountDetailDelegations,
   AccountBalanceSummaryFooter,
   modalsToPreload: [
     "MODAL_POLKADOT_MANAGE",

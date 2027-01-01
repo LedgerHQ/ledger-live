@@ -5,7 +5,7 @@ import {
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { TokenAccount } from "@ledgerhq/types-live";
+import type { TokenAccount, AccountId, TokenAccountId } from "@ledgerhq/types-live";
 import { Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { type TransferProposal } from "../network/gateway";
@@ -39,7 +39,7 @@ export function buildSubAccounts({
   pendingTransferProposals,
   calTokens,
 }: {
-  accountId: string;
+  accountId: AccountId;
   calTokens: Map<string, string>;
   tokenBalances: Array<{
     adminId: string;
@@ -54,7 +54,7 @@ export function buildSubAccounts({
   if (tokenBalances.length === 0) return [];
 
   const tokenAccounts: CantonTokenAccount[] = [];
-  const existingAccountById = new Map<string, TokenAccount>();
+  const existingAccountById = new Map<TokenAccountId, TokenAccount>();
   for (const existingSubAccount of existingSubAccounts) {
     // The first one: sync regenerates a chart only if it still is the first saved sub-account's.
     if (!existingAccountById.has(existingSubAccount.id)) {
@@ -109,9 +109,9 @@ function buildSubAccount({
 }: {
   totalBalance: BigNumber;
   spendableBalance: BigNumber;
-  subAccountId: string;
+  subAccountId: TokenAccountId;
   initialTokenAccount: TokenAccount | undefined;
-  parentAccountId: string;
+  parentAccountId: AccountId;
   token: TokenCurrency;
   operations: Operation[];
   previousOperations: Operation[];

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import Config from "react-native-config";
 import Share from "react-native-share";
 import type { Account } from "@ledgerhq/types-live";
-import { AccountIdSchema, type AccountId } from "@domain/entity-account";
+import { AccountIdSchema, type AccountId, LooseAccountId } from "@domain/entity-account";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import {
   getHistoryExportFileName,
@@ -62,7 +62,7 @@ export function useHistoryExportPort(): HistoryExportPort {
 
   const findAccounts = useCallback(
     (accountIds: readonly AccountId[]): Account[] => {
-      const requestedIds = new Set<string>(accountIds);
+      const requestedIds = new Set<LooseAccountId>(accountIds);
       return rawAccounts.filter(account => requestedIds.has(account.id));
     },
     [rawAccounts],

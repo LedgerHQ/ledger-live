@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { selectPersistedKeyRingState } from "@features/platform-key-ring/persistence";
 import { largeScreenUpsellModalSelector } from "@ledgerhq/live-engagement/largeScreenUpsellModal";
 import { postOnboardingSelector } from "@ledgerhq/live-common/postOnboarding/reducer";
@@ -172,7 +173,7 @@ const getAccountsChanged = (
   newState: State,
 ):
   | {
-      changed: string[];
+      changed: AccountId[];
     }
   | null
   | undefined => {

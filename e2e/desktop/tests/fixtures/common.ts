@@ -36,7 +36,11 @@ import {
   runCliCommandsOnLaunchedApps,
   type CliCommand,
 } from "tests/utils/cliFixtureUtils";
-import { getSpeculosAddress, SpeculosDevice } from "@ledgerhq/live-e2e-shared/speculos";
+import {
+  clearSpeculosScreenshots,
+  getSpeculosAddress,
+  SpeculosDevice,
+} from "@ledgerhq/live-e2e-shared/speculos";
 import { showSpeculosScreen } from "@ledgerhq/live-e2e-shared/speculosScreen";
 import { attachNetworkLogging } from "tests/utils/networkLogging";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
@@ -263,6 +267,8 @@ export const test = base.extend<TestFixtures>({
         currentDevice = undefined;
       },
     };
+
+    clearSpeculosScreenshots();
 
     try {
       setEnv("PLAYWRIGHT_RUN", true);

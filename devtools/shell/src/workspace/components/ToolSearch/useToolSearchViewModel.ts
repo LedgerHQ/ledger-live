@@ -10,9 +10,11 @@ import {
 import type { Tool, ToolId, ToolKind } from "@devtools/registry";
 import type { useToolCatalog } from "../../../hooks";
 import { useRecentTools } from "../../hooks/useRecentTools";
+import type { WorkspaceVariant } from "../../hooks/useWorkspaceVariant";
 import { KEYBINDINGS, useKeybinding, useKeybindingsHandler } from "../../keybindings";
 
 export type ToolSearchProps = Readonly<{
+  variant: WorkspaceVariant;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   catalog: Pick<ReturnType<typeof useToolCatalog>, "tools" | "findTool" | "search">;
@@ -63,6 +65,7 @@ export function useToolSearchViewModel({
   catalog: { tools, findTool, search },
   onOpen,
   onOpenInSplit,
+  variant,
 }: ToolSearchProps) {
   const { query, selectedIndex, changeQuery, select } = useSearchSession(open);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -118,6 +121,7 @@ export function useToolSearchViewModel({
   ]);
 
   return {
+    variant,
     open,
     onOpenChange,
     inputRef,

@@ -80,8 +80,10 @@ function UndelegationFlow() {
         }}
         listeners={({ route }) => ({
           beforeRemove: () => {
-            const isPreparation = route.params.transaction.mode === "voteDelegate";
-            if (!isPreparation) notifyFlowCompleted("stake");
+            const { kind = "undelegate", transaction } = route.params;
+            const isPreparation = transaction.mode === "voteDelegate";
+            const isStakeFlow = kind === "undelegate" || kind === "claimRewards";
+            if (isStakeFlow && !isPreparation) notifyFlowCompleted("stake");
           },
         })}
       />

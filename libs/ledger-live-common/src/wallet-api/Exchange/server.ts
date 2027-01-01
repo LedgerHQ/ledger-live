@@ -50,6 +50,7 @@ import { FeatureFlags } from "../../exchange/swap/types";
 import { Exchange } from "../../exchange/types";
 import {
   getAccountIdFromWalletAccountId,
+  getWalletApiIdFromAccountId,
   getWalletAPITransactionSignFlowInfos,
 } from "../converters";
 import { AppManifest } from "../types";
@@ -67,7 +68,7 @@ import { resolveQuotesInput } from "./quotes/resolveQuotesInput";
 import { fetchSpotPrices } from "./quotes/service/fetchSpotPrices";
 import {
   getTransactionStatus,
-  type GetTransactionStatusResponse,
+  type GetTransactionStatusWireResponse,
   type GetTransactionStatusWireArgs,
 } from "./transactionStatus";
 import type { ExchangeStartParamsUiRequest, ExchangeUiHooks } from "./uiRequests";
@@ -86,7 +87,7 @@ type Handlers = {
   "custom.exchange.swap": RPCHandler<SwapResult, ExchangeSwapParams>;
   "custom.exchange.getQuotes": RPCHandler<GetQuotesResponse, GetQuotesWireArgs>;
   "custom.exchange.getTransactionStatus": RPCHandler<
-    GetTransactionStatusResponse,
+    GetTransactionStatusWireResponse,
     GetTransactionStatusWireArgs
   >;
   [TRONIFY_GET_QUOTE_METHOD]: RPCHandler<GetTronifyQuoteResult, GetTronifyQuoteParams>;
@@ -449,12 +450,19 @@ export const handlers = ({
 
     "custom.exchange.getTransactionStatus": customWrapper<
       GetTransactionStatusWireArgs,
-      GetTransactionStatusResponse
+      GetTransactionStatusWireResponse
     >(async params => {
       if (!params) {
         throw new ServerError(createUnknownError({ message: "params is undefined" }));
       }
-      return getTransactionStatus(params, { accounts });
+      const { fromAccountId, toAccountId, ...status } = await getTransactionStatus(params, {
+        accounts,
+      });
+      return {
+        ...status,
+        ...(fromAccountId && { fromAccountId: getWalletApiIdFromAccountId(fromAccountId) }),
+        ...(toAccountId && { toAccountId: getWalletApiIdFromAccountId(toAccountId) }),
+      };
     }),
 
     ...tronifyHandlers({ accounts, getFeature }),

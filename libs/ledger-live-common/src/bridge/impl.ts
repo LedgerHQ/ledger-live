@@ -15,6 +15,7 @@ import {
   TransactionCommon,
   TransactionSource,
   TransactionStatusCommon,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
 import { getCoinFrameworkCurrencyBridge } from "./generic-coin-framework/currencyBridge";
@@ -27,7 +28,7 @@ import {
 } from "../coin-modules/registry";
 import { defaultBridgeExtensions } from "./defaultBridgeExtensions";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
+import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared/services/LiveBlindSigningReporter";
 import { log } from "@ledgerhq/logs";
 import { throwError } from "rxjs";
 import { catchError, tap } from "rxjs/operators";
@@ -163,7 +164,7 @@ function getCachedBridgePromise(family: string): Promise<ResolvedAccountBridge<a
 
 export function getAccountBridgeByFamily(
   family: string,
-  accountId?: string,
+  accountId?: AnyAccountId,
 ): Promise<ResolvedAccountBridge<any>> {
   if (accountId) {
     const { type } = decodeAccountId(accountId);

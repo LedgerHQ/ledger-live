@@ -15,6 +15,7 @@ import {
 } from "./onboardingFlags";
 import { isApprovalLabel, touchApprovalTarget, type ScreenEvent } from "./touchApproval";
 
+const GET_APP_AND_VERSION_APDU = "b001000000";
 const REQUEST_TIMEOUT_MS = 10_000;
 const PROMPT_POLL_MS = 500;
 const STUCK_BUTTON_SCREEN_MS = 2_000;
@@ -27,7 +28,7 @@ type PromptProgress = {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-const isIdleScreen = (text: string) => text.trim() === "" || /is ready/i.test(text);
+const isIdleScreen = (text: string) => text.trim() === "" || /is ready|quit app/i.test(text);
 
 /** Status the device shows after the host already has the result. It lingers until a button or its timer. */
 const isCompletionStatus = (text: string) =>
@@ -75,15 +76,22 @@ const mockServerClient = (options: MockServerClientOptions) => {
 
 type MockServerSessionOptions = { baseUrl: string; token: string };
 
+type ProvisionMockServerSessionOptions = { seed?: string };
+
 /** Creates a session and imports `devices`. The caller owns the token and passes it to the app. */
 export async function provisionMockServerSession(
   devices: DeviceConfig[],
+  options?: ProvisionMockServerSessionOptions,
 ): Promise<{ baseUrl: string; token: string }> {
   await assertMockServerReachable();
   const baseUrl = mockServerBaseUrl();
   const client = mockServerClient({ baseUrl });
   const token = await client.authenticate();
   try {
+    const seed = options?.seed?.trim();
+    if (seed) {
+      await client.setSeed(seed);
+    }
     await client.importSession({ devices });
   } catch (error) {
     await disposeMockServerSession({ baseUrl, token }).catch(() => undefined);
@@ -132,6 +140,14 @@ export class MockServerSessionHandle {
   async installedApps(): Promise<string[]> {
     const { apps = [] } = await this.firstDevice();
     return apps.map(({ name }) => name);
+  }
+
+  /** App the device is running, `BOLOS` on the dashboard. */
+  async runningApp(): Promise<string> {
+    const { id } = await this.firstDevice();
+    const { response } = await this.client.sendApdu(id, GET_APP_AND_VERSION_APDU);
+    const reply = Buffer.from(response, "hex");
+    return reply.subarray(2, 2 + reply[1]).toString("ascii");
   }
 
   /** Name the device reports, which a rename from the app writes over the wire. */

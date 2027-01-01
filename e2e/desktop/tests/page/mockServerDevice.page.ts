@@ -13,6 +13,11 @@ const SUCCESS_STATUS_WORD = "9000";
 
 const CUSTOM_IMAGE_REMOVE_APDU_PREFIX = "e063";
 
+type OpenAppInExecutorOptions = {
+  isIntentReady: () => Promise<boolean>;
+  timeout?: number;
+};
+
 export class MockServerDevicePage extends MockServerSessionHandle {
   @step("Expect the device to report the language $0")
   async expectDeviceLanguage(language: string, timeout = TIMEOUT.medium) {
@@ -34,6 +39,11 @@ export class MockServerDevicePage extends MockServerSessionHandle {
   @step("Move the device to the onboarding step $0")
   async moveToOnboardingStep(step: keyof typeof ONBOARDING_STEP, onboarded = false) {
     await this.pinOnboardingStep({ step: ONBOARDING_STEP[step], onboarded });
+  }
+
+  @step("Expect the device to be running the $0 app")
+  async expectRunningApp(appName: string, timeout = TIMEOUT.medium) {
+    await expect.poll(() => this.runningApp(), { timeout }).toBe(appName);
   }
 
   @step("Mock the dashboard contact rename")
@@ -59,5 +69,11 @@ export class MockServerDevicePage extends MockServerSessionHandle {
     await expect(dialog).toBeVisible();
     await this.approvePromptsUntil(() => dialog.isHidden());
     await this.dismissCompletionStatus();
+  }
+
+  @step("Connect the device and open the app in the executor")
+  async openAppInExecutor(options: OpenAppInExecutorOptions) {
+    const { isIntentReady, timeout = TIMEOUT.xxxlarge } = options;
+    await this.approvePromptsUntil(isIntentReady, timeout);
   }
 }

@@ -4,6 +4,7 @@ import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { SponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
 import type { FeeOptionAmounts } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import type { SponsoredShortfalls } from "@ledgerhq/live-common/flows/send/sponsored/offerAffordability";
 import {
   TRON_USDT_FEE_ASSET,
   createMockAccount,
@@ -65,7 +66,11 @@ const FEE_OPTION_AMOUNTS: FeeOptionAmounts = {
 const mockSelectOption = jest.fn();
 const mockGoToPreviousStep = jest.fn();
 
+const TRON_ACCOUNT = createMockAccount({ currency: getCryptoCurrencyById("tron") });
+
 let mockSponsoredSend: {
+  mainAccount: typeof TRON_ACCOUNT;
+  shortfalls: SponsoredShortfalls;
   selectedFeeOptionId: string;
   providerName: string;
   offers: readonly SponsoredOffer[];
@@ -115,6 +120,8 @@ describe("useFeePaymentViewModel", () => {
     jest.clearAllMocks();
     jest.useFakeTimers({ now: NOW });
     mockSponsoredSend = {
+      mainAccount: TRON_ACCOUNT,
+      shortfalls: {},
       selectedFeeOptionId: "standard",
       providerName: "Provider",
       offers: [usdtOffer(), trxOffer()],
@@ -301,7 +308,7 @@ describe("useFeePaymentViewModel", () => {
     expect(mockedOpenURL).toHaveBeenCalledWith("https://support.ledger.com/gas-sponsorship");
   });
 
-  it("lets every option be picked while the fee token covers the rent", () => {
+  it("lets every option be picked while each can be paid", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     expect(result.current.options.map(option => option.disabled)).toEqual([false, false, false]);
@@ -311,28 +318,21 @@ describe("useFeePaymentViewModel", () => {
 
   it.each([
     [
-      "nothing is left after the rent",
-      {
-        feeTokenAccount: createMockTronUsdtAccount({
-          balance: new BigNumber(3_000_000),
-          spendableBalance: new BigNumber(3_000_000),
-        }),
-      },
-    ],
-    ["the account holds none of the fee token", { feeTokenAccount: null }],
-  ])("disables the USDT option, and says why, when %s", (_, overrides) => {
-    mockSponsoredSend.offers = [usdtOffer(overrides), trxOffer()];
-    const { result } = renderHook(() => useFeePaymentViewModel());
-
-    const usdt = findOption(result.current.options, USDT_ID);
-
-    expect(usdt?.disabled).toBe(true);
-    expect(usdt?.note).toBe(
+      USDT_ID,
+      "feeToken",
       "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
-    );
-    expect(findOption(result.current.options, TRX_ID)?.disabled).toBe(false);
-    expect(findRegular(result.current.options)?.disabled).toBe(false);
-  });
+    ],
+    [TRX_ID, "native", "You don't have enough TRX to pay the network fees with Provider."],
+  ] as const)(
+    "disables only the option that can't be paid (%s), and says why",
+    (id, lacks, note) => {
+      mockSponsoredSend.shortfalls = { [id]: lacks };
+      const { result } = renderHook(() => useFeePaymentViewModel());
+
+      expect(findOption(result.current.options, id)).toMatchObject({ disabled: true, note });
+      expect(result.current.options.filter(option => option.disabled)).toHaveLength(1);
+    },
+  );
 
   it("disables an expired offer without a note", () => {
     mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "expired" })];
@@ -355,7 +355,7 @@ describe("useFeePaymentViewModel", () => {
   });
 
   it("ignores a pick of a disabled option", () => {
-    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null }), trxOffer()];
+    mockSponsoredSend.shortfalls = { [USDT_ID]: "feeToken" };
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
@@ -368,7 +368,7 @@ describe("useFeePaymentViewModel", () => {
 
   it("blocks Confirm while the selected sponsored option can no longer be paid", () => {
     mockSponsoredSend.selectedFeeOptionId = USDT_ID;
-    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null })];
+    mockSponsoredSend.shortfalls = { [USDT_ID]: "feeToken" };
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
@@ -430,7 +430,7 @@ describe("useFeePaymentViewModel", () => {
 
   it("tracks nothing when Confirm is blocked", () => {
     mockSponsoredSend.selectedFeeOptionId = USDT_ID;
-    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null })];
+    mockSponsoredSend.shortfalls = { [USDT_ID]: "feeToken" };
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {

@@ -22,7 +22,9 @@ the test runtime (specs, page objects, fixtures) — they run inside GitHub Acti
 knowable ahead of the run:
 
 - **detox** — the check *is* the runner's own selection logic (`selectSpecs.filterTestFiles`),
-  so a 0-match is a real empty run and always warns.
+  so a 0-match is a real empty run. It warns, and when the whole selection is empty the resolve
+  step fails with `E2E selection is empty`: otherwise every test job would be skipped and the run
+  would end green.
 - **playwright** — the check only approximates `--grep` with a regex over spec path/content, so
   it cannot see tags that `buildTags({ currencyId })` derives at collection time (`@cardano`,
   `@family-cardano`, the device tags). For those, `resolve.mjs` emits a `::notice` ("not

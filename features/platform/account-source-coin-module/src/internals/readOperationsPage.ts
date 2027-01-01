@@ -1,3 +1,4 @@
+import type { LooseAccountKey } from "@domain/entity-account-descriptor";
 import type { AccountOperation, AccountOperationsPage } from "@domain/entity-account-operation";
 import type { CoinModuleOperationsApi } from "../host";
 import {
@@ -12,7 +13,7 @@ export const MAX_PAGES_PER_READ = 5;
 type PageRequest = {
   currencyId: string;
   /** The address the coin module reads, or the xpub of a utxo account. */
-  subject: string;
+  subject: LooseAccountKey;
   cursor?: string;
   limit?: number;
   /** Only the rows of this asset; the coin module lists every asset, so the source filters them. */

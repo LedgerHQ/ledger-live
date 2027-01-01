@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
 import type { InitializerDevice } from "../../types";
 import { useInitializerActions } from "../../hooks/useInitializerActions";
 import { useDeviceIntentTracking } from "../../../utils/DeviceIntentTrackingContext";
@@ -13,6 +14,8 @@ export function useInvalidProviderViewModel({ device }: Params) {
   const { openExperimentalSettings } = useInitializerActions(device);
   const modelId = device.modelId;
 
+  const isNewSettingsEnabled = useIsNewSettingsEnabled();
+
   const onGoToSettings = useCallback(() => {
     trackConnectAppButtonClicked({
       sourceFlow,
@@ -24,6 +27,7 @@ export function useInvalidProviderViewModel({ device }: Params) {
   }, [analyticsProperties, openExperimentalSettings, sourceFlow, modelId]);
 
   return {
+    isNewSettingsEnabled,
     onGoToSettings,
   };
 }

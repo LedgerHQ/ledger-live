@@ -9,11 +9,12 @@ import type { Role, Transport, TransportProtocol } from "@devtools/transport";
  * lock-step; the protocol suppresses relay while applying peer actions, so no echo.
  * A full snapshot, exchanged once at connect, is applied through `setStoreState`.
  *
- * Role only matters at connect time, in `onOpen`:
+ * Role only matters for snapshots:
  *   - **host** pushes its current snapshot, so a tool already connected hydrates;
- *   - **tool** requests a snapshot, so it hydrates even if it connects after the host.
+ *   - **tool** requests a snapshot, so it hydrates even if it connects after the host;
+ *   - only the **host** answers a request, so a tool's copy never replaces the host's store.
  *
- * Running both covers either join order. `onReceive` is identical on both sides.
+ * Running both covers either join order.
  *
  * Build it with {@link createCopyStoreProtocol} and pass the result to
  * `createTransport<CopyStoreMessages>(config, protocol)`.
@@ -81,7 +82,7 @@ export type StoreActionListener = {
 };
 
 export type CopyStoreOptions = {
-  /** This end's role; only changes `onOpen` behaviour. */
+  /** This end's role; only changes who requests and who sends snapshots. */
   role: Role;
   /** Dispatch into the local store, raw. The protocol guards against the echo loop itself. */
   dispatch: (action: unknown) => void;
@@ -105,7 +106,7 @@ export type CopyStoreOptions = {
 /**
  * Build the copy-store {@link TransportProtocol}.
  *
- * @param options - see {@link CopyStoreOptions}; the only role-specific behaviour is the open-time handshake.
+ * @param options - see {@link CopyStoreOptions}; the only role-specific behaviour is the snapshot exchange.
  */
 export function createCopyStoreProtocol(
   options: CopyStoreOptions,
@@ -155,7 +156,7 @@ export function createCopyStoreProtocol(
           applyRemote(() => setStoreState(payload));
           break;
         case "requestSnapshot":
-          transport?.send("snapshot", getSnapshot());
+          if (role === "host") transport?.send("snapshot", getSnapshot());
           break;
       }
     },

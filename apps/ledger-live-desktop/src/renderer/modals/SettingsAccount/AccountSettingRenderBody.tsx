@@ -20,7 +20,6 @@ import Alert from "~/renderer/components/Alert";
 import Input from "~/renderer/components/Input";
 import Spoiler from "~/renderer/components/Spoiler";
 import ConfirmModal from "~/renderer/modals/ConfirmModal";
-import Space from "~/renderer/components/Space";
 import Button from "~/renderer/components/Button";
 import { getTagDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 
@@ -173,7 +172,7 @@ function AccountSettingRenderBody(props: Props) {
               </Box>
             }
           />
-          <Space of={20} />
+          <div className="h-20 shrink-0" />
         </>
       )}
       renderFooter={() => (

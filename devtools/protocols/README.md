@@ -66,7 +66,7 @@ const transport = createTransport<CopyStoreMessages>(
 | `host` | Pushes current snapshot immediately |
 | `tool` | Requests a snapshot; hydrates whenever it arrives |
 
-Running both roles covers either join order — the protocol is symmetric once connected.
+Running both roles covers either join order. Once connected, both roles relay and apply actions, but only the `host` answers a snapshot request: several tools can share one host, and a tool's copy must never replace the host's store.
 
 ### Filtering actions
 

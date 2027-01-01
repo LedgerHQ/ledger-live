@@ -171,3 +171,140 @@ describe("relay hub — connected apps", () => {
     tool.close();
   });
 });
+
+describe("relay hub — idle timeout", () => {
+  const IDLE_TIMEOUT_MS = 150;
+  let hub: Hub;
+  let base: string;
+  let stopped: Promise<void>;
+  let isStopped: boolean;
+
+  beforeEach(async () => {
+    hub = createRelayHub({
+      port: 0,
+      host: "127.0.0.1",
+      logger: createMockLogger(),
+      getLanIp: nullLanIp,
+      idleTimeoutMs: IDLE_TIMEOUT_MS,
+    });
+    isStopped = false;
+    stopped = new Promise(resolve =>
+      hub.ws.once("close", () => {
+        isStopped = true;
+        resolve();
+      }),
+    );
+    await waitForListening(hub);
+    base = `ws://127.0.0.1:${(hub.ws.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    if (!isStopped) await hub.close();
+  });
+
+  it("GIVEN only an app is connected, WHEN the timeout passes, THEN it should stop", async () => {
+    // GIVEN
+    const host = await open(`${base}/?role=host&id=lld`);
+    const disconnected = waitForClose(host);
+
+    // WHEN
+    await stopped;
+
+    // THEN
+    await disconnected;
+    expect(host.readyState).toBe(WebSocket.CLOSED);
+  });
+
+  it("GIVEN a connected tool, WHEN the timeout passes, THEN it should stop only after the tool leaves", async () => {
+    // GIVEN
+    const tool = await open(`${base}/?role=tool&id=web-tools`);
+
+    // WHEN
+    await new Promise(resolve => setTimeout(resolve, IDLE_TIMEOUT_MS * 2));
+
+    // THEN
+    expect(isStopped).toBe(false);
+    tool.close();
+    await stopped;
+    expect(isStopped).toBe(true);
+  });
+});
+
+describe("relay hub — web page origin", () => {
+  let hub: Hub;
+  let base: string;
+
+  beforeEach(async () => {
+    hub = createRelayHub({
+      port: 0,
+      host: "127.0.0.1",
+      logger: createMockLogger(),
+      getLanIp: nullLanIp,
+      allowedOrigins: ["https://tools.example"],
+    });
+    await waitForListening(hub);
+    base = `ws://127.0.0.1:${(hub.ws.address() as AddressInfo).port}/?role=tool&id=web-tools`;
+  });
+
+  afterEach(async () => {
+    await hub.close();
+  });
+
+  it("GIVEN a foreign web page, WHEN it connects, THEN it should be closed without any message", async () => {
+    // GIVEN
+    const page = new WebSocket(base, { origin: "https://evil.example" });
+    const onMessage = jest.fn();
+    page.on("message", onMessage);
+
+    // WHEN
+    await waitForClose(page);
+
+    // THEN
+    expect(onMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(["http://localhost:3000", "https://tools.example"])(
+    "GIVEN a page from %s, WHEN it connects, THEN it should receive the connected apps",
+    async origin => {
+      // GIVEN
+      const page = new WebSocket(base, { origin });
+
+      // WHEN
+      const devices = await waitForMessage(page);
+
+      // THEN
+      expect(devices).toContain("RetrieveConnectedDevicesMessages:devices");
+    },
+  );
+});
+
+describe("relay hub — network client origin", () => {
+  const LAN_IP = "192.168.1.10";
+  let hub: Hub;
+
+  afterEach(async () => {
+    await hub.close();
+  });
+
+  it("GIVEN a phone on the Wi-Fi with a valid token, WHEN it connects, THEN its origin should not be checked", async () => {
+    // GIVEN
+    const logger = createMockLogger();
+    hub = createRelayHub({ port: 0, host: "127.0.0.1", logger, getLanIp: () => LAN_IP });
+    await waitForListening(hub);
+    hub.ws.prependListener("connection", (_socket, req) =>
+      Object.defineProperty(req.socket, "remoteAddress", { value: LAN_IP }),
+    );
+    const bootLogs = jest.mocked(logger.log).mock.calls.flat().join();
+    const token = /token=(\w+)/.exec(bootLogs)?.[1];
+    const { port } = hub.ws.address() as AddressInfo;
+
+    // WHEN
+    const phone = new WebSocket(`ws://127.0.0.1:${port}/?role=tool&id=lwm&token=${token}`, {
+      origin: `http://${LAN_IP}:9090`,
+    });
+    const devices = await Promise.race([waitForMessage(phone), waitForClose(phone)]);
+
+    // THEN
+    expect(devices).toContain("RetrieveConnectedDevicesMessages:devices");
+  });
+});

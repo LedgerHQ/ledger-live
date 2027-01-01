@@ -26,6 +26,7 @@ const createExchangeScreen =
     const { t } = useTranslation();
     const defaultPlatform = buySellUiFlag?.params?.manifestId || BUY_SELL_UI_APP_ID;
     const {
+      account,
       defaultAccountId,
       currency,
       defaultCurrencyId,
@@ -51,7 +52,7 @@ const createExchangeScreen =
         route={{
           ...props.route,
           params: {
-            account: defaultAccountId,
+            account: defaultAccountId ?? account,
             currency: resolvedCurrency,
             goToURL,
             lastScreen,

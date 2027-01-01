@@ -8,6 +8,8 @@ export type SetupStepperProps = Readonly<{
   notGenuine: boolean;
   /** The user skipped the OS update: the finished check says the device is not up to date. */
   firmwareDeclined: boolean;
+  /** The OS version check confirmed the OS is up to date: a skipped or deferred check says nothing about it. */
+  firmwareUpToDate: boolean;
   productName: string;
 }>;
 

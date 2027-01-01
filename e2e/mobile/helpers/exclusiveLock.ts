@@ -20,6 +20,7 @@ export const EXCLUSIVE_LOCK_RELEASE_HOOK_TIMEOUT = EXCLUSIVE_LOCK_NESTED_DRAIN_M
 
 const declaredAccounts: Account[] = [];
 const declaredCliAccounts: Account[] = [];
+const declaredLiveStateAccounts: Account[] = [];
 const declaredResources: SharedResource[] = [];
 let lease: Lease | undefined;
 let specFinished = false;
@@ -28,6 +29,7 @@ const accountsToLock = () => (isAppBroadcastDisabled() ? [] : declaredAccounts);
 const targetsToLock = (): LockTarget[] => [
   ...accountsToLock(),
   ...declaredCliAccounts,
+  ...declaredLiveStateAccounts,
   ...declaredResources,
 ];
 
@@ -61,6 +63,14 @@ export function declareBroadcastAccounts(...accounts: Account[]): void {
  */
 export function declareCliBroadcastAccounts(...accounts: Account[]): void {
   declaredCliAccounts.push(...accounts);
+}
+
+/**
+ * Declares an account whose on-chain state must not change during the spec, e.g. a stake it
+ * withdraws. Locked on every run; a spec that also broadcasts from it still declares that.
+ */
+export function declareLiveStateAccounts(...accounts: Account[]): void {
+  declaredLiveStateAccounts.push(...accounts);
 }
 
 /**

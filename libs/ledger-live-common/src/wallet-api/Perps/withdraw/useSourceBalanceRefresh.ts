@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useEffect, useReducer } from "react";
 import { useBridgeSync } from "../../../bridge/react/context";
 import { useAccountSyncState } from "../../../bridge/react/useAccountSyncState";
@@ -25,7 +26,7 @@ function reducer(phase: RefreshPhase, event: RefreshEvent): RefreshPhase {
  * withdraw and every margin change in perps-live-app, and the stored one can be minutes old.
  * Returns true until that sync is done.
  */
-export function useSourceBalanceRefresh(accountId: string): boolean {
+export function useSourceBalanceRefresh(accountId: AnyAccountId): boolean {
   const sync = useBridgeSync();
   const { pending } = useAccountSyncState({ accountId });
   const [phase, dispatch] = useReducer(reducer, "waitingForSync");

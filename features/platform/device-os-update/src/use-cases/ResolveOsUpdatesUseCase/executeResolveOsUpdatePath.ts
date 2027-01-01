@@ -1,4 +1,4 @@
-import { DeviceActionStatus } from "@ledgerhq/device-management-kit";
+import { DeviceActionStatus, UserInteractionRequired } from "@ledgerhq/device-management-kit";
 import { ResolveOsUpdatePathDeviceAction } from "@ledgerhq/dmk-ledger-wallet";
 import type { OsUpdate } from "@domain/entity-device-os-update";
 import type { ResolveOsUpdatePathInput } from "../../types/ResolveOsUpdatePath";
@@ -9,6 +9,9 @@ import { toDomainOsUpdate } from "../../utils/dmk/toDomainOsUpdate";
  * Rejects on any device action error: use `ResolveOsUpdatesUseCase` for the guarded resolution.
  */
 export function executeResolveOsUpdatePath(input: ResolveOsUpdatePathInput): Promise<OsUpdate[]> {
+  const { signal } = input;
+  if (signal?.aborted) return Promise.reject(signal.reason);
+
   const deviceAction = new ResolveOsUpdatePathDeviceAction({
     input: { unlockTimeout: input.unlockTimeout ?? 0 },
   });
@@ -19,23 +22,41 @@ export function executeResolveOsUpdatePath(input: ResolveOsUpdatePathInput): Pro
 
   return new Promise((resolve, reject) => {
     let settled = false;
+    let unlockRequired = false;
     let subscription: { unsubscribe: () => void } | undefined;
+
+    const setUnlockRequired = (required: boolean) => {
+      if (required === unlockRequired) return;
+      unlockRequired = required;
+      input.onUnlockRequiredChange?.(required);
+    };
 
     const finish = (result: () => void) => {
       if (settled) {
         return;
       }
       settled = true;
+      signal?.removeEventListener("abort", onAbort);
       subscription?.unsubscribe();
       cancel();
+      setUnlockRequired(false);
       result();
     };
 
+    const onAbort = () => finish(() => reject(signal?.reason));
+    signal?.addEventListener("abort", onAbort);
+
     subscription = observable.subscribe({
       next: state => {
+        if (settled) return;
         switch (state.status) {
           case DeviceActionStatus.NotStarted:
+            return;
           case DeviceActionStatus.Pending:
+            setUnlockRequired(
+              state.intermediateValue.requiredUserInteraction ===
+                UserInteractionRequired.UnlockDevice,
+            );
             return;
           case DeviceActionStatus.Completed:
             finish(() => {

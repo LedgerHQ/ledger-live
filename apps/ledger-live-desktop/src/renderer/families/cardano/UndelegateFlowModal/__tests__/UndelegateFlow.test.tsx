@@ -1,7 +1,6 @@
 import React from "react";
 import { render, screen } from "tests/testSetup";
 import UndelegationModal from "../index";
-import { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 
 // Mock Body component
 jest.mock("../Body", () => {
@@ -41,26 +40,21 @@ jest.mock("~/renderer/components/Modal", () => {
   return MockModal;
 });
 
-const mockAccount = {
-  id: "test-account-id",
-  currency: { id: "cardano", name: "Cardano", ticker: "ADA" },
-} as unknown as CardanoAccount;
-
 describe("UndelegationModal", () => {
   it("renders the modal and its body", () => {
-    render(<UndelegationModal account={mockAccount} />);
+    render(<UndelegationModal />);
 
     expect(screen.getByTestId("modal-MODAL_CARDANO_UNDELEGATE")).toBeInTheDocument();
     expect(screen.getByTestId("undelegate-modal-body")).toBeInTheDocument();
   });
 
   it("starts at summary step", () => {
-    render(<UndelegationModal account={mockAccount} />);
+    render(<UndelegationModal />);
     expect(screen.getByTestId("step-id")).toHaveTextContent("summary");
   });
 
   it("handles step change", async () => {
-    const { user } = render(<UndelegationModal account={mockAccount} />);
+    const { user } = render(<UndelegationModal />);
 
     const changeStepButton = screen.getByTestId("change-step-button");
     await user.click(changeStepButton);

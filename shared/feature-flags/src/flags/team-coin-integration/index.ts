@@ -111,3 +111,4 @@ export * from "./platformApiEnforcePermissions";
 export * from "./useDeviceActionSignatureSend";
 export * from "./web3hub";
 export * from "./zcashShielded";
+export * from "./zcashShieldedMobile";

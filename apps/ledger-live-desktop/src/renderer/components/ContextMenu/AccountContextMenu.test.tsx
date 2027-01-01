@@ -1,6 +1,10 @@
 import React from "react";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
-import { fireEvent, render, screen } from "tests/testSetup";
+import BigNumber from "bignumber.js";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
+import CustomLiveAppProvider from "tests/CustomLiveAppProvider";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { XRP_ACCOUNT, makeXrpTokenAccount } from "~/renderer/families/xrp/__mocks__/account.mock";
 import AccountContextMenu from "./AccountContextMenu";
@@ -8,6 +12,13 @@ import AccountContextMenu from "./AccountContextMenu";
 jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
   ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
   getXrpEnabledTokenStandards: () => ["iou", "mpt"],
+}));
+
+const mockNavigate = jest.fn();
+
+jest.mock("react-router", () => ({
+  ...jest.requireActual("react-router"),
+  useNavigate: () => mockNavigate,
 }));
 
 const openTokenMenu = async (token: XrpTokenAccount) => {
@@ -22,6 +33,7 @@ const openTokenMenu = async (token: XrpTokenAccount) => {
 
 beforeAll(async () => {
   await importLLDCoinFamily("xrp");
+  await importLLDCoinFamily("solana");
 });
 
 describe("AccountContextMenu", () => {
@@ -37,5 +49,27 @@ describe("AccountContextMenu", () => {
 
     expect(screen.getByText("Send")).toBeVisible();
     expect(screen.getByText("Receive")).toBeVisible();
+  });
+
+  it("opens the Earn deposit from Solana Stake while ptxEarnSolStaking is on, with no redirect", async () => {
+    const account = genAccount("solana-context-menu", {
+      currency: getCryptoCurrencyById("solana"),
+    });
+    account.spendableBalance = new BigNumber(1_000_000_000);
+    render(
+      <CustomLiveAppProvider>
+        <AccountContextMenu account={account}>
+          <div>account row</div>
+        </AccountContextMenu>
+      </CustomLiveAppProvider>,
+      { initialState: withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }) },
+    );
+
+    fireEvent.contextMenu(await screen.findByText("account row"));
+    fireEvent.click(await screen.findByText(/^(Stake|Earn)$/));
+
+    expect(mockNavigate).toHaveBeenCalledWith("/earn", {
+      state: expect.objectContaining({ intent: "deposit", cryptoAssetId: "solana" }),
+    });
   });
 });

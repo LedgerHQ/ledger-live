@@ -9,6 +9,7 @@ import type {
   SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import type { ComparedUnit } from "./feeComparison";
+import type { SponsoredShortfall } from "./offerAffordability";
 
 export const STANDARD_FEE_OPTION_ID = "standard";
 
@@ -80,8 +81,8 @@ export type FeePaymentLabels = Readonly<{
   sponsoredPaidIn: (ticker: string) => string;
   regular: string;
   regularPaidIn: string;
-  /** Why a sponsored option can't be picked, by its ticker. */
-  insufficientFunds: (ticker: string) => string;
+  /** Why a sponsored option can't be paid; `ticker` is its fee asset's. */
+  shortfall: (shortfall: SponsoredShortfall, ticker: string) => string;
   /** Why a sponsored option without a current price can't be picked. */
   quoteUnavailable: string;
 }>;

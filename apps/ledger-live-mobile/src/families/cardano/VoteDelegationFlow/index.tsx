@@ -9,6 +9,7 @@ import { bridgeSuspenseScreenLayout, getStackNavigatorConfig } from "~/navigatio
 import SelectDevice from "~/screens/SelectDevice";
 import ConnectDevice from "./ConnectDevice";
 import Review from "./Review";
+import SelectDRep from "./SelectDRep";
 import Target from "./Target";
 import ValidationError from "./ValidationError";
 import ValidationSuccess from "./ValidationSuccess";
@@ -44,6 +45,11 @@ function VoteDelegationFlow() {
         name={ScreenName.CardanoVoteDelegationTarget}
         component={Target}
         options={{ headerTitle: stepHeader(t("cardano.voteDelegation.flow.target.title"), 1) }}
+      />
+      <Stack.Screen
+        name={ScreenName.CardanoVoteDelegationDRep}
+        component={SelectDRep}
+        options={{ headerTitle: stepHeader(t("cardano.voteDelegation.flow.dRep.title"), 1) }}
       />
       <Stack.Screen
         name={ScreenName.CardanoVoteDelegationReview}

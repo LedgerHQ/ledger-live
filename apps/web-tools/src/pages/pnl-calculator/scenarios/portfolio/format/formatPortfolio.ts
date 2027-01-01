@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import type { CSSProperties } from "react";
 import type BigNumber from "bignumber.js";
 import type { FiatCurrency } from "@domain/entity-currency-fiat";
@@ -19,7 +20,7 @@ export type FormattedReconciliation = {
 };
 
 export type FormattedAssetRow = {
-  id: string;
+  id: AnyAccountId;
   ticker: string;
   currencyId: string;
   label: string;

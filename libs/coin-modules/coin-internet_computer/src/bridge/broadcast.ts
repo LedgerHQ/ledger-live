@@ -1,4 +1,4 @@
-import { AccountBridge } from "@ledgerhq/types-live";
+import { AccountBridge, Xpub } from "@ledgerhq/types-live";
 import invariant from "invariant";
 import {
   broadcastTxn,
@@ -111,7 +111,7 @@ const submitTransfer = async (host: string, rawData: TransferRawData): Promise<v
  */
 const claimSettledTransfer = async (
   host: string,
-  xpub: string | undefined,
+  xpub: Xpub | undefined,
   stakeNonce: string | undefined,
   poll: BroadcastPolling,
 ): Promise<bigint> => {

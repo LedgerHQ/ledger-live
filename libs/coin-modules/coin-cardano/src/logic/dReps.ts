@@ -30,16 +30,22 @@ function toValidDate(value: string | null | undefined): Date | undefined {
   return date && !Number.isNaN(date.getTime()) ? date : undefined;
 }
 
+/** The name comes from metadata the DRep publishes, so it can have any shape. */
+function toName(givenName: unknown): string | undefined {
+  return typeof givenName === "string" ? givenName.trim() || undefined : undefined;
+}
+
 function toDRep(entry: APIDRep | null): DRep | undefined {
   if (typeof entry?.hex !== "string") return undefined;
   const target = voteTargetFromBackend(entry.hex);
   if (target?.type !== "drep") return undefined;
 
+  const name = toName(entry.meta?.givenName);
   const lastActivity = toValidDate(entry.active);
   const registeredAt = toValidDate(entry.registered);
   return {
     dRepId: target.dRepId,
-    ...(entry.meta?.givenName && { name: entry.meta.givenName }),
+    ...(name && { name }),
     ...(lastActivity && { lastActivity }),
     ...(registeredAt && { registeredAt }),
     retired: entry.retired !== null && entry.retired !== undefined,

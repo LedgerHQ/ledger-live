@@ -69,7 +69,7 @@ Mobile **requires** `tests_type` (`Android Only`|`iOS Only`|`iOS & Android`) and
 
 A filter that matches 0 specs is wasted, and the failure mode depends on whether a team is set:
 
-- **No team** — `resolve.mjs` warns "filter has no matches"; on **Mobile** the test jobs are then skipped and the run still reports success, on **Desktop** it **fails** ("No tests executed").
+- **No team** — `resolve.mjs` warns "filter has no matches"; on **Mobile** it also fails the run in the first minute (`E2E selection is empty`), unless Smoke is on, since Smoke still selects its specs. On **Desktop** the run **fails** later ("No tests executed").
 - **With a team** — unknown teams and teams that own nothing fail in the first minute (look for `Unknown E2E team` / `E2E selection is empty`). On **Mobile**, an empty team ∩ filter is also a hard error (`E2E selection is empty`). On **Desktop**, the resolver can only warn when the team ∩ filter looks empty; the run may still proceed and fail later with "No tests executed".
 
 Fix the filter and re-dispatch.

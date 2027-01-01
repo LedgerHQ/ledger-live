@@ -5,7 +5,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AccountId } from "@ledgerhq/types-live";
 import { Address } from "@ton/core";
 import BigNumber from "bignumber.js";
 import type { TonCoinConfig } from "../../config";
@@ -85,7 +85,7 @@ function getFriendlyAddress(addressBook: TonAddressBook, rawAddr?: string | null
 }
 
 export function mapTxToOps(
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   addressBook: TonAddressBook,
 ): (tx: TonTransaction) => TonOperation[] {
@@ -252,7 +252,7 @@ export function mapTxToOps(
 
 export type JettonDeliveryFailed = (transferTxHash: string) => boolean;
 
-function findJetton(master: string, accountId: string): Promise<TokenCurrency | undefined> {
+function findJetton(master: string, accountId: AccountId): Promise<TokenCurrency | undefined> {
   const masterAddr = Address.parse(master).toString({ urlSafe: true, bounceable: true });
   return getCryptoAssetsStore().findTokenByAddressInCurrency(
     masterAddr.toLowerCase(),
@@ -262,7 +262,7 @@ function findJetton(master: string, accountId: string): Promise<TokenCurrency | 
 
 /** A rejected delivery fails the send, which keeps its amount, and leaves no receipt. */
 export function mapJettonTxToOps(
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   addressBook: TonAddressBook,
   jettonTxMessageHashesMap?: Map<string, string>,
@@ -355,7 +355,7 @@ export type RejectedJettonSend = {
 
 /** A send the owner's jetton wallet rejected, under the id and date of the send it signed. */
 export function mapRejectedJettonSendToOps(
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   addressBook: TonAddressBook,
 ): (send: RejectedJettonSend) => Promise<TonOperation[]> {

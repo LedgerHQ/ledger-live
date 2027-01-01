@@ -16,7 +16,7 @@ import {
   isNativeSegwitDerivationMode,
   isTaprootDerivationMode,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
-import { DerivationMode, SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
+import { DerivationMode, SYNC_TYPE_TRANSPARENT, SyncConfig, Xpub } from "@ledgerhq/types-live";
 import type { Currency, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
 import wallet, { DerivationModes as WalletDerivationModes } from "@ledgerhq/wallet-btc/index";
 import { deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
@@ -351,7 +351,7 @@ type XpubGenerateParameter = {
   accountPath: string;
 };
 async function generateXpubIfNeeded(
-  providedXpub: string | undefined,
+  providedXpub: Xpub | undefined,
   params: XpubGenerateParameter,
 ): Promise<BitcoinXPub> {
   if (providedXpub) {

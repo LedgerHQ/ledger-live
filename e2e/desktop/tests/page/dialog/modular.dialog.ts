@@ -47,8 +47,8 @@ export class ModularDialog extends Dialog {
     return await this.assetDialog.validateAssetDialogItems();
   }
 
-  async selectAssetByTicker(currency: Currency) {
-    return await this.assetDialog.selectAssetByTicker(currency);
+  async selectAssetByTicker(currency: Currency, searchTerm?: string) {
+    return await this.assetDialog.selectAssetByTicker(currency, searchTerm);
   }
 
   async checkAssetAmountIsDiscreet(ticker: string) {

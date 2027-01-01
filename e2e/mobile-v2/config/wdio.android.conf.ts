@@ -2,6 +2,7 @@ import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+import { cleanUpStalledWorker } from "@e2e-mobile/services/StallWatchdogService";
 
 const getAppPath = () => {
   const architecture = process.env.CI ? "x86_64" : "arm64-v8a";
@@ -28,6 +29,8 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:chromedriverPort": 8210 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
       "appium:automationName": "UiAutomator2",
+      // Outlasts the setup budget, whose CLI seeding sends Appium no command
+      "appium:newCommandTimeout": 300,
       "appium:adbExecTimeout": 30_000,
       "appium:ensureWebviewsHavePages": true,
       "appium:disableWindowAnimation": true,
@@ -86,7 +89,11 @@ export const config: WebdriverIO.Config = {
    * @param  {object} specs    specs to be run in the worker process
    * @param  {number} retries  number of retries used
    */
-  onWorkerEnd: function (cid, exitCode, specs, retries) {
-    workerPool.release(cid);
+  onWorkerEnd: async function (cid, exitCode, specs, retries) {
+    try {
+      await cleanUpStalledWorker({ cid, exitCode, retries });
+    } finally {
+      workerPool.release(cid);
+    }
   },
 };

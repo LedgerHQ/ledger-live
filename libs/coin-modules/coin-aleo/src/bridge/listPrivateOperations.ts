@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import type {
   AleoOperation,
@@ -88,7 +89,7 @@ async function listNonTransferTransactions({
 }: {
   config: AleoCoinConfig;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   privateRecords: AleoPrivateRecord[];
   knownTransactionIds: ReadonlySet<string>;
   signal?: AbortSignal;
@@ -150,7 +151,7 @@ export async function listPrivateOperations({
   config: AleoCoinConfig;
   viewKey: string;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   privateRecords: AleoPrivateRecord[];
   knownTransactionIds: ReadonlySet<string>;
   onProgress?: (completed: number, total: number) => void;

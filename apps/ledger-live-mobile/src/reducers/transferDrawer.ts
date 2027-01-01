@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { State } from "~/reducers/types";
@@ -5,7 +6,7 @@ import { State } from "~/reducers/types";
 export type TransferDrawerScope =
   | Readonly<{ type: "wallet" }>
   | Readonly<{ type: "asset"; currency: CryptoOrTokenCurrency; ledgerIds?: string[] }>
-  | Readonly<{ type: "account"; accountId: string }>;
+  | Readonly<{ type: "account"; accountId: AnyAccountId }>;
 
 export interface TransferDrawerState {
   isOpen: boolean;

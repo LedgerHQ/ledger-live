@@ -597,7 +597,8 @@ describe("StepManage", () => {
 
     expect(screen.getByText("Available maturity")).toBeInTheDocument();
     expect(screen.getByText("1.5")).toBeInTheDocument();
-    expect(screen.getByText("2.5")).toBeInTheDocument();
+    expect(screen.getAllByText("2.5")).toHaveLength(2);
+    expect(screen.queryByText("2.5 ICP")).not.toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 
@@ -622,7 +623,8 @@ describe("StepManage", () => {
 
     // Once for the neuron's own total, once for the voting-power row that now agrees with it.
     expect(screen.getAllByText("9.5 ICP")).toHaveLength(2);
-    expect(screen.getByText("2 ICP")).toBeInTheDocument();
+    // Under voting power, then as the maturity total and its staked part.
+    expect(screen.getAllByText("2")).toHaveLength(3);
     expect(screen.queryByText("10 ICP")).not.toBeInTheDocument();
   });
 

@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ""
   product:
-    description: 'Product label in the header, e.g. "Ledger Live Mobile E2E".'
+    description: 'Product label in the header, e.g. "Ledger Wallet Mobile E2E".'
     required: true
   ref:
     description: "Git ref under test (shown in the header)."

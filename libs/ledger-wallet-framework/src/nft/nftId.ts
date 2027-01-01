@@ -1,5 +1,6 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 export const encodeNftId = (
-  accountId: string,
+  accountId: AnyAccountId,
   contract: string,
   tokenId: string,
   currencyId: string,
@@ -10,7 +11,7 @@ export const encodeNftId = (
 export const decodeNftId = (
   id: string,
 ): {
-  accountId: string;
+  accountId: AnyAccountId;
   contract: string;
   tokenId: string;
   currencyId: string;

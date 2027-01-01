@@ -1,9 +1,10 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { LiveAppManifest } from "../../platform/types";
 import { extractDappURLFromManifest } from "./extractDappURLFromManifest";
 
 export function appendQueryParamsToDappURL(
   manifest: LiveAppManifest,
-  queryString: Record<string, string | string[]> = {},
+  queryString: Record<string, NonAccountString | NonAccountString[]> = {},
 ): URL | undefined {
   const url = extractDappURLFromManifest(manifest);
 

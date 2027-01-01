@@ -1,12 +1,12 @@
 import { Box, Flex, Link, Text } from "@ledgerhq/react-ui";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
 export type ImportableAccountsListProps = {
   importableAccounts: Account[];
   scanning: boolean;
-  selectedIds: string[];
+  selectedIds: AccountId[];
   handleDeselectAll: () => void;
   handleSelectAll: () => void;
   renderAccount: (account: Account) => React.ReactNode;

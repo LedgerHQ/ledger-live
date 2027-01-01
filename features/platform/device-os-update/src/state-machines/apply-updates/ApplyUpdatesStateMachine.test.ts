@@ -32,6 +32,7 @@ import {
 } from "../orchestrator/types";
 import {
   CONNECTION_TIMEOUT_MS,
+  DEVICE_CALL_TIMEOUT_MS,
   POLL_INTERVAL_MS,
   SESSION_SETTLE_TIMEOUT_MS,
 } from "../shared/constants";
@@ -41,7 +42,7 @@ import {
   MCU_FLASH_TARGET,
   REBOOT_SETTLE_DELAY_MS,
   UPDATES_WEIGHT,
-  WAIT_READY_TIMEOUT_AFTER_FLASH_MS,
+  MCU_FLASH_REBOOT_TIMEOUT_MS,
   WAIT_READY_TIMEOUT_MS,
 } from "./constants";
 import type { ApplyUpdatesStateMachineInput } from "./types";
@@ -275,6 +276,24 @@ describe("ApplyUpdatesStateMachine", () => {
 
     expect(actor.getSnapshot().value).toBe(waitState);
     expect(deviceActionRuns).toHaveLength(runsBeforeRecovery);
+  };
+
+  /** Times the wait out, then retries from the sheet: the wait starts over, nothing reinstalls. */
+  const expectRebootTimedOutThenWaitedAgain = async (waitState: string) => {
+    const runsBeforeTimeout = deviceActionRuns.length;
+    hangOsVersionRead();
+
+    await jest.advanceTimersByTimeAsync(MCU_FLASH_REBOOT_TIMEOUT_MS);
+    await settle();
+
+    expect(actor.getSnapshot().value).toBe("RebootTimedOut");
+    expect(lastSentStateType()).toBe(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+
+    sentStatesOfType(ApplyUpdatesStateType.REBOOT_TIMED_OUT)[0].retry();
+    await settle();
+
+    expect(actor.getSnapshot().value).toBe(waitState);
+    expect(deviceActionRuns).toHaveLength(runsBeforeTimeout);
   };
 
   beforeEach(() => {
@@ -948,19 +967,120 @@ describe("ApplyUpdatesStateMachine", () => {
       expect(lastProgressOf(ApplyUpdatesStateType.UPDATING)).toBe(startProgress);
     });
 
-    it("should take the bar back to the start of the flash once recovered from a failure", async () => {
+    it("should reconnect and flash again when the flash fails, without checking the error cause", async () => {
       nextOsVersion(ON_OS, IN_BOOTLOADER);
       await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
       await completeDeviceAction(undefined);
       await completeWaitForDeviceReady();
-      const startProgress = await progressFromStartToPeak();
+      const runsBeforeFailure = deviceActionRuns.length;
 
-      await failDeviceAction(new DeviceLockedError());
-      await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterFlash");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+
+      await completeWaitForDeviceReady();
+
+      expect(actor.getSnapshot().value).toBe("FlashMcu");
+      expect(deviceActionRuns).toHaveLength(runsBeforeFailure + 1);
+    });
+
+    it("should show the reboot timeout when the device does not come back from a failed flash", async () => {
+      nextOsVersion(ON_OS, IN_BOOTLOADER);
+      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await completeDeviceAction(undefined);
+      await completeWaitForDeviceReady();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      await expectRebootTimedOutThenWaitedAgain("WaitForReadyAfterFlash");
+    });
+
+    it("should show the reboot timeout when the flash fails twice in a row", async () => {
+      nextOsVersion(ON_OS, IN_BOOTLOADER);
+      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await completeDeviceAction(undefined);
+      await completeWaitForDeviceReady();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+      await completeWaitForDeviceReady();
+
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      expect(actor.getSnapshot().value).toBe("RebootTimedOut");
+      expect(lastSentStateType()).toBe(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+    });
+
+    it("should flash again on its own after a failure that follows a successful flash", async () => {
+      nextOsVersion(ON_OS, IN_BOOTLOADER);
+      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await completeDeviceAction(undefined);
+      await completeWaitForDeviceReady();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+      await completeWaitForDeviceReady();
+      await completeDeviceAction(flashed("bootloader"));
+      await completeWaitForDeviceReady();
+
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterFlash");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+    });
+
+    it("should reconnect before flashing again from the start when continued after a failed flash", async () => {
+      nextOsVersion(ON_OS, IN_BOOTLOADER);
+      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await completeDeviceAction(undefined);
+      await completeWaitForDeviceReady();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+      await completeWaitForDeviceReady();
+      const startProgress = await progressFromStartToPeak();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+      const runsBeforeRetry = deviceActionRuns.length;
+
+      sentStatesOfType(ApplyUpdatesStateType.REBOOT_TIMED_OUT)[0].retry();
       await settle();
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterFlash");
+      expect(deviceActionRuns).toHaveLength(runsBeforeRetry);
+
+      await completeWaitForDeviceReady();
+      await emitPending({ requiredUserInteraction: UserInteractionRequired.None, progress: 0 });
 
       expect(actor.getSnapshot().value).toBe("FlashMcu");
       expect(lastProgressOf(ApplyUpdatesStateType.UPDATING)).toBe(startProgress);
+    });
+
+    it("should reconnect and flash again when the recovery flash fails", async () => {
+      nextOsVersion(IN_BOOTLOADER);
+      await start();
+
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterRecoveryFlash");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+
+      await completeWaitForDeviceReady();
+
+      expect(actor.getSnapshot().value).toBe("FlashMcuRecovery");
+    });
+
+    it("should reconnect before flashing again when continued after a recovery flash that failed twice", async () => {
+      nextOsVersion(IN_BOOTLOADER);
+      await start();
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+      await completeWaitForDeviceReady();
+
+      await failDeviceAction(new DeviceDisconnectedWhileSendingError());
+
+      expect(lastSentStateType()).toBe(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+
+      sentStatesOfType(ApplyUpdatesStateType.REBOOT_TIMED_OUT)[0].retry();
+      await settle();
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterRecoveryFlash");
+
+      await completeWaitForDeviceReady();
+
+      expect(actor.getSnapshot().value).toBe("FlashMcuRecovery");
     });
 
     it("should take the bar back to the start of the restore when it restarts", async () => {
@@ -1348,6 +1468,25 @@ describe("ApplyUpdatesStateMachine", () => {
       );
     });
 
+    it("should not show the reboot timeout after an install that has no MCU to flash", async () => {
+      await reachUpdateStart();
+      await completeDeviceAction(undefined);
+      hangOsVersionRead();
+
+      await jest.advanceTimersByTimeAsync(MCU_FLASH_REBOOT_TIMEOUT_MS);
+      await settle();
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterOsu");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+    });
+
+    it("should show the reboot timeout when the device does not come back from an install with an MCU to flash", async () => {
+      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await completeDeviceAction(undefined);
+
+      await expectRebootTimedOutThenWaitedAgain("WaitForReadyAfterOsu");
+    });
+
     it("should wait for the device again once it comes back after the final firmware, without installing again", async () => {
       nextOsVersion(ON_OS, IN_OSU);
       await reachUpdateStart({ osUpdates: [UPDATE_WITH_FINAL_FIRMWARE] });
@@ -1361,45 +1500,106 @@ describe("ApplyUpdatesStateMachine", () => {
       );
     });
 
-    it("should wait for the device again once it comes back after a flash, without flashing again", async () => {
+    const reachWaitAfterFlash = async (
+      update: OsUpdate,
+      target: "mcu" | "bootloader",
+    ): Promise<void> => {
       nextOsVersion(ON_OS, IN_BOOTLOADER);
-      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
+      await reachUpdateStart({ osUpdates: [update] });
       await completeDeviceAction(undefined);
       await completeWaitForDeviceReady();
-      await completeDeviceAction(flashed(MCU_FLASH_TARGET));
+      await completeDeviceAction(flashed(target));
+    };
 
-      await expectWaitResumedWithoutAnotherDeviceAction(
-        "WaitForReadyAfterFlash",
-        WAIT_READY_TIMEOUT_AFTER_FLASH_MS,
-      );
+    it("should show the reboot timeout when the device does not come back from a bootloader flash", async () => {
+      await reachWaitAfterFlash(UPDATE_WITH_FLASH, "bootloader");
+
+      await expectRebootTimedOutThenWaitedAgain("WaitForReadyAfterFlash");
     });
 
-    it("should wait for the device again once it comes back after a recovery flash, without flashing again", async () => {
-      nextOsVersion(IN_BOOTLOADER);
-      await start();
-      await completeDeviceAction(flashed(MCU_FLASH_TARGET));
+    it("should not show the reboot timeout after an MCU flash", async () => {
+      await reachWaitAfterFlash(UPDATE_WITH_FLASH, MCU_FLASH_TARGET);
+      hangOsVersionRead();
 
-      await expectWaitResumedWithoutAnotherDeviceAction(
-        "WaitForReadyAfterRecoveryFlash",
-        WAIT_READY_TIMEOUT_AFTER_FLASH_MS,
-      );
-    });
+      await jest.advanceTimersByTimeAsync(MCU_FLASH_REBOOT_TIMEOUT_MS);
+      await settle();
 
-    it("should give up on a device that never comes back from a flash", async () => {
-      nextOsVersion(ON_OS, IN_BOOTLOADER);
-      await reachUpdateStart({ osUpdates: [UPDATE_WITH_FLASH] });
-      await completeDeviceAction(undefined);
-      await completeWaitForDeviceReady();
-      await completeDeviceAction(flashed(MCU_FLASH_TARGET));
-      nextOsVersion(IN_BOOTLOADER);
-      sendCommand.mockImplementation(async () => {
-        throw new UnknownDAError("link is gone");
-      });
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterFlash");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
 
-      await jest.advanceTimersByTimeAsync(WAIT_READY_TIMEOUT_AFTER_FLASH_MS);
+      await jest.advanceTimersByTimeAsync(WAIT_READY_TIMEOUT_MS);
       await settle();
 
       expect(actor.getSnapshot().value).toBe("CheckErrorCause");
+    });
+
+    it("should show the reboot timeout when the device does not come back from a recovery flash", async () => {
+      nextOsVersion(IN_BOOTLOADER);
+      await start();
+      await completeDeviceAction(flashed("bootloader"));
+
+      await expectRebootTimedOutThenWaitedAgain("WaitForReadyAfterRecoveryFlash");
+    });
+
+    it("should not show the reboot timeout after a recovery MCU flash", async () => {
+      nextOsVersion(IN_BOOTLOADER);
+      await start();
+      await completeDeviceAction(flashed(MCU_FLASH_TARGET));
+      hangOsVersionRead();
+
+      await jest.advanceTimersByTimeAsync(MCU_FLASH_REBOOT_TIMEOUT_MS);
+      await settle();
+
+      expect(actor.getSnapshot().value).toBe("WaitForReadyAfterRecoveryFlash");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+    });
+
+    const reachRebootTimedOutAfterFlash = async () => {
+      await reachWaitAfterFlash(UPDATE_WITH_FLASH, "bootloader");
+      hangOsVersionRead();
+      await jest.advanceTimersByTimeAsync(MCU_FLASH_REBOOT_TIMEOUT_MS);
+      await settle();
+    };
+
+    it("should continue the flash loop once the device comes back after a reboot timeout", async () => {
+      await reachRebootTimedOutAfterFlash();
+      sentStatesOfType(ApplyUpdatesStateType.REBOOT_TIMED_OUT)[0].retry();
+      await settle();
+
+      sendCommand.mockImplementation(async ({ command }) =>
+        command instanceof GetOsVersionCommand ? success(IN_BOOTLOADER) : success(DASHBOARD),
+      );
+      await completeWaitForDeviceReady();
+
+      expect(actor.getSnapshot().value).toBe("FlashMcu");
+    });
+
+    it("should still find the device before the reboot timeout when the disconnection never confirms", async () => {
+      await reachWaitAfterFlash(UPDATE_WITH_FLASH, "bootloader");
+      jest.mocked(dmk.disconnect).mockImplementation(() => new Promise(() => undefined));
+      sendCommand.mockImplementation(async ({ command }) =>
+        command instanceof GetOsVersionCommand ? success(IN_BOOTLOADER) : success(DASHBOARD),
+      );
+
+      await jest.advanceTimersByTimeAsync(REBOOT_SETTLE_DELAY_MS + DEVICE_CALL_TIMEOUT_MS);
+      await settle();
+      availableDevices$.next([REDISCOVERED_DEVICE]);
+      await settle();
+
+      expect(actor.getSnapshot().value).toBe("FlashMcu");
+      expect(sentStateTypes()).not.toContain(ApplyUpdatesStateType.REBOOT_TIMED_OUT);
+    });
+
+    it("should send STOP to the parent when cancel is called on the REBOOT_TIMED_OUT state", async () => {
+      await reachRebootTimedOutAfterFlash();
+
+      sentStatesOfType(ApplyUpdatesStateType.REBOOT_TIMED_OUT)[0].cancel();
+      await settle();
+
+      expect(parentEvents).toContainEqual({
+        type: OsUpdatesOrchestratorStateMachineEventType.STOP,
+      });
+      expect(actor.getSnapshot().value).toBe("Canceled");
     });
   });
 });

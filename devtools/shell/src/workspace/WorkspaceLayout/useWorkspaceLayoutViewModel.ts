@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { DevToolsConfig } from "@devtools/registry";
 import { useToolCatalog } from "../../hooks";
 import { usePinnedTools } from "../hooks/usePinnedTools";
+import { useWorkspaceVariant } from "../hooks/useWorkspaceVariant";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
 import type { WorkspaceNavigationChange, WorkspaceNavigationState } from "../state/types";
 import type { KnownTools } from "../url";
@@ -44,6 +45,7 @@ export function useWorkspaceLayoutViewModel({
   });
   const { pinnedToolIds } = usePinnedTools();
   const [isSearchOpen, setSearchOpen] = useState(false);
+  const variant = useWorkspaceVariant();
 
   const groups = useMemo(
     () => sidebarGroups(catalog.categories, pinnedToolIds),
@@ -57,6 +59,7 @@ export function useWorkspaceLayoutViewModel({
   const splitTool = navigation.split ? catalog.findTool(navigation.split) : undefined;
 
   return {
+    variant,
     theme,
     settings,
     status,

@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router";
 
@@ -22,7 +23,7 @@ export function assetChainPageKey(assetId: string): string {
 }
 
 /** Identifies an account page: a token account shows its main account. */
-export function accountChainPageKey(mainAccountId: string): string {
+export function accountChainPageKey(mainAccountId: AccountId): string {
   return `account:${mainAccountId}`;
 }
 

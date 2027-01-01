@@ -8,6 +8,7 @@ import {
 import type { AddAccountToolFlowProps } from "@features/flow-settings-debug/web";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { useDispatch, useStore } from "LLD/hooks/redux";
 import { buildDeviceInitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { prepareCurrency } from "~/renderer/bridge/cache";
@@ -17,7 +18,7 @@ import {
   deriveOnSession,
   legacyScanRules,
   needsCompletion,
-  readDiscoveredBalances,
+  readDiscoveredAccount,
 } from "~/config/account-data-setup";
 
 export function useAddAccountToolFlowViewModel({
@@ -42,15 +43,20 @@ export function useAddAccountToolFlowViewModel({
     [onComplete],
   );
 
-  const readBalance = useCallback(
-    async (descriptor: Parameters<typeof readDiscoveredBalances>[0], signal: AbortSignal) => {
-      if (!currency) return "";
-      const [native] = await readDiscoveredBalances(descriptor, dispatch, signal);
-      return formatCurrencyUnit(currency.units[0], new BigNumber(native?.balance ?? 0), {
-        showCode: true,
-      });
-    },
-    [currency, dispatch],
+  const readAccount = useCallback(
+    (descriptor: Parameters<typeof readDiscoveredAccount>[0], signal: AbortSignal) =>
+      readDiscoveredAccount(descriptor, store.getState, dispatch, signal),
+    [dispatch, store],
+  );
+
+  const formatAccount = useCallback(
+    ({ address, balance }: { address: string; balance: string }) => ({
+      address: formatAddress(address),
+      amount: currency
+        ? formatCurrencyUnit(currency.units[0], new BigNumber(balance), { showCode: true })
+        : balance,
+    }),
+    [currency],
   );
 
   const add = useCallback(
@@ -71,7 +77,8 @@ export function useAddAccountToolFlowViewModel({
 
   return {
     currency,
-    readBalance,
+    readAccount,
+    formatAccount,
     onComplete: handleComplete,
     onCancel,
     derive: deriveOnSession,

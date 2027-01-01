@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BigNumber from "bignumber.js";
 import type { Account } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
@@ -7,7 +8,10 @@ import {
   type SelectedDiscoveredAccount,
 } from "@features/flow-account-add";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
+import { useCalculateCountervalueCallback } from "@features/platform-market-countervalues";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { useDispatch, useSelector, useStore } from "LLD/hooks/redux";
 import {
@@ -21,6 +25,7 @@ import {
   legacyAccountsOf,
   legacyScanRules,
   needsCompletion,
+  readDiscoveredAccount,
   syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
 import { themeSelector } from "~/renderer/actions/general";
@@ -30,7 +35,11 @@ import { prepareCurrency } from "~/renderer/bridge/cache";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { useOnDemandCurrencyCountervalues } from "~/renderer/hooks/useOnDemandCountervalues";
 import { modularDialogSourceSelector } from "~/renderer/reducers/modularDialog";
-import { counterValueCurrencySelector } from "~/renderer/reducers/settings";
+import {
+  counterValueCurrencySelector,
+  discreetModeSelector,
+  localeSelector,
+} from "~/renderer/reducers/settings";
 import type { AddAccountOnExecutorProps } from "./types";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
@@ -95,10 +104,35 @@ export function useAddAccountOnExecutorViewModel({
   );
 
   useOnDemandCurrencyCountervalues(currency, counterValueCurrency);
+  const toCountervalue = useCalculateCountervalueCallback({ to: counterValueCurrency });
+  const locale = useSelector(localeSelector);
+  const discreet = useSelector(discreetModeSelector);
 
   useEffect(() => {
     prepareCurrency(currency);
   }, [currency]);
+
+  const readAccount = useCallback(
+    (descriptor: Descriptor, signal: AbortSignal) =>
+      readDiscoveredAccount(descriptor, store.getState, dispatch, signal),
+    [dispatch, store],
+  );
+
+  const formatAccount = useCallback<NonNullable<FlowProps["formatAccount"]>>(
+    ({ address, balance }) => {
+      const amount = new BigNumber(balance);
+      const countervalue = toCountervalue(currency, amount);
+      const options = { showCode: true, locale, discreet };
+      return {
+        address: formatAddress(address),
+        amount: formatCurrencyUnit(currency.units[0], amount, options),
+        countervalue: countervalue
+          ? formatCurrencyUnit(counterValueCurrency.units[0], countervalue, options)
+          : undefined,
+      };
+    },
+    [counterValueCurrency, currency, discreet, locale, toCountervalue],
+  );
 
   useEffect(() => {
     if (modalPhase.current === "awaiting" && modalOpen) {
@@ -218,6 +252,8 @@ export function useAddAccountOnExecutorViewModel({
       scanRules: legacyScanRules,
       continueVariant,
       ConnectedIntro,
+      readAccount,
+      formatAccount,
     }),
     [
       add,
@@ -226,11 +262,13 @@ export function useAddAccountOnExecutorViewModel({
       continueVariant,
       currency,
       device,
+      formatAccount,
       handleAlreadyEmpty,
       handleCancel,
       handleComplete,
       isToken,
       onCannotAdd,
+      readAccount,
       rememberDevice,
       source,
     ],

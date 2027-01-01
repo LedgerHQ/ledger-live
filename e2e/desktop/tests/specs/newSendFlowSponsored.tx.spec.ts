@@ -59,7 +59,6 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
-        await app.newSendFlow.expectSponsoredNudgeVisible();
 
         await app.newSendFlow.openFeePayment();
         await app.newSendFlow.expectFeePaymentOptionFee({
@@ -77,6 +76,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.speculos.resetSpeculosEvents();
         await app.newSendFlow.waitForSponsoredPolling();
         await tronify.expectRentPaidOnce();
+        await tronify.endDeliveryWait();
 
         // TX-C: the user's own transfer, once the rented energy has landed.
         await app.newSendFlow.waitForSignature();
@@ -104,20 +104,17 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
     });
 
     test(
-      `[${label}] - Send - fee paid in USDT - blocked when USDT can't cover amount and rent`,
+      `[${label}] - Send - fee paid in USDT - Tronify option disabled when USDT can't cover amount and rent`,
       testOptions("B2CQA-6706"),
       async ({ app }) => {
         await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
-        await app.newSendFlow.selectFeePaymentOption(TRONIFY_OPTION_ID);
-        await app.newSendFlow.confirmFeePayment();
-
-        await app.newSendFlow.expectSponsoredFeeError(
-          "You don't have enough USDT to cover the amount and the Tronify energy rental fee.",
-        );
-        await app.newSendFlow.expectReviewDisabled();
+        await app.newSendFlow.expectFeePaymentOptionDisabled({
+          optionId: TRONIFY_OPTION_ID,
+          note: "You don't have enough USDT to cover the amount and the Tronify energy rental fee.",
+        });
       },
     );
   });
@@ -141,6 +138,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         const payee = await tronify.expectRentOrdered();
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
+        await tronify.endDeliveryWait();
 
         await app.newSendFlow.expectSponsoredFailure("Energy was not delivered.");
         await app.newSendFlow.expectRetryLocked();

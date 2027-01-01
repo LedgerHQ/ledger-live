@@ -1,3 +1,4 @@
+import type { TokenCurrencyId } from "@ledgerhq/types-live";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
@@ -52,7 +53,7 @@ export async function buildTokenFeeOperations(
     getTokenFromAsset,
     getAssetFromToken,
   }: Pick<BridgeApi, "getTokenFromAsset" | "getAssetFromToken">,
-  blacklistedTokenIds: string[],
+  blacklistedTokenIds: TokenCurrencyId[],
 ): Promise<TokenFeeOperation[]> {
   const sources = nonNativeFeeSources(operations, address);
   if (sources.length === 0) return [];

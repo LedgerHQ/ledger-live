@@ -37,11 +37,12 @@ const quote = (
   networkFees: { rentPayment, transfer },
 });
 
-const option = (id: string, q: SponsoredFeeQuote | null, live = true): QuotedFeeOption => ({
-  id,
-  quote: q,
-  live,
-});
+const option = (
+  id: string,
+  q: SponsoredFeeQuote | null,
+  live = true,
+  affordable = true,
+): QuotedFeeOption => ({ id, quote: q, live, affordable });
 
 const compare = (options: QuotedFeeOption[], rates: Rates = DEFAULT_RATES) =>
   compareFeeOptions({
@@ -231,6 +232,27 @@ describe("compareFeeOptions", () => {
       ]);
 
       expect(comparison.cheapestOptionId).toBe("tronify-trx");
+    });
+
+    it("skips a cheaper option the account can't pay, which still shows its cost and saving", () => {
+      const comparison = compare([
+        option("tronify", quote(USDT_FEE_ASSET, 3_000_000n)),
+        option("tronify-trx", quote(TRX_FEE_ASSET, 2_000_000n), true, false),
+      ]);
+
+      expect(comparison.cheapestOptionId).toBe("tronify");
+      expect(byId(comparison, "tronify-trx")).toMatchObject({
+        vsRegular: "cheaper",
+        savingsFiat: new BigNumber(350),
+      });
+    });
+
+    it("is none when the account can pay no option", () => {
+      const comparison = compare([
+        option("tronify", quote(USDT_FEE_ASSET, 3_000_000n), true, false),
+      ]);
+
+      expect(comparison.cheapestOptionId).toBeNull();
     });
 
     it("leaves out an expired option", () => {

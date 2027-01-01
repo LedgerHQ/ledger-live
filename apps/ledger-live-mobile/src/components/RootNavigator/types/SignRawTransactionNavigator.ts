@@ -1,11 +1,11 @@
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { SignedOperation } from "@ledgerhq/types-live";
+import { SignedOperation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 type SharedParams = {
-  accountId: string;
+  accountId: AnyAccountId;
   transaction: string;
-  parentId?: string;
+  parentId?: AccountId;
   broadcast?: boolean;
   appName?: string;
   dependencies?: string[];

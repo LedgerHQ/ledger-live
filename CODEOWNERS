@@ -246,6 +246,7 @@ apps/ledger-live-mobile/src/mvvm/contexts/__integrations__/WaitForAppReady.integ
 .github/workflows/test-coin-tester.yml                              @ledgerhq/coin-integration
 .github/workflows/coin-modules-regenerate-pr.yml                    @ledgerhq/coin-integration
 .github/workflows/test-coin-modules-integ.yml                       @ledgerhq/coin-integration
+.github/workflows/test-integration-pr.yml                           @ledgerhq/coin-integration @ledgerhq/platform
 .github/workflows/notify-e2e-required-reusable.yml                  @ledgerhq/coin-integration @ledgerhq/platform
 apps/**/families/                                                   @ledgerhq/coin-integration
 apps/ledger-live-desktop/oxlint-suppressions.json                   @ledgerhq/coin-integration
@@ -778,6 +779,7 @@ libs/live-e2e-shared/                                                       @led
 tools/actions/composites/merge-e2e-detox-timings/                           @ledgerhq/qaa
 tools/actions/composites/e2e-shard-diagnostics/                             @ledgerhq/qaa
 tools/actions/composites/check-exclusive-lock/                              @ledgerhq/qaa
+tools/actions/composites/build-wdio-ai-artifact/                            @ledgerhq/qaa
 
 # Wallet XP — mobile app mocks
 apps/ledger-live-mobile/e2e/                                                @ledgerhq/wallet-xp

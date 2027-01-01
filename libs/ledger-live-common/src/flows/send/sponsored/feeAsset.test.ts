@@ -5,8 +5,8 @@ import { emptyHistoryCache } from "@ledgerhq/ledger-wallet-framework/account/ind
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
 import {
+  amountSent,
   findFeeTokenAccount,
-  isSponsoredFeeUnaffordable,
   sponsoredMaxAmount,
   tokenSpendableAfterPending,
 } from "./feeAsset";
@@ -114,97 +114,14 @@ describe("tokenSpendableAfterPending", () => {
   });
 });
 
-describe("isSponsoredFeeUnaffordable", () => {
-  it("fails closed without a fee-token account", () => {
-    expect(
-      isSponsoredFeeUnaffordable({
-        account: tronParent([]),
-        transaction: send(1),
-        feeAsset: TRON_USDT_FEE_ASSET,
-        feeTokenAccount: null,
-        rentValue: RENT,
-      }),
-    ).toBe(true);
-  });
+describe("amountSent", () => {
+  it.each([
+    ["the typed amount", send(5_000_000), "5000000"],
+    ["all the token has left after its pending sends on Max", send(0, true), "9000000"],
+  ])("is %s", (_label, transaction, expected) => {
+    const usdt = usdtWith(10_000_000, [pendingOut(1_000_000)]);
 
-  describe("when the send spends the fee token", () => {
-    it.each([
-      [6_800_000, false],
-      [6_800_001, true],
-    ])("amount %d out of 10 USDT → unaffordable: %s", (amount, expected) => {
-      const usdt = usdtWith(10_000_000);
-
-      expect(
-        isSponsoredFeeUnaffordable({
-          account: usdt,
-          transaction: send(amount),
-          feeAsset: TRON_USDT_FEE_ASSET,
-          feeTokenAccount: usdt,
-          rentValue: RENT,
-        }),
-      ).toBe(expected);
-    });
-
-    it("counts unsynced outgoing ops against the balance", () => {
-      const usdt = usdtWith(10_000_000, [pendingOut(1_000_000)]);
-
-      expect(
-        isSponsoredFeeUnaffordable({
-          account: usdt,
-          transaction: send(6_000_000),
-          feeAsset: TRON_USDT_FEE_ASSET,
-          feeTokenAccount: usdt,
-          rentValue: RENT,
-        }),
-      ).toBe(true);
-    });
-
-    it("treats Max as the whole balance until it is snapped to an amount", () => {
-      const usdt = usdtWith(10_000_000);
-
-      expect(
-        isSponsoredFeeUnaffordable({
-          account: usdt,
-          transaction: send(0, true),
-          feeAsset: TRON_USDT_FEE_ASSET,
-          feeTokenAccount: usdt,
-          rentValue: RENT,
-        }),
-      ).toBe(true);
-    });
-  });
-
-  it("never flags a rent paid in the native asset, even with nothing left of the sent token", () => {
-    const usdt = usdtWith(0);
-
-    expect(
-      isSponsoredFeeUnaffordable({
-        account: usdt,
-        transaction: send(50_000_000),
-        feeAsset: { type: "native", unit: { name: "TRX", code: "TRX", magnitude: 6 } },
-        feeTokenAccount: null,
-        rentValue: RENT,
-      }),
-    ).toBe(false);
-  });
-
-  describe("when the send spends another asset", () => {
-    it.each([
-      [3_200_000, false],
-      [3_199_999, true],
-    ])("a %d USDT balance → unaffordable: %s", (spendable, expected) => {
-      const usdt = usdtWith(spendable);
-
-      expect(
-        isSponsoredFeeUnaffordable({
-          account: tronParent([usdt]),
-          transaction: send(50_000_000),
-          feeAsset: TRON_USDT_FEE_ASSET,
-          feeTokenAccount: usdt,
-          rentValue: RENT,
-        }),
-      ).toBe(expected);
-    });
+    expect(amountSent(usdt, transaction).toString()).toBe(expected);
   });
 });
 

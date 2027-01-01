@@ -1,3 +1,4 @@
+import type { LooseWalletApiAccountId } from "@domain/entity-account";
 import { z } from "zod";
 import { SIGNING_PURPOSES, type PredictionsSigningPurposeDetails } from "./signingIntent/purposes";
 import type { PredictionsSigningPurpose } from "./signingIntent/types";
@@ -56,7 +57,7 @@ export function createSigningRequests<Account>(): PredictionsSigningRequests<Acc
 export type PredictionsSigner<Account> = Readonly<{
   /** Settles once, with the first answer of the request it opens. */
   sign: (
-    walletAccountId: string,
+    walletAccountId: LooseWalletApiAccountId,
     typedDataFor: (account: Account) => PredictionsTypedData,
   ) => Promise<PredictionsSignedTypedData>;
   /** Cancels the request this signer opened last, not one another player opened since. */
@@ -75,7 +76,7 @@ export function createPredictionsSigner<Account>({
   requests: PredictionsSigningRequests<Account>;
   purpose: PredictionsSigningPurpose;
   /** Throws when the account can't sign, e.g. `PredictionsAccountNotFound`. */
-  findAccount: (walletAccountId: string) => Account;
+  findAccount: (walletAccountId: LooseWalletApiAccountId) => Account;
   addressOf: (account: Account) => string;
   /** Runs before `sign` answers, e.g. to open the setup the live app reports to. */
   onSigned?: () => void;

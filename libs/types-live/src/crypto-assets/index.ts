@@ -1,3 +1,4 @@
+import type { CryptoOrTokenCurrencyId } from "../brandedStrings";
 import type { TokenCurrency } from "../currency";
 
 /**
@@ -22,7 +23,7 @@ export type CryptoAssetsStore = {
    * }
    * ```
    */
-  findTokenById(id: string): Promise<TokenCurrency | undefined>;
+  findTokenById(id: CryptoOrTokenCurrencyId): Promise<TokenCurrency | undefined>;
 
   /**
    * Finds a token by its contract address within a specific parent currency.

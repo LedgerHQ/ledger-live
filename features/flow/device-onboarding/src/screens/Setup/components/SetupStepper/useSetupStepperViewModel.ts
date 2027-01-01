@@ -6,6 +6,7 @@ export function useSetupStepperViewModel({
   checksIdle,
   notGenuine,
   firmwareDeclined,
+  firmwareUpToDate,
   productName,
 }: SetupStepperProps): SetupStepperViewProps {
   const status = checksIdle ? "none" : stage.indicator;
@@ -15,6 +16,7 @@ export function useSetupStepperViewModel({
     checksIdle,
     notGenuine,
     firmwareDeclined,
+    firmwareUpToDate,
     productName,
   });
 

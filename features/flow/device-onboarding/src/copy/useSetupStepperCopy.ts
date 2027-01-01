@@ -1,11 +1,16 @@
 import { useTranslation } from "@shared/i18n";
 import type { SetupIndicator, SetupStage } from "../logic/toSetupStage";
 
-function checksDescriptionKey(status: SetupIndicator, firmwareDeclined: boolean) {
+function checksDescriptionKey(
+  status: SetupIndicator,
+  firmwareDeclined: boolean,
+  firmwareUpToDate: boolean,
+) {
   if (status !== "success") return "deviceOnboarding.setup.checks.description";
-  return firmwareDeclined
-    ? "deviceOnboarding.setup.checks.notUpToDateDescription"
-    : "deviceOnboarding.setup.checks.successDescription";
+  if (firmwareDeclined) return "deviceOnboarding.setup.checks.notUpToDateDescription";
+  return firmwareUpToDate
+    ? "deviceOnboarding.setup.checks.successDescription"
+    : "deviceOnboarding.setup.genuine.successDescription";
 }
 
 function genuineDescriptionKey(status: SetupIndicator) {
@@ -19,10 +24,15 @@ function osCheckDescriptionKey(status: SetupIndicator, firmwareDeclined: boolean
   return firmwareDeclined ? "deviceOnboarding.setup.checks.notUpToDateDescription" : null;
 }
 
-function stageDescriptionKey(stage: SetupStage, status: SetupIndicator, firmwareDeclined: boolean) {
+function stageDescriptionKey(
+  stage: SetupStage,
+  status: SetupIndicator,
+  firmwareDeclined: boolean,
+  firmwareUpToDate: boolean,
+) {
   switch (stage.kind) {
     case "checks":
-      return checksDescriptionKey(status, firmwareDeclined);
+      return checksDescriptionKey(status, firmwareDeclined, firmwareUpToDate);
     case "genuine":
       return genuineDescriptionKey(status);
     case "osCheck":
@@ -50,6 +60,7 @@ export function useSetupStepperCopy({
   checksIdle,
   notGenuine,
   firmwareDeclined,
+  firmwareUpToDate,
   productName,
 }: Readonly<{
   stage: SetupStage;
@@ -57,13 +68,14 @@ export function useSetupStepperCopy({
   checksIdle: boolean;
   notGenuine: boolean;
   firmwareDeclined: boolean;
+  firmwareUpToDate: boolean;
   productName: string;
 }>): Readonly<{ title: string; description?: string }> {
   const { t } = useTranslation();
   const descriptionKey =
     checksIdle && notGenuine
       ? "earlySecurityCheck.genuineCheckNonGenuineDrawer.title"
-      : stageDescriptionKey(stage, status, firmwareDeclined);
+      : stageDescriptionKey(stage, status, firmwareDeclined, firmwareUpToDate);
 
   return {
     title: t(`deviceOnboarding.setup.${stage.kind}.title`),

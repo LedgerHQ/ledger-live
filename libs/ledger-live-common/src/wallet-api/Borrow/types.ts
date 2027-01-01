@@ -1,3 +1,4 @@
+import type { WalletApiAccountId } from "@ledgerhq/types-live";
 /**
  * Shared types for the Borrow live app wallet-api integration.
  *
@@ -11,8 +12,8 @@ export type BorrowSwapNavigationParams = {
   toCurrencyId?: string;
   fromTokenId?: string;
   toTokenId?: string;
-  fromAccountId?: string;
-  toAccountId?: string;
+  fromAccountId?: WalletApiAccountId;
+  toAccountId?: WalletApiAccountId;
   amountFrom?: string;
   affiliate?: string;
 };

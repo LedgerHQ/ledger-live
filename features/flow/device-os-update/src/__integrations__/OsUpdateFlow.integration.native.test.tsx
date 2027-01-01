@@ -14,6 +14,7 @@ import {
 import type * as PlatformDeviceOsUpdate from "@features/platform-device-os-update";
 import { type OsUpdate } from "@domain/entity-device-os-update";
 import type { OsUpdateDevice } from "../types/OsUpdateDevice";
+import type { OsUpdateOnboarding } from "../types/OsUpdateOnboarding";
 import { act, createFakePorts, render, screen } from "../__tests__/render";
 import { OsUpdateFlow } from "../screens/OsUpdateFlow/OsUpdateFlow";
 import { stax } from "../utils/connectedDevice.mock";
@@ -68,14 +69,25 @@ const osUpdate = {
   osuFirmware: { notes: "Release notes" },
 } as OsUpdate;
 
-const renderFlow = (osUpdates: OsUpdate[]) =>
-  render(<OsUpdateFlow device={device} onClose={mockOnClose} onReconnect={mockOnReconnect} />, {
-    deviceOsUpdate: { osUpdates },
-    ports: createFakePorts({
-      dmk: { listConnectedDevices: () => [stax] } as unknown as DeviceManagementKit,
-      renderReleaseNotes: markdown => createElement(Text, undefined, markdown),
-    }),
-  });
+const renderFlow = (osUpdates: OsUpdate[], onboarding?: OsUpdateOnboarding) =>
+  render(
+    <OsUpdateFlow
+      device={device}
+      onboarding={onboarding}
+      onClose={mockOnClose}
+      onReconnect={mockOnReconnect}
+    />,
+    {
+      deviceOsUpdate: { osUpdates },
+      ports: createFakePorts({
+        dmk: {
+          listConnectedDevices: () => [stax],
+          getConnectedDevice: () => stax,
+        } as unknown as DeviceManagementKit,
+        renderReleaseNotes: markdown => createElement(Text, undefined, markdown),
+      }),
+    },
+  );
 
 describe("OsUpdateFlow", () => {
   beforeEach(() => {
@@ -127,6 +139,56 @@ describe("OsUpdateFlow tracking", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
+
+  it.each(["beforeSetup", "afterSetup"] as const)(
+    "should tag lifecycle and UI events without exposing the session during %s",
+    async phase => {
+      const { user, unmount } = renderFlow([], {
+        sessionId: stax.sessionId,
+        osUpdates: [osUpdate],
+        phase,
+        osVersionFrom: "1.3.1",
+      });
+      await user.press(screen.getByTestId("os-update-whats-new-start-button"));
+      act(() => mockSetProgress(updating(1)));
+      act(() =>
+        mockSetProgress({
+          step: OsUpdatesSteps.APPLY_UPDATES,
+          state: {
+            type: ApplyUpdatesStateType.UPDATES_APPLIED,
+            osVersion: "2.0.0",
+            restoreResult: undefined,
+          },
+        }),
+      );
+      await user.press(screen.getByText("Finish"));
+      unmount();
+
+      const events = jest.mocked(track).mock.calls;
+      const pages = jest.mocked(trackPage).mock.calls;
+      expect(events.map(([event]) => event)).toEqual([
+        "button_clicked",
+        OsUpdateEvent.STARTED,
+        OsUpdateEvent.COMPLETED,
+        "button_clicked",
+      ]);
+      expect(track).toHaveBeenCalledWith(
+        OsUpdateEvent.STARTED,
+        expect.objectContaining({ osVersionFrom: "1.3.1" }),
+      );
+      expect(pages.map(([{ category }]) => category)).toContain(OsUpdatePage.SUCCESS);
+      for (const props of [
+        ...events.map(([, props]) => props),
+        ...pages.map(([page]) => page.props),
+      ]) {
+        expect(props).toMatchObject({ origin: "onboarding", phase });
+        expect(props).not.toHaveProperty("sessionId");
+        expect(props).not.toHaveProperty("osUpdates");
+        expect(JSON.stringify(props)).not.toContain(stax.sessionId);
+      }
+      expect(mockOnReconnect).toHaveBeenCalledWith(device);
+    },
+  );
 
   it("tracks an update from What's New through Success", async () => {
     const { user, unmount } = renderFlow([osUpdate]);

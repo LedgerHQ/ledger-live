@@ -4,6 +4,7 @@ import { parseIdentity } from "@devtools/transport";
 import { createSessionRegistry } from "./sessionRegistry.ts";
 import { getLanIp as defaultGetLanIp } from "./ip.ts";
 import { generateToken, isLoopback, validateToken } from "./token.ts";
+import { isAllowedOrigin } from "./origin.ts";
 import { createLogger } from "./log.ts";
 import type { Logger, LanIpResolver } from "./types.ts";
 import { msg } from "./messages.ts";
@@ -16,6 +17,10 @@ export type RelayHubOptions = {
   port?: number;
   /** Enable token-based auth for non-loopback connections. Defaults to true. Set to false only on trusted networks (e.g. USB localhost). */
   secure?: boolean;
+  /** Extra web page origins to accept, such as `https://tools.example`. */
+  allowedOrigins?: readonly string[];
+  /** Stop the relay once no tool has been connected for this long. Hosts do not count, because apps always reconnect. Defaults to never. */
+  idleTimeoutMs?: number;
   /** Log per-message events. Defaults to true. Set to false to reduce noise. */
   verbose?: boolean;
   /** Redirect all logs to a file instead of stdout. */
@@ -55,7 +60,32 @@ export function createRelayHub(options: RelayHubOptions = {}) {
   const ws = new WebSocketServer({ port, host });
   const toolManager = createToolManager();
 
+  let isClosing = false;
+  let idleTimer: NodeJS.Timeout | undefined;
+
+  function restartIdleTimer() {
+    clearTimeout(idleTimer);
+    if (options.idleTimeoutMs === undefined || isClosing || toolManager.hasTools()) return;
+    idleTimer = setTimeout(() => {
+      log(msg.idle);
+      close().catch((err: Error) => warn(msg.serverError(err.message)));
+    }, options.idleTimeoutMs);
+  }
+
+  function close(): Promise<void> {
+    isClosing = true;
+    clearTimeout(idleTimer);
+    return new Promise((resolve, reject) => {
+      for (const client of ws.clients) client.terminate();
+      ws.close(err => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+
   ws.once("listening", () => {
+    restartIdleTimer();
     const address = ws.address();
     const actualPort = typeof address === "object" && address ? address.port : port;
     const lanIp = getLanIp();
@@ -73,6 +103,12 @@ export function createRelayHub(options: RelayHubOptions = {}) {
 
   ws.on("connection", (socket, req) => {
     const remoteAddress = req.socket.remoteAddress;
+
+    if (isLoopback(remoteAddress) && !isAllowedOrigin(req.headers.origin, options.allowedOrigins)) {
+      warn(msg.originRejected(req.headers.origin));
+      socket.terminate();
+      return;
+    }
 
     if (token && !isLoopback(remoteAddress)) {
       if (!validateToken(req.url, token)) {
@@ -99,6 +135,7 @@ export function createRelayHub(options: RelayHubOptions = {}) {
 
     if (me.role === "tool") {
       toolManager.addTool(socket);
+      restartIdleTimer();
       toolManager.sendDevicesTo(socket);
     } else if (me.role === "host" && attached.status === "filed") {
       const { uid } = attached.descriptor!;
@@ -131,7 +168,10 @@ export function createRelayHub(options: RelayHubOptions = {}) {
           toolManager.removeHost(entry.descriptor.uid);
           toolManager.sendDevicesToAll();
         }
-      } else toolManager.removeTool(socket);
+      } else {
+        toolManager.removeTool(socket);
+        restartIdleTimer();
+      }
 
       if (entry) log(msg.disconnectedPeer(entry.role, me.id, entry.descriptor?.uid ?? "unknown"));
       else log(msg.disconnected(me.id));
@@ -143,16 +183,5 @@ export function createRelayHub(options: RelayHubOptions = {}) {
 
   ws.on("error", err => warn(msg.serverError(err.message)));
 
-  return {
-    ws,
-    close: (): Promise<void> => {
-      return new Promise((resolve, reject) => {
-        for (const client of ws.clients) client.terminate();
-        ws.close(err => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
-    },
-  };
+  return { ws, close };
 }

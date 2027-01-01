@@ -126,6 +126,7 @@ export function ChecksDrawersView({
             isOpen: unsupportedUpdate.isOpen,
             isUsbRequired: unsupportedUpdate.isUsbRequired,
             productName: unsupportedUpdate.productName,
+            osUpdate: unsupportedUpdate.osUpdate,
             onClose: unsupportedUpdate.onClose,
             onClosePressed: unsupportedUpdate.onClosePressed,
           })

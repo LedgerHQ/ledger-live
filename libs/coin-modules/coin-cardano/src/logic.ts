@@ -1,6 +1,6 @@
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
 import type { CardanoCoinConfig } from "./config";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, Xpub } from "@ledgerhq/types-live";
 import { Bip32PublicKey } from "@stricahq/bip32ed25519";
 import {
   utils as TyphonUtils,
@@ -300,7 +300,7 @@ export function getTokenDiff(
   );
 }
 
-export function getAccountStakeCredential(xpub: string, index: number): StakeCredential {
+export function getAccountStakeCredential(xpub: Xpub, index: number): StakeCredential {
   const accountXPubKey = getExtendedPublicKeyFromHex(xpub);
   const keyPath = getCredentialKey(
     accountXPubKey,
@@ -340,17 +340,15 @@ export function isUtxoModelCurrent(resources: CardanoResources | undefined): boo
 export function getOperationType({
   valueChange,
   fees,
+  withdrawsRewards,
 }: {
   valueChange: BigNumber;
   fees: BigNumber;
+  withdrawsRewards?: boolean;
 }): OperationType {
-  return valueChange.isNegative()
-    ? valueChange.absoluteValue().eq(fees)
-      ? "FEES"
-      : "OUT"
-    : valueChange.isPositive()
-      ? "IN"
-      : "NONE";
+  if (!valueChange.isNegative()) return valueChange.isPositive() ? "IN" : "NONE";
+  if (!valueChange.absoluteValue().eq(fees)) return "OUT";
+  return withdrawsRewards ? "WITHDRAW_UNBONDED" : "FEES";
 }
 
 export function isTestnet(config: CardanoCoinConfig): boolean {

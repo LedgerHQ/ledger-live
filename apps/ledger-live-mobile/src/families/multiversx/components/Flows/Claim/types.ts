@@ -1,4 +1,4 @@
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type {
   MultiversXAccount,
@@ -21,15 +21,15 @@ export type MultiversXClaimRewardsFlowParamList = {
     name: string;
   };
   [ScreenName.MultiversXClaimRewardsSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.MultiversXClaimRewardsConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -40,13 +40,13 @@ export type MultiversXClaimRewardsFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.MultiversXClaimRewardsValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.MultiversXClaimRewardsValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

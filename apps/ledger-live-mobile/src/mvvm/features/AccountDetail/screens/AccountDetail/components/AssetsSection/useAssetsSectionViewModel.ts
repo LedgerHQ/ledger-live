@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { track } from "@shared/analytics";
@@ -29,7 +29,7 @@ import { getAssetTagI18nKey } from "LLM/utils/familyAccountSlots";
 
 type AddAssetAction = ((
   navigation: NativeStackNavigationProp<ParamListBase>,
-  accountId: string,
+  accountId: AnyAccountId,
 ) => void) & { isAvailable?: (account: Account) => boolean };
 
 export type AssetsSectionViewModel = Readonly<{

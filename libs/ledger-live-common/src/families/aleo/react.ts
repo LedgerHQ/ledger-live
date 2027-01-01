@@ -3,7 +3,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { SYNC_TYPE_SHIELDED } from "@ledgerhq/types-live";
+import { SYNC_TYPE_SHIELDED, AnyAccountId, AccountId } from "@ledgerhq/types-live";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import type Transport from "@ledgerhq/hw-transport";
 import { asyncScheduler, from, mergeMap, throttleTime, type Observable } from "rxjs";
@@ -223,8 +223,8 @@ export function useAleoViewKeyApproval({
   const payload = action.mapResult(hookState);
 
   const { confirmedAccountIds, rejectedAccountIds } = useMemo(() => {
-    const confirmed = new Set<string>();
-    const rejected = new Set<string>();
+    const confirmed = new Set<AnyAccountId>();
+    const rejected = new Set<AnyAccountId>();
     Object.entries(hookState.shareProgress.viewKeys).forEach(([accountId, viewKey]) => {
       if (viewKey === null) {
         rejected.add(accountId);
@@ -267,7 +267,7 @@ interface KeepAliveEntry {
   storeUnsubscribe: (() => void) | null;
 }
 
-const keepAliveRegistry = new Map<string, KeepAliveEntry>();
+const keepAliveRegistry = new Map<AccountId, KeepAliveEntry>();
 
 interface UseAleoPrivateSyncOptions {
   account: Account | null | undefined;
@@ -282,10 +282,10 @@ interface UseAleoPrivateSyncOptions {
    */
   keepAliveOnUnmount?: boolean;
   /** Platform-specific account-by-id selector (each app's accounts slice is shaped differently). */
-  accountSelector: (state: unknown, params: { accountId: string }) => Account | undefined;
+  accountSelector: (state: unknown, params: { accountId: AnyAccountId }) => Account | undefined;
   /** Platform-specific action creator for patching an account in the app's Redux store. */
   updateAccountWithUpdater: (
-    accountId: string,
+    accountId: AnyAccountId,
     updater: (account: Account) => Account,
   ) => { type: string; payload: unknown };
 }
@@ -668,7 +668,7 @@ export function useAleoLiveBlockHeight(
  * a claim offered against the live height is one the flow then refuses.
  */
 export function useSyncOnUnbondingComplete(
-  accountId: string,
+  accountId: AnyAccountId,
   currencyId: string,
   enabled: boolean,
   { paused }: { paused?: boolean } = {},

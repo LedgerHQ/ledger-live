@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import BigNumber from "bignumber.js";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect } from "@react-navigation/native";
 import { track } from "@shared/analytics";
+import {
+  useCalculateCountervalueCallback,
+  useCountervaluesPolling,
+} from "@features/platform-market-countervalues";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import {
   type AddAccountFlowProps,
   type CannotAddReason,
@@ -26,18 +33,25 @@ import {
   legacyAccountsOf,
   legacyScanRules,
   needsCompletion,
+  readDiscoveredAccount,
   syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
 import { prepareCurrency } from "~/bridge/cache";
+import { useLocale } from "~/context/Locale";
+import { addExtraSessionTrackingPair } from "~/reducers/countervaluesExtraSessionTracking";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
-import { ScreenName } from "~/const";
-import { readOnlyModeEnabledSelector } from "~/reducers/settings";
+import { NavigatorName, ScreenName } from "~/const";
+import {
+  counterValueCurrencySelector,
+  discreetModeSelector,
+  readOnlyModeEnabledSelector,
+} from "~/reducers/settings";
 import { modularDrawerSourceSelector } from "~/reducers/modularDrawer";
 import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/wallet";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
-import { leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
+import { closeExecutorScreen, leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
@@ -87,6 +101,47 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
     prepareCurrency(currency).catch(ignoreFailure);
   }, [currency]);
 
+  const counterValueCurrency = useSelector(counterValueCurrencySelector);
+  const toCountervalue = useCalculateCountervalueCallback({ to: counterValueCurrency });
+  const { locale } = useLocale();
+  const discreet = useSelector(discreetModeSelector);
+  const { poll } = useCountervaluesPolling();
+
+  useEffect(() => {
+    dispatch(
+      addExtraSessionTrackingPair({
+        from: currency,
+        to: counterValueCurrency,
+        startDate: new Date(),
+      }),
+    );
+    // As in CounterValue: the debounced settings must hold the pair before the poll.
+    const timeout = setTimeout(poll, 2000);
+    return () => clearTimeout(timeout);
+  }, [counterValueCurrency, currency, dispatch, poll]);
+
+  const readAccount = useCallback(
+    (descriptor: Descriptor, signal: AbortSignal) =>
+      readDiscoveredAccount(descriptor, store.getState, dispatch, signal),
+    [dispatch, store],
+  );
+
+  const formatAccount = useCallback<NonNullable<FlowProps["formatAccount"]>>(
+    ({ address, balance }) => {
+      const amount = new BigNumber(balance);
+      const countervalue = toCountervalue(currency, amount);
+      const options = { showCode: true, locale, discreet };
+      return {
+        address: formatAddress(address),
+        amount: formatCurrencyUnit(currency.units[0], amount, options),
+        countervalue: countervalue
+          ? formatCurrencyUnit(counterValueCurrency.units[0], countervalue, options)
+          : undefined,
+      };
+    },
+    [counterValueCurrency, currency, discreet, locale, toCountervalue],
+  );
+
   useEffect(() => {
     unmounted.current = false;
     return () => {
@@ -104,12 +159,28 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       if (synced.some(onboarding.needsOnboarding)) {
         if (unmounted.current) throw new Error("The screen closed before the onboarding handoff");
         handedOffToOnboarding.current = true;
-        onboarding.onboard({ navigation, accountsToAdd: synced, currency });
+        const renamings: Record<string, string> = {};
+        synced.forEach((account, index) => {
+          const { name } = accounts[index];
+          if (name) renamings[account.id] = name;
+        });
+        onboarding.onboard({ navigation, accountsToAdd: synced, currency, renamings });
         return { added: 0 };
       }
       return addDiscoveredAccounts(accounts, store.getState, dispatch, synced);
     },
     [currency, dispatch, navigation, onboarding, store],
+  );
+
+  const editAccountName = useCallback<NonNullable<FlowProps["editAccountName"]>>(
+    (draftName, onDraftNameChange) => {
+      track("EditAccountNameFromSlideAction", { addAccountFlow: NEW_ADD_ACCOUNT_FLOW });
+      navigation.navigate(NavigatorName.AccountSettings, {
+        screen: ScreenName.EditAccountName,
+        params: { draftName, onDraftNameChange },
+      });
+    },
+    [navigation],
   );
 
   const buildSetupInput = useCallback(
@@ -125,7 +196,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
   const leave = useCallback(() => {
     onCloseNavigation?.();
     if (unmounted.current) return;
-    navigation.goBack();
+    closeExecutorScreen(navigation);
   }, [navigation, onCloseNavigation]);
 
   useFocusEffect(
@@ -226,6 +297,9 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       add,
       buildSetupInput,
       scanRules: legacyScanRules,
+      readAccount,
+      formatAccount,
+      editAccountName,
     }),
     [
       add,
@@ -233,11 +307,14 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       createTokenAccount,
       currency,
       device,
+      editAccountName,
       executorSlot,
+      formatAccount,
       handleAlreadyEmpty,
       handleCannotAdd,
       handleComplete,
       leave,
+      readAccount,
       source,
     ],
   );

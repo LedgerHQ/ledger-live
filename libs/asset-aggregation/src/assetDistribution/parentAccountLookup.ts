@@ -1,12 +1,12 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountId } from "@ledgerhq/types-live";
 
 /**
  * Main (chain) accounts indexed by id. Used to resolve the parent of a
  * `TokenAccount` exposed by `buildAssetDistribution` so the consumer can render
  * the parent's fresh address, name, etc.
  */
-export function buildMainAccountByIdMap(accounts: readonly AccountLike[]): Map<string, Account> {
-  const map = new Map<string, Account>();
+export function buildMainAccountByIdMap(accounts: readonly AccountLike[]): Map<AccountId, Account> {
+  const map = new Map<AccountId, Account>();
   for (const a of accounts) {
     if (a.type === "Account") {
       map.set(a.id, a);
@@ -16,7 +16,7 @@ export function buildMainAccountByIdMap(accounts: readonly AccountLike[]): Map<s
 }
 
 export function lookupParentAccountFromMap(
-  mainAccountById: ReadonlyMap<string, Account>,
+  mainAccountById: ReadonlyMap<AccountId, Account>,
   id: string,
 ): Account | null {
   return mainAccountById.get(id) ?? null;

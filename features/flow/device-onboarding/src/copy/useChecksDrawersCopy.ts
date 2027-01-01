@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
 import type { ChecksDrawersCopy } from "../components/ChecksDrawers/types";
 
-export function useChecksDrawersCopy(productName: string): ChecksDrawersCopy {
+export function useChecksDrawersCopy(
+  productName: string,
+  isNewSettingsEnabled: boolean,
+): ChecksDrawersCopy {
   const { t } = useTranslation();
 
   return useMemo(
@@ -24,7 +27,9 @@ export function useChecksDrawersCopy(productName: string): ChecksDrawersCopy {
       cancelSetup: t("earlySecurityCheck.genuineCheckErrorDrawer.cancelCta"),
       providerTitle: t("earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title"),
       providerDescription: t(
-        "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.description",
+        isNewSettingsEnabled
+          ? "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.descriptionNewSettings"
+          : "earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.description",
         { productName },
       ),
       goToSettings: t("earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta"),
@@ -34,6 +39,6 @@ export function useChecksDrawersCopy(productName: string): ChecksDrawersCopy {
       }),
       notGenuineSupport: t("earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta"),
     }),
-    [t, productName],
+    [t, productName, isNewSettingsEnabled],
   );
 }

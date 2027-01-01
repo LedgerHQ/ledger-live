@@ -1,4 +1,5 @@
 import { OsUpdateFlowMode } from "../types/OsUpdateFlowMode";
+import type { OsUpdateOnboarding } from "../types/OsUpdateOnboarding";
 import { OsUpdateMode, OsUpdateTransport, type OsUpdateSharedProperties } from "./analyticsTypes";
 import { OS_UPDATE_ANALYTICS_PLATFORM } from "./analyticsPlatform";
 
@@ -7,6 +8,7 @@ type Input = Readonly<{
   wired: boolean;
   mode?: OsUpdateFlowMode;
   updateCount?: number;
+  onboardingPhase?: OsUpdateOnboarding["phase"];
 }>;
 
 function getOsUpdateMode(mode: OsUpdateFlowMode | undefined): OsUpdateMode {
@@ -31,6 +33,7 @@ export function getSharedAnalytics({
   wired,
   mode,
   updateCount,
+  onboardingPhase,
 }: Input): OsUpdateSharedProperties {
   return {
     platform: OS_UPDATE_ANALYTICS_PLATFORM,
@@ -38,5 +41,6 @@ export function getSharedAnalytics({
     transport: wired ? OsUpdateTransport.USB : OsUpdateTransport.BLE,
     mode: getOsUpdateMode(mode),
     ...(updateCount === undefined ? {} : { updateCount }),
+    ...(onboardingPhase && { origin: "onboarding", phase: onboardingPhase }),
   };
 }

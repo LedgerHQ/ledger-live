@@ -32,6 +32,7 @@ export function createFakePorts(
     renderSkipLedgerSync: () => null,
     hasExperimentalHeader: false,
     onOpenExperimentalSettings: () => undefined,
+    isNewSettingsEnabled: false,
     counterfeitWarningEnabled: false,
     renderDeviceUnlockSheet: () => null,
     renderPowerOnSheet: () => null,

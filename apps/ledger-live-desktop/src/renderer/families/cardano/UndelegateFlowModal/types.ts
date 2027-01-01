@@ -2,7 +2,10 @@ import { TFunction } from "i18next";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { Step } from "~/renderer/components/Stepper";
 import { Operation } from "@ledgerhq/types-live";
-import type { UndelegationPreparation } from "@ledgerhq/live-common/families/cardano/drep";
+import type {
+  DeregistrationKind,
+  UndelegationPreparation,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import {
   CardanoAccount,
   Transaction,
@@ -11,7 +14,9 @@ import {
 
 export type StepId = "validator" | "summary" | "connectDevice" | "confirmation";
 
-export type UndelegateVariant = "prepare" | "undelegate";
+export type UndelegateVariant = "prepare" | "execute";
+
+export type FlowKind = DeregistrationKind | "claimRewards";
 
 export type StepProps = {
   t: TFunction;
@@ -33,6 +38,7 @@ export type StepProps = {
   setSigned: (a: boolean) => void;
   bridgePending: boolean;
   variant: UndelegateVariant;
+  kind: FlowKind;
   preparation: UndelegationPreparation;
   onPrepareUndelegation?: () => void;
 };

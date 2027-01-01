@@ -1,4 +1,4 @@
-import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
+import { EarlyCheckToggle, ToggleEarlyCheckCommand } from "./device/toggleEarlyCheckCommand";
 import { settle } from "./__tests__/actorHarness";
 import {
   awaitsApproval,
@@ -121,6 +121,23 @@ describe("the on-device waiting screen", () => {
 
     expect(fake.earlyCheckToggles()).toEqual([EarlyCheckToggle.Enter, EarlyCheckToggle.Exit]);
     expect(exitOf(actor)).toMatchObject({ reason: "userQuit" });
+  });
+
+  it("lets the host leave at once when the device holds the answer to the dismissal", async () => {
+    const left: string[] = [];
+    const { actor, fake } = await start(
+      { osVersion: [os(unseeded)], genuineCheck: [secureConnectionPrompt] },
+      { leaveOnboarding: reason => left.push(reason) },
+    );
+    fake.sendCommand.mockReturnValue(new Promise(() => {}));
+
+    actor.send({ type: "QUIT" });
+    await settle();
+
+    expect(left).toEqual(["userQuit"]);
+    expect(fake.sendCommand).toHaveBeenLastCalledWith(
+      expect.objectContaining({ command: new ToggleEarlyCheckCommand(EarlyCheckToggle.Exit) }),
+    );
   });
 
   it("is dismissed on quit while it is still being entered", async () => {
@@ -500,6 +517,27 @@ describe("the end of the checks", () => {
     await settle();
 
     expect(stateOf(actor)).toBe("waiting");
+    actor.stop();
+  });
+
+  it("ignores a duplicate SESSION_CHANGED with the current sessionId during checks", async () => {
+    const { actor, fake } = await launch({
+      osVersion: [os(unseeded)],
+      genuineCheck: [genuine],
+      firmwareCheck: [upToDate],
+    });
+
+    actor.send({ type: "CONTINUE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    const currentSessionId = actor.getSnapshot().context.sessionId;
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: currentSessionId });
+    await settle();
+
+    expect(actor.getSnapshot().context.sessionId).toBe(currentSessionId);
+    expect(fake.genuineCheckRuns()).toBe(1);
+    expect(stateOf(actor)).toBe("checksSucceeded");
     actor.stop();
   });
 });

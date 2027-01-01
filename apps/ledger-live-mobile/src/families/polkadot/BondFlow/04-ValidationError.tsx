@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback } from "react";
 import { StyleSheet } from "react-native";
@@ -14,7 +15,7 @@ type Props = {
   };
 };
 type RouteParams = {
-  accountId: string;
+  accountId: AnyAccountId;
   deviceId: string;
   transaction: Transaction;
   error: Error;

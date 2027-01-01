@@ -70,8 +70,12 @@ describe("listDReps", () => {
     expect(jest.mocked(network).mock.calls[0][0]).not.toHaveProperty("retry");
   });
 
-  it("omits the name when the DRep has no metadata", async () => {
-    respondWith(page([entry(ACTIVE.hex, { meta: null })], 1));
+  it.each([
+    ["the DRep has no metadata", null],
+    ["it is blank", { givenName: "  " }],
+    ["it is not a text", { givenName: { "@value": "Army of Spies" } } as never],
+  ])("omits the name when %s", async (_case, meta) => {
+    respondWith(page([entry(ACTIVE.hex, { meta })], 1));
 
     const { dReps } = await listDReps(config);
 

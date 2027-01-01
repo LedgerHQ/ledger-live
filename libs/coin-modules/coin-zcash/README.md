@@ -8,7 +8,8 @@ Standalone Zcash coin-module, following the [`coin-module-boilerplate`](../coin-
 ## Scope
 
 Serves every Zcash account in Ledger Live, in one of two modes. The host picks the mode
-from the `zcashShielded` feature flag (see `libs/ledger-live-common/src/bridge/zcashRouting.ts`):
+from its feature flag (`zcashShielded` on desktop, `zcashShieldedMobile` on mobile; see
+`libs/ledger-live-common/src/bridge/zcashRouting.ts`):
 
 - **Shielded** (the native `@ledgerhq/zcash-utils` engine is available): owns all four
   transfer flows (transparent → transparent, transparent → shielded, shielded → transparent,

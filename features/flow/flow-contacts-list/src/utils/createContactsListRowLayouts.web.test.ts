@@ -9,7 +9,7 @@ function createContact(name: string, initial: string): ContactsListItem {
     isMe: false,
     initial,
     addressCount: 1,
-    avatarUrl: undefined,
+    meAvatarUrl: "https://cdn.test/me.png",
   };
 }
 

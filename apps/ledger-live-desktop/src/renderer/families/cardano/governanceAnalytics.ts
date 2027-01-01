@@ -1,7 +1,7 @@
 import type { Transaction } from "@ledgerhq/live-common/families/cardano/types";
 import { track } from "@shared/analytics";
 
-type VoteTarget = NonNullable<Transaction["voteTarget"]>;
+type VoteTarget = Pick<NonNullable<Transaction["voteTarget"]>, "type">;
 
 export const GOVERNANCE_PROPERTIES = { flow: "governance", currency: "ADA" } as const;
 

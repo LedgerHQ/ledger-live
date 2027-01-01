@@ -10,7 +10,7 @@ import {
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { HEDERA_OPERATION_TYPES } from "../constants";
 import { estimateFees } from "../logic/estimateFees";
@@ -129,7 +129,7 @@ export function resolveBridgeOperations({
 }: {
   coinOperations: Operation<HederaOperationExtra>[];
   tokenOperations: Operation<HederaOperationExtra>[];
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   calTokenByAddress: Map<string, TokenCurrency>;
 }): {
   bridgeCoinOperations: Operation<HederaOperationExtra>[];
@@ -172,7 +172,7 @@ export const getSubAccounts = async ({
   erc20Tokens,
   calTokenByAddress,
 }: {
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   latestTokenOperations: Operation[];
   mirrorTokens: HederaMirrorToken[];
   erc20Tokens: HederaERC20TokenBalance[];

@@ -19,9 +19,9 @@ import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
 import {
   deviceLockedState,
-  readingState,
   shouldRevealFunnel,
   toDeviceUnlockSheetProps,
+  useStartupLock,
 } from "@features/flow-device-onboarding";
 import { selectPairedKnownDevices } from "../../utils/pairedDevice";
 
@@ -29,6 +29,7 @@ export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;
   showDeviceList: boolean;
   unlockSheet: DeviceUnlockSheetProps | null;
+  continueOnDevice: DeviceUnlockSheetProps | null;
   languagePrompt: LanguagePromptProps | null;
   onConnected: (result: DeviceConnectionResult) => void;
   onClose: () => void;
@@ -47,7 +48,6 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
   const [pairedDevice, setPairedDevice] = useState<Device>();
   const [languageDone, setLanguageDone] = useState(false);
   const revealed = useRef(false);
-  const lockedAtStartup = useRef(false);
 
   const pairedKnownDevices = useMemo(
     () => selectPairedKnownDevices(knownDevices, pairedDevice?.deviceId),
@@ -75,13 +75,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     context?.onboardedOnEntry === false;
   const onLanguageDone = useCallback(() => setLanguageDone(true), []);
 
-  useEffect(() => {
-    if (state === deviceLockedState) {
-      lockedAtStartup.current = true;
-    } else if (state !== readingState && state !== "awaitingSession") {
-      lockedAtStartup.current = false;
-    }
-  }, [state]);
+  const lockedAtStartup = useStartupLock(state, error);
 
   // Keep the pairing screen until the machine knows which screen comes next.
   useEffect(() => {
@@ -89,14 +83,21 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     if (!shouldRevealFunnel(state, error)) return;
     if (offerLanguage && !languageDone) return;
     revealed.current = true;
-    const wasLockedAtStartup =
-      state === "awaitingSession" && error === null && lockedAtStartup.current;
     navigation.replace(ScreenName.DeviceOnboardingFunnel, {
       pairedDeviceId: pairedDevice.deviceId,
       wasReadOnlyAtEntry,
-      ...(wasLockedAtStartup ? { lockedAtStartup: true as const } : {}),
+      ...(lockedAtStartup ? { lockedAtStartup: true as const } : {}),
     });
-  }, [error, languageDone, navigation, offerLanguage, pairedDevice, state, wasReadOnlyAtEntry]);
+  }, [
+    error,
+    languageDone,
+    lockedAtStartup,
+    navigation,
+    offerLanguage,
+    pairedDevice,
+    state,
+    wasReadOnlyAtEntry,
+  ]);
 
   const onConnected = useCallback(
     (result: DeviceConnectionResult) => {
@@ -124,14 +125,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     });
   }, [navigation]);
 
-  const deviceIsLocked = state === deviceLockedState && error === null;
-  const unlockSheet =
-    deviceIsLocked && pairedDevice ? toDeviceUnlockSheetProps(pairedDevice) : null;
+  const sheetDevice =
+    pairedDevice && error === null ? toDeviceUnlockSheetProps(pairedDevice) : null;
 
   return {
     closeLabel: t("common.close"),
     showDeviceList: isFocused || pairedDevice !== undefined,
-    unlockSheet,
+    unlockSheet: state === deviceLockedState ? sheetDevice : null,
+    continueOnDevice: state === "deviceBusy" ? sheetDevice : null,
     languagePrompt: offerLanguage ? { device: pairedDevice, onDone: onLanguageDone } : null,
     onConnected,
     onClose,

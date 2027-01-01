@@ -1,6 +1,6 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import { Banner, Box, Button, Skeleton } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, Skeleton, Text } from "@ledgerhq/lumen-ui-rnative";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { TrackScreen } from "@shared/analytics-react";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -49,6 +49,16 @@ export default function Review() {
         >
           {viewModel.targetName}
         </DetailRow>
+        {viewModel.dRepId ? (
+          <Box lx={{ gap: "s4" }}>
+            <Text typography="body2" lx={{ color: "muted" }}>
+              {t("cardano.voteDelegation.flow.review.dRepId")}
+            </Text>
+            <Text typography="body2" lx={{ color: "base" }} testID="cardano-vote-review-drep-id">
+              {viewModel.dRepId}
+            </Text>
+          </Box>
+        ) : null}
         <DetailRow
           label={t("cardano.voteDelegation.flow.review.networkFee")}
           testID="cardano-vote-review-fee"

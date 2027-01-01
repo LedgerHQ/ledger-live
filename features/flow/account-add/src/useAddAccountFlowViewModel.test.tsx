@@ -94,14 +94,18 @@ function renderFlow({
     throw new Error("unused");
   },
   strict = false,
-  readBalance,
+  readAccount,
+  formatAccount,
   device,
   toDevice,
   continueVariant,
   ConnectedIntro,
+  editAccountName,
 }: {
+  readonly editAccountName?: AddAccountFlowProps<undefined, "swap">["editAccountName"];
   readonly strict?: boolean;
-  readonly readBalance?: AddAccountFlowProps<undefined, "swap">["readBalance"];
+  readonly readAccount?: AddAccountFlowProps<undefined, "swap">["readAccount"];
+  readonly formatAccount?: AddAccountFlowProps<undefined, "swap">["formatAccount"];
   readonly device?: AddAccountFlowProps<undefined, "swap">["device"];
   readonly toDevice?: AddAccountFlowProps<undefined, "swap">["toDevice"];
   readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
@@ -127,7 +131,8 @@ function renderFlow({
   const props: AddAccountFlowProps<undefined, "swap"> = {
     currency: mockCryptoCurrency(),
     sourceFlow: "swap",
-    readBalance,
+    readAccount,
+    formatAccount,
     device,
     toDevice,
     onComplete,
@@ -144,6 +149,7 @@ function renderFlow({
     buildSetupInput: async () => undefined,
     continueVariant,
     ConnectedIntro,
+    editAccountName,
   };
   const rendered = renderHook(() => useAddAccountFlowViewModel(props), {
     wrapper: ({ children }) => {
@@ -170,6 +176,11 @@ function scannedAccount() {
     },
   };
 }
+
+const rowsOf = <Row,>(sections: readonly { readonly rows: readonly Row[] }[] | undefined) =>
+  sections?.flatMap(section => section.rows) ?? [];
+
+const reading = { address: "0xc5c0d8", balance: "150000000" };
 
 function showFound(result: ReturnType<typeof renderFlow>["result"]) {
   const { item } = scannedAccount();
@@ -381,6 +392,39 @@ describe("the add account flow", () => {
     expect(store.getState().discoveredAccounts[keptId]).toEqual(kept);
   });
 
+  it("should show a renamed account and add it under that name", async () => {
+    const add = jest.fn(async () => undefined);
+    const onComplete = jest.fn();
+    const editAccountName = jest.fn((_name: string, onRename: (name: string) => void) =>
+      onRename("Savings"),
+    );
+    const { result } = renderFlow({ add, onComplete, editAccountName });
+    const { accountUUID } = publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    const defaultName = rowsOf(result.current.view.sections)[0]?.name;
+    expect(defaultName).toBeDefined();
+
+    act(() => result.current.view.onEditName?.(accountUUID));
+
+    expect(editAccountName).toHaveBeenCalledWith(defaultName, expect.any(Function));
+    expect(rowsOf(result.current.view.sections)[0]?.name).toBe("Savings");
+
+    await act(async () => result.current.view.onContinue());
+
+    const named = [expect.objectContaining({ name: "Savings" })];
+    expect(add).toHaveBeenCalledWith(named);
+    expect(onComplete).toHaveBeenCalledWith(named);
+  });
+
+  it("should not offer renaming without an editor", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+
+    expect(result.current.view.onEditName).toBeUndefined();
+  });
+
   it("should keep the selection unchanged while the accounts are being added", () => {
     const release: { current?: () => void } = {};
     const adding = new Promise<void>(resolve => {
@@ -391,7 +435,7 @@ describe("the add account flow", () => {
     act(() => {
       result.current.scan?.intent.onJobComplete?.();
     });
-    const accountUUID = result.current.view.rows[0]?.accountUUID;
+    const accountUUID = rowsOf(result.current.view.sections)[0]?.accountUUID;
     if (!accountUUID) throw new Error("missing row");
 
     act(() => {
@@ -401,7 +445,7 @@ describe("the add account flow", () => {
       result.current.view.onToggle(accountUUID);
     });
 
-    expect(result.current.view.rows[0]?.selected).toBe(true);
+    expect(rowsOf(result.current.view.sections)[0]?.selected).toBe(true);
     return act(async () => {
       release.current?.();
     });
@@ -586,7 +630,7 @@ describe("the add account flow", () => {
     act(() => {
       result.current.scan?.intent.onJobComplete?.();
     });
-    const selected = result.current.view.rows.map(row => row.selected);
+    const selected = rowsOf(result.current.view.sections).map(row => row.selected);
     act(() => {
       result.current.view.onContinue();
     });
@@ -597,7 +641,7 @@ describe("the add account flow", () => {
 
     expect(result.current.complete).toBeNull();
     expect(result.current.view.notice).toBe(addAccountFlowLabels.completionFailed);
-    expect(result.current.view.rows.map(row => row.selected)).toEqual(selected);
+    expect(rowsOf(result.current.view.sections).map(row => row.selected)).toEqual(selected);
     expect(mockOperation.fail).toHaveBeenCalled();
   });
 
@@ -632,72 +676,83 @@ describe("the add account flow", () => {
     });
 
     expect(result.current.view.visible).toBe(false);
-    expect(result.current.view.rows).toHaveLength(1);
+    expect(rowsOf(result.current.view.sections)).toHaveLength(1);
     expect(mockOperation.annotate).toHaveBeenCalledWith({ step: "scanning" });
     expect(mockOperation.annotate).toHaveBeenCalledWith({ accounts_scanned: 1 });
   });
 
-  it("should show a found account at once without a balance reader", () => {
+  it("should show a found account at once without an account reader", () => {
     const { result } = renderFlow();
     showFound(result);
 
-    expect(result.current.view.rows).toHaveLength(1);
+    expect(rowsOf(result.current.view.sections)).toHaveLength(1);
   });
 
-  it("should hold a found account back until its balance read ends", async () => {
-    let settle: (balance: string) => void = () => undefined;
-    const readBalance = jest.fn(
+  it("should hold a found account back until it is read", async () => {
+    let settle: (value: typeof reading) => void = () => undefined;
+    const readAccount = jest.fn(
       () =>
-        new Promise<string>(resolve => {
+        new Promise<typeof reading>(resolve => {
           settle = resolve;
         }),
     );
-    const { result } = renderFlow({ readBalance });
+    const formatAccount = () => ({ address: "0xC5...C0D8", amount: "1.5 BTC", countervalue: "$9" });
+    const { result } = renderFlow({ readAccount, formatAccount });
     const item = showFound(result);
 
-    expect(readBalance).toHaveBeenCalledWith(
+    expect(readAccount).toHaveBeenCalledWith(
       scannedAccount().account.descriptor,
       expect.any(AbortSignal),
     );
-    expect(result.current.view.scanning?.rows).toHaveLength(0);
-    expect(result.current.view.scanning?.foundText).toBeUndefined();
-    expect(result.current.view.rows).toHaveLength(0);
+    expect(result.current.view.scanning?.sections).toEqual([]);
+    expect(result.current.view.sections).toEqual([]);
     expect(result.current.view.canContinue).toBe(false);
 
     await act(async () => {
-      settle("1.5 BTC");
+      settle(reading);
     });
 
-    expect(result.current.view.scanning?.rows).toEqual([
-      expect.objectContaining({ accountUUID: item.accountUUID, detail: "1.5 BTC, New" }),
+    const row = expect.objectContaining({
+      accountUUID: item.accountUUID,
+      name: "Bitcoin 1",
+      address: "0xC5...C0D8",
+      amount: "1.5 BTC",
+      countervalue: "$9",
+    });
+    expect(result.current.view.scanning?.sections).toEqual([
+      { id: "new", title: "New account", rows: [row] },
     ]);
-
-    expect(result.current.view.rows).toEqual([
-      expect.objectContaining({ accountUUID: item.accountUUID, detail: "1.5 BTC, New" }),
+    expect(result.current.view.sections).toEqual([
+      { id: "new", title: "New account", rows: [row] },
     ]);
   });
 
-  it("should show why a balance read failed instead of hiding the account", async () => {
-    const { result } = renderFlow({ readBalance: () => Promise.reject(new Error("no node")) });
+  it("should show the account without its figures when the read fails", async () => {
+    const { result } = renderFlow({
+      readAccount: () => Promise.reject(new Error("no node")),
+      formatAccount: () => ({ address: "0xC5...C0D8", amount: "1.5 BTC" }),
+    });
     showFound(result);
     await act(async () => undefined);
 
-    expect(result.current.view.rows).toEqual([expect.objectContaining({ detail: "no node, New" })]);
+    const [row] = rowsOf(result.current.view.sections);
+    expect(row).toEqual(expect.objectContaining({ name: "Bitcoin 1" }));
+    expect(row).not.toHaveProperty("amount");
   });
 
-  it("should read the balance of a found account only once", async () => {
-    const readBalance = jest.fn(async () => "0");
-    const { result } = renderFlow({ readBalance });
+  it("should read a found account only once", async () => {
+    const readAccount = jest.fn(async () => reading);
+    const { result } = renderFlow({ readAccount });
     showFound(result);
     showFound(result);
     await act(async () => undefined);
 
-    expect(readBalance).toHaveBeenCalledTimes(1);
+    expect(readAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("should not read the balance of an account the wallet already holds", async () => {
-    const readBalance = jest.fn(async () => "0");
-    const { result, store } = renderFlow({ readBalance });
+  it("should not read an account the wallet already holds", async () => {
+    const readAccount = jest.fn(async () => reading);
+    const { result, store } = renderFlow({ readAccount });
     const { account } = scannedAccount();
     act(() => {
       store.dispatch(
@@ -709,16 +764,16 @@ describe("the add account flow", () => {
     showFound(result);
     await act(async () => undefined);
 
-    expect(readBalance).not.toHaveBeenCalled();
+    expect(readAccount).not.toHaveBeenCalled();
   });
 
-  it("should abort the pending balance reads when the flow closes", async () => {
+  it("should abort the pending account reads when the flow closes", async () => {
     const signals: AbortSignal[] = [];
-    const readBalance = jest.fn((_descriptor: unknown, signal: AbortSignal) => {
+    const readAccount = jest.fn((_descriptor: unknown, signal: AbortSignal) => {
       signals.push(signal);
-      return new Promise<string>(() => undefined);
+      return new Promise<typeof reading>(() => undefined);
     });
-    const { result, unmount } = renderFlow({ readBalance });
+    const { result, unmount } = renderFlow({ readAccount });
     showFound(result);
 
     expect(signals[0]?.aborted).toBe(false);
@@ -759,7 +814,7 @@ describe("the add account flow", () => {
     const { result } = renderFlow();
     const item = showFound(result);
 
-    expect(result.current.view.scanning?.rows).toEqual([
+    expect(rowsOf(result.current.view.scanning?.sections)).toEqual([
       expect.objectContaining({ accountUUID: item.accountUUID }),
     ]);
 
@@ -770,7 +825,7 @@ describe("the add account flow", () => {
 
     expect(result.current.view.scanning).toBeNull();
     expect(result.current.view.visible).toBe(true);
-    expect(result.current.view.rows).toEqual([
+    expect(rowsOf(result.current.view.sections)).toEqual([
       expect.objectContaining({ accountUUID: item.accountUUID, selected: true }),
     ]);
   });
@@ -833,7 +888,7 @@ describe("the page shown once the accounts are added", () => {
       );
     });
     const { result } = flow;
-    const rows = result.current.view.rows;
+    const rows = rowsOf(result.current.view.sections);
 
     await act(async () => {
       result.current.view.onContinue();
@@ -841,11 +896,11 @@ describe("the page shown once the accounts are added", () => {
 
     expect(result.current.view.visible).toBe(true);
     expect(result.current.view.canContinue).toBe(false);
-    expect(result.current.view.rows).toEqual(rows);
+    expect(rowsOf(result.current.view.sections)).toEqual(rows);
 
     act(() => result.current.view.onToggle(rows[0].accountUUID));
 
-    expect(result.current.view.rows).toEqual(rows);
+    expect(rowsOf(result.current.view.sections)).toEqual(rows);
   });
 });
 
@@ -1154,7 +1209,7 @@ describe("the add account tracking", () => {
     });
 
     await act(async () => {
-      result.current.scan?.gate?.allow();
+      result.current.view.intro?.onAllow();
       await Promise.resolve();
     });
 
@@ -1241,18 +1296,55 @@ describe("the add account tracking", () => {
     );
   });
 
-  it("gates the scan behind the family's intro once the device is connected", () => {
+  it("shows the family's intro on the page, not in the device dialog, once connected", () => {
     const ConnectedIntro = () => null;
     const { result } = renderFlow({ ConnectedIntro });
+    expect(result.current.view.intro).toBeNull();
 
-    expect(result.current.scan?.gate?.Component).toBe(ConnectedIntro);
-    expect(result.current.scan?.gate?.isAllowed()).toBe(false);
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro?.Component).toBe(ConnectedIntro);
+    expect(result.current.scan?.gate).toBeUndefined();
+    expect(result.current.scan?.hidden).toBe(true);
   });
 
-  it("does not gate the scan without an intro", () => {
+  it("replaces the intro with the scanning page once it is allowed", async () => {
+    const { result } = renderFlow({ ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    await act(async () => {
+      result.current.view.intro?.onAllow();
+      await Promise.resolve();
+    });
+
+    expect(result.current.view.intro).toBeNull();
+    expect(result.current.view.scanning).not.toBeNull();
+  });
+
+  it("leaves the flow when the intro is cancelled", () => {
+    const onCancel = jest.fn();
+    const { result } = renderFlow({ onCancel, ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    act(() => result.current.view.intro?.onCancel());
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no intro for a family without one", () => {
     const { result } = renderFlow();
 
-    expect(result.current.scan?.gate).toBeUndefined();
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro).toBeNull();
   });
 
   it("words the continue button after the variant and the selected count", () => {

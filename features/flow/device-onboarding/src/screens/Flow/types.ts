@@ -51,7 +51,7 @@ export type FlowModel = (
     }
   | {
       status: "connecting";
-      title: string;
+      title: string | null;
       closeLabel: string;
       onQuit?: () => void;
       unlockSheet?: UnlockSheetSlotProps | null;

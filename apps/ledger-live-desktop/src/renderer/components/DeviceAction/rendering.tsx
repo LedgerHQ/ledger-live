@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import React, { Fragment, useCallback, useContext, useEffect } from "react";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
+import { useOpenMyLedgerSetting } from "LLD/features/Settings/hooks/useOpenMyLedgerSetting";
 import { useNavigate } from "react-router";
 import { connect } from "react-redux";
 import { useDispatch } from "LLD/hooks/redux";
@@ -235,6 +237,7 @@ const ButtonGroup = styled(Box).attrs(({ theme }) => ({
   ${ButtonBase} {
     flex: 1 0 0;
     justify-content: center;
+    white-space: nowrap;
   }
 `;
 
@@ -803,12 +806,13 @@ const FirmwareNotRecognizedErrorComponent: React.FC<{
   onRetry?: (() => void) | null | undefined;
 }> = ({ onRetry }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const openProviderSettings = useOpenMyLedgerSetting("provider");
+  const isNewSettings = useIsNewSettingsEnabled();
   const dispatch = useDispatch();
-  const goToExperimentalSettings = () => {
+  const goToProviderSettings = () => {
     setDrawer();
     dispatch(closeAllModal());
-    navigate("/settings/experimental");
+    openProviderSettings();
   };
   return (
     <Wrapper>
@@ -816,10 +820,14 @@ const FirmwareNotRecognizedErrorComponent: React.FC<{
         Icon={IconsLegacy.InfoAltFillMedium}
         iconColor="primary.c80"
         title={t("errors.FirmwareNotRecognized.title")}
-        description={t("errors.FirmwareNotRecognized.description")}
+        description={t(
+          isNewSettings
+            ? "errors.FirmwareNotRecognized.descriptionNewSettings"
+            : "errors.FirmwareNotRecognized.description",
+        )}
         buttons={
           <>
-            <ButtonV3 size="large" variant="main" onClick={goToExperimentalSettings}>
+            <ButtonV3 size="large" variant="main" onClick={goToProviderSettings}>
               {t("errors.FirmwareNotRecognized.goToSettingsCTA")}
             </ButtonV3>
             {onRetry ? (
