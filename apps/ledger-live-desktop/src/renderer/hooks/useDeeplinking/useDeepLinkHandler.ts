@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { useSelector, useDispatch } from "LLD/hooks/redux";
-import { useLocation, useNavigate } from "react-router";
+import { matchPath, useLocation, useNavigate, type Location } from "react-router";
+import type { RecoverState } from "~/renderer/screens/recover/Player";
+import { returnToDeviceSetup } from "~/renderer/screens/recover/returnToDeviceSetup";
 import { useFeature } from "@features/platform-feature-flags";
 
 import { accountsSelector } from "~/renderer/reducers/accounts";
@@ -34,7 +36,7 @@ export function useDeepLinkHandler() {
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const hasLedgerSyncTrustchain = useSelector(selectIsLedgerSyncActive);
   const isLedgerSyncFaked = useSelector(walletSyncFakedSelector);
-  const location = useLocation();
+  const location: Location<RecoverState | null> = useLocation();
   const routerNavigate = useNavigate();
 
   const navigateToHome = useCallback(() => routerNavigate("/"), [routerNavigate]);
@@ -150,9 +152,17 @@ export function useDeepLinkHandler() {
       dispatch(closeSendFlowDialog());
       setDrawer();
 
+      // During setup these links close Recover. Sync and success come before Home.
+      if (
+        matchPath("/recover/:appId", location.pathname) &&
+        (route.type === "post-onboarding" || parsed.url === "portfolio" || !parsed.url) &&
+        returnToDeviceSetup(routerNavigate, location.state)
+      ) {
+        return;
+      }
       executeHandler(route, context);
     },
-    [context, dispatch],
+    [context, dispatch, location, routerNavigate],
   );
 
   return { handler };

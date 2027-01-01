@@ -82,6 +82,51 @@ describe("recover.handler", () => {
       );
     });
 
+    it("adds a new history entry without old state when the query changes outside setup", () => {
+      const context = createMockContext({
+        currentPathname: "/recover/platform",
+        currentSearch: "?step=1",
+        currentLocationState: { deviceId: "device-1", recoverDeeplinkAt: "123" },
+      });
+
+      recoverHandler({ type: "recover", path: "platform", search: "?step=2" }, context);
+
+      expect(context.navigate).toHaveBeenCalledTimes(1);
+      expect(context.navigate).toHaveBeenCalledWith("/recover/platform", undefined, "?step=2");
+    });
+
+    it("does not pass the setup device to a different app", () => {
+      const context = createMockContext({
+        currentPathname: "/recover/protect-id",
+        currentLocationState: {
+          deviceOnboardingLocation: { pathname: "/onboarding/device-onboarding" },
+          setupDevice: { deviceId: "setup-id" },
+        },
+      });
+
+      recoverHandler({ type: "recover", path: "other", search: "?step=2" }, context);
+
+      expect(context.navigate).toHaveBeenCalledWith("/recover/other", undefined, "?step=2");
+    });
+
+    it("keeps setup state and replaces history when the query changes on the same Recover app", () => {
+      const state = {
+        deviceOnboardingLocation: { pathname: "/onboarding/device-onboarding" },
+        setupDevice: { deviceId: "setup-id" },
+      };
+      const context = createMockContext({
+        currentPathname: "/recover/protect-id",
+        currentSearch: "?step=1",
+        currentLocationState: state,
+      });
+
+      recoverHandler({ type: "recover", path: "protect-id", search: "?step=2" }, context);
+
+      expect(context.navigate).toHaveBeenCalledWith("/recover/protect-id", state, "?step=2", {
+        replace: true,
+      });
+    });
+
     it("handles empty path by navigating to /recover/ when no recoverAppId in context", () => {
       const context = createMockContext();
 
