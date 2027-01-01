@@ -50,7 +50,7 @@ catalog:
   "@ledgerhq/device-signer-kit-tron": 0.3.1
   "@ledgerhq/device-signer-kit-xrp": 0.4.0
   "@ledgerhq/device-signer-kit-zcash": 0.13.0
-  "@ledgerhq/device-transport-kit-react-native-ble": 1.3.3
+  "@ledgerhq/device-transport-kit-react-native-ble": 0.0.0-dsdk-1923-ble-scanner-20261229183940
   "@ledgerhq/device-transport-kit-react-native-hid": 1.1.0
   "@ledgerhq/device-mockserver-client": 1.5.0
   "@ledgerhq/device-mockserver-react": 0.1.2
