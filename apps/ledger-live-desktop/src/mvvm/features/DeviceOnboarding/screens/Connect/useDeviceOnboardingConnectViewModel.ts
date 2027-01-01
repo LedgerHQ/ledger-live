@@ -21,6 +21,14 @@ import { useOfferSync } from "LLD/features/DeviceOnboarding/hooks/useOfferSync";
 import { hasPreviousScreen } from "LLD/features/DeviceOnboarding/utils/hasPreviousScreen";
 import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "LLD/features/DeviceOnboarding/utils/routes";
 
+/** States where the run has not yet chosen between its own screens and leaving the funnel. */
+const UNDECIDED_STATES: ReadonlySet<unknown> = new Set([
+  null,
+  "readingState",
+  "routing",
+  "legacyFallback",
+]);
+
 const openSessionIds = (dmk: ReturnType<typeof useDeviceOnboardingRunSetup>["dmk"]) =>
   new Set(dmk.listConnectedDevices().map(device => device.sessionId));
 
@@ -44,6 +52,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   const hasOnboardedDevice = useSelector(hasOnboardedDeviceSelector);
   const [wasReadOnlyAtEntry] = useState(!hasOnboardedDevice);
   const [isConnected, setIsConnected] = useState(false);
+  const [showsFunnel, setShowsFunnel] = useState(false);
   const [connectAttempt, setConnectAttempt] = useState(0);
   const [runDevice, setRunDevice] = useState<Device | null>(null);
 
@@ -94,6 +103,11 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     setRunDevice(liveDevice);
   }, [liveDevice]);
 
+  // Latched: a later reconnect reads the device again without going back to the connect screen.
+  if (isConnected && !showsFunnel && (error || !UNDECIDED_STATES.has(state))) {
+    setShowsFunnel(true);
+  }
+
   const onClose = useCloseDeviceOnboarding();
 
   const onLeave = useCallback(() => {
@@ -133,6 +147,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   const onRetry = useCallback(() => {
     reset();
     setIsConnected(false);
+    setShowsFunnel(false);
     setConnectAttempt(attempt => attempt + 1);
   }, [reset]);
 
@@ -158,7 +173,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
 
   const funnel = useMemo<DeviceOnboardingFunnelProps | null>(
     () =>
-      isConnected
+      showsFunnel
         ? {
             wasReadOnlyAtEntry,
             applyExits: true,
@@ -184,7 +199,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
           }
         : null,
     [
-      isConnected,
+      showsFunnel,
       wasReadOnlyAtEntry,
       status,
       error,

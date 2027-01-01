@@ -54,13 +54,18 @@ const selectableDevice = (id: string, name: string): SelectableDevice => ({
   onSelect: jest.fn(),
 });
 
-const setupTest = () => {
+const setupTest = (delays?: React.ComponentProps<typeof ConnectNewDevice>["delays"]) => {
   const states = new Subject<ConnectNewDeviceUIState>();
   jest.mocked(connectNewDevice).mockReturnValue(states);
   const onConnected = jest.fn();
   const onClose = jest.fn();
   const view = render(
-    <ConnectNewDevice sourceFlow="onboarding" onConnected={onConnected} onClose={onClose} />,
+    <ConnectNewDevice
+      sourceFlow="onboarding"
+      onConnected={onConnected}
+      onClose={onClose}
+      delays={delays}
+    />,
   );
   const input = (): ConnectNewDeviceInput => jest.mocked(connectNewDevice).mock.calls[0][0];
   const emit = (state: ConnectNewDeviceUIState) => act(() => states.next(state));
@@ -116,6 +121,18 @@ describe("ConnectNewDevice", () => {
     expect(screen.getByText("Connected to Ledger Stax")).toBeVisible();
     expect(onConnected).toHaveBeenCalledTimes(1);
     expect(onConnected).toHaveBeenCalledWith(connectionResult);
+  });
+
+  it("GIVEN no success delay WHEN the flow is done THEN it should show the success view", () => {
+    // GIVEN
+    const { emit } = setupTest({ success: 0 });
+    emit({ type: ConnectNewDeviceUIStateTypes.Connecting, device });
+
+    // WHEN
+    emit({ type: ConnectNewDeviceUIStateTypes.Done, device });
+
+    // THEN
+    expect(screen.getByText("Connected to Ledger Stax")).toBeVisible();
   });
 
   it("GIVEN a connection WHEN the caller leaves in onConnected THEN it should not send deviceflow_aborted", () => {

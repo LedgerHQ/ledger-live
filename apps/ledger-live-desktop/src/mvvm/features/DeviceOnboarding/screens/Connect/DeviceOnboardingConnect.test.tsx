@@ -45,6 +45,12 @@ const connectedStax = {
   name: "Stax 1A2B",
 };
 
+const connectedOutdatedNanoX = {
+  ...connectedStax,
+  deviceModelId: DeviceModelId.nanoX,
+  modelId: DeviceModelId.nanoX,
+};
+
 const session = createSessionStream();
 const mockDmk = {
   listConnectedDevices: jest.fn((): { sessionId: string }[] => []),
@@ -167,7 +173,7 @@ describe("DeviceOnboardingConnect", () => {
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ autoConnect: true }));
   });
 
-  it("should skip the connected view when the device connects", () => {
+  it("should leave out the success delay when the device connects", () => {
     renderConnect();
 
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ successDelay: 0 }));
@@ -247,10 +253,47 @@ describe("DeviceOnboardingConnect", () => {
 
     act(() => input().onConnected(connection("session-1")));
 
-    expect(screen.getByTestId("device-onboarding-flow-host")).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-connect")).toBeVisible();
+    expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
     expect(screen.queryByTestId("device-onboarding-connect")).not.toBeInTheDocument();
     expect(screen.queryByTestId("device-onboarding-qa-status")).not.toBeInTheDocument();
     expect(await screen.findByTestId("device-onboarding-checks")).toBeVisible();
+  });
+
+  it("should keep the connect screen up until the old onboarding takes over an outdated Ledger", async () => {
+    mockDmk.getConnectedDevice.mockReturnValue(connectedOutdatedNanoX);
+    const data = createOsVersionResponse({ isOnboarded: false, seVersion: "2.1.0" });
+    const fake = createFakeOnboardingDmk({ osVersion: [CommandResultFactory({ data })] });
+    mockDmk.sendCommand.mockImplementation(fake.sendCommand);
+    const { emit } = renderConnect(
+      withFlagOverrides({
+        deviceOnboarding: { enabled: true, params: { connectUnseededDevice: true } },
+      }),
+    );
+
+    act(() => {
+      emit({ type: ConnectNewDeviceUIStateTypes.Done, device: connectedOutdatedNanoX });
+      input().onConnected(connection("outdated-session"));
+    });
+
+    expect(screen.getByTestId("connect-new-device-connected")).toBeVisible();
+    expect(screen.queryByTestId("device-onboarding-flow-host")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("select-device")).toBeVisible();
+    mockDmk.getConnectedDevice.mockReturnValue(connectedStax);
+  });
+
+  it("should release the session when the connect screen is closed during the first read", async () => {
+    mockDmk.sendCommand.mockReturnValue(new Promise(() => undefined));
+    const { user } = renderConnect();
+    act(() => input().onConnected(connection("slow-session")));
+    await waitFor(() => expect(session.watched).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(screen.getByTestId("welcome")).toBeVisible();
+    await waitFor(() =>
+      expect(mockDmk.disconnect).toHaveBeenCalledWith({ sessionId: "slow-session" }),
+    );
   });
 
   it.each([
@@ -278,12 +321,10 @@ describe("DeviceOnboardingConnect", () => {
         emit({ type: ConnectNewDeviceUIStateTypes.Done, device: connectedStax });
         input().onConnected(connection("busy-session"));
       });
+      expect(screen.getByTestId("connect-new-device-connected")).toBeVisible();
+      expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
       const host = screen.getByTestId("device-onboarding-flow-host");
       expect(screen.queryByTestId("device-onboarding-connect")).toBeNull();
-      expect(screen.queryByTestId("connect-new-device-connected")).toBeNull();
-      expect(screen.queryByText("Connecting to your device")).toBeNull();
-      expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
-      expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
       expect(screen.queryByTestId(nextScreen)).toBeNull();
 
       expect(await screen.findByTestId(nextScreen, {}, { timeout: 3000 })).toBeVisible();
@@ -293,18 +334,17 @@ describe("DeviceOnboardingConnect", () => {
     },
   );
 
-  it("should keep the funnel mounted when the device locks before the first read completes", async () => {
+  it("should open the funnel when the device locks before the first read completes", async () => {
     mockDmk.sendCommand
       .mockReturnValueOnce(new Promise(() => undefined))
       .mockRejectedValueOnce(new Error("locked"));
     renderConnect();
     act(() => input().onConnected(connection("locked-session")));
-    const host = screen.getByTestId("device-onboarding-flow-host");
     await waitFor(() => expect(session.watched).toBe(true));
 
     act(() => session.set(DeviceStatus.LOCKED));
     expect(await screen.findByTestId("device-onboarding-unlock-sheet")).toBeVisible();
-    expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+    const host = screen.getByTestId("device-onboarding-flow-host");
 
     act(() => session.set(DeviceStatus.CONNECTED));
     expect(await screen.findByTestId("device-onboarding-checks")).toBeVisible();

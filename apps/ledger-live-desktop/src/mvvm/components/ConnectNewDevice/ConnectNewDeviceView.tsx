@@ -28,13 +28,24 @@ function assertNever(value: never): never {
   throw new Error(`Unhandled connect new device state: ${JSON.stringify(value)}`);
 }
 
+type StepUIState = Exclude<
+  ConnectNewDeviceNonErrorUIState,
+  { type: typeof ConnectNewDeviceUIStateTypes.Done }
+>;
+
+// Done keeps the success view up until the caller shows its next screen.
+function toStepUIState(state: ConnectNewDeviceNonErrorUIState): StepUIState {
+  if (state.type !== ConnectNewDeviceUIStateTypes.Done) return state;
+  return { type: ConnectNewDeviceUIStateTypes.Connected, device: state.device };
+}
+
 function NonErrorStateView({
   state,
   isBehindErrorDialog,
   checkIsNewDevice,
   onDeviceNotFound,
 }: Readonly<{
-  state: ConnectNewDeviceNonErrorUIState;
+  state: StepUIState;
   isBehindErrorDialog: boolean;
   checkIsNewDevice: ConnectNewDeviceViewProps["checkIsNewDevice"];
   onDeviceNotFound?: () => void;
@@ -59,9 +70,7 @@ function NonErrorStateView({
           isNewDevice={checkIsNewDevice(state.device)}
         />
       );
-    // Done keeps the success view until the caller shows its next screen.
     case ConnectNewDeviceUIStateTypes.Connected:
-    case ConnectNewDeviceUIStateTypes.Done:
       return (
         <ConnectedView
           device={state.device}
@@ -108,11 +117,7 @@ export function ConnectNewDeviceView({
   const errorState = isErrorState(state) ? state : null;
   const nonErrorState = isErrorState(state) ? lastNonErrorState : state;
   const errorTitleId = useId();
-  // Done shows the same success view as Connected, which must not restart its animation.
-  const viewKey =
-    nonErrorState.type === ConnectNewDeviceUIStateTypes.Done
-      ? ConnectNewDeviceUIStateTypes.Connected
-      : nonErrorState.type;
+  const stepState = toStepUIState(nonErrorState);
 
   // The header close button, Escape and a click outside all close through onOpenChange.
   const onUserClosesErrorDialog = () => {
@@ -131,8 +136,8 @@ export function ConnectNewDeviceView({
     <div className="flex size-full bg-canvas" data-testid="connect-new-device">
       {/* The key restarts the fade-in at each new view. */}
       <NonErrorStateView
-        key={viewKey}
-        state={nonErrorState}
+        key={stepState.type}
+        state={stepState}
         isBehindErrorDialog={errorState !== null}
         checkIsNewDevice={checkIsNewDevice}
         onDeviceNotFound={onDeviceNotFound}
