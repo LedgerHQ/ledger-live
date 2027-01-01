@@ -20,7 +20,7 @@ import { removeAgentFromApp18 } from "../internals/app18AgentAccess";
 export type AgentRemovalInput = {
   readonly identity: App18Identity;
   readonly agentPublicKey: string;
-  /** The user confirmed the agent never got account access, so unreadable Ledger Sync is no blocker. */
+  /** The user confirmed the agent never got account access: no blocker while Ledger Sync stays unreadable. */
   readonly withoutAccountAccess?: boolean;
 };
 
@@ -116,10 +116,11 @@ export async function removeAgentAccess(
       },
     );
     // Another wallet may have given the agent account access while the closes ran, also when the
-    // first read was unavailable: the user's confirmation covers only another unavailable read.
+    // first read was unavailable. The confirmation stands in only for a read that never answered.
     const holdsAccountAccessNow = await app16.hasMember(agentPublicKey);
     if (holdsAccountAccessNow === true) throw new AgentAccountAccessRemainsError();
-    if (holdsAccountAccessNow === undefined && !withoutAccountAccess) {
+    const confirmedWithoutLedgerSync = withoutAccountAccess && holdsAccountAccess === undefined;
+    if (holdsAccountAccessNow === undefined && !confirmedWithoutLedgerSync) {
       throw new AgentApp16AccessError();
     }
     // The marks stood for accesses that may not be listed yet, and none is left. Kept on a failure:
