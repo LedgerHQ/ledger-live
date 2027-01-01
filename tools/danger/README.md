@@ -12,6 +12,7 @@ We validate that a PR follows the repository conventions:
 
 - [pr-title.ts](./validation/pr-title.ts) – the PR title is a conventional commit
 - [commits.ts](./validation/commits.ts) – every commit in the PR is a conventional commit
+- [commit-signatures.ts](./validation/commit-signatures.ts) – every commit in the PR is signed and verified by GitHub
 - [dependency-checks.ts](./validation/dependency-checks.ts) – the resolved dependency graph in `pnpm-lock.yaml` follows the rules in [dependency-checks](./dependency-checks/README.md)
 
 A last validation, [node-modules-size.ts](./validation/node-modules-size.ts), estimates the `node_modules` size delta from the `pnpm-lock.yaml` diff ([engine](./node-modules-size.ts), no install): it warns and adds the `deps-size` label from +10 MB, fails from +100 MB unless the PR has the `deps-size-approved` label, and thanks the author from −10 MB.
