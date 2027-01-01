@@ -101,13 +101,5 @@ export function useConnectNewDeviceViewModel({
     }
   }, [state]);
 
-  const skipsSuccessView = delays?.success === 0;
-
-  return {
-    ...viewState,
-    onDeviceNotFound,
-    onCloseErrorDialog,
-    checkIsNewDevice,
-    skipsSuccessView,
-  };
+  return { ...viewState, onDeviceNotFound, onCloseErrorDialog, checkIsNewDevice };
 }

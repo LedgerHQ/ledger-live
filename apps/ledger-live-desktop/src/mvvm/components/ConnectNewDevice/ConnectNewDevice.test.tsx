@@ -123,7 +123,7 @@ describe("ConnectNewDevice", () => {
     expect(onConnected).toHaveBeenCalledWith(connectionResult);
   });
 
-  it("GIVEN no success delay WHEN the flow is done THEN it should keep the connecting view", () => {
+  it("GIVEN no success delay WHEN the flow is done THEN it should show the success view", () => {
     // GIVEN
     const { emit } = setupTest({ success: 0 });
     emit({ type: ConnectNewDeviceUIStateTypes.Connecting, device });
@@ -132,8 +132,7 @@ describe("ConnectNewDevice", () => {
     emit({ type: ConnectNewDeviceUIStateTypes.Done, device });
 
     // THEN
-    expect(screen.getByText("Connecting...")).toBeVisible();
-    expect(screen.queryByText("Connected to Ledger Stax")).not.toBeInTheDocument();
+    expect(screen.getByText("Connected to Ledger Stax")).toBeVisible();
   });
 
   it("GIVEN a connection WHEN the caller leaves in onConnected THEN it should not send deviceflow_aborted", () => {

@@ -173,7 +173,7 @@ describe("DeviceOnboardingConnect", () => {
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ autoConnect: true }));
   });
 
-  it("should skip the connected view when the device connects", () => {
+  it("should leave out the success delay when the device connects", () => {
     renderConnect();
 
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ successDelay: 0 }));
@@ -276,7 +276,7 @@ describe("DeviceOnboardingConnect", () => {
       input().onConnected(connection("outdated-session"));
     });
 
-    expect(screen.getByTestId("connect-new-device-connecting")).toBeVisible();
+    expect(screen.getByTestId("connect-new-device-connected")).toBeVisible();
     expect(screen.queryByTestId("device-onboarding-flow-host")).not.toBeInTheDocument();
     expect(await screen.findByTestId("select-device")).toBeVisible();
     mockDmk.getConnectedDevice.mockReturnValue(connectedStax);
@@ -321,8 +321,7 @@ describe("DeviceOnboardingConnect", () => {
         emit({ type: ConnectNewDeviceUIStateTypes.Done, device: connectedStax });
         input().onConnected(connection("busy-session"));
       });
-      expect(screen.getByTestId("device-onboarding-connect")).toBeVisible();
-      expect(screen.queryByTestId("connect-new-device-connected")).toBeNull();
+      expect(screen.getByTestId("connect-new-device-connected")).toBeVisible();
       expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
       const host = screen.getByTestId("device-onboarding-flow-host");
       expect(screen.queryByTestId("device-onboarding-connect")).toBeNull();

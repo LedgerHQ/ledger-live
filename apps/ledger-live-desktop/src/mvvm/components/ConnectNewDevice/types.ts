@@ -13,7 +13,7 @@ export type ConnectNewDeviceProps = {
   onClose: () => void;
   /** Shows "I don't see my device" after the device not found delay. */
   onDeviceNotFound?: () => void;
-  /** Read once, when the flow starts. A success delay of 0 also leaves out the success view. */
+  /** Read once, when the flow starts. */
   delays?: { deviceNotFound?: number; success?: number };
 };
 
@@ -40,5 +40,4 @@ export type ConnectNewDeviceViewProps = {
   onCloseErrorDialog: () => void;
   /** Whether a device is not in the known devices, for the events about that device. */
   checkIsNewDevice: (device: Device) => boolean;
-  skipsSuccessView?: boolean;
 };

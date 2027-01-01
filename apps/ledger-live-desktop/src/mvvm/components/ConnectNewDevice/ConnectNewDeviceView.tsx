@@ -33,16 +33,10 @@ type StepUIState = Exclude<
   { type: typeof ConnectNewDeviceUIStateTypes.Done }
 >;
 
-// Done keeps a view up until the caller shows its next screen.
-function toStepUIState(
-  state: ConnectNewDeviceNonErrorUIState,
-  skipsSuccessView?: boolean,
-): StepUIState {
+// Done keeps the success view up until the caller shows its next screen.
+function toStepUIState(state: ConnectNewDeviceNonErrorUIState): StepUIState {
   if (state.type !== ConnectNewDeviceUIStateTypes.Done) return state;
-  const type = skipsSuccessView
-    ? ConnectNewDeviceUIStateTypes.Connecting
-    : ConnectNewDeviceUIStateTypes.Connected;
-  return { type, device: state.device };
+  return { type: ConnectNewDeviceUIStateTypes.Connected, device: state.device };
 }
 
 function NonErrorStateView({
@@ -118,13 +112,12 @@ export function ConnectNewDeviceView({
   onDeviceNotFound,
   onCloseErrorDialog,
   checkIsNewDevice,
-  skipsSuccessView,
 }: Readonly<ConnectNewDeviceViewProps>) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const errorState = isErrorState(state) ? state : null;
   const nonErrorState = isErrorState(state) ? lastNonErrorState : state;
   const errorTitleId = useId();
-  const stepState = toStepUIState(nonErrorState, skipsSuccessView);
+  const stepState = toStepUIState(nonErrorState);
 
   // The header close button, Escape and a click outside all close through onOpenChange.
   const onUserClosesErrorDialog = () => {
