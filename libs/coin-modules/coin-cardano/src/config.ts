@@ -1,5 +1,4 @@
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
-import { getEnv } from "@ledgerhq/live-env";
 
 export type CardanoConfig = {
   /** Selects the Alpaca network id; the bridge selects it by currency id. */
@@ -50,10 +49,6 @@ export const getKeychainObservableRange = (
     ? range
     : DEFAULT_KEYCHAIN_OBSERVABLE_RANGE;
 };
-
-export const resolveKeychainObservableRange = (
-  config: Pick<CardanoConfig, "keychainObservableRange">,
-): number => getEnv("KEYCHAIN_OBSERVABLE_RANGE") || getKeychainObservableRange(config);
 
 export const buildSyncHash = (tokensSyncHash: string, keychainObservableRange: number): string =>
   keychainObservableRange === DEFAULT_KEYCHAIN_OBSERVABLE_RANGE

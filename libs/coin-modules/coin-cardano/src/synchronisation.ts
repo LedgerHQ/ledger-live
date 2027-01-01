@@ -50,7 +50,7 @@ import {
   ProtocolParams,
   StakeCredential,
 } from "./types";
-import { buildSyncHash, resolveKeychainObservableRange, type CardanoContext } from "./config";
+import { buildSyncHash, getKeychainObservableRange, type CardanoContext } from "./config";
 
 export const makeGetAccountShape =
   (
@@ -95,7 +95,7 @@ export const makeGetAccountShape =
     const config = await context.config(currency.id);
     const syncHash = buildSyncHash(
       await getSyncHash(currency.id, blacklistedTokenIds),
-      resolveKeychainObservableRange(config),
+      getKeychainObservableRange(config),
     );
     const outdatedSyncHash = initialAccount?.syncHash !== syncHash;
 
