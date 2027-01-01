@@ -34,6 +34,7 @@ buildscript {
 }
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+apply from: "native-unit-tests.gradle"
 
 allprojects {
     repositories {

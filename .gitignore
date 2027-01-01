@@ -22,6 +22,8 @@ libs/ui/packages/react/rsbuild.config.js.map
 
 .claude/settings.local.json
 .claude/worktrees/
+.build/
+.swiftpm/
 
 .nx/cache
 .nx/workspace-data

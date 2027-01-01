@@ -13,6 +13,7 @@ description: |
 
 > Jest + MSW + React Testing Library (Desktop) / React Native Testing Library (Mobile)
 > ❌ E2E tests → Use `e2e-desktop-add-or-update` / `e2e-mobile-add-or-update` skills
+> ❌ Kotlin or Swift tests of a `shared/` native module → [docs/native-unit-tests.md](../../../docs/native-unit-tests.md)
 > ⚠️ A new desktop flow needs Jest tests **and** an `e2e/desktop` spec. `apps/ledger-live-desktop/tests/specs` (mocked Playwright) is frozen: fix, update or delete, never add a spec file or test case.
 
 ## Golden Rules
