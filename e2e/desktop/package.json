@@ -17,6 +17,7 @@
     "allure:report": "pnpm run allure:generate --open"
   },
   "dependencies": {
+    "@features/flow-device-onboarding": "workspace:*",
     "@features/platform-assets-table": "workspace:*",
     "@ledgerhq/device-mockserver-client": "catalog:",
     "@ledgerhq/live-cli": "workspace:^",

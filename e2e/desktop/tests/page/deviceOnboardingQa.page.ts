@@ -116,8 +116,9 @@ export class DeviceOnboardingQaPage extends AppPage {
   }
 
   @step("Expect the quit confirmation")
-  async expectQuitConfirmation() {
+  async expectQuitConfirmation(stepName?: string) {
     await expect(this.quitConfirmation).toBeVisible({ timeout: TIMEOUT.large });
+    if (stepName) await expect(this.quitConfirmation).toContainText(stepName);
   }
 
   @step("Leave the funnel from the quit confirmation")
