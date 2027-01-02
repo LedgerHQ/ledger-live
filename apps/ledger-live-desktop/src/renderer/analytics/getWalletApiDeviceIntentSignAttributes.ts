@@ -1,11 +1,11 @@
 import type { Feature, Features } from "@shared/feature-flags";
 
-type LldWalletApiDeviceIntentSignFlag =
+type WalletApiDeviceIntentSignFlag =
   | Feature<Features["lldWalletApiDeviceIntentSign"]["params"]>
   | null
   | undefined;
 
-export function getLldWalletApiDeviceIntentSignAttributes(flag: LldWalletApiDeviceIntentSignFlag): {
+export function getWalletApiDeviceIntentSignAttributes(flag: WalletApiDeviceIntentSignFlag): {
   lldWalletApiDeviceIntentSignEnabled: boolean;
   lldWalletApiDeviceIntentSignVariant: string | undefined;
 } {

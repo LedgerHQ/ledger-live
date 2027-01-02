@@ -1,8 +1,8 @@
-import { getLldWalletApiDeviceIntentSignAttributes } from "./getLldWalletApiDeviceIntentSignAttributes";
+import { getWalletApiDeviceIntentSignAttributes } from "./getWalletApiDeviceIntentSignAttributes";
 
-describe("getLldWalletApiDeviceIntentSignAttributes", () => {
+describe("getWalletApiDeviceIntentSignAttributes", () => {
   it("returns enabled false and undefined variant when the flag is missing", () => {
-    expect(getLldWalletApiDeviceIntentSignAttributes(null)).toEqual({
+    expect(getWalletApiDeviceIntentSignAttributes(null)).toEqual({
       lldWalletApiDeviceIntentSignEnabled: false,
       lldWalletApiDeviceIntentSignVariant: undefined,
     });
@@ -10,7 +10,7 @@ describe("getLldWalletApiDeviceIntentSignAttributes", () => {
 
   it("returns enabled false and the variant when the flag is disabled", () => {
     expect(
-      getLldWalletApiDeviceIntentSignAttributes({
+      getWalletApiDeviceIntentSignAttributes({
         enabled: false,
         params: { variantId: "control", enabledManifestIds: [] },
       }),
@@ -22,7 +22,7 @@ describe("getLldWalletApiDeviceIntentSignAttributes", () => {
 
   it("returns enabled true and the variant when the flag is enabled", () => {
     expect(
-      getLldWalletApiDeviceIntentSignAttributes({
+      getWalletApiDeviceIntentSignAttributes({
         enabled: true,
         params: { variantId: "variant_a", enabledManifestIds: ["swap"] },
       }),
@@ -34,7 +34,7 @@ describe("getLldWalletApiDeviceIntentSignAttributes", () => {
 
   it("returns enabled true and undefined variant when params are missing", () => {
     expect(
-      getLldWalletApiDeviceIntentSignAttributes({
+      getWalletApiDeviceIntentSignAttributes({
         enabled: true,
       }),
     ).toEqual({
