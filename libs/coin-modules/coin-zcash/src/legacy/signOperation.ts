@@ -107,7 +107,6 @@ const makeLegacySignOperation =
       (async () => {
         const walletAccount = await resolveWalletAccount(context, account);
         const txInfo = await build(walletAccount, account, transaction);
-        const { nu8 } = await context.config(account.currency.id);
         // The caller unsubscribes when the user dismisses the send; the device must
         // not then be asked to sign it.
         if (subscriber.closed) return;
@@ -116,7 +115,7 @@ const makeLegacySignOperation =
           walletAccount,
           txInfo,
           zcashNetworkOf(account.currency.id),
-          nu8ActivationHeightOf(nu8),
+          nu8ActivationHeightOf(account.currency.id),
           {
             onDeviceSignatureRequested: () =>
               subscriber.next({ type: "device-signature-requested" }),
